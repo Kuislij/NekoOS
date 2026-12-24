@@ -2,6 +2,9 @@
 mkinitcpio
 mkinitcpio-archiso
 mkinitcpio-nfs-utils
+# The upstream releng initramfs hooks include archiso_pxe_nbd and copytoram.
+nbd
+pv
 syslinux
 linux-firmware
 intel-ucode
@@ -10,3 +13,5 @@ sof-firmware
 wireless-regdb
 usbutils
 pciutils
+# Xfce display resizing and mouse integration in VirtualBox.
+virtualbox-guest-utils

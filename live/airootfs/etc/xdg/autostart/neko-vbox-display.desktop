@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=NekoOS VirtualBox display
+Name[ru]=Экран NekoOS в VirtualBox
+Exec=/usr/bin/bash /usr/local/lib/nekoos/vbox-display.sh
+OnlyShowIn=XFCE;
+NoDisplay=true
+Terminal=false
