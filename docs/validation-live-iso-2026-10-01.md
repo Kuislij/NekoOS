@@ -109,9 +109,8 @@ commit `d6ccee2d27b7dc8a9e20dffc3915fcbb5053c3f3`.
 Source checks этого commit тоже прошли:
 [run 36901349577](https://github.com/Kuislij/NekoOS/actions/runs/36901349577).
 
-Готовый артефакт **nekoos-live-x86_64-2**:
-[скачать на странице сборки](https://github.com/Kuislij/NekoOS/actions/runs/36901367360/artifacts/11181917619).
-Диагностика — `live-iso-diagnostics-2`; срок хранения обоих — 7 дней.
+Артефакты **nekoos-live-x86_64-2** и `live-iso-diagnostics-2` хранились
+7 дней. Срок хранения истёк. [Как получить новый образ](live-iso.md#получение-iso).
 Облачный SHA-256 самого ISO:
 `8e57acab631c917d697e945f74e1528fdce89018350f1c6b92ac4fe7963d316d`.
 Это не хэш ZIP-артефакта. Локальная и облачная сборки имеют разные SHA-256;
