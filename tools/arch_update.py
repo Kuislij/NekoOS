@@ -2,7 +2,7 @@
 """Transactional updates for an opt-in VM, with a separate persistent home."""
 import argparse
 import base64
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import datetime
 import hashlib
 import json
@@ -527,25 +527,26 @@ class Manager:
         state = self.load()
         if state['pending'] is None:
             raise RuntimeError('No pending transaction')
-        identifier = state['pending']['id']
+        self.remove_generation(state, 'pending', state['pending']['id'])
+
+    def remove_generation(self, state, role, identifier):
         path = self.disk(identifier)
-        if os.path.lexists(path):
-            vm.safe_regular(path, writable=True)
-        state['pending'] = None
-        del state['generations'][identifier]
-        self.save(state)
-        path.unlink(missing_ok=True)
+        # A failed copy can be missing or too short for qemu-img info. Never
+        # unlink a replacement that appeared after we checked for a missing file.
+        with vm.exclusive_image(path) if os.path.lexists(path) else nullcontext() as fd:
+            state[role] = None
+            del state['generations'][identifier]
+            self.save(state)
+            if fd is not None:
+                vm.verify_locked_path(path, fd)
+                path.unlink()
 
     def forget_previous(self):
         state = self.load()
         self.ensure_confirmed(state)
         if state['pending'] is not None or state['previous'] is None:
             raise RuntimeError('A retained generation and no pending transaction are required')
-        identifier = state['previous']
-        state['previous'] = None
-        del state['generations'][identifier]
-        self.save(state)
-        self.disk(identifier).unlink()
+        self.remove_generation(state, 'previous', state['previous'])
 
     def run(self, headless=False, uefi=False):
         state = self.load()
@@ -656,7 +657,7 @@ wmctrl -xa Thunar
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('init', 'status', 'prepare', 'activate', 'rollback', 'discard',
-                                        'forget-previous', 'run', 'verify', 'test', 'test-boot'))
+                                        'forget-previous', 'run', 'verify', 'test', 'test-boot', 'test-disks'))
     parser.add_argument('--headless', action='store_true')
     parser.add_argument('--uefi', action='store_true')
     parser.add_argument('--timeout', type=int, default=1200)
@@ -677,6 +678,10 @@ def main(argv=None):
         if args.action == 'test-boot':
             from arch_boot_test import test_boot_guard
             test_boot_guard(ROOT)
+            return
+        if args.action == 'test-disks':
+            from arch_disk_test import test_disk_guards
+            test_disk_guards(ROOT)
             return
         manager = Manager(timeout=args.timeout)
         if args.action == 'init':

@@ -1,0 +1,17 @@
+{
+  "busy_discard_refused": true,
+  "discard_after_shutdown": true,
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/bin/neko-update": "b439f5d4da3d97ebba392b06ef6a3afe75c4c0df55d49498e01bbcb4d0c6ac32",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch-update.sh": "c09ddeb9ffa42001f1006aada08d7ab0eceb05efb63cebc3c56b3178d9a76641",
+    "scripts/arch.sh": "da59930df977d4d5fccf429f8c8077e2b0ba6214c3f355ee4bd1a9d3ebfa6350",
+    "tools/arch_disk_test.py": "1aed7fa5c577fab90627e0ebcb0115f901e66e6fe4ede974acf35c71e9e19eaa",
+    "tools/arch_update.py": "79785fd2f5b6316feaddeee68a984895843e1fa8fd99869e577e7e43c84169bb",
+    "tools/arch_vm.py": "d53964ba5a896c74e8e54d51ad82affa8058c46425291e15e73816867809251e"
+  },
+  "preserved_active_sha256": "ba4075c6468f9878b341c3d7175bc0c755cfed2e030e1b17b6c72bf6bc37b5bc",
+  "preserved_home_sha256": "55f7046565c62e69063454066d4bb3421f4a397b29a2dceac098d4eb620918ee",
+  "result": "passed"
+}

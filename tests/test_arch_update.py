@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -84,6 +85,35 @@ class ManagedUpdateTests(unittest.TestCase):
         subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2',
                         str(self.manager.disk(identifier)), '64M'], check=True)
 
+    @contextmanager
+    def writer(self, path, fmt='qcow2'):
+        """A real QEMU image lock, without KVM, firmware boot or networking."""
+        command = ['qemu-system-x86_64', '-S', '-accel', 'tcg', '-nodefaults',
+                   '-display', 'none', '-monitor', 'stdio', '-serial', 'none',
+                   '-drive', f'file={path},format={fmt},if=virtio']
+        with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.PIPE) as process:
+            try:
+                deadline = time.monotonic() + 10
+                while True:
+                    if process.poll() is not None:
+                        self.fail(process.stderr.read().decode())
+                    probe = subprocess.run(['qemu-img', 'info', '-f', fmt, str(path)],
+                                           capture_output=True)
+                    if probe.returncode and b'lock' in probe.stderr.lower():
+                        break
+                    if time.monotonic() >= deadline:
+                        self.fail('QEMU did not acquire the image lock')
+                    time.sleep(.02)
+                yield process
+            finally:
+                try:
+                    process.communicate(b'quit\n', timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+                    raise
+
     def ready(self):
         self.make_disk(self.new)
         self.state['generations'][self.new] = {
@@ -156,6 +186,69 @@ class ManagedUpdateTests(unittest.TestCase):
         self.assertIsNone(self.manager.load()['pending'])
         self.assertEqual(update.vm.sha256_file(self.manager.disk(self.old)), root_hash)
         self.assertEqual(self.manager.home.read_bytes(), b'current user files')
+
+    @unittest.skipUnless(shutil.which('qemu-system-x86_64'), 'requires QEMU system emulator')
+    def test_interrupted_candidate_with_live_qemu_survives_discard(self):
+        originals = (self.manager.disk(self.old), self.manager.home)
+        hashes = [update.vm.sha256_file(p) for p in originals]
+        for phase in ('preparing', 'failed'):
+            with self.subTest(phase=phase):
+                self.ready()
+                self.state['pending']['phase'] = phase
+                self.manager.save(self.state)
+                before = self.manager.state_path.read_bytes()
+                path = self.manager.disk(self.new)
+                with self.writer(path) as process:
+                    with self.assertRaisesRegex(RuntimeError, 'busy'):
+                        self.manager.discard()
+                    self.assertIsNone(process.poll())
+                    self.assertTrue(path.exists())
+                    self.assertEqual(self.manager.state_path.read_bytes(), before)
+                self.manager.discard()
+                self.assertFalse(path.exists())
+                self.assertIsNone(self.manager.load()['pending'])
+                self.assertEqual([update.vm.sha256_file(p) for p in originals], hashes)
+
+    def test_guard_lasts_through_unlink_and_allows_incomplete_copy(self):
+        self.ready()
+        self.state['pending']['phase'] = 'preparing'
+        self.manager.save(self.state)
+        path = self.manager.disk(self.new)
+        unlink = Path.unlink
+        probes = []
+
+        def guarded_unlink(target, *args, **kwargs):
+            if target == path:
+                probe = subprocess.run(['qemu-io', '-f', 'qcow2', '-c', 'write 0 512',
+                                        str(target)], capture_output=True)
+                self.assertNotEqual(probe.returncode, 0)
+                self.assertIn(b'lock', probe.stderr.lower())
+                probes.append(True)
+            return unlink(target, *args, **kwargs)
+
+        with patch.object(Path, 'unlink', guarded_unlink):
+            self.manager.discard()
+        self.assertEqual(probes, [True])
+        self.manager.save(self.state)
+        path.write_bytes(b'partial')
+        self.manager.discard()
+        self.assertFalse(path.exists())
+
+    def test_discard_never_unlinks_a_file_that_appears_after_missing_probe(self):
+        self.ready()
+        self.state['pending']['phase'] = 'failed'
+        self.manager.save(self.state)
+        path = self.manager.disk(self.new)
+        path.unlink()
+        save = self.manager.save
+
+        def concurrent_creation(state):
+            save(state)
+            path.write_bytes(b'unrelated')
+
+        with patch.object(self.manager, 'save', concurrent_creation):
+            self.manager.discard()
+        self.assertEqual(path.read_bytes(), b'unrelated')
 
     def test_low_space_is_refused_before_transaction_or_disk_creation(self):
         usage = shutil._ntuple_diskusage(100, 99, 1)

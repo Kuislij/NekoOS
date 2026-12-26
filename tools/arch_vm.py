@@ -3,6 +3,7 @@
 
 import argparse
 from contextlib import contextmanager
+import errno
 import hashlib
 import json
 import os
@@ -91,6 +92,42 @@ def file_lock(path, shared=False):
         except BlockingIOError:
             raise RuntimeError(f'Another build or VM is using {path.name}') from None
         yield
+
+
+class ImageBusy(RuntimeError):
+    """An image has another owner, even if its launcher has exited."""
+
+
+def verify_locked_path(path, descriptor):
+    if not os.path.samestat(safe_regular(path, writable=True), os.fstat(descriptor)):
+        raise RuntimeError(f'Image path changed while locked: {path}')
+
+
+@contextmanager
+def exclusive_image(path):
+    """Hold a Linux open-file-description lock until the last filesystem change.
+
+    QEMU uses byte-range locks, independent of the launcher's flock. Cover the
+    entire file (including future growth) without assuming QEMU's byte offsets.
+    Closing a separate SHA-256 reader must not release this lock.
+    """
+    original = safe_regular(path, writable=True)
+    fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        if not os.path.samestat(original, os.fstat(fd)):
+            raise RuntimeError(f'Image path changed before locking: {path}')
+        # Native struct flock on our Linux x86_64 host. Fail closed if unsupported.
+        request = struct.pack('@hhqqi4x', fcntl.F_WRLCK, os.SEEK_SET, 0, 0, 0)
+        try:
+            fcntl.fcntl(fd, fcntl.F_OFD_SETLK, request)
+        except OSError as error:
+            if error.errno in (errno.EACCES, errno.EAGAIN):
+                raise ImageBusy(f'Image busy: {path.name}. Shut down its VM before retrying.') from None
+            raise
+        verify_locked_path(path, fd)
+        yield fd
+    finally:
+        os.close(fd)
 
 
 def verify_images(root=ROOT):

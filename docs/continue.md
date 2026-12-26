@@ -42,6 +42,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Обычная VM с готовым проверенным шаблоном | `bash os arch test --no-build --headless --uefi` |
 | Полный цикл обновления на временных дисках | `bash os arch update test` |
 | Ошибки первого запуска и восстановление | `bash os arch update test-boot` |
+| Прерванная подготовка и блокировки дисков | `bash os arch update test-disks` |
 | Live ISO с готовым образом | `bash os arch iso test --no-build --headless` |
 
 Выбирайте проверки по изменённому сценарию. Для нового образа сначала
