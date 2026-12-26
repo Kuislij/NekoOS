@@ -1,0 +1,7 @@
+{
+  "expires_utc": "2027-06-30T00:00:00Z",
+  "format": 1,
+  "key_id": "testing-2026-12",
+  "sequence": 1,
+  "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgjostan3g9bU5bmJpu2Arso2FDY\ncOdnKoKo7CJ0fl4kcAAAARbmVrb29zLnJlbGVhc2UudjEAAAAAAAAABnNoYTUxMgAAAFMA\nAAALc3NoLWVkMjU1MTkAAABAIISJyNP6rSuwYeYA70vCDtMfXQZ+kBZNX/o6T2IxnAZXRs\nf2y3vLS0RvfhphocvCODeNx/qAFcuBWpYUMVPwAA==\n-----END SSH SIGNATURE-----\n"
+}

@@ -1,7 +1,7 @@
 # Manage system generations of the separate NekoOS VM in the native WSL workspace.
 [CmdletBinding()]
 param(
-    [ValidateSet('init', 'status', 'plan', 'prepare', 'activate', 'rollback', 'discard', 'forget-previous', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain')]
+    [ValidateSet('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard', 'forget-previous', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain')]
     [string]$Action = 'status',
     [switch]$ReplacePrevious,
     [switch]$Json,

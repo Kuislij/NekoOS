@@ -1,0 +1,12 @@
+{
+  "architecture": "x86_64",
+  "channel": "testing",
+  "format": 1,
+  "keys": {
+    "testing-2026-12": {
+      "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII6LLWp94PW1OW5iabtgK7KNhQ2HDnZyqCqOwidH5eJH",
+      "state": "active"
+    }
+  },
+  "min_sequence": 1
+}

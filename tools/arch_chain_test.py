@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import arch_update as update
 from arch_disk_test import INPUTS, command
+from arch_release_qa import signed_fixture
 
 vm = update.vm
 NEXT = 'arch/releases/qa-kernel.json'
@@ -93,7 +94,9 @@ def run_chain(manager, verified, next_release):
     manager.initialize(verified)
     original = manager.load()
     oldest = original['active']
-    first_release = manager.release()
+    first_release, first_approval = manager.approved_release()
+    catalog = update.catalog
+    old_signature = catalog.read(manager.root / catalog.APPROVAL)
     manager.health(oldest, manager.home, 'chain-start', extra=write_file(FIRST))
     manager.prepare()
     first = manager.load()['pending']['id']
@@ -105,7 +108,11 @@ def run_chain(manager, verified, next_release):
     require(manager.load()['previous'] == oldest, 'Same snapshot lost the fallback')
     print('NEKO_CHAIN_FIRST_CONFIRMED', flush=True)
     # Only the test checkout receives the next snapshot. No user catalog is edited.
+    policy, signature = signed_fixture(next_release, first_approval['sequence'] + 1, 'qa-kernel')
+    policy['keys'].update(catalog.read(manager.root / catalog.POLICY)['keys'])
+    update.atomic_json(manager.root / catalog.POLICY, policy)
     update.atomic_json(manager.root / CURRENT, next_release)
+    update.atomic_json(manager.root / catalog.APPROVAL, signature)
     plan = json.loads(command(manager, 'plan'))
     require(plan['can_prepare'] and plan['previous'] == oldest, 'Cannot stage while retaining the fallback')
     protected = trial_failures(manager, first, oldest)
@@ -128,8 +135,20 @@ def run_chain(manager, verified, next_release):
     checks = check_file(FIRST) + check_file(SECOND)
     require(selected_boot(manager, second, 'chain-kernel-uefi', next_release, checks, uefi=True) == second_facts,
             'A confirmed UEFI boot changed the kernel or packages')
+    # Keep both keys trusted. Replaying a valid old signature must not rewind the
+    # host checkpoint. The stale catalog must not prevent offline local recovery.
+    checkpoint = manager.directory / catalog.CHECKPOINT
+    accepted = catalog.read(checkpoint)
+    require(accepted['sequence'] == first_approval['sequence'] + 1, 'New catalog was not accepted')
+    update.atomic_json(manager.root / CURRENT, first_release)
+    update.atomic_json(manager.root / catalog.APPROVAL, old_signature)
     rollback = update.check_rollback(manager, manager.load(), checks)
+    command(manager, 'prepare', error='replay of an older testing catalog')
+    require(accepted == catalog.read(checkpoint) and manager.load()['pending'] is None,
+            'Local rollback rewound approval history or replay created a candidate')
     return {'releases': [first_release, next_release], 'imported': original['generations'][oldest]['facts'],
+            'new_key_accepted': True, 'older_catalog_refused_after_offline_rollback': True,
+            'accepted_sequence': accepted['sequence'],
             'first': first_facts, 'second': second_facts, 'rollback': rollback,
             'same_release_preserved_fallback': True, 'space_offline_interrupt_preserved_sha256': protected,
             'max_system_disks': 3, 'replacement_explicit': True, 'kernel_bios_uefi': True,
@@ -139,7 +158,7 @@ def run_chain(manager, verified, next_release):
 def test_chain(root, timeout):
     report = root / 'build/logs/arch-chain-summary.json'
     update.atomic_json(report, {'result': 'running'})
-    paths = (*INPUTS, NEXT, 'tools/arch_chain_test.py')
+    paths = (*INPUTS, NEXT, 'tools/arch_chain_test.py', 'tools/arch_release_qa.py')
     inputs = {path: vm.sha256_file(root / path) for path in paths}
     verified = vm.verify_images(root)
     next_release = update.release_record(vm.read_json(root / NEXT))

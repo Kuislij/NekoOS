@@ -76,6 +76,10 @@ def describe(plan):
               f"Дополнительные диски — до {size(space['temporary_capacity_bytes'])} без запаса",
               f"Требуется с запасом — {size(space['required_free_bytes'])}",
               f"Свободно в Linux — {size(space['linux_free_bytes'])}"]
+    if plan.get('approval'):
+        approval = plan['approval']
+        result.append(f"Подпись testing №{approval['sequence']} — {approval['key_id']}, "
+                      f"действует до {approval['expires_utc']}")
     if space['windows']:
         host = space['windows']
         result.append(f"Свободно на томе Windows {host['volume']} — {size(host['free_bytes'])}")

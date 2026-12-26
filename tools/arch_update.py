@@ -20,6 +20,8 @@ import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arch_vm as vm
 import arch_storage as storage
+import arch_release as catalog
+from arch_release import release_record
 
 ROOT = Path(__file__).resolve().parents[1]
 ID = re.compile(r'gen-[0-9a-f]{32}')
@@ -116,18 +118,6 @@ until xdotool search --onlyvisible --class '^[Tt]hunar$' >/dev/null 2>&1; do
     sleep 1
 done
 '''
-
-
-def release_record(value):
-    if (not isinstance(value, dict) or set(value) != {'format', 'channel', 'snapshot', 'architecture', 'databases'}
-            or type(value['format']) is not int or value['format'] != 1
-            or value['channel'] != 'testing' or value['architecture'] != 'x86_64'
-            or not isinstance(value['snapshot'], str) or not re.fullmatch(r'\d{4}/\d{2}/\d{2}', value['snapshot'])
-            or not isinstance(value['databases'], dict) or set(value['databases']) != {'core', 'extra'}
-            or any(not isinstance(x, str) or SHA.fullmatch(x) is None for x in value['databases'].values())):
-        raise RuntimeError('Invalid pinned testing release')
-    datetime.datetime.strptime(value['snapshot'], '%Y/%m/%d')
-    return value
 
 
 def atomic_json(path, value):
@@ -248,13 +238,16 @@ class Manager:
                 raise RuntimeError('Invalid generation metadata')
         pending = state['pending']
         if pending is not None:
-            if (not isinstance(pending, dict) or set(pending) not in (
+            if (not isinstance(pending, dict) or set(pending) - {'approval_sha256'} not in (
                     {'id', 'phase', 'release'}, {'id', 'phase', 'release', 'source'},
                     {'id', 'phase', 'release', 'source', 'private_home'})
                     or not isinstance(pending['id'], str)
                     or pending['phase'] not in ('preparing', 'failed', 'ready')
                     or pending['id'] not in state['generations']):
                 raise RuntimeError('Invalid pending transaction')
+            if 'approval_sha256' in pending and (not isinstance(pending['approval_sha256'], str)
+                                                  or not SHA.fullmatch(pending['approval_sha256'])):
+                raise RuntimeError('Invalid approval digest in pending transaction')
             if 'private_home' in pending and (pending['private_home'] is not True or pending['phase'] == 'ready'):
                 raise RuntimeError('Invalid staging HOME metadata')
             if 'source' in pending:
@@ -441,8 +434,22 @@ class Manager:
     def require_space(self, estimate=None):
         storage.require(estimate or storage.estimate(self.directory))
 
+    def approved_release(self):
+        release, approval = catalog.verify(self.root)
+        catalog.check_history(self.directory, approval)
+        return release, approval
+
     def release(self):
-        return release_record(vm.read_json(self.root / 'arch/releases/testing.json'))
+        return self.approved_release()[0]
+
+    def remember_release(self, approval):
+        # This history belongs to the host. A local rollback must not rewind it.
+        if not catalog.check_history(self.directory, approval):
+            atomic_json(self.directory / catalog.CHECKPOINT, catalog.checkpoint(approval))
+
+    @staticmethod
+    def approval_matches(pending, release, approval):
+        return pending['release'] == release and pending.get('approval_sha256') == approval['sha256']
 
     def staging_plan(self, state, release):
         active = state['active']
@@ -481,14 +488,16 @@ class Manager:
     def plan(self):
         state = self.load()
         try:
-            release = self.release()
-        except (RuntimeError, ValueError, OSError) as exc:
+            release, approval = self.approved_release()
+        except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as exc:
             return {**self.staging_plan(state, None), 'release_error': str(exc)}
         result = self.staging_plan(state, release)
+        result['approval'] = approval
         pending = state['pending']
         if pending is not None:
             result['pending_phase'] = pending['phase']
-            result['can_activate'] = pending['phase'] == 'ready' and self.source_matches(state)
+            result['can_activate'] = (pending['phase'] == 'ready' and self.source_matches(state)
+                                      and self.approval_matches(pending, release, approval))
             if result['can_activate']:
                 result['activation'] = 'activate --replace-previous' if state['previous'] else 'activate'
         return result
@@ -664,7 +673,7 @@ class Manager:
         self.ensure_confirmed(state)
         if state['pending'] is not None:
             raise RuntimeError('A candidate already exists; activate it or discard it before preparing another')
-        release = self.release()
+        release, approval = self.approved_release()
         plan = self.staging_plan(state, release)
         if 'already_active' in plan['prepare_blockers']:
             raise RuntimeError('This snapshot is already active')
@@ -679,8 +688,10 @@ class Manager:
             raise RuntimeError('Unexpected existing generation or temporary disk')
         original_root = vm.sha256_file(self.disk(state['active']))
         original_home = vm.sha256_file(self.home)
+        self.remember_release(approval)
         state['generations'][identifier] = {'snapshot': release['snapshot'], 'seal': None, 'facts': {}}
         state['pending'] = {'id': identifier, 'phase': 'preparing', 'release': release, 'private_home': True,
+                            'approval_sha256': approval['sha256'],
                             'source': {'id': state['active'], 'sha256': original_root}}
         self.save(state)
         try:
@@ -752,6 +763,10 @@ class Manager:
             if not self.source_matches(state):
                 raise RuntimeError('Source system changed or has no recorded digest. '
                                    'Keep using it or run discard and prepare before activation.')
+            release, approval = self.approved_release()
+            if not self.approval_matches(state['pending'], release, approval):
+                raise RuntimeError('Missing or changed release approval. Run discard and prepare before activation.')
+            self.remember_release(approval)
             previous = state['active']
             state['generations'][previous]['seal'] = state['pending']['source']['sha256']
             state['active'] = state['pending']['id']
@@ -873,7 +888,7 @@ def check_rollback(manager, before, checks):
 def test_updates(root=ROOT, timeout=1200):
     inputs = {name: vm.sha256_file(root / name) for name in (
         'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_vm.py', 'arch/airootfs/usr/local/bin/neko-update',
-        'arch/releases/testing.json')}
+        *catalog.INPUTS)}
     atomic_json(root / 'build/logs/arch-update-test-summary.json', {'result': 'running'})
     verified = vm.verify_images(root)
     work_parent = vm.safe_directory(root / 'build/arch-update', create=True)
@@ -955,7 +970,7 @@ wmctrl -xa Thunar
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('init', 'status', 'plan', 'prepare', 'activate', 'rollback', 'discard',
+    parser.add_argument('action', choices=('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard',
                                         'forget-previous', 'run', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain'))
     parser.add_argument('--replace-previous', action='store_true',
                         help='retire the oldest recovery disk only after committing activation')
@@ -974,6 +989,10 @@ def main(argv=None):
         parser.error('--summary is valid only with plan')
     if args.action not in ('run', 'verify') and (args.uefi or args.headless):
         parser.error('only run accepts display/firmware flags; update tests are always headless BIOS+UEFI')
+    if args.action == 'check-release':
+        release, approval = catalog.verify(ROOT)
+        print(json.dumps({'release': release, 'approval': approval}, indent=2))
+        return
     for tool in ('qemu-img', 'qemu-system-x86_64', 'mkfs.ext4'):
         if shutil.which(tool) is None:
             raise RuntimeError(f'Missing host tool: {tool}')

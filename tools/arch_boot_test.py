@@ -64,10 +64,11 @@ def stage_fixture(manager, fault=None, activate=True):
                     raise RuntimeError('Unknown test fault')
                 guest.check("printf 'neko\\n' | sudo -S -p '' " + action, 'NEKO_BOOT_FAULT_INJECTED')
                 guest.poweroff()
-    release = manager.release()
+    release, approval = manager.approved_release()
     state['generations'][identifier] = {'snapshot': release['snapshot'], 'facts': facts,
                                        'seal': vm.sha256_file(manager.disk(identifier))}
     state['pending'] = {'id': identifier, 'phase': 'ready', 'release': release,
+                        'approval_sha256': approval['sha256'],
                         'source': {'id': state['active'], 'sha256': vm.sha256_file(manager.disk(state['active']))}}
     manager.save(state)
     if activate:
@@ -205,7 +206,8 @@ def customized_boot(manager, checks):
 
 def test_boot_guard(root=ROOT):
     inputs = {name: vm.sha256_file(root / name) for name in (
-        'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_boot_test.py', 'tools/arch_vm.py')}
+        'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_boot_test.py', 'tools/arch_vm.py',
+        *update.catalog.INPUTS)}
     summary_path = root / 'build/logs/arch-boot-test-summary.json'
     update.atomic_json(summary_path, {'result': 'running'})
     parent = vm.safe_directory(root / 'build/arch-boot-test', create=True)

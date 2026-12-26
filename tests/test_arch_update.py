@@ -17,6 +17,7 @@ spec = importlib.util.spec_from_file_location(
     'arch_update', Path(__file__).resolve().parents[1] / 'tools/arch_update.py')
 update = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(update)
+from arch_release_qa import signed_fixture
 
 
 class ReleaseTests(unittest.TestCase):
@@ -107,8 +108,7 @@ class ManagedUpdateTests(unittest.TestCase):
         self.make_disk(self.old)
         self.manager.home.write_bytes(b'current user files')
         self.release = json.loads((update.ROOT / 'arch/releases/testing.json').read_text())
-        (self.root / 'arch/releases').mkdir(parents=True)
-        (self.root / 'arch/releases/testing.json').write_text(json.dumps(self.release))
+        self.sign_release(1)
         self.facts = {'KERNEL': '7.2.7-arch1-1', 'PACKAGES': 'a' * 64}
         self.state = {'format': 1, 'active': self.old, 'previous': None, 'pending': None,
                       'generations': {self.old: {'snapshot': 'imported', 'seal': None,
@@ -116,9 +116,91 @@ class ManagedUpdateTests(unittest.TestCase):
         self.manager.save(self.state)
         self.initial = self.manager.state_path.read_bytes()
 
+    def sign_release(self, sequence):
+        catalog = update.catalog
+        policy, approval = signed_fixture(self.release, sequence)
+        for path, obj in ((catalog.CATALOG, self.release), (catalog.APPROVAL, approval), (catalog.POLICY, policy)):
+            update.atomic_json(self.root / path, obj)
+        self.approval_sha256 = self.manager.approved_release()[1]['sha256']
+
     def make_disk(self, identifier):
         subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2',
                         str(self.manager.disk(identifier)), '64M'], check=True)
+
+    def test_public_prepare_rejects_bad_catalogs_before_creating_images(self):
+        from arch_disk_test import INPUTS, command
+        catalog = update.catalog
+        for path in INPUTS:
+            if path in (catalog.CATALOG, catalog.APPROVAL, catalog.POLICY):
+                continue
+            destination = self.root / path
+            destination.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(update.ROOT / path, destination)
+        history = self.manager.directory / catalog.CHECKPOINT
+        self.assertEqual(json.loads(command(self.manager, 'check-release'))['release'], self.release)
+        self.assertFalse(history.exists())
+        policy = catalog.read(self.root / catalog.POLICY)
+        approval = catalog.read(self.root / catalog.APPROVAL)
+        expired = signed_fixture(self.release, 2, expires='2001-01-01T00:00:00Z')
+        before = {path: update.vm.sha256_file(path) for path in self.manager.directory.iterdir()}
+        for record, trust, proof, reason in (
+                ({**self.release, 'channel': 'other'}, policy, approval, 'channel or architecture'),
+                ({**self.release, 'snapshot': '2026/10/02'}, policy, approval, 'signature verification'),
+                (self.release, policy, {**approval, 'key_id': 'other'}, 'Unknown release key'),
+                (self.release, *expired, 'release expired')):
+            with self.subTest(reason=reason):
+                for path, obj in ((catalog.CATALOG, record), (catalog.POLICY, trust), (catalog.APPROVAL, proof)):
+                    update.atomic_json(self.root / path, obj)
+                command(self.manager, 'prepare', error=reason)
+                self.assertEqual(before, {path: update.vm.sha256_file(path) for path in self.manager.directory.iterdir()})
+                self.assertFalse(self.manager.plan()['can_prepare'])
+
+    def test_checkpoint_error_aborts_before_clone_and_retries_exact_release(self):
+        history = self.manager.directory / update.catalog.CHECKPOINT
+        with patch.object(update, 'clone') as clone, patch.object(os, 'replace', side_effect=OSError('injected')):
+            with self.assertRaisesRegex(OSError, 'injected'):
+                self.manager.prepare()
+            clone.assert_not_called()
+        self.assertFalse(history.exists())
+        with patch.object(self.manager, 'save', side_effect=OSError('stopped after checkpoint')):
+            with self.assertRaisesRegex(OSError, 'after checkpoint'):
+                self.manager.prepare()
+        self.assertEqual(self.manager.state_path.read_bytes(), self.initial)
+        proof = history.stat()
+        with patch.object(update, 'clone', side_effect=OSError('QA after retry')):
+            with self.assertRaisesRegex(OSError, 'after retry'):
+                self.manager.prepare()
+        self.assertTrue(os.path.samestat(proof, history.stat()))
+        self.assertEqual(self.manager.load()['pending']['phase'], 'failed')
+        self.manager.discard()
+        self.assertTrue(history.exists())
+
+    def test_legacy_or_replaced_approval_cannot_activate_a_staged_image(self):
+        self.ready()
+        for digest in (None, '0' * 64):
+            if digest is None:
+                self.state['pending'].pop('approval_sha256')
+            else:
+                self.state['pending']['approval_sha256'] = digest
+            self.manager.save(self.state)
+            self.assertFalse(self.manager.plan()['can_activate'])
+            with self.assertRaisesRegex(RuntimeError, 'approval.*discard and prepare'):
+                self.manager.activate()
+            self.assertEqual(self.manager.load()['active'], self.old)
+        self.manager.discard()
+
+    def test_revocation_between_prepare_and_activate_allows_offline_start_and_discard(self):
+        self.ready()
+        policy = self.root / update.catalog.POLICY
+        revoked = update.catalog.read(policy)
+        revoked['keys']['qa']['state'] = 'revoked'
+        update.atomic_json(policy, revoked)
+        with self.assertRaisesRegex(RuntimeError, 'Revoked'):
+            self.manager.activate()
+        policy.unlink()
+        self.assertEqual(self.manager.boot_selection()['active'], self.old)
+        self.manager.discard()
+        self.assertTrue(self.manager.status()['run_allowed'])
 
     @contextmanager
     def writer(self, path, fmt='qcow2'):
@@ -165,6 +247,7 @@ class ManagedUpdateTests(unittest.TestCase):
             'seal': update.vm.sha256_file(self.manager.disk(self.new)),
             'facts': {**self.facts, 'PACKAGES': 'b' * 64}}
         self.state['pending'] = {'id': self.new, 'phase': 'ready', 'release': self.release,
+                                 'approval_sha256': self.approval_sha256,
                                  'source': {'id': self.old, 'sha256': update.vm.sha256_file(
                                      self.manager.disk(self.old))}}
         self.manager.save(self.state)
@@ -608,7 +691,7 @@ class ManagedUpdateTests(unittest.TestCase):
 
     def next_release(self):
         self.release = {**self.release, 'snapshot': '2026/10/02'}
-        (self.root / 'arch/releases/testing.json').write_text(json.dumps(self.release))
+        self.sign_release(2)
 
     def three_roots(self):
         state = self.confirmed_update()
@@ -618,6 +701,7 @@ class ManagedUpdateTests(unittest.TestCase):
         state['generations'][third] = {'snapshot': self.release['snapshot'], 'facts': self.facts,
                                        'seal': update.vm.sha256_file(self.manager.disk(third))}
         state['pending'] = {'id': third, 'phase': 'ready', 'release': self.release,
+                            'approval_sha256': self.approval_sha256,
                             'source': {'id': self.new, 'sha256': update.vm.sha256_file(self.manager.disk(self.new))}}
         self.manager.save(state)
         return third
@@ -700,8 +784,8 @@ class ManagedUpdateTests(unittest.TestCase):
         self.assertEqual(state['previous'], self.new)
         self.manager.finish_boot(third, self.manager.begin_boot(state))
         self.assertEqual(self.manager.plan()['untracked_images'], [self.manager.disk(self.old).name])
-        (self.root / 'arch/releases/testing.json').write_text(
-            json.dumps({**self.release, 'snapshot': '2026/10/03'}))
+        self.release = {**self.release, 'snapshot': '2026/10/03'}
+        self.sign_release(3)
         with self.assertRaisesRegex(RuntimeError, 'untracked images'):
             self.manager.prepare()
         self.assertTrue(self.manager.disk(self.old).exists())
