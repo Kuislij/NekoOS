@@ -1,0 +1,41 @@
+{
+  "direct": {
+    "backup": {
+      "manifest_sha256": "17e82c0ef7759b1f421726a3ca52458366005d6adf9924a2093dfb27948982c4",
+      "no_template": true,
+      "offline_boot": true,
+      "source_hidden": true,
+      "source_unchanged": true,
+      "user_and_system_settings": true
+    },
+    "file_sha256": "0ecb7406a9bfd7e9f7af453ab8e1f00fe188d1a8df47aad498f068f8e20dcfa4",
+    "offline_repeat": true,
+    "recovered_enospc": true,
+    "same_inode": true,
+    "second_boot": "direct"
+  },
+  "grub": {
+    "backup": {
+      "manifest_sha256": "d11cd78080b6edfe68b3cb2b8c311e260f3e7c734766711824689ea2bac42a54",
+      "no_template": true,
+      "offline_boot": true,
+      "source_hidden": true,
+      "source_unchanged": true,
+      "user_and_system_settings": true
+    },
+    "file_sha256": "0ecb7406a9bfd7e9f7af453ab8e1f00fe188d1a8df47aad498f068f8e20dcfa4",
+    "offline_repeat": true,
+    "recovered_enospc": true,
+    "same_inode": true,
+    "second_boot": "uefi"
+  },
+  "inputs_sha256": {
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch.sh": "408b453662f91a62fc44107673b3be3289010d2f90e2ad0e6582139a8f6f4ba7",
+    "tools/arch_backup.py": "a9a5782e56fb68ff74395eec4ee5b5c1e1d1aaa3c0d400999d1671e29eae0031",
+    "tools/arch_persistence_test.py": "fed70a22d808b39484d5fd285e92881ece8821a3240976dbe126921b688e9468",
+    "tools/arch_vm.py": "a06681bd3da33bf26f5cde4ae2fdbd733e0b55e5580413a6cd036d005e4cbd47"
+  },
+  "result": "passed",
+  "source_template_sha256": "de9303052b33d3dc99919f9829d0a9eb735469c861add81489a8e58e34d65d41"
+}

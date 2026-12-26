@@ -70,12 +70,16 @@ def read_regular(path):
 
 
 def read_json(path):
+    return parse_json(read_regular(path), path.name)
+
+
+def parse_json(data, name):
     def unique_keys(pairs):
         result = dict(pairs)
         if len(result) != len(pairs):
-            raise RuntimeError(f'Ambiguous metadata with duplicate keys: {path.name}')
+            raise RuntimeError(f'Ambiguous metadata with duplicate keys: {name}')
         return result
-    return json.loads(read_regular(path), object_pairs_hook=unique_keys)
+    return json.loads(data, object_pairs_hook=unique_keys)
 
 
 def sha256_file(path):
@@ -200,8 +204,11 @@ def qcow_info(path):
 
 def validate_qcow(path, base):
     info = qcow_info(path)
+    allowed = {str(base)}
+    if path.parent == base.parent:
+        allowed.add(base.name)  # Atomic profile imports keep the verified base next to the overlay.
     if (info.get('format') != 'qcow2' or
-            info.get('backing-filename') != str(base) or
+            info.get('backing-filename') not in allowed or
             info.get('full-backing-filename') != str(base) or
             info.get('backing-filename-format') != 'raw'):
         raise RuntimeError('Persistent VM disk has an unexpected backing file; preserving it')
@@ -244,15 +251,17 @@ def write_new_json(path, value):
         temporary.unlink(missing_ok=True)
 
 
-def create_qcow(path, base):
+def create_qcow(path, base, *, relative=False):
     if os.path.lexists(path):
         raise RuntimeError(f'Refusing to replace an existing VM disk: {path}')
+    if relative and path.parent != base.parent:
+        raise RuntimeError('Relative backing must be in the same profile')
     descriptor, temporary_name = tempfile.mkstemp(prefix='.system-new-', dir=path.parent)
     temporary = Path(temporary_name)
     try:
         with os.fdopen(descriptor, 'rb') as stream:
             subprocess.run(['qemu-img', 'create', '-f', 'qcow2', '-F', 'raw',
-                            '-b', str(base), str(temporary)], check=True,
+                            '-b', base.name if relative else str(base), str(temporary)], check=True,
                            stdout=subprocess.DEVNULL)
             os.fsync(stream.fileno())
         publish_new(temporary, path)
@@ -347,8 +356,16 @@ def finish_creation(directory):
     return disk, record['mode'], assets.get('kernel'), assets.get('initramfs')
 
 
-def prepare_persistent(root, verified=None):
-    directory = safe_directory(root / 'out/arch/disks', create=True)
+def profile_path(root, profile=None):
+    if profile is None:
+        return root / 'out/arch/disks'
+    if not isinstance(profile, str) or not re.fullmatch('[a-z0-9][a-z0-9_-]{0,47}', profile):
+        raise RuntimeError('Choose a profile name with 1-48 lowercase letters, digits, _ or -')
+    return root / 'out/arch/profiles' / profile
+
+
+def prepare_persistent(root, verified=None, *, profile=None):
+    directory = safe_directory(profile_path(root, profile), create=profile is None)
     disk = directory / 'system.qcow2'
     metadata = directory / 'system.json'
     if os.path.lexists(directory / 'system.creating.json'):
@@ -824,6 +841,7 @@ def main(argv=None):
     parser.add_argument('--no-build', action='store_true', help='require existing verified images')
     parser.add_argument('--headless', action='store_true', help='hide the QEMU window')
     parser.add_argument('--offline', action='store_true', help='launch the saved VM without a network adapter')
+    parser.add_argument('--profile', help='run an explicitly restored copy, leaving the ordinary disk alone')
     parser.add_argument('--uefi', action='store_true',
                         help='run with private UEFI firmware, or add a third UEFI test boot')
     parser.add_argument('--timeout', type=int, default=480,
@@ -831,8 +849,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.timeout < 1:
         parser.error('--timeout must be positive')
-    if args.offline and args.action != 'run':
-        parser.error('--offline requires run')
+    if (args.offline or args.profile is not None) and args.action != 'run':
+        parser.error('--offline and --profile require run')
     if sys.platform != 'linux' or os.geteuid() == 0:
         parser.error('run as a regular Linux / WSL2 user')
     if str(ROOT).startswith('/mnt/'):
@@ -840,14 +858,17 @@ def main(argv=None):
     for tool in ('qemu-img', 'qemu-system-x86_64'):
         if shutil.which(tool) is None:
             raise RuntimeError(f'Missing host tool: {tool}')
-    lock_path = (ROOT / 'build/arch/.test.lock' if args.action == 'test'
-                 else ROOT / 'out/arch/disks/.run-lock')
+    directory = profile_path(ROOT, args.profile)
+    if args.profile is not None:
+        safe_directory(directory)
+    lock_path = ROOT / 'build/arch/.test.lock' if args.action == 'test' else directory / '.run-lock'
     with file_lock(lock_path):
         if args.action == 'run':
             print('Подготавливаю запуск NekoOS…', flush=True)
-        directory = ROOT / 'out/arch/disks'
         installed = args.action == 'run' and any(os.path.lexists(directory / name) for name in
                                                 ('system.qcow2', 'system.json', 'system.creating.json'))
+        if args.profile is not None and not installed:
+            raise RuntimeError('No saved VM in the requested profile')
         if not installed:
             ensure_images(ROOT, args.no_build or args.offline)
         with file_lock(ROOT / 'build/arch/.build.lock', shared=True):
@@ -855,7 +876,7 @@ def main(argv=None):
             if args.action == 'test':
                 test_desktop(ROOT, verified, args.headless, args.uefi, args.timeout)
             else:
-                disk, mode, kernel, initramfs = prepare_persistent(ROOT, verified)
+                disk, mode, kernel, initramfs = prepare_persistent(ROOT, verified, profile=args.profile)
                 if mode == 'direct':
                     print('Arch VM uses the explicit direct-boot fallback; GRUB is unavailable.',
                           flush=True)

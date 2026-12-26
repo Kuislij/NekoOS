@@ -5,6 +5,8 @@ param(
     [switch]$Test,
     [switch]$Headless,
     [switch]$Offline,
+    [ValidatePattern('^[a-z0-9][a-z0-9_-]{0,47}$')]
+    [string]$ProfileName,
     [switch]$Uefi,
     [switch]$Iso,
     [switch]$Usb,
@@ -28,6 +30,10 @@ $nekoArguments = @('-d', $Distribution, '-u', $LinuxUser, '--cd', $LinuxPath,
 if ($Iso) { $nekoArguments += 'iso' }
 if ($Managed) { $nekoArguments += 'update' }
 $nekoArguments += $nekoAction
+if ($ProfileName) {
+    if ($Build -or $Test -or $Iso -or $Managed) { throw '-ProfileName selects a restored ordinary VM only.' }
+    $nekoArguments += @('--profile', $ProfileName)
+}
 if ($Offline) {
     if ($Build -or $Test -or $Iso -or $Managed) { throw '-Offline applies to the ordinary VM only.' }
     $nekoArguments += '--offline'

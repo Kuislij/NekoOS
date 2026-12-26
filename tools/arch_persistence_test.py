@@ -15,7 +15,8 @@ import arch_vm as vm
 
 
 ROOT = vm.ROOT
-INPUTS = ('os', 'scripts/arch.sh', 'tools/arch_vm.py', 'tools/arch_persistence_test.py')
+INPUTS = ('os', 'scripts/arch.sh', 'tools/arch_vm.py', 'tools/arch_persistence_test.py',
+          'tools/arch_backup.py')
 NOTE = 'NekoOS VM persistence check\n'
 DIGEST = hashlib.sha256(NOTE.encode()).hexdigest()
 CHECK = r'''
@@ -25,6 +26,7 @@ test -O "$HOME/Documents/recovery.txt"
 test "$(sha256sum "$HOME/Documents/recovery.txt" | cut -d" " -f1)" = %s
 test "$(stat -c %%a "$HOME/Documents/recovery.txt")" = 600
 test "$(cat /etc/neko-recovery-check)" = saved
+test "$(cat "$HOME/.config/neko-recovery.conf")" = restored
 ''' % DIGEST
 
 
@@ -68,8 +70,10 @@ def checkout(work):
         shutil.copyfile(ROOT / name, work / name)
 
 
-def boot(work, tag, write=False, uefi=False):
+def boot(work, tag, write=False, uefi=False, profile=None):
     command = ['bash', str(work / 'os'), 'arch', 'run', '--headless', '--no-build', '--offline']
+    if profile is not None:
+        command.extend(['--profile', profile])
     if uefi:
         command.append('--uefi')
     if (work / 'out/arch/images').exists():
@@ -81,10 +85,43 @@ def boot(work, tag, write=False, uefi=False):
             guest.check(r'''
 umask 077
 echo 'NekoOS VM persistence check' > "$HOME/Documents/recovery.txt"
+echo restored > "$HOME/.config/neko-recovery.conf"
 printf 'neko\n' | sudo -S -p '' bash -c 'umask 022; echo saved > /etc/neko-recovery-check'
 ''', 'NEKO_PERSISTENCE_WROTE_FILES')
         guest.check(CHECK, 'NEKO_PERSISTENCE_MATCH')
         guest.poweroff()
+
+
+def transfer(work, mode):
+    def cli(root, *args):
+        result = subprocess.run(['bash', 'os', 'arch', *args], cwd=root,
+                                text=True, capture_output=True, timeout=600)
+        if result.returncode:
+            raise RuntimeError(f'Backup operation {args[0]} failed: {result.stderr}')
+        return result.stdout.strip().splitlines()[-1].removeprefix('NEKO_BACKUP_SHA256=')
+
+    original = work / 'out/arch/disks'
+    files = ('system.qcow2', 'system.json')
+    before = [vm.sha256_file(original / path) for path in files]
+    with tempfile.TemporaryDirectory(prefix='transfer-', dir=work.parent) as name:
+        backup = Path(name) / 'archive'
+        other = Path(name) / 'restored'
+        checkout(other)
+        digest = cli(work, 'backup', str(backup))
+        if not vm.valid_digest(digest):
+            raise RuntimeError('Missing backup digest')
+        # Hide the old absolute backing path. The destination has no template.
+        original.rename(work / 'out/arch/offline')
+        if cli(other, 'check-backup', str(backup), '--sha256', digest) != digest:
+            raise RuntimeError('Backup check returned a different digest')
+        if cli(other, 'restore', str(backup), '--profile', 'copy', '--sha256', digest) != digest:
+            raise RuntimeError('Restored the wrong backup')
+        boot(other, mode + '-restored', uefi=mode == 'grub', profile='copy')
+        if before != [vm.sha256_file(work / 'out/arch/offline' / path) for path in files]:
+            raise RuntimeError('Transfer modified the source VM')
+    print(f'NEKO_BACKUP_{mode.upper()}_PASSED', flush=True)
+    return {'manifest_sha256': digest, 'source_hidden': True, 'source_unchanged': True,
+            'no_template': True, 'offline_boot': True, 'user_and_system_settings': True}
 
 
 def exercise(work, verified):
@@ -117,13 +154,14 @@ def exercise(work, verified):
         raise RuntimeError('Repeat boot replaced the persistent disk')
     print(f'NEKO_PERSISTENCE_{mode.upper()}_PASSED', flush=True)
     return {'recovered_enospc': True, 'same_inode': True, 'offline_repeat': True,
+            'backup': transfer(work, mode),
             'second_boot': 'uefi' if mode == 'grub' else 'direct', 'file_sha256': DIGEST}
 
 
 def main():
     if sys.platform != 'linux' or os.geteuid() == 0 or str(ROOT).startswith('/mnt/'):
         raise RuntimeError('Run in the native Linux checkout as an ordinary user')
-    for tool in ('sfdisk', 'dd', 'e2fsck', 'debugfs', 'qemu-system-x86_64', 'qemu-img'):
+    for tool in ('sfdisk', 'dd', 'e2fsck', 'debugfs', 'blkid', 'qemu-system-x86_64', 'qemu-img'):
         if not shutil.which(tool):
             raise RuntimeError(f'Missing persistence test tool: {tool}')
     with vm.file_lock(ROOT / 'build/arch/.test.lock'), vm.file_lock(
