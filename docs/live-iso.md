@@ -7,8 +7,19 @@ Xorg/Xfce, Thunar, Firefox, NetworkManager, Bash, GCC и firmware.
 
 ## Запуск и проверка
 
+Локальная [сборка `050e3da`](validation/live-build-2026-12-26.json) содержит
+497 пакетов. Она прошла [четыре загрузки QEMU](validation/live-desktop-2026-12-26.json)
+с проверкой ввода, сброса временных данных и неизменности контрольного
+диска. Сумма SHA-256 этого файла
+`4c59a9c555c9460c90f3de793f51ec6d9adb3739142460e9ce427c2cc01322e6`.
+При новой сборке используйте её собственный манифест. Сумма файла
+не заменяет проверку происхождения образа.
+
 В Windows для ручной проверки откройте ярлык **NekoOS Live**.
 [Настройка VirtualBox и сохранение сеанса](virtualbox.md).
+В новом профиле используйте кнопку **Приложения NekoOS** на нижней панели
+или **Alt+F2** → `neko-apps`. Введите название программы и нажмите **Ctrl+O**.
+В Live доступен просмотрщик Ristretto. [Описание каталога](apps.md)
 Команды ниже открывают QEMU и остаются доступны для автоматических тестов.
 
 В PowerShell из `F:\NekoOS`:
@@ -42,10 +53,11 @@ Linux-команды из нативной Linux filesystem, от обычног
 ```bash
 bash os arch iso build
 bash os arch iso verify
-bash os arch iso test --no-build --headless
+bash os arch iso test --no-build --headless --timeout 900 --apps
 bash os arch iso run --no-build --uefi --usb
 ```
 
+Для старого образа без каталога и Ristretto опустите `--apps`.
 Хосту нужны curl, GnuPG, tar, zstd, rsync, Python, util-linux, e2fsprogs,
 QEMU и OVMF. Сборщик получает Linux-root через WSL или sudo, создаёт
 изолированный chroot, ставит закреплённый archiso и вызывает mkarchiso.

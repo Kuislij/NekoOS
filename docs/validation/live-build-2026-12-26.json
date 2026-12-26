@@ -1,0 +1,29 @@
+{
+  "build": {
+    "format": 1,
+    "snapshot": "2026/09/29",
+    "profile_sha256": "e50419af92e19a535f0e7e479a8a66d911aa2bc5b610df5e0647322b70ac0008",
+    "git_commit": "050e3da7eb57af243639e7372bb343b4a26169f2",
+    "source_dirty": false,
+    "archiso": "90-1",
+    "source_date_epoch": 1790812800,
+    "live_persistence": false,
+    "secure_boot": false
+  },
+  "files_sha256": {
+    "nekoos-live-x86_64.iso": "4c59a9c555c9460c90f3de793f51ec6d9adb3739142460e9ce427c2cc01322e6",
+    "packages.lock": "0a80cd0c1ffc710a099a18d2b7cf235ae6deceaba0e72f072d9cd9a7383dfd94",
+    "build-info.json": "d4e3189fc19b239ddfa1d72fc590cc30be24a70c32e79e5dd62981d86408f0e7",
+    "archiso-version.txt": "53a4207561283106795b8c77d3185b3af3e7fd7a0ab57b4e8971103c9f2f1aad",
+    "boot-modes.txt": "86331a7846c4c87011db3ab4cda9d767613497e31986bdb7c0dd957b2f2e5318"
+  },
+  "packages": 497,
+  "selected_packages": [
+    "firefox 156.0.1-1",
+    "linux 7.2.7.arch1-1",
+    "mousepad 0.7.0-1",
+    "ristretto 0.14.0-1",
+    "thunar 4.20.10-1",
+    "virtualbox-guest-utils 7.2.20-1"
+  ]
+}

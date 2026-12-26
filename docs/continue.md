@@ -24,7 +24,7 @@
 git status --short --branch
 git log -5 --oneline
 gh issue list --repo Kuislij/NekoOS --state open --limit 100 --json number,title,labels,milestone
-gh issue view 1 --repo Kuislij/NekoOS --comments
+gh issue view 18 --repo Kuislij/NekoOS --comments
 wsl -d Ubuntu -u neko --cd /home/neko/src/NekoOS -- git status --short --branch
 ```
 
@@ -39,6 +39,9 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Сценарий | Команда в Linux-копии |
 | --- | --- |
 | Проверка инструментов | `python3 -m unittest discover -s tests -v` |
+| Синтаксис команд и пускателей | `bash scripts/check-shell.sh` в Linux и `.\scripts\check-launchers.ps1` в PowerShell |
+| Выбор приложения без загрузки пакетов | `bash os arch apps plan org.xfce.Thunar --json` |
+| Установка, запуск, повторная загрузка и удаление в одноразовой VM | `bash os arch test-apps --installed-client` |
 | Обычная VM с готовым проверенным шаблоном | `bash os arch test --no-build --headless --uefi` |
 | Прерванное создание, резервирование и перенос обычной VM, GRUB и direct | `bash os arch test-persistence` |
 | Подпись и срок действия локального каталога без обращения к сети | `bash os arch update check-release` |
@@ -48,7 +51,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Обрыв передачи, повторная проверка и очистка кэша | `bash os arch update test-cache` |
 | Ошибки первого запуска и восстановление | `bash os arch update test-boot` |
 | Прерванная подготовка и блокировки дисков | `bash os arch update test-disks` |
-| Live ISO с готовым образом | `bash os arch iso test --no-build --headless` |
+| Live ISO с готовым образом и каталогом | `bash os arch iso test --no-build --headless --timeout 900 --apps` |
 
 Выбирайте проверки по изменённому сценарию. Для нового образа сначала
 пересоберите затронутый профиль. Проверки с `--no-build` используют уже
@@ -60,6 +63,22 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 используйте временные образы. Команда `verify` загружает действующую
 управляемую VM. Для P0 сначала прочитайте
 [известные ограничения](managed-updates.md#известные-ограничения).
+
+## Точка продолжения после проверок 26 декабря 2026
+
+Начните с [№18](https://github.com/Kuislij/NekoOS/issues/18) и
+[прогона Ristretto](validation-app-transaction-2026-12-26.md). Для теста
+нового клиента на старом шаблоне доступен `bash os arch test-apps`.
+Этот вариант доставляет только клиент в одноразовую копию системы.
+Для проверки содержимого нового образа используйте `--installed-client`.
+Для старого Live без каталога опустите `--apps`. При проверке новой
+сборки сохраняйте этот параметр.
+
+Дальше нужно согласовать изменение приложения с менеджером поколений
+и проверить прерывание транзакции. Одновременно различайте список
+возможных доступов и доказанную изоляцию из задачи №19. Отдельно
+планируйте доверие к следующему выпуску. Для каталога testing №1
+использовался одноразовый ключ, [порядок ротации](release-trust.md).
 
 ## Как передать работу следующему сеансу
 

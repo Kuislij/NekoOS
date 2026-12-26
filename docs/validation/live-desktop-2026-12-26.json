@@ -1,0 +1,14 @@
+{
+  "result": "passed",
+  "iso_sha256": "4c59a9c555c9460c90f3de793f51ec6d9adb3739142460e9ce427c2cc01322e6",
+  "boot_modes": [
+    "bios-cd",
+    "uefi-cd",
+    "bios-usb",
+    "uefi-usb"
+  ],
+  "internal_probe_sha256": "598563f5dde9de823f3733365236a3a64ed8b48abc943a140897143d8000e86c",
+  "internal_disk_unchanged": true,
+  "live_state_reset_between_boots": true,
+  "catalog_search_bios_cd": true
+}
