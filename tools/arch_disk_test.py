@@ -162,7 +162,8 @@ def source_and_recovery(manager):
         guest.poweroff()
     state = manager.load()
     if state['active'] != candidate or state['previous'] != active or state['trial'] is not None:
-        raise RuntimeError('Writing only HOME invalidated the prepared system')
+        raise RuntimeError('Updated HOME boot did not keep the selected generation. '
+                           f'Last recovery: {state["last_recovery"]}')
     damaged_secondary(manager, active, 'previous', latest)
     print('NEKO_CURRENT_HOME_AND_DAMAGED_PREVIOUS_PASSED', flush=True)
     return {'stale_after_etc_edit_refused': True, 'home_only_edit_visible_uefi': True,

@@ -26,6 +26,7 @@ import arch_cache as cache
 from arch_release import release_record
 
 ROOT = Path(__file__).resolve().parents[1]
+BOOT_TIMEOUT = 360
 ID = re.compile(r'gen-[0-9a-f]{32}')
 SHA = re.compile(r'[0-9a-f]{64}')
 NOTE = 'NekoOS: данные отдельно от версии системы.\n'
@@ -569,7 +570,7 @@ class Manager:
         raise error  # Host/display/storage startup failures do not select another OS.
 
     @contextmanager
-    def guarded_boot(self, tag='first-boot', headless=True, uefi=False, timeout=180, offline=False):
+    def guarded_boot(self, tag='first-boot', headless=True, uefi=False, timeout=BOOT_TIMEOUT, offline=False):
         state = self.boot_selection()
         if state['trial'] is not None and state['trial']['phase'] == 'booting':
             state = self.recover_boot('interrupted_boot')
@@ -866,13 +867,13 @@ class Manager:
                 raise RuntimeError('Keep the fallback during staging. Use activate --replace-previous when ready.')
             self.remove_generation(state, 'previous', state['previous'], locks['previous'])
 
-    def run(self, headless=False, uefi=False):
+    def run(self, headless=False, uefi=False, timeout=BOOT_TIMEOUT):
         state = self.boot_selection()
         if state['trial'] is not None:
             print('Проверяю первый запуск. Журнал: build/logs/arch-update-first-boot.log', flush=True)
             if headless:
                 print('При первом запуске консоль занята проверкой. Для обычной консоли запустите VM повторно после подтверждения.', flush=True)
-            with self.guarded_boot(headless=headless, uefi=uefi) as guest:
+            with self.guarded_boot(headless=headless, uefi=uefi, timeout=timeout) as guest:
                 guest.process.wait()
             return
         with tempfile.TemporaryDirectory(prefix='managed-run-', dir=self.directory) as name:
@@ -881,8 +882,8 @@ class Manager:
             command += ['-drive', f'file={str(self.home).replace(",", ",,")},format=raw,if=virtio']
             vm.run_vm(command, headless, self.root)
 
-    def verify(self, uefi=False):
-        with self.guarded_boot(tag='verify-boot', uefi=uefi) as guest:
+    def verify(self, uefi=False, timeout=BOOT_TIMEOUT):
+        with self.guarded_boot(tag='verify-boot', uefi=uefi, timeout=timeout) as guest:
             guest.qmp.screenshot(self.previews / 'arch-verified-boot.png')
             guest.poweroff()
         print('NEKO_MANAGED_BOOT_VERIFIED', flush=True)
@@ -1019,10 +1020,12 @@ def main(argv=None):
     parser.add_argument('--summary', action='store_true', help='show the update plan in plain language')
     parser.add_argument('--headless', action='store_true')
     parser.add_argument('--uefi', action='store_true')
-    parser.add_argument('--timeout', type=int, default=1200)
+    parser.add_argument('--timeout', type=int, help='seconds per guest boot, 360 for run/verify, 1200 for staging')
     args = parser.parse_args(argv)
     if sys.platform != 'linux' or os.geteuid() == 0 or str(ROOT).startswith('/mnt/'):
         parser.error('use an ordinary user in the native Linux workspace')
+    if args.timeout is None:
+        args.timeout = BOOT_TIMEOUT if args.action in ('run', 'verify') else 1200
     if args.timeout < 1:
         parser.error('--timeout must be positive')
     if args.no_cache and args.action not in ('prepare', 'plan'):
@@ -1086,9 +1089,9 @@ def main(argv=None):
         elif args.action == 'activate':
             manager.activate(replace_previous=args.replace_previous)
         elif args.action == 'run':
-            manager.run(args.headless, args.uefi)
+            manager.run(args.headless, args.uefi, timeout=args.timeout)
         elif args.action == 'verify':
-            manager.verify(args.uefi)
+            manager.verify(args.uefi, timeout=args.timeout)
         elif args.action == 'forget-previous':
             manager.forget_previous()
         else:

@@ -11,6 +11,8 @@ param(
     [switch]$Iso,
     [switch]$Usb,
     [switch]$Managed,
+    [ValidateRange(1, 86400)]
+    [int]$BootTimeout,
     [string]$Distribution = 'Ubuntu',
     [string]$LinuxUser = 'neko',
     [string]$LinuxPath = '/home/neko/src/NekoOS'
@@ -30,6 +32,10 @@ $nekoArguments = @('-d', $Distribution, '-u', $LinuxUser, '--cd', $LinuxPath,
 if ($Iso) { $nekoArguments += 'iso' }
 if ($Managed) { $nekoArguments += 'update' }
 $nekoArguments += $nekoAction
+if ($PSBoundParameters.ContainsKey('BootTimeout')) {
+    if (!$Managed -or $Test) { throw '-BootTimeout selects the first managed boot only.' }
+    $nekoArguments += @('--timeout', "$BootTimeout")
+}
 if ($ProfileName) {
     if ($Build -or $Test -or $Iso -or $Managed) { throw '-ProfileName selects a restored ordinary VM only.' }
     $nekoArguments += @('--profile', $ProfileName)

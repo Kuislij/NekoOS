@@ -879,6 +879,19 @@ class ManagedUpdateTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'first-boot recovery state'):
                 self.manager.load()
 
+    def test_guard_limit_is_bounded_and_can_be_set_for_slow_hosts(self):
+        self.ready()
+        self.manager.activate()
+        with patch.object(self.manager, 'boot', side_effect=OSError('no display')) as launch:
+            with self.assertRaises(OSError):
+                self.manager.run(headless=True)
+            self.assertEqual(launch.call_args.kwargs['timeout'], 360)
+            with self.assertRaises(OSError):
+                self.manager.verify(uefi=True, timeout=480)
+            self.assertEqual(launch.call_args.kwargs['timeout'], 480)
+            self.assertTrue(launch.call_args.args[3])
+        self.assertEqual(self.manager.load()['trial']['phase'], 'armed')
+
     def test_host_start_failure_keeps_selected_system_retryable(self):
         self.ready(); self.manager.activate()
         with patch.object(self.manager, 'boot', side_effect=OSError('display not available')):

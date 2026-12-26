@@ -6,6 +6,8 @@ param(
     [switch]$ReplacePrevious,
     [switch]$Json,
     [switch]$NoCache,
+    [ValidateRange(1, 86400)]
+    [int]$BootTimeout,
     [string]$Distribution = 'Ubuntu',
     [string]$LinuxUser = 'neko',
     [string]$LinuxPath = '/home/neko/src/NekoOS'
@@ -14,6 +16,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $nekoArguments = @('-d', $Distribution, '-u', $LinuxUser, '--cd', $LinuxPath,
     '--', 'bash', 'os', 'arch', 'update', $Action)
+if ($PSBoundParameters.ContainsKey('BootTimeout')) {
+    if ($Action -ne 'verify') { throw '-BootTimeout is only valid for verify.' }
+    $nekoArguments += @('--timeout', "$BootTimeout")
+}
 if ($ReplacePrevious) {
     if ($Action -ne 'activate') { throw '-ReplacePrevious is valid only with activate.' }
     $nekoArguments += '--replace-previous'
