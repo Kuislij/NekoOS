@@ -36,8 +36,11 @@ for directory in .config .config/xfce4 .config/xfce4/xfconf .config/xfce4/xfconf
     install -d -m 0755 -o neko -g neko "$neko_home/$directory"
 done
 panel_config="$neko_home/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-if [[ ! -e "$panel_config" ]]; then
-    install -m 0644 -o neko -g neko /etc/xdg/xfce4/panel/default.xml "$panel_config"
+if [[ ! -e "$panel_config" && ! -L "$panel_config" ]]; then
+    panel_template=$(mktemp)
+    python3 -IB /usr/local/lib/nekoos/apps/panel.py < /etc/xdg/xfce4/panel/default.xml > "$panel_template"
+    install -m 0644 -o neko -g neko "$panel_template" "$panel_config"
+    rm -f -- "$panel_template"
 fi
 chmod 0755 /usr/local/lib/nekoos/setup-desktop.sh /usr/local/lib/nekoos/desktop-first-login.sh
 chmod 0755 /usr/local/bin/neko-update

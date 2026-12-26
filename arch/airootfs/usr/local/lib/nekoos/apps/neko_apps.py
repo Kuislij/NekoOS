@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline application records and source selection. Never invokes an installer."""
+"""Offline catalog and explicit, limited transactions on the NekoOS development disk."""
 import argparse
 from contextlib import contextmanager
 import datetime
@@ -13,11 +13,16 @@ import subprocess
 import sys
 import tempfile
 
+# The installed launcher uses an isolated interpreter without script search paths.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import arch_app
+
 
 CATALOG = Path(__file__).with_name('catalog.json')
 SOURCES = ('arch', 'aur', 'ubuntu', 'debian', 'flatpak')
 LAUNCHERS = {
     'org.xfce.Thunar': ('thunar', 'thunar.desktop'),
+    'org.xfce.ristretto': ('ristretto', 'org.xfce.ristretto.desktop'),
     'org.xfce.mousepad': ('mousepad', 'org.xfce.mousepad.desktop'),
     'org.mozilla.firefox': ('firefox', 'firefox.desktop')
 }
@@ -485,6 +490,25 @@ def describe(record):
                       record['target'], heading, details])
 
 
+def installed_apps(catalog):
+    packages = dict(line.split(' ', 1) for line in arch_app.query('/usr/bin/pacman', '-Q').splitlines())
+    return [{'id': app['id'], 'name': app['name'], 'package': package, 'version': packages[package]}
+            for app in catalog['applications'] if app['id'] in LAUNCHERS
+            for package, _ in [LAUNCHERS[app['id']]] if package in packages]
+
+
+def describe_transaction(item):
+    if not item['change']:
+        return 'Изменений нет. Нужное состояние уже достигнуто.'
+    action = 'Установка' if item['operation'] == 'install' else 'Удаление'
+    return '\n'.join([
+        f"{action} · Arch extra · {item['package']} {item['version']} · {item['snapshot']}",
+        f"Загрузить {item['download_bytes']} байт. Изменение на диске {item['installed_delta_bytes']:+d} байт.",
+        'Другие пакеты не меняются. Файлы пользователя сохраняются.',
+        'Готово.' if item['applied'] else 'Это план. Для выполнения повторите команду с --confirm.'
+    ])
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='operation', required=True)
@@ -492,6 +516,12 @@ def main(argv=None):
     find.add_argument('query', nargs='?', default='')
     find.add_argument('--json', action='store_true')
     commands.add_parser('open').add_argument('identity')
+    commands.add_parser('list').add_argument('--json', action='store_true')
+    for action in ('install', 'remove'):
+        transaction = commands.add_parser(action)
+        transaction.add_argument('identity')
+        transaction.add_argument('--confirm', action='store_true')
+        transaction.add_argument('--json', action='store_true')
     for operation in ('show', 'plan', 'pin', 'unpin'):
         sub = commands.add_parser(operation)
         sub.add_argument('identity')
@@ -518,6 +548,16 @@ def main(argv=None):
     catalog = validate(read_json(CATALOG)) if operation != 'unpin' else None
     if operation == 'open':
         launch(catalog, **args)
+        return 0
+    if operation == 'list':
+        rows = installed_apps(catalog)
+        print(json.dumps({'installed': rows}, ensure_ascii=False) if machine else
+              '\n'.join(f"{r['id']}  {r['package']} {r['version']}" for r in rows) or 'Нет установленных программ из каталога.')
+        return 0
+    if operation in ('install', 'remove'):
+        record = preference(catalog, args['identity'], 'plan', source='arch')
+        result = arch_app.request(operation, record, args['confirm'])
+        print(json.dumps(result, ensure_ascii=False) if machine else describe_transaction(result))
         return 0
     if operation == 'search':
         record = {'target': catalog['target'], 'results': search(catalog, **args)}

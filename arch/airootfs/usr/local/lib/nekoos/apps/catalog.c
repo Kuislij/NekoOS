@@ -52,6 +52,7 @@ static GtkWidget *scroll(GtkWidget *child) {
 
 static const char *icon_name(const char *app) {
     if (g_str_equal(app, "org.xfce.Thunar")) return "system-file-manager";
+    if (g_str_equal(app, "org.xfce.ristretto")) return "org.xfce.ristretto";
     if (g_str_equal(app, "org.mozilla.firefox")) return "firefox";
     if (g_str_equal(app, "org.xfce.mousepad")) return "accessories-text-editor";
     return "application-x-executable";

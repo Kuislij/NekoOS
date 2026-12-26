@@ -1,0 +1,172 @@
+"""Read-only selection and the one explicitly supported pacman transaction."""
+import hashlib
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+import xml.etree.ElementTree as ET
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'arch/airootfs/usr/local/lib/nekoos/apps'))
+import arch_app as app
+import neko_apps as client
+import panel
+
+
+def fake_response(rc, data):
+    return SimpleNamespace(returncode=rc, stdout=data)
+
+
+class ArchAppTests(unittest.TestCase):
+    def setUp(self):
+        self.catalog = client.validate(client.read_json(client.CATALOG))
+        self.record = client.plan(self.catalog, app.IDENTITY)
+        self.expected = f'extra|{app.PACKAGE}|{app.VERSION}|{app.SHA256}|{app.FILENAME}\n'
+
+    def test_exact_package_authorization_and_metadata(self):
+        self.assertEqual(self.record['selected']['package_version'], app.VERSION)
+        self.assertEqual(hashlib.sha256(app.SIGNATURE).hexdigest(),
+                         '7917cd131081ee60aefbb41c35eb07e3dfaa3ef05c51bb4bbb7f8d1ed7dd738d')
+        sources = (ROOT / 'arch/sources.sh').read_text()
+        self.assertIn('ARCH_REPOSITORY_SNAPSHOT=' + app.SNAPSHOT, sources)
+        for repo, digest in app.DATABASES.items():
+            self.assertIn('ARCH_' + repo.upper() + '_SHA256=' + digest, sources)
+        with patch.object(app, 'preview') as preview, patch.object(app.os, 'geteuid', return_value=1000):
+            for field, value in [('provider', 'aur'), ('channel', 'other'), ('package', 'fake'),
+                                 ('package_version', '0.14.0-2'), ('architecture', 'i686'), ('reasons', ['trust_invalid'])]:
+                changed = dict(self.record, selected={**self.record['selected'], field: value})
+                with self.subTest(field=field), self.assertRaises(RuntimeError):
+                    app.request('install', changed, True)
+            with self.assertRaises(RuntimeError):
+                app.request('remove', dict(self.record, migration={'to': 'arch'}), True)
+            with self.assertRaises(RuntimeError):
+                app.request('install', client.plan(self.catalog, 'org.mozilla.firefox'), True)
+            preview.assert_not_called()
+
+    def test_only_reviewed_base_plus_optional_application(self):
+        before = 'a 1-1\nz 2-1\n'
+        with patch.object(app, 'BASE', hashlib.sha256(before.encode()).hexdigest()):
+            self.assertFalse(app.package_state(before))
+            self.assertTrue(app.package_state('a 1-1\nristretto 0.14.0-1\nz 2-1\n'))
+            for change in ('z 3-1\n', 'ristretto 0.15-1\n', 'ristretto 0.14.0-1\n' * 2, 'extra 1-1\n'):
+                with self.subTest(change=change), self.assertRaises(RuntimeError):
+                    app.package_state(before + change)
+
+    def test_non_mutating_preview_and_idempotent_request(self):
+        with patch.object(app, 'check_guest', return_value=False) as state, \
+                patch.object(app.os, 'geteuid', return_value=1000), \
+                patch.object(app, 'query', return_value=self.expected), \
+                patch.object(app, 'download') as get, patch.object(app.subprocess, 'run') as command:
+            plan = app.request('install', self.record)
+            self.assertEqual(plan['download_bytes'], 275178)
+            self.assertEqual(plan['installed_delta_bytes'], 1102258)
+            self.assertFalse(plan['applied'])
+            self.assertFalse(app.request('remove', self.record, True)['change'])
+            state.return_value = True
+            self.assertFalse(app.request('install', self.record, True)['change'])
+            get.assert_not_called()
+            command.assert_not_called()
+
+    def test_no_extra_targets_or_implicit_updates(self):
+        with patch.object(app, 'check_guest', return_value=False) as state, patch.object(app, 'query') as ask:
+            for text in ('', self.expected + 'core|another\n', self.expected.replace('extra|', 'core|'),
+                         self.expected.replace(app.SHA256, '0' * 64)):
+                ask.return_value = text
+                with self.subTest(output=text), self.assertRaises(RuntimeError):
+                    app.preview('install')
+            ask.return_value = self.expected
+            with patch.object(app.shutil, 'disk_usage', return_value=SimpleNamespace(free=0)), \
+                    self.assertRaisesRegex(RuntimeError, 'места'):
+                app.preview('install')
+            state.return_value = True
+            ask.return_value = 'ristretto|0.14.0-1\nother|1-1\n'
+            with self.assertRaises(RuntimeError):
+                app.preview('remove')
+            ask.return_value = 'ristretto|0.14.0-1\n'
+            self.assertEqual(app.preview('remove')['installed_delta_bytes'], -1102258)
+
+    def test_guest_constraints(self):
+        with patch.object(Path, 'read_text', return_value='ID=nekoos\nBUILD_ID=arch-desktop-dev\n'), \
+                patch.object(app, 'query') as query, patch.object(app.os.path, 'ismount', return_value=True):
+            for responses in (['oracle'], ['kvm', 'overlay overlay'], ['kvm', '/dev/vda3 ext4']):
+                query.side_effect = responses
+                with self.assertRaises(RuntimeError):
+                    app.check_guest()
+        with patch.object(Path, 'read_text', return_value='ID=arch\n'), self.assertRaises(RuntimeError):
+            app.check_guest()
+
+    def test_transport_retry_never_masks_tampering(self):
+        data = b'valid'
+        with patch.object(app, 'BYTES', len(data)), patch.object(app, 'SHA256', hashlib.sha256(data).hexdigest()), \
+                patch.object(app.subprocess, 'run') as command:
+            for failure in (fake_response(7, b'000'), fake_response(22, b'404'), fake_response(22, b'503')):
+                command.side_effect = [failure, fake_response(0, data + b'200')]
+                self.assertEqual(app.download(), data)
+                self.assertIn('umea.archive.pkgbuild.com', command.call_args.args[0][-1])
+            for failure in (fake_response(60, b'000'), fake_response(0, b'wrong200'), fake_response(0, b'x200'),
+                            fake_response(0, data + b'206'), fake_response(22, b'403')):
+                command.reset_mock()
+                command.side_effect = [failure, fake_response(0, data + b'200')]
+                with self.assertRaises(RuntimeError):
+                    app.download()
+                self.assertEqual(command.call_count, 1)
+            command.side_effect = [fake_response(6, b'000')] * 2
+            with self.assertRaisesRegex(RuntimeError, 'архива'):
+                app.download()
+
+    def test_helper_refuses_input_before_privileged_actions(self):
+        with patch.object(app.os, 'geteuid', return_value=0), patch.object(app, 'HELPER', Path(app.__file__).resolve()), \
+                patch.object(app, 'preview') as before, patch.object(app.subprocess, 'run') as command:
+            for op, data in [('shell', b''), ('remove', b'other'), ('install', b''), ('install', b'X' * app.BYTES)]:
+                with self.subTest(op=op), self.assertRaises(RuntimeError):
+                    app.apply(op, data)
+            before.assert_not_called()
+            command.assert_not_called()
+
+    def test_request_uses_fixed_helper_and_rechecks_after_authorization(self):
+        with patch.object(app.os, 'geteuid', return_value=1000), \
+                patch.object(app, 'HELPER', Path(app.__file__).resolve()), \
+                patch.object(app, 'preview', return_value={'change': True}), \
+                patch.object(app, 'download', return_value=b'contents'), \
+                patch.object(app, 'check_guest', side_effect=[True, True]), patch.object(app.subprocess, 'run') as run:
+            self.assertTrue(app.request('install', self.record, True)['applied'])
+            self.assertEqual(run.call_args.args[0],
+                             ['/usr/bin/sudo', '--', '/usr/bin/python3', '-IB', str(app.HELPER), 'install'])
+            self.assertEqual(run.call_args.kwargs['input'], b'contents')
+            with self.assertRaisesRegex(RuntimeError, 'не подтверждён'):
+                app.request('remove', self.record, True)
+
+    def test_installed_list_includes_only_catalog_packages(self):
+        with patch.object(app, 'query', return_value='thunar 4.20.10-1\nunlisted 2\nristretto 0.14.0-1\n'):
+            self.assertEqual({row['package'] for row in client.installed_apps(self.catalog)}, {'thunar', 'ristretto'})
+
+    def test_preview_cli_machine_output(self):
+        with tempfile.TemporaryDirectory() as home, patch.dict('os.environ', XDG_CONFIG_HOME=home), \
+                patch.object(app.os, 'geteuid', return_value=1000), patch.object(app, 'check_guest', return_value=False), \
+                patch.object(app, 'query', return_value=self.expected), patch('sys.stdout', new=io.StringIO()) as out:
+            self.assertEqual(client.main(['install', app.IDENTITY, '--json']), 0)
+            self.assertFalse(json.loads(out.getvalue())['applied'])
+            self.assertFalse(list(Path(home).iterdir()))
+
+    def test_new_profile_keeps_existing_dock_entries(self):
+        root = ET.fromstring('''<channel>
+          <property name="panels"><property name="panel-2">
+            <property name="plugin-ids" type="array"><value value="3"/><value value="1"/></property>
+          </property></property>
+          <property name="plugins">
+            <property name="plugin-1"><property name="items"><value value="xfce4-appfinder.desktop"/></property></property>
+            <property name="plugin-3" value="showdesktop"/>
+          </property></channel>''')
+        panel.add_launcher(root)
+        first = ET.tostring(root)
+        panel.add_launcher(root)
+        self.assertEqual(first, ET.tostring(root))
+        dock = root.find(".//property[@name='plugin-ids']")
+        self.assertEqual([v.attrib['value'] for v in dock], ['3', '2', '1'])
+        self.assertIsNotNone(root.find(".//property[@name='plugin-2']//value[@value='neko-apps.desktop']"))
+        with self.assertRaises(ValueError):
+            panel.add_launcher(ET.fromstring('<channel/>'))

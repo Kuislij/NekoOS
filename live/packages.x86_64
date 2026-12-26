@@ -15,3 +15,5 @@ usbutils
 pciutils
 # Xfce display resizing and mouse integration in VirtualBox.
 virtualbox-guest-utils
+# Ready to try without a package transaction on the ephemeral root.
+ristretto

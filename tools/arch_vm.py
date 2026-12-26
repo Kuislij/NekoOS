@@ -731,7 +731,7 @@ curl --fail --silent --show-error --max-time 30 --output /dev/null https://archl
 '''
 
 # The stock image QA also verifies the factory layout and home-folder autostart.
-CORE_CHECK = SYSTEM_CHECK + r'''
+DESKTOP_CHECK = SYSTEM_CHECK + r'''
 attempt=0
 while :; do
     if systemctl is-active --quiet lightdm.service &&
@@ -767,7 +767,8 @@ until wmctrl -xa Thunar; do
 done
 wmctrl -m
 wmctrl -lx
-''' + NETWORK_CHECK
+'''
+CORE_CHECK = DESKTOP_CHECK + NETWORK_CHECK
 
 
 def test_desktop(root, verified, headless, uefi=False, timeout=480):

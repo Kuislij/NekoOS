@@ -88,6 +88,10 @@ test "$(id -u)" = 1000
 test -x /usr/local/bin/neko-apps
 test -x /usr/local/lib/nekoos/apps/neko-apps-gtk
 test ! -e "$HOME/.config/nekoos/apps/org.xfce.Thunar.json"
+neko-apps list --json | python3 -c 'import json,sys; assert {x["package"] for x in json.load(sys.stdin)["installed"]} >= {"thunar", "firefox", "mousepad", "ristretto"}'
+neko-apps plan org.xfce.ristretto --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["can_open"]'
+if neko-apps remove org.xfce.ristretto --confirm; then false; fi
+test "$(pacman -Q ristretto)" = 'ristretto 0.14.0-1'
 neko-apps search thunar --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["results"][0]["id"] == "org.xfce.Thunar"'
 neko-apps plan org.xfce.Thunar --json | python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["can_open"] and p["selected"]["provider"] == "arch" and not p["pin"]'
 nohup gio launch /usr/share/applications/neko-apps.desktop >"$HOME/.cache/neko-apps-test.log" 2>&1 </dev/null &
