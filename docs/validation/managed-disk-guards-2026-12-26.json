@@ -1,0 +1,22 @@
+{
+  "busy_discard_refused": true,
+  "confirmed_run_read_file_with_damaged_candidate": true,
+  "confirmed_run_read_file_with_damaged_previous": true,
+  "discard_after_shutdown": true,
+  "home_only_edit_visible_uefi": true,
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/bin/neko-update": "b439f5d4da3d97ebba392b06ef6a3afe75c4c0df55d49498e01bbcb4d0c6ac32",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch-update.sh": "c09ddeb9ffa42001f1006aada08d7ab0eceb05efb63cebc3c56b3178d9a76641",
+    "scripts/arch.sh": "da59930df977d4d5fccf429f8c8077e2b0ba6214c3f355ee4bd1a9d3ebfa6350",
+    "tools/arch_boot_test.py": "dcd6eeb69dd25718f5a8ee77f14384b1e53214f3dd1fa2c26d2f58bf56d5f558",
+    "tools/arch_disk_test.py": "b80fd9b7a683fffa71682f274c2c3bfd0f54b34c082f0abfb8e51d49782debd3",
+    "tools/arch_update.py": "e96fc08de7118b3a6dfee89e6803cffc1ab6097bbe4e4fc53fbc8529f585b527",
+    "tools/arch_vm.py": "8002fa67c6e8df3927974d400b7ea691e90a0cb0ab3f588a67604933a42e0c23"
+  },
+  "preserved_active_sha256": "aec57773a4544b7b61eb03707502d7f451e91b53c41209621108f6290a60461c",
+  "preserved_home_sha256": "32736a9b92f6ea0e3d2df300ff530bce1502587a3cc113dac093571e665ca2f0",
+  "result": "passed",
+  "stale_after_etc_edit_refused": true
+}

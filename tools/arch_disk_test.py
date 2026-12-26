@@ -10,11 +10,14 @@ import tempfile
 import time
 
 import arch_update as update
+from arch_boot_test import stage_fixture
 
 vm = update.vm
 INPUTS = ('os', 'scripts/arch.sh', 'scripts/arch-update.sh', 'tools/arch_vm.py',
-          'tools/arch_update.py', 'tools/arch_disk_test.py', 'arch/releases/testing.json',
+          'tools/arch_update.py', 'tools/arch_boot_test.py', 'tools/arch_disk_test.py', 'arch/releases/testing.json',
           'arch/airootfs/usr/local/bin/neko-update')
+DOCUMENT = '/home/neko/Documents/keep-during-update.txt'
+SYSTEM = '/etc/neko-disk-test'
 
 
 def command(manager, *args, error=None):
@@ -89,6 +92,83 @@ def interrupted_stage(manager):
             'busy_discard_refused': True, 'discard_after_shutdown': True}
 
 
+def run_confirmed(manager, tag, check):
+    """Use exactly the interactive launcher's disk selection and serial input."""
+    invocation = ['bash', str(manager.root / 'os'), 'arch', 'update', 'run', '--headless']
+    with vm.Guest(invocation, manager.logs / f'{tag}.log', timeout=180) as guest:
+        guest.wait('NEKO_ARCH_READY')
+        guest.send('stty -echo; set +o history; cd /home/neko')
+        guest.check(update.HOME_CHECK + update.BOOT_CHECK + check, 'NEKO_USER_FILES_READY')
+        guest.poweroff()
+
+
+def damaged_secondary(manager, identifier, role, check):
+    target = manager.disk(identifier)
+    if role == 'pending':
+        with target.open('ab') as stream:
+            stream.write(b'changed')
+        switch, cleanup, reason = 'activate', 'discard', 'checksum failed'
+    else:
+        target.write_bytes(b'truncated')
+        switch, cleanup, reason = 'rollback', 'forget-previous', 'Cannot read qcow2'
+    metadata = manager.state_path.read_bytes()
+    status = json.loads(command(manager, 'status'))
+    issue, = status['disk_issues']
+    if (not status['run_allowed'] or (issue['role'], issue['id']) != (role, identifier)
+            or cleanup not in issue['actions'] or reason not in issue['reason']):
+        raise RuntimeError(f'Incorrect recovery advice for damaged {role}')
+    command(manager, switch, error=reason)
+    run_confirmed(manager, f'damaged-{role}', check)
+    if metadata != manager.state_path.read_bytes():
+        raise RuntimeError('Running the confirmed system unexpectedly changed the selection')
+    command(manager, cleanup)
+    if target.exists() or manager.load()[role] is not None:
+        raise RuntimeError(f'Failed to remove a damaged {role}')
+
+
+def source_and_recovery(manager):
+    # Clone the exact installed root to isolate selection from archive availability.
+    # Real package transactions and the unchanged-source case run in update test.
+    _, active = stage_fixture(manager, activate=False)
+    old = manager.disk(active)
+    before = manager.state_path.read_bytes()
+    check = f'test "$(cat {SYSTEM})" = retained\ntest -O {DOCUMENT}\n'
+    first = check + f'test "$(cat {DOCUMENT})" = first\n'
+    latest = check + f'test "$(cat {DOCUMENT})" = latest\n'
+    run_confirmed(manager, 'source-edited',
+                  f"printf 'neko\\n' | sudo -S -p '' bash -c 'echo retained > {SYSTEM}'\n"
+                  f'echo first > {DOCUMENT}\n' + first)
+    command(manager, 'activate', error='discard and prepare')
+    if manager.state_path.read_bytes() != before or manager.load()['active'] != active:
+        raise RuntimeError('Activation hid an edit in /etc')
+    command(manager, 'discard')
+    candidate, _ = stage_fixture(manager, activate=False)
+    damaged_secondary(manager, candidate, 'pending', first)
+    print('NEKO_STALE_AND_DAMAGED_CANDIDATE_PASSED', flush=True)
+
+    candidate, _ = stage_fixture(manager, activate=False)
+    # Use a throwaway root overlay so only HOME receives this guest's writes.
+    with tempfile.TemporaryDirectory(dir=manager.directory) as tmp:
+        overlay = Path(tmp) / 'home-edit.qcow2'
+        subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '-F', 'qcow2',
+                        '-b', str(old), str(overlay)], check=True)
+        with manager.boot(overlay, manager.home, 'home-edit', offline=True) as guest:
+            guest.check(update.HOME_CHECK + f'echo latest > {DOCUMENT}\n' + latest, 'NEKO_HOME_EDITED')
+            guest.poweroff()
+    command(manager, 'activate')
+    with manager.guarded_boot(tag='home-selected', offline=True, uefi=True) as guest:
+        guest.check(latest, 'NEKO_LATEST_HOME_VISIBLE')
+        guest.poweroff()
+    state = manager.load()
+    if state['active'] != candidate or state['previous'] != active or state['trial'] is not None:
+        raise RuntimeError('Writing only HOME invalidated the prepared system')
+    damaged_secondary(manager, active, 'previous', latest)
+    print('NEKO_CURRENT_HOME_AND_DAMAGED_PREVIOUS_PASSED', flush=True)
+    return {'stale_after_etc_edit_refused': True, 'home_only_edit_visible_uefi': True,
+            'confirmed_run_read_file_with_damaged_candidate': True,
+            'confirmed_run_read_file_with_damaged_previous': True}
+
+
 def test_disk_guards(root=update.ROOT):
     report = root / 'build/logs/arch-disk-test-summary.json'
     update.atomic_json(report, {'result': 'running'})
@@ -102,6 +182,7 @@ def test_disk_guards(root=update.ROOT):
         manager = update.Manager(work)
         manager.initialize(verified)
         result = interrupted_stage(manager)
+        result.update(source_and_recovery(manager))
         if inputs != {path: vm.sha256_file(work / path) for path in INPUTS} or inputs != {
                 path: vm.sha256_file(root / path) for path in INPUTS}:
             raise RuntimeError('Disk test inputs changed during QA')

@@ -41,7 +41,7 @@ def interrupted_worker(directory):
             raise RuntimeError('Paused guest must never confirm its desktop')
 
 
-def stage_fixture(manager, fault=None):
+def stage_fixture(manager, fault=None, activate=True):
     """Simulate a regression discovered after staging; not a release builder."""
     state = manager.load()
     manager.ensure_confirmed(state)
@@ -67,9 +67,11 @@ def stage_fixture(manager, fault=None):
     release = manager.release()
     state['generations'][identifier] = {'snapshot': release['snapshot'], 'facts': facts,
                                        'seal': vm.sha256_file(manager.disk(identifier))}
-    state['pending'] = {'id': identifier, 'phase': 'ready', 'release': release}
+    state['pending'] = {'id': identifier, 'phase': 'ready', 'release': release,
+                        'source': {'id': state['active'], 'sha256': vm.sha256_file(manager.disk(state['active']))}}
     manager.save(state)
-    manager.activate()
+    if activate:
+        manager.activate()
     return identifier, state['active']
 
 
@@ -110,8 +112,8 @@ def interrupt_first_boot(manager):
             try:
                 with manager.guarded_boot(tag='must-refuse-orphan'):
                     raise RuntimeError('An orphan writer was incorrectly accepted')
-            except subprocess.CalledProcessError:
-                pass  # qemu-img refuses QEMU's write lock; no state was changed.
+            except vm.ImageBusy:
+                pass  # The writer still holds the disk. No state was changed.
             else:
                 raise RuntimeError('An orphan writer was not detected')
             if manager.state_path.read_bytes() != before:

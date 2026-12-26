@@ -2,7 +2,7 @@
 """Transactional updates for an opt-in VM, with a separate persistent home."""
 import argparse
 import base64
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager, ExitStack
 import datetime
 import hashlib
 import json
@@ -36,6 +36,10 @@ class BootCancelled(RuntimeError):
     """A user closed an unconfirmed VM; allow another attempt."""
 
 
+class InvalidImage(RuntimeError):
+    """Image-specific damage, distinct from unsafe paths, busy files and metadata."""
+
+
 BOOT_CHECK = r'''
 test "$(id -u)" = 1000
 test "$(cat /proc/1/comm)" = systemd
@@ -67,7 +71,8 @@ done
 
 def release_record(value):
     if (not isinstance(value, dict) or set(value) != {'format', 'channel', 'snapshot', 'architecture', 'databases'}
-            or value['format'] != 1 or value['channel'] != 'testing' or value['architecture'] != 'x86_64'
+            or type(value['format']) is not int or value['format'] != 1
+            or value['channel'] != 'testing' or value['architecture'] != 'x86_64'
             or not isinstance(value['snapshot'], str) or not re.fullmatch(r'\d{4}/\d{2}/\d{2}', value['snapshot'])
             or not isinstance(value['databases'], dict) or set(value['databases']) != {'core', 'extra'}
             or any(not isinstance(x, str) or SHA.fullmatch(x) is None for x in value['databases'].values())):
@@ -103,7 +108,7 @@ def standalone(path):
     data = info.get('format-specific', {}).get('data', {})
     if (info.get('format') != 'qcow2' or info.get('backing-filename') or info.get('full-backing-filename')
             or info.get('data-file') or data.get('data-file') or data.get('corrupt')):
-        raise RuntimeError(f'Unexpected external backing/data or corrupt managed disk: {path}')
+        raise InvalidImage(f'Unexpected external backing/data or corrupt managed disk: {path.name}')
     return info
 
 
@@ -164,7 +169,13 @@ class Manager:
         atomic_json(self.state_path, state)
 
     def load(self, check_disks=True):
-        state = json.loads(vm.read_regular(self.state_path))
+        if check_disks:
+            with self.locked_state() as (state, _, _):
+                return state
+        vm.safe_regular(self.state_path, writable=True)
+        state = vm.read_json(self.state_path)
+        if not isinstance(state, dict) or type(state.get('format')) is not int:
+            raise RuntimeError('Invalid managed VM state')
         # Old VM metadata remains readable. Persist migration with the next
         # state transition, never rewrite a user's disks to enable the guard.
         if isinstance(state, dict) and state.get('format') == 1:
@@ -185,11 +196,18 @@ class Manager:
                 raise RuntimeError('Invalid generation metadata')
         pending = state['pending']
         if pending is not None:
-            if (not isinstance(pending, dict) or set(pending) != {'id', 'phase', 'release'}
+            if (not isinstance(pending, dict) or set(pending) not in (
+                    {'id', 'phase', 'release'}, {'id', 'phase', 'release', 'source'})
                     or not isinstance(pending['id'], str)
                     or pending['phase'] not in ('preparing', 'failed', 'ready')
                     or pending['id'] not in state['generations']):
                 raise RuntimeError('Invalid pending transaction')
+            if 'source' in pending:
+                source = pending['source']
+                if (not isinstance(source, dict) or set(source) != {'id', 'sha256'}
+                        or source['id'] != state['active'] or not isinstance(source['sha256'], str)
+                        or SHA.fullmatch(source['sha256']) is None):
+                    raise RuntimeError('Invalid candidate source generation or digest')
             release_record(pending['release'])
             self.disk(pending['id'])
             record = state['generations'][pending['id']]
@@ -223,7 +241,6 @@ class Manager:
                     not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z', recovery['time_utc'])):
                 raise RuntimeError('Invalid recovery history')
             self.disk(recovery['failed']); self.disk(recovery['restored'])
-        vm.safe_regular(self.home, writable=True)
         for identifier in references:
             if pending is not None and identifier == pending['id'] and pending['phase'] != 'ready':
                 continue  # An interrupted copy is discardable; it is never bootable.
@@ -235,12 +252,89 @@ class Manager:
                 raise RuntimeError('Bootable generation lacks its package/kernel verification facts')
             if identifier != state['active'] and record['seal'] is None:
                 raise RuntimeError('Inactive generation is missing its verification seal')
-            if check_disks:
-                standalone(self.disk(identifier))
-            if check_disks and identifier != state['active'] and state['generations'][identifier]['seal'] is not None:
-                if vm.sha256_file(self.disk(identifier)) != state['generations'][identifier]['seal']:
-                    raise RuntimeError('Inactive generation checksum failed; preserving all disks')
         return state
+
+    def inspect_image(self, stack, role, path, record, incomplete):
+        # A missing/unfinished copy is removable, but an unsafe path or a live
+        # writer can never be downgraded to an ordinary checksum failure.
+        if not os.path.lexists(path):
+            return None, None if incomplete else f'Missing file: {path.name}'
+        before = vm.safe_regular(path, writable=True)
+        problem = None
+        if role == 'home':
+            if not before.st_size:
+                problem = 'Empty home image'
+        elif not incomplete:
+            try:
+                standalone(path)
+            except InvalidImage as error:
+                problem = str(error)
+            except subprocess.CalledProcessError:
+                problem = f'Cannot read qcow2 metadata: {path.name}'
+        # qemu-img info takes its own read locks. Reject any intervening
+        # replacement or write before doing the hashes and selection under OFD.
+        fd = stack.enter_context(vm.exclusive_image(path))
+        after = os.fstat(fd)
+        if (not os.path.samestat(before, after) or before.st_size != after.st_size
+                or before.st_ctime_ns != after.st_ctime_ns or before.st_mtime_ns != after.st_mtime_ns):
+            raise RuntimeError(f'Image changed while inspecting it: {path.name}')
+        if role in ('pending', 'previous') and not incomplete and not problem:
+            if vm.sha256_file(path) != record['seal']:
+                problem = f'Inactive generation checksum failed: {path.name}'
+        return fd, problem
+
+    @contextmanager
+    def locked_state(self, *, allow_damaged_copy=False, report=False):
+        state = self.load(check_disks=False)
+        pending = state['pending']
+        images = [('home', None, self.home), ('active', state['active'], self.disk(state['active']))]
+        if state['previous'] is not None:
+            images.append(('previous', state['previous'], self.disk(state['previous'])))
+        if pending is not None:
+            images.append(('pending', pending['id'], self.disk(pending['id'])))
+        issues, descriptors = [], {}
+        with ExitStack() as stack:
+            for role, identifier, path in images:
+                recoverable = role in ('pending', 'previous') and state['trial'] is None
+                try:
+                    fd, problem = self.inspect_image(stack, role, path, state['generations'].get(identifier),
+                                                     role == 'pending' and pending['phase'] != 'ready')
+                    descriptors[role] = fd
+                except (OSError, RuntimeError) as error:
+                    if not report:
+                        raise
+                    problem = str(error)
+                    recoverable = False
+                if problem:
+                    if not report and not (recoverable and allow_damaged_copy):
+                        raise InvalidImage(problem)
+                    actions = ['discard' if role == 'pending' else 'forget-previous'] if recoverable else []
+                    issues.append({'role': role, 'id': identifier, 'reason': problem, 'actions': actions})
+            yield state, descriptors, issues
+
+    def status(self):
+        with self.locked_state(report=True) as (state, _, issues):
+            allowed = all(problem['actions'] for problem in issues)
+            pending = state['pending']
+            if not allowed:
+                for problem in issues:
+                    problem['actions'] = ['shut down the owning VM and retry' if 'Image busy' in problem['reason']
+                                          else 'preserve the disks and restore a verified backup']
+            elif pending and pending['phase'] == 'ready' and not any(i['role'] == 'pending' for i in issues):
+                if not self.source_matches(state):
+                    issues.append({'role': 'pending', 'id': pending['id'],
+                                   'reason': 'Missing or stale source digest', 'actions': ['discard', 'prepare']})
+            return {**state, 'disk_issues': issues, 'run_allowed': allowed}
+
+    def source_matches(self, state):
+        proof = state['pending'].get('source')
+        return proof is not None and proof['sha256'] == vm.sha256_file(self.disk(state['active']))
+
+    def boot_selection(self):
+        with self.locked_state(allow_damaged_copy=True) as (state, _, issues):
+            for issue in issues:
+                print(f"Warning: {issue['reason']}. See 'bash os arch update status'.", file=sys.stderr)
+            return state
 
     def new_trial(self, state):
         return {'id': state['active'], 'previous': state['previous'],
@@ -269,7 +363,10 @@ class Manager:
         self.save(state)
 
     def recover_boot(self, cause):
-        state = self.load()  # Refuses an orphan QEMU writer or altered fallback.
+        with self.locked_state() as (state, _, _):
+            return self.restore_selection(state, cause)
+
+    def restore_selection(self, state, cause):
         if state['trial'] is None or state['trial']['phase'] != 'booting':
             raise RuntimeError('No interrupted or failed first boot to recover')
         if cause not in ('desktop_not_ready', 'interrupted_boot'):
@@ -290,7 +387,7 @@ class Manager:
             raise RuntimeError('At least 24 GiB of host space is required before staging')
 
     def release(self):
-        return release_record(json.loads(vm.read_regular(self.root / 'arch/releases/testing.json')))
+        return release_record(vm.read_json(self.root / 'arch/releases/testing.json'))
 
     @contextmanager
     def boot(self, disk, home, tag, uefi=False, offline=False, home_format='raw',
@@ -334,7 +431,7 @@ class Manager:
 
     @contextmanager
     def guarded_boot(self, tag='first-boot', headless=True, uefi=False, timeout=180, offline=False):
-        state = self.load()
+        state = self.boot_selection()
         if state['trial'] is not None and state['trial']['phase'] == 'booting':
             state = self.recover_boot('interrupted_boot')
         identifier = state['active']
@@ -440,11 +537,12 @@ class Manager:
             raise RuntimeError('This snapshot is already active')
         self.require_space()
         identifier = 'gen-' + uuid.uuid4().hex
-        state['generations'][identifier] = {'snapshot': release['snapshot'], 'seal': None, 'facts': {}}
-        state['pending'] = {'id': identifier, 'phase': 'preparing', 'release': release}
-        self.save(state)
         original_root = vm.sha256_file(self.disk(state['active']))
         original_home = vm.sha256_file(self.home)
+        state['generations'][identifier] = {'snapshot': release['snapshot'], 'seal': None, 'facts': {}}
+        state['pending'] = {'id': identifier, 'phase': 'preparing', 'release': release,
+                            'source': {'id': state['active'], 'sha256': original_root}}
+        self.save(state)
         try:
             clone(self.disk(state['active']), self.disk(identifier))
             with tempfile.TemporaryDirectory(prefix='candidate-home-', dir=self.directory) as name:
@@ -501,55 +599,59 @@ class Manager:
             raise
 
     def activate(self):
-        state = self.load()
-        if state['pending'] is None or state['pending']['phase'] != 'ready':
-            raise RuntimeError('Only a completely tested candidate may be activated')
-        previous = state['active']
-        state['generations'][previous]['seal'] = vm.sha256_file(self.disk(previous))
-        state['active'] = state['pending']['id']
-        state['previous'] = previous
-        state['pending'] = None
-        state['trial'] = self.new_trial(state)
-        self.save(state)  # The single durable switch; both complete roots remain present.
+        with self.locked_state() as (state, _, _):
+            if state['pending'] is None or state['pending']['phase'] != 'ready':
+                raise RuntimeError('Only a completely tested candidate may be activated')
+            if state['previous'] is not None:
+                raise RuntimeError('A recovery generation is retained. Review status before forget-previous')
+            if not self.source_matches(state):
+                raise RuntimeError('Source system changed or has no recorded digest. '
+                                   'Keep using it or run discard and prepare before activation.')
+            previous = state['active']
+            state['generations'][previous]['seal'] = state['pending']['source']['sha256']
+            state['active'] = state['pending']['id']
+            state['previous'] = previous
+            state['pending'] = None
+            state['trial'] = self.new_trial(state)
+            self.save(state)  # Both roots and the current HOME remain locked until durable.
         print('NEKO_UPDATE_ACTIVATED: previous system retained; home was not switched', flush=True)
 
     def rollback(self):
-        state = self.load()
-        if state['pending'] is not None or state['previous'] is None:
-            raise RuntimeError('Rollback requires a retained generation and no pending transaction')
-        state['generations'][state['active']]['seal'] = vm.sha256_file(self.disk(state['active']))
-        state['active'], state['previous'] = state['previous'], state['active']
-        state['trial'] = self.new_trial(state)
-        self.save(state)
+        with self.locked_state() as (state, _, _):
+            if state['pending'] is not None or state['previous'] is None:
+                raise RuntimeError('Rollback requires a retained generation and no pending transaction')
+            state['generations'][state['active']]['seal'] = vm.sha256_file(self.disk(state['active']))
+            state['active'], state['previous'] = state['previous'], state['active']
+            state['trial'] = self.new_trial(state)
+            self.save(state)
         print('NEKO_UPDATE_ROLLED_BACK: previous system selected; current home retained', flush=True)
 
     def discard(self):
-        state = self.load()
-        if state['pending'] is None:
-            raise RuntimeError('No pending transaction')
-        self.remove_generation(state, 'pending', state['pending']['id'])
+        with self.locked_state(allow_damaged_copy=True) as (state, locks, _):
+            if state['pending'] is None:
+                raise RuntimeError('No pending transaction')
+            self.remove_generation(state, 'pending', state['pending']['id'], locks['pending'])
 
-    def remove_generation(self, state, role, identifier):
+    def remove_generation(self, state, role, identifier, fd):
         path = self.disk(identifier)
         # A failed copy can be missing or too short for qemu-img info. Never
         # unlink a replacement that appeared after we checked for a missing file.
-        with vm.exclusive_image(path) if os.path.lexists(path) else nullcontext() as fd:
-            state[role] = None
-            del state['generations'][identifier]
-            self.save(state)
-            if fd is not None:
-                vm.verify_locked_path(path, fd)
-                path.unlink()
+        state[role] = None
+        del state['generations'][identifier]
+        self.save(state)
+        if fd is not None:
+            vm.verify_locked_path(path, fd)
+            path.unlink()
 
     def forget_previous(self):
-        state = self.load()
-        self.ensure_confirmed(state)
-        if state['pending'] is not None or state['previous'] is None:
-            raise RuntimeError('A retained generation and no pending transaction are required')
-        self.remove_generation(state, 'previous', state['previous'])
+        with self.locked_state(allow_damaged_copy=True) as (state, locks, _):
+            self.ensure_confirmed(state)
+            if state['pending'] is not None or state['previous'] is None:
+                raise RuntimeError('A retained generation and no pending transaction are required')
+            self.remove_generation(state, 'previous', state['previous'], locks['previous'])
 
     def run(self, headless=False, uefi=False):
-        state = self.load()
+        state = self.boot_selection()
         if state['trial'] is not None:
             print('Проверяю первый запуск. Журнал: build/logs/arch-update-first-boot.log', flush=True)
             if headless:
@@ -694,7 +796,7 @@ def main(argv=None):
                 if source is not None and vm.sha256_file(source) != before:
                     raise RuntimeError('Original VM changed during import')
         elif args.action == 'status':
-            print(json.dumps(manager.load(), indent=2))
+            print(json.dumps(manager.status(), indent=2, ensure_ascii=False))
         elif args.action == 'run':
             manager.run(args.headless, args.uefi)
         elif args.action == 'verify':

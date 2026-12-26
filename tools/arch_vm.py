@@ -67,6 +67,15 @@ def read_regular(path):
         return stream.read()
 
 
+def read_json(path):
+    def unique_keys(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise RuntimeError(f'Ambiguous metadata with duplicate keys: {path.name}')
+        return result
+    return json.loads(read_regular(path), object_pairs_hook=unique_keys)
+
+
 def sha256_file(path):
     safe_regular(path)
     descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
@@ -183,7 +192,7 @@ def snapshot_file(source, destination, digest):
 def qcow_info(path):
     safe_regular(path, writable=True)
     result = subprocess.run(['qemu-img', 'info', '-f', 'qcow2', '--output=json', str(path)],
-                            check=True, stdout=subprocess.PIPE, text=True)
+                            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     return json.loads(result.stdout)
 
 

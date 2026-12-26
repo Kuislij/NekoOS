@@ -88,31 +88,40 @@ class ManagedUpdateTests(unittest.TestCase):
     @contextmanager
     def writer(self, path, fmt='qcow2'):
         """A real QEMU image lock, without KVM, firmware boot or networking."""
+        socket = self.root / 'qmp.sock'
         command = ['qemu-system-x86_64', '-S', '-accel', 'tcg', '-nodefaults',
-                   '-display', 'none', '-monitor', 'stdio', '-serial', 'none',
+                   '-display', 'none', '-monitor', 'none', '-serial', 'none',
+                   '-qmp', f'unix:{socket},server=on,wait=off',
                    '-drive', f'file={path},format={fmt},if=virtio']
-        with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+        with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                               stderr=subprocess.PIPE) as process:
+            monitor = None
             try:
                 deadline = time.monotonic() + 10
-                while True:
+                while not socket.exists():
                     if process.poll() is not None:
                         self.fail(process.stderr.read().decode())
-                    probe = subprocess.run(['qemu-img', 'info', '-f', fmt, str(path)],
-                                           capture_output=True)
-                    if probe.returncode and b'lock' in probe.stderr.lower():
-                        break
                     if time.monotonic() >= deadline:
-                        self.fail('QEMU did not acquire the image lock')
+                        self.fail('QEMU did not create its monitor')
                     time.sleep(.02)
+                monitor = update.vm.QMP(socket)
+                monitor.execute('query-status')
+                probe = subprocess.run(['qemu-io', '-f', fmt, '-c', 'length', str(path)],
+                                       capture_output=True)
+                self.assertNotEqual(probe.returncode, 0)
+                self.assertIn(b'lock', probe.stderr.lower())
                 yield process
             finally:
                 try:
-                    process.communicate(b'quit\n', timeout=10)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait()
-                    raise
+                    if monitor is not None:
+                        monitor.execute('quit')
+                        process.wait(timeout=10)
+                finally:
+                    if monitor is not None:
+                        monitor.close()
+                    if process.poll() is None:
+                        process.kill()
+                        process.wait()
 
     def ready(self):
         self.make_disk(self.new)
@@ -120,8 +129,63 @@ class ManagedUpdateTests(unittest.TestCase):
             'snapshot': self.release['snapshot'],
             'seal': update.vm.sha256_file(self.manager.disk(self.new)),
             'facts': {**self.facts, 'PACKAGES': 'b' * 64}}
-        self.state['pending'] = {'id': self.new, 'phase': 'ready', 'release': self.release}
+        self.state['pending'] = {'id': self.new, 'phase': 'ready', 'release': self.release,
+                                 'source': {'id': self.old, 'sha256': update.vm.sha256_file(
+                                     self.manager.disk(self.old))}}
         self.manager.save(self.state)
+
+    def test_activation_refuses_stale_source_without_touching_either_generation(self):
+        self.ready()
+        subprocess.run(['qemu-io', '-f', 'qcow2', '-c', 'write -P 0xab 0 512',
+                        str(self.manager.disk(self.old))], check=True, stdout=subprocess.DEVNULL)
+        paths = (self.manager.state_path, self.manager.disk(self.old),
+                 self.manager.disk(self.new), self.manager.home)
+        before = [update.vm.sha256_file(p) for p in paths]
+        with self.assertRaisesRegex(RuntimeError, 'discard.*prepare'):
+            self.manager.activate()
+        self.assertEqual(self.manager.status()['disk_issues'][0]['role'], 'pending')
+        self.assertEqual(before, [update.vm.sha256_file(p) for p in paths])
+        self.manager.discard()
+        self.assertEqual(self.manager.load()['active'], self.old)
+
+    def test_home_changes_alone_do_not_invalidate_candidate_and_activation_holds_all_locks(self):
+        self.ready()
+        self.manager.home.write_bytes(b'last file')
+        save = self.manager.save
+
+        def verify_locks(state):
+            for path in (self.manager.disk(self.old), self.manager.disk(self.new), self.manager.home):
+                with self.assertRaises(update.vm.ImageBusy):
+                    with update.vm.exclusive_image(path):
+                        self.fail('image lock was lost before the selection was durable')
+            save(state)
+
+        with patch.object(self.manager, 'save', verify_locks):
+            self.manager.activate()
+        self.assertEqual(self.manager.load()['active'], self.new)
+        self.assertEqual(self.manager.home.read_bytes(), b'last file')
+
+    def test_legacy_ready_transaction_needs_a_fresh_prepare(self):
+        self.ready()
+        del self.state['pending']['source']
+        for version in (1, 2):
+            self.manager.save(self.state if version == 1 else self.manager.load())
+            before = self.manager.state_path.read_bytes()
+            with self.assertRaisesRegex(RuntimeError, 'discard.*prepare'):
+                self.manager.activate()
+            self.assertEqual(self.manager.state_path.read_bytes(), before)
+            self.assertEqual(self.manager.load()['active'], self.old)
+        self.manager.discard()
+        self.assertIsNone(self.manager.load()['pending'])
+
+    def test_invalid_source_proof_is_rejected(self):
+        self.ready()
+        for proof in (None, {}, {'id': self.new, 'sha256': 'a' * 64},
+                      {'id': self.old, 'sha256': 'short'}):
+            self.state['pending']['source'] = proof
+            self.manager.save(self.state)
+            with self.assertRaisesRegex(RuntimeError, 'source'):
+                self.manager.activate()
 
     def test_activation_and_rollback_keep_home_and_both_complete_roots(self):
         self.ready()
@@ -317,6 +381,90 @@ class ManagedUpdateTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'checksum failed'):
             self.manager.rollback()
         self.assertEqual(self.manager.state_path.read_bytes(), before)
+
+    def test_confirmed_root_can_run_and_remove_missing_truncated_or_modified_secondary(self):
+        for role in ('pending', 'previous'):
+            for fault in ('missing', 'truncated', 'changed'):
+                with self.subTest(role=role, fault=fault):
+                    self.ready()
+                    if role == 'previous':
+                        self.manager.activate()
+                        self.manager.finish_boot(self.new, self.manager.begin_boot(self.manager.load()))
+                    state = self.manager.load()
+                    active = self.manager.disk(state['active'])
+                    target = self.manager.disk(self.new if role == 'pending' else self.old)
+                    if fault == 'missing':
+                        target.unlink()
+                    elif fault == 'truncated':
+                        target.write_bytes(b'bad')
+                    else:
+                        with target.open('ab') as stream:
+                            stream.write(b'changed')
+                    before = self.manager.state_path.read_bytes()
+                    status = self.manager.status()
+                    issue, = status['disk_issues']
+                    self.assertEqual((issue['role'], issue['id']), (role, target.stem))
+                    self.assertIn('discard' if role == 'pending' else 'forget-previous', issue['actions'])
+                    self.assertTrue(status['run_allowed'])
+                    with self.assertRaises(RuntimeError):
+                        (self.manager.activate if role == 'pending' else self.manager.rollback)()
+                    with patch.object(update.vm, 'run_vm') as run:
+                        self.manager.run(headless=True)
+                        self.assertIn(f'file={active},format=qcow2,if=virtio', run.call_args.args[0])
+                    self.assertEqual(self.manager.state_path.read_bytes(), before)
+                    (self.manager.discard if role == 'pending' else self.manager.forget_previous)()
+                    self.assertFalse(target.exists())
+                    self.assertEqual(self.manager.load()['active'], active.stem)
+                    self.assertTrue(active.exists())
+                    if role == 'previous':
+                        # Recreate the initial fixture for the next independent failure.
+                        active.unlink()
+                        self.make_disk(self.old)
+                        self.manager.save(self.state)
+
+    def test_no_degraded_boot_or_deletion_with_damaged_active_or_unconfirmed_recovery(self):
+        self.ready()
+        for role in ('active', 'previous'):
+            if role == 'previous':
+                self.manager.activate()
+            path = self.manager.disk(self.old)
+            saved = path.read_bytes()
+            path.write_bytes(b'truncated')
+            before = self.manager.state_path.read_bytes()
+            status = self.manager.status()
+            self.assertFalse(status['run_allowed'])
+            self.assertEqual(status['disk_issues'][0]['role'], role)
+            with patch.object(update.vm, 'run_vm') as run:
+                for action in (self.manager.run, self.manager.verify, self.manager.discard,
+                               self.manager.forget_previous, self.manager.rollback):
+                    with self.assertRaises(RuntimeError):
+                        action()
+                run.assert_not_called()
+            self.assertEqual(self.manager.state_path.read_bytes(), before)
+            path.write_bytes(saved)
+
+    @unittest.skipUnless(shutil.which('qemu-system-x86_64'), 'requires QEMU system emulator')
+    def test_busy_secondary_or_home_cannot_be_treated_as_damage(self):
+        self.ready()
+        before = self.manager.state_path.read_bytes()
+        for path, fmt in ((self.manager.disk(self.new), 'qcow2'), (self.manager.home, 'raw')):
+            with self.writer(path, fmt):
+                self.assertFalse(self.manager.status()['run_allowed'])
+                for action in (self.manager.activate, self.manager.discard, self.manager.run):
+                    with self.assertRaises(update.vm.ImageBusy):
+                        action()
+                self.assertEqual(self.manager.state_path.read_bytes(), before)
+
+    def test_ambiguous_metadata_is_not_a_repairable_disk_problem(self):
+        self.ready()
+        for before in (self.manager.state_path.read_bytes().replace(b'"format": 1', b'"format": true'),
+                       self.manager.state_path.read_bytes().replace(b'"active":', b'"active": "x", "active":'),
+                       self.manager.state_path.read_bytes().replace(b'"phase":', b'"phase": "x", "phase":')):
+            self.manager.state_path.write_bytes(before)
+            for action in (self.manager.status, self.manager.discard, self.manager.run):
+                with self.assertRaises(RuntimeError):
+                    action()
+            self.assertEqual(self.manager.state_path.read_bytes(), before)
 
     def test_missing_previous_seal_cannot_bypass_rollback_verification(self):
         self.ready()
