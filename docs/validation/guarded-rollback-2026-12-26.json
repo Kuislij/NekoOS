@@ -1,0 +1,49 @@
+{
+  "both_archives_down_preserved_active": true,
+  "candidate_bios_uefi": true,
+  "guarded_manual_rollback": {
+    "bios": {
+      "both_files_verified": true,
+      "confirmed": true,
+      "facts": {
+        "KERNEL": "7.2.7-arch1-1",
+        "PACKAGES": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473"
+      },
+      "selected": "gen-e32d2bc37b5a49ba9e7f68f15be3702d"
+    },
+    "uefi": {
+      "both_files_verified": true,
+      "confirmed": true,
+      "facts": {
+        "KERNEL": "7.2.7-arch1-1",
+        "PACKAGES": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473"
+      },
+      "selected": "gen-e32d2bc37b5a49ba9e7f68f15be3702d"
+    }
+  },
+  "home_survived_update_and_rollback": true,
+  "interrupted_alpm_preserved_active": true,
+  "offline_preserved_active": true,
+  "persistent_test_file_sha256": "92fd501fc1f6e70aa423f3f53afbb945c8c21bb9af2e3ccbf0a6ddbb99cfcca1",
+  "post_update_gui_file_survived_rollback": true,
+  "primary_archive_outage_updated": true,
+  "result": "passed",
+  "snapshot": "2026/10/01",
+  "source_packages": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473"
+  },
+  "unchanged_active_sha256_after_failures": "f16d02e8aaf7c16260cadfd95cb9b6405c76495f35cdfd5b1d0b823aae32462e",
+  "unchanged_home_sha256_after_failures": "abb3ce53c28d062959d2e73739ec469ef4c093f80eceeb33ff63a71c2dd6d0ca",
+  "updated_packages": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "5eb49b45f96077f0c430f9372c9507c1ad9ab2d9b767e934332d1102bb7cd1a6"
+  },
+  "validation_inputs_sha256": {
+    "arch/airootfs/usr/local/bin/neko-update": "b439f5d4da3d97ebba392b06ef6a3afe75c4c0df55d49498e01bbcb4d0c6ac32",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "tools/arch_update.py": "447ff8219225d8b79bbb533956a68adaf09663af37b9b1ef3cd180e85629f2d6",
+    "tools/arch_vm.py": "e8d8098d29c55140f21c60eac05113b04247d08c3c3ad0af92810138d3156e29"
+  },
+  "wrong_database_pin_preserved_active": true
+}

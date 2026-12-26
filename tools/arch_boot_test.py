@@ -136,8 +136,76 @@ def interrupt_first_boot(manager):
                 terminate_owned_qemu(pid, manager.directory)
 
 
+CUSTOMIZE = r'''
+desktop_environment
+xfconf-query -c xfce4-panel -p /panels/panel-1/position -s 'p=10;x=0;y=0'
+sleep 2
+read -r screen_width screen_height < <(xdotool getdisplaygeometry)
+mapped_shell_window '[Xx]fce4-panel' DOCK "$((screen_width / 2))" 16
+echo NEKO_BOTTOM_PANEL_READY
+output=$(xrandr --current | awk '/ connected /{print $1; exit}')
+test -n "$output"
+xrandr --output "$output" --mode 1024x768
+sleep 2
+read -r screen_width screen_height < <(xdotool getdisplaygeometry)
+test "$screen_width:$screen_height" = 1024:768
+mapped_shell_window '[Xx]fce4-panel' DOCK 512 16
+mapped_shell_window '[Xx]fdesktop' DESKTOP 921 691
+echo NEKO_RESIZED_DESKTOP_READY
+xfconf-query -c xfce4-panel -p /panels/panel-1/autohide-behavior -n -t uint -s 2
+xfconf-query -c xfce4-panel -p /panels/panel-2/autohide-behavior -s 2
+xdotool mousemove 350 350
+sleep 3
+if mapped_shell_window '[Xx]fce4-panel' DOCK 512 16; then exit 1; fi
+mapped_shell_window '[Xx]fce4-panel' DOCK 8 1
+echo NEKO_AUTOHIDE_STRIP_READY
+mv "$HOME/.config/autostart/neko-home.desktop" "$HOME/.config/neko-home.disabled"
+wmctrl -xc Thunar
+sleep 2
+if xdotool search --onlyvisible --class '^[Tt]hunar$'; then exit 1; fi
+sha256sum "$HOME/.config/neko-home.disabled" > "$HOME/.config/neko-profile-test.sha256"
+'''
+
+CHECK_CUSTOM = r'''
+desktop_environment
+test "$(xfconf-query -c xfce4-panel -p /panels/panel-1/position)" = 'p=10;x=0;y=0'
+for panel in 1 2; do
+    test "$(xfconf-query -c xfce4-panel -p "/panels/panel-$panel/autohide-behavior")" = 2
+done
+test ! -e "$HOME/.config/autostart/neko-home.desktop"
+sha256sum -c "$HOME/.config/neko-profile-test.sha256"
+if xdotool search --onlyvisible --class '^[Tt]hunar$'; then exit 1; fi
+test "$(ls /sys/class/net)" = lo
+'''
+
+
+def customized_boot(manager, checks):
+    with manager.guarded_boot(tag='customize', offline=True) as guest:
+        guest.check(CUSTOMIZE, 'NEKO_CUSTOM_SETTINGS_APPLIED')
+        guest.check(update.BOOT_CHECK + CHECK_CUSTOM + checks, 'NEKO_RESIZED_AUTOHIDE_PASSED')
+        if 'NEKO_THUNAR_PROBE_CLOSED' not in guest.content().splitlines():
+            raise RuntimeError('No diagnostic Thunar window for the customized desktop')
+        guest.qmp.screenshot(manager.previews / 'arch-customized-desktop.png')
+        guest.poweroff()
+    before = manager.load()['last_recovery']
+    candidate, previous = stage_fixture(manager)
+    with manager.guarded_boot(tag='customized-first', offline=True, uefi=True) as guest:
+        guest.check(CHECK_CUSTOM + checks, 'NEKO_CUSTOM_PROFILE_RETAINED')
+        if 'NEKO_THUNAR_PROBE_CLOSED' not in guest.content().splitlines():
+            raise RuntimeError('The no-autostart boot missed the isolated window check')
+        guest.poweroff()
+    state = manager.load()
+    if (state['active'] != candidate or state['previous'] != previous
+            or state['trial'] is not None or state['last_recovery'] != before):
+        raise RuntimeError('A healthy customized session caused a false rollback')
+    return {'bottom_panel': True, 'resolution': '1024x768', 'autohide': True,
+            'thunar_autostart_disabled': True, 'isolated_window_closed': True,
+            'customized_uefi_first_boot_confirmed_offline': True}
+
+
 def test_boot_guard(root=ROOT):
-    inputs = {name: vm.sha256_file(root / name) for name in ('tools/arch_update.py', 'tools/arch_boot_test.py')}
+    inputs = {name: vm.sha256_file(root / name) for name in (
+        'tools/arch_update.py', 'tools/arch_boot_test.py', 'tools/arch_vm.py')}
     summary_path = root / 'build/logs/arch-boot-test-summary.json'
     update.atomic_json(summary_path, {'result': 'running'})
     parent = vm.safe_directory(root / 'build/arch-boot-test', create=True)
@@ -156,7 +224,7 @@ def test_boot_guard(root=ROOT):
         results = {}
         for fault, uefi in (('kernel', False), ('desktop', True)):
             candidate, previous = stage_fixture(manager, fault)
-            with manager.guarded_boot(tag='guard-' + fault, uefi=uefi, timeout=50) as guest:
+            with manager.guarded_boot(tag='guard-' + fault, uefi=uefi, timeout=120) as guest:
                 guest.check(check, 'NEKO_RECOVERY_DATA_READY')
                 if fault == 'desktop':
                     guest.qmp.key('ctrl-shift-n'); time.sleep(.7)
@@ -174,7 +242,7 @@ def test_boot_guard(root=ROOT):
             results[fault + '_automatic_recovery'] = True
         candidate, previous = stage_fixture(manager)
         interrupt_first_boot(manager)
-        with manager.guarded_boot(tag='guard-interrupted', uefi=True, timeout=90, offline=True) as guest:
+        with manager.guarded_boot(tag='guard-interrupted', uefi=True, timeout=180, offline=True) as guest:
             guest.check(check + after_check, 'NEKO_INTERRUPTED_RECOVERY_DATA_READY')
             guest.poweroff()
         state = manager.load()
@@ -182,7 +250,7 @@ def test_boot_guard(root=ROOT):
             raise RuntimeError('Interrupted management process was not recovered')
         # A good, offline first boot must confirm and must not roll back again.
         candidate, previous = stage_fixture(manager)
-        with manager.guarded_boot(tag='guard-success', timeout=90, offline=True) as guest:
+        with manager.guarded_boot(tag='guard-success', timeout=180, offline=True) as guest:
             guest.check(check + after_check, 'NEKO_OFFLINE_FIRST_BOOT_READY')
             guest.poweroff()
         state = manager.load()
@@ -191,6 +259,7 @@ def test_boot_guard(root=ROOT):
         results.update(interrupted_manager_recovered=True, orphan_writer_refused=True,
                        offline_success_confirmed=True, recovery_gui_input=True,
                        user_file_sha256=digest, validation_inputs_sha256=inputs)
+        results['custom_profile'] = customized_boot(manager, check + after_check)
     if inputs != {name: vm.sha256_file(root / name) for name in inputs}:
         raise RuntimeError('Boot-guard sources changed during QA')
     if source_hashes != {name: vm.sha256_file(root / name) for name in source_hashes}:

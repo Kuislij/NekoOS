@@ -43,10 +43,12 @@ pacman() { echo /usr/lib/modules/QA/pkgbase; }
 systemctl() { echo enabled; }
 pgrep() { return 0; }
 desktop_environment() { return 0; }
-xdotool() { echo '1280 800'; }
+wmctrl() { test "$1" = -m && echo 'Name: Xfwm4'; }
 mapped_shell_window() { return 0; }
 sleep() { :; }
-wmctrl() {
+xdotool() {
+    if test "$1" = getdisplaygeometry; then echo '1280 800'; return 0; fi
+    test "$1" = search || return 1
     read -r attempts < "$calls_file"
     attempts=$((attempts + 1))
     printf '%s\n' "$attempts" > "$calls_file"
@@ -57,6 +59,31 @@ wmctrl() {
             result = subprocess.run(['bash', '-c', script], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(count.read_text(), '3\n')
+
+    @unittest.skipUnless(sys.platform == 'linux' and shutil.which('bash'), 'requires Bash')
+    def test_autohide_requires_a_real_panel_strip_and_enabled_preference(self):
+        helpers = r'''
+id() { echo 1000; }
+cat() { echo systemd; }
+uname() { echo QA; }
+pacman() { echo /usr/lib/modules/QA/pkgbase; }
+systemctl() { echo enabled; }
+pgrep() { return 0; }
+desktop_environment() { return 0; }
+wmctrl() { test "$1" = -m && echo 'Name: Xfwm4'; }
+xfconf-query() { echo "/panels/panel-7/autohide-behavior    $preference"; }
+xdotool() { echo '800 600'; }
+mapped_shell_window() {
+    test "$2" = DESKTOP || { test "$strip" = visible && test "$4" -le 3; }
+}
+sleep() { :; }
+'''
+        for preference, strip, success in ((0, 'visible', False), (2, 'missing', False),
+                                            (1, 'visible', True), (2, 'visible', True)):
+            with self.subTest(preference=preference, strip=strip):
+                script = f'set -euo pipefail\npreference={preference}\nstrip={strip}\n' + helpers + update.BOOT_CHECK
+                result = subprocess.run(['bash', '-c', script], capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, success, result.stderr)
 
 
 @unittest.skipUnless(sys.platform == 'linux' and shutil.which('qemu-img'),
@@ -485,6 +512,31 @@ class ManagedUpdateTests(unittest.TestCase):
                     self.fail('a second updater obtained the lock')
         self.assertEqual(self.manager.state_path.read_bytes(), self.initial)
 
+    def test_progress_alone_does_not_acknowledge_completion_of_the_guest_shell(self):
+        guest = Mock()
+        observed = []
+
+        def send(script):
+            output = subprocess.run(['bash', '-c', script], text=True, capture_output=True, check=True)
+            guest.content.return_value = output.stdout
+
+        def wait(marker):
+            lines = guest.content().splitlines()
+            self.assertTrue(marker.startswith('NEKO_UPDATE_SHELL_'))
+            if 'ARCH_GUEST_FAILED' in lines:
+                raise RuntimeError('guest failed after progress')
+            self.assertIn(marker, lines)
+            observed.append(lines)
+
+        guest.send.side_effect = send
+        guest.wait.side_effect = wait
+        self.manager.run_transaction(guest, ['bash', '-c', 'echo NEKO_UPDATE_PREPARED; echo HELPER_EXIT'])
+        self.assertLess(observed[0].index('HELPER_EXIT'), len(observed[0]) - 1)
+        with self.assertRaisesRegex(RuntimeError, 'failed after progress'):
+            self.manager.run_transaction(guest, ['bash', '-c', 'echo NEKO_UPDATE_PREPARED; exit 1'])
+        with self.assertRaisesRegex(RuntimeError, 'without confirming'):
+            self.manager.run_transaction(guest, ['true'])
+
     def test_activation_arms_first_boot_and_old_metadata_migrates_without_disk_writes(self):
         self.ready()
         old_hash = update.vm.sha256_file(self.manager.disk(self.old))
@@ -538,6 +590,53 @@ class ManagedUpdateTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'No interrupted'):
             self.manager.recover_boot('interrupted_boot')
         self.assertEqual(self.manager.state_path.read_bytes(), before)
+
+    def confirmed_update(self):
+        self.ready()
+        self.manager.activate()
+        self.manager.finish_boot(self.new, self.manager.begin_boot(self.manager.load()))
+        return self.manager.load()
+
+    def test_rollback_qa_rejects_wrong_selection_before_starting_any_guest(self):
+        before = self.confirmed_update()
+        with patch.object(self.manager, 'rollback'), patch.object(self.manager, 'boot') as boot:
+            with self.assertRaisesRegex(RuntimeError, 'Wrong rollback selection'):
+                update.check_rollback(self.manager, before, 'true')
+            boot.assert_not_called()
+
+    def test_rollback_qa_rejects_an_automatic_fallback_even_if_desktop_works(self):
+        before = self.confirmed_update()
+
+        @contextmanager
+        def faulty_boot(disk, *args, **kwargs):
+            if disk == self.manager.disk(self.old):
+                raise update.BootFailure('regressed on the old system')
+            yield Mock()
+
+        with patch.object(self.manager, 'boot', faulty_boot):
+            with self.assertRaisesRegex(RuntimeError, 'unexpected automatic recovery'):
+                update.check_rollback(self.manager, before, 'true')
+        self.assertEqual(self.manager.load()['active'], self.new)
+
+    def test_rollback_qa_checks_both_boots_and_detects_a_second_boot_package_change(self):
+        before = self.confirmed_update()
+        boots = []
+
+        @contextmanager
+        def boot(disk, home, tag, uefi, offline, **kwargs):
+            guest = Mock()
+            boots.append((disk, home, uefi, offline, guest))
+            yield guest
+
+        with patch.object(self.manager, 'boot', boot), patch.object(
+                self.manager, 'facts', side_effect=[self.facts, {**self.facts, 'PACKAGES': 'c' * 64}]):
+            with self.assertRaisesRegex(RuntimeError, 'package versions'):
+                update.check_rollback(self.manager, before, 'test -O both_files')
+        self.assertEqual([(disk, home, firmware, offline) for disk, home, firmware, offline, _ in boots],
+                         [(self.manager.disk(self.old), self.manager.home, flag, True) for flag in (True, False)])
+        for *_, guest in boots:
+            guest.check.assert_any_call(update.HOME_CHECK + 'test -O both_files', 'NEKO_ROLLBACK_FILES_READY')
+        self.assertIsNone(self.manager.load()['trial'])
 
     def test_failed_atomic_recovery_does_not_select_a_half_written_state(self):
         self.ready(); self.manager.activate()

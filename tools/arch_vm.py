@@ -687,7 +687,7 @@ class Guest:
             self.output.close()
 
 
-CORE_CHECK = r'''
+SYSTEM_CHECK = r'''
 test "$(id -un)" = neko
 test "$(id -u)" = 1000
 test "$(cat /proc/1/comm)" = systemd
@@ -708,20 +708,33 @@ gcc -Wall -Wextra -Werror "$c_work/main.c" -o "$c_work/check"
 c_output=$("$c_work/check")
 test "$c_output" = NEKO_ARCH_C_READY
 rm -r "$c_work"
+'''
+
+NETWORK_CHECK = r'''
 attempt=0
-while :; do
-    if systemctl is-active --quiet lightdm.service NetworkManager.service &&
-       pgrep -u 1000 -x xfce4-session >/dev/null &&
-       pgrep -u 1000 -x xfce4-panel >/dev/null &&
-       pgrep -u 1000 -x xfdesktop >/dev/null &&
-       pgrep -u 1000 -x xfwm4 >/dev/null &&
-       pgrep -u 1000 -x '[Tt]hunar' >/dev/null &&
-       ip -4 route show default | grep -q '^default '; then break; fi
+until systemctl is-active --quiet NetworkManager.service &&
+      ip -4 route show default | grep -q '^default '; do
     attempt=$((attempt + 1))
     test "$attempt" -lt 90
     sleep 1
 done
-ip -4 route show default | grep -q '^default '
+curl --fail --silent --show-error --max-time 30 --output /dev/null https://archlinux.org/
+'''
+
+# The stock image QA also verifies the factory layout and home-folder autostart.
+CORE_CHECK = SYSTEM_CHECK + r'''
+attempt=0
+while :; do
+    if systemctl is-active --quiet lightdm.service &&
+       pgrep -u 1000 -x xfce4-session >/dev/null &&
+       pgrep -u 1000 -x xfce4-panel >/dev/null &&
+       pgrep -u 1000 -x xfdesktop >/dev/null &&
+       pgrep -u 1000 -x xfwm4 >/dev/null &&
+       pgrep -u 1000 -x '[Tt]hunar' >/dev/null; then break; fi
+    attempt=$((attempt + 1))
+    test "$attempt" -lt 90
+    sleep 1
+done
 desktop_environment
 read -r screen_width screen_height < <(xdotool getdisplaygeometry)
 attempt=0
@@ -740,8 +753,7 @@ until wmctrl -xa Thunar; do
 done
 wmctrl -m
 wmctrl -lx
-curl --fail --silent --show-error --max-time 30 --output /dev/null https://archlinux.org/
-'''
+''' + NETWORK_CHECK
 
 
 def test_desktop(root, verified, headless, uefi=False, timeout=480):

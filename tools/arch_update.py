@@ -40,7 +40,42 @@ class InvalidImage(RuntimeError):
     """Image-specific damage, distinct from unsafe paths, busy files and metadata."""
 
 
-BOOT_CHECK = r'''
+THUNAR_PROBE = r'''
+# Open a diagnostic window only if no user window appeared. It has a private
+# session bus, config and data directories. Never send "quit" to the user's Thunar.
+probe_thunar() {
+    local child window attempt
+    thunar "$HOME" >/dev/null 2>&1 &
+    child=$!
+    trap 'kill "$child" 2>/dev/null || true' EXIT
+    for attempt in {1..80}; do
+        if window=$(xdotool search --onlyvisible --all --pid "$child" --class '^[Tt]hunar$' 2>/dev/null | head -n 1) &&
+           test -n "$window"; then
+            wmctrl -ic "$(printf '0x%x' "$window")" || return 1
+            wait "$child" || return 1
+            trap - EXIT
+            echo NEKO_THUNAR_PROBE_CLOSED
+            return 0
+        fi
+        kill -0 "$child" 2>/dev/null || return 1
+        sleep .15
+    done
+    return 1
+}
+isolated_thunar() (
+    umask 077
+    scratch=$(mktemp -d /tmp/neko-thunar.XXXXXXXX) || exit 1
+    # Avoid starting GVfs mounts or browsing user volumes from the diagnostic bus.
+    trap 'rm -rf --one-file-system -- "$scratch" || echo "Temporary probe files left in $scratch" >&2' EXIT
+    GIO_USE_VFS=local GIO_USE_VOLUME_MONITOR=unix GSETTINGS_BACKEND=memory \
+    HOME="$scratch" XDG_RUNTIME_DIR="$scratch" XDG_DATA_HOME="$scratch/data" \
+    XDG_CACHE_HOME="$scratch/cache" XDG_CONFIG_HOME="$scratch/config" XDG_STATE_HOME="$scratch/state" \
+        timeout 20 dbus-run-session -- bash -c "$(declare -f probe_thunar); probe_thunar"
+)
+'''
+
+
+BOOT_CHECK = THUNAR_PROBE + r'''
 test "$(id -u)" = 1000
 test "$(cat /proc/1/comm)" = systemd
 test "$(uname -r)" = "$(pacman -Qlq linux | sed -n 's@^/usr/lib/modules/\([^/]*\)/pkgbase$@\1@p')"
@@ -51,20 +86,32 @@ until systemctl is-active --quiet lightdm.service &&
       pgrep -u 1000 -x xfce4-panel >/dev/null &&
       pgrep -u 1000 -x xfdesktop >/dev/null &&
       pgrep -u 1000 -x xfwm4 >/dev/null &&
-      pgrep -u 1000 -x '[Tt]hunar' >/dev/null; do
+      desktop_environment; do
     if systemctl is-failed --quiet lightdm.service; then exit 1; fi
     attempt=$((attempt + 1)); test "$attempt" -lt 90; sleep 1
 done
-desktop_environment
-read -r screen_width screen_height < <(xdotool getdisplaygeometry)
+panel_ready() {
+    mapped_shell_window '[Xx]fce4-panel' DOCK 8 8 && return 0
+    # Xfce moves a hidden dock offscreen and exposes a narrow reveal strip.
+    xfconf-query -c xfce4-panel -lv |
+        grep -E '^/panels/panel-[0-9]+/autohide-behavior[[:space:]]+[12]$' >/dev/null || return 1
+    mapped_shell_window '[Xx]fce4-panel' DOCK 8 1 || mapped_shell_window '[Xx]fce4-panel' DOCK 1 8
+}
 attempt=0
-until mapped_shell_window '[Xx]fce4-panel' DOCK "$((screen_width / 2))" 16 &&
+until read -r screen_width screen_height < <(xdotool getdisplaygeometry) &&
+      LC_ALL=C wmctrl -m | grep -q '^Name: Xfwm4' &&
+      panel_ready &&
       mapped_shell_window '[Xx]fdesktop' DESKTOP "$((screen_width * 9 / 10))" "$((screen_height * 9 / 10))"; do
     attempt=$((attempt + 1)); test "$attempt" -lt 90; sleep 1
 done
 attempt=0
-until wmctrl -xa Thunar; do
-    attempt=$((attempt + 1)); test "$attempt" -lt 30; sleep 1
+until xdotool search --onlyvisible --class '^[Tt]hunar$' >/dev/null 2>&1; do
+    attempt=$((attempt + 1))
+    if (( attempt >= 6 )); then
+        isolated_thunar
+        break
+    fi
+    sleep 1
 done
 '''
 
@@ -410,11 +457,16 @@ class Manager:
                 guest.qmp = vm.QMP(qmp)
                 try:
                     guest.wait('NEKO_ARCH_READY')
+                    # The profile prints READY before bash enters interactive
+                    # input. Wait for stty to finish before sending a long check.
+                    shell = 'NEKO_SERIAL_READY_' + uuid.uuid4().hex
+                    guest.send('set +o history; stty -echo && cd /home/neko && ' + vm.marker_command(shell)
+                               + ' || ' + vm.marker_command('ARCH_GUEST_FAILED'))
+                    guest.wait(shell)
                 except RuntimeError as error:
                     if guarded:
                         self.raise_boot_error(guest, error)
                     raise
-                guest.send('stty -echo; set +o history; cd /home/neko')
                 yield guest
 
     def raise_boot_error(self, guest, error):
@@ -481,6 +533,21 @@ class Manager:
                     "chmod 0755 /usr/local/bin/neko-update; rm /run/neko-update.b64'\n"
                     f'test "$(sha256sum /usr/local/bin/neko-update | cut -d\" \" -f1)" = {digest}', 'NEKO_HELPER_READY')
 
+    def run_transaction(self, guest, command, interrupt=False):
+        # A progress line from inside sudo does not mean the interactive shell
+        # owns the terminal again. Only that shell can acknowledge completion.
+        completed = 'NEKO_UPDATE_SHELL_' + uuid.uuid4().hex
+        guest.send(f'if {shlex.join(command)} </dev/null; then {vm.marker_command(completed)}; '
+                   f'else {vm.marker_command("ARCH_GUEST_FAILED")}; fi')
+        if interrupt:
+            guest.wait('NEKO_UPDATE_TRANSACTION_ACTIVE')
+            guest.qmp.execute('quit')
+            guest.process.wait(timeout=10)
+            raise RuntimeError('QA interrupted a real ALPM transaction')
+        guest.wait(completed)
+        if 'NEKO_UPDATE_PREPARED' not in guest.content().splitlines():
+            raise RuntimeError('Update command exited without confirming preparation')
+
     def facts(self, guest):
         guest.check('printf "NEKO_FACT_KERNEL=%s\\n" "$(uname -r)"\n'
                     'printf "NEKO_FACT_PACKAGES=%s\\n" "$(pacman -Q | sha256sum | cut -d\" \" -f1)"', 'NEKO_FACTS_READY')
@@ -517,8 +584,7 @@ class Manager:
 
     def health(self, identifier, home, tag, uefi=False, extra='', home_format='raw'):
         with self.boot(self.disk(identifier), home, tag, uefi, home_format=home_format) as guest:
-            kernel_check = r'''test "$(uname -r)" = "$(pacman -Qlq linux | sed -n 's@^/usr/lib/modules/\([^/]*\)/pkgbase$@\1@p')"'''
-            guest.check(HOME_CHECK + vm.CORE_CHECK + '\n' + kernel_check + '\n' + extra,
+            guest.check(HOME_CHECK + vm.SYSTEM_CHECK + BOOT_CHECK + vm.NETWORK_CHECK + '\n' + extra,
                         'NEKO_MANAGED_HEALTH_READY')
             guest.qmp.screenshot(self.previews / f'arch-update-{tag}.png')
             facts = self.facts(guest)
@@ -569,17 +635,18 @@ class Manager:
                                     f"printf '127.0.0.1 {hosts}\\n::1 {hosts}\\n' | "
                                     "sudo -n tee -a /etc/hosts >/dev/null\n"
                                     f"for host in {hosts}; do\n"
-                                    "  test \"$(getent ahostsv4 \"$host\" | awk '{print $1}' | sort -u)\" = 127.0.0.1\n"
+                                    "  attempt=0\n"
+                                    "  while :; do\n"
+                                    "    addresses=$(getent ahostsv4 \"$host\" | awk '{print $1}' | sort -u) || addresses=''\n"
+                                    "    if test \"$addresses\" = 127.0.0.1; then break; fi\n"
+                                    "    attempt=$((attempt + 1))\n"
+                                    "    printf 'NEKO_QA_WAITING_FOR_RESOLVER %s %s\\n' \"$host\" \"$addresses\"\n"
+                                    "    test \"$attempt\" -lt 30; sleep 1\n"
+                                    "  done\n"
                                     "done", 'NEKO_QA_HOSTS_READY')
-                    guest.send(shlex.join(command) + ' || ' + vm.marker_command('ARCH_GUEST_FAILED'))
-                    if fault == 'interrupt':
-                        guest.wait('NEKO_UPDATE_TRANSACTION_ACTIVE')
-                        guest.qmp.execute('quit')
-                        guest.process.wait(timeout=10)
-                        raise RuntimeError('QA interrupted a real ALPM transaction')
-                    guest.wait('NEKO_UPDATE_PREPARED')
+                    self.run_transaction(guest, command, interrupt=fault == 'interrupt')
                     if fault == 'primary-down':
-                        guest.check('sudo -n cp -p /run/neko-qa-hosts /etc/hosts\n'
+                        guest.check("sudo -k\nprintf 'neko\\n' | sudo -S -p '' cp -p /run/neko-qa-hosts /etc/hosts\n"
                                     'cmp /run/neko-qa-hosts /etc/hosts', 'NEKO_QA_HOSTS_RESTORED')
                     guest.poweroff()
                 facts = self.health(identifier, private_home, 'candidate', home_format='qcow2')
@@ -667,15 +734,52 @@ class Manager:
 
     def verify(self, uefi=False):
         with self.guarded_boot(tag='verify-boot', uefi=uefi) as guest:
-            guest.check(HOME_CHECK + BOOT_CHECK, 'NEKO_VERIFIED_DESKTOP_READY')
             guest.qmp.screenshot(self.previews / 'arch-verified-boot.png')
             guest.poweroff()
         print('NEKO_MANAGED_BOOT_VERIFIED', flush=True)
 
 
+def check_rollback(manager, before, checks):
+    """Prove that the public guarded selection, including its next boot, works."""
+    wanted, other = before['previous'], before['active']
+    if not wanted or before['trial'] is not None or before['pending'] is not None:
+        raise RuntimeError('Expected a confirmed update and a retained recovery generation')
+    expected = before['generations'][wanted]['facts']
+
+    def selected(armed=False, guest_running=False):
+        state = manager.load(check_disks=not guest_running)
+        if (state['active'] != wanted or state['previous'] != other or state['pending'] is not None
+                or state['last_recovery'] != before['last_recovery']):
+            raise RuntimeError('Wrong rollback selection or unexpected automatic recovery')
+        trial = state['trial']
+        if armed:
+            if not trial or trial['id'] != wanted or trial['previous'] != other or trial['phase'] != 'armed':
+                raise RuntimeError('Manual rollback did not arm the selected first boot')
+        elif trial is not None:
+            raise RuntimeError('Rollback did not confirm the selected first boot')
+
+    manager.rollback()
+    selected(armed=True)
+    evidence = {}
+    for tag, uefi in (('rollback', True), ('rollback-repeat', False)):
+        with manager.guarded_boot(tag=tag, uefi=uefi, offline=True) as guest:
+            selected(guest_running=True)
+            guest.check(HOME_CHECK + checks, 'NEKO_ROLLBACK_FILES_READY')
+            facts = manager.facts(guest)
+            if facts != expected:
+                raise RuntimeError('Rollback did not restore the original kernel and package versions')
+            guest.qmp.screenshot(manager.previews / f'arch-update-{tag}.png')
+            guest.poweroff()
+        selected()
+        evidence['uefi' if uefi else 'bios'] = {'selected': wanted, 'facts': facts,
+                                                'confirmed': True, 'both_files_verified': True}
+    return evidence
+
+
 def test_updates(root=ROOT, timeout=1200):
     inputs = {name: vm.sha256_file(root / name) for name in (
-        'tools/arch_update.py', 'arch/airootfs/usr/local/bin/neko-update', 'arch/releases/testing.json')}
+        'tools/arch_update.py', 'tools/arch_vm.py', 'arch/airootfs/usr/local/bin/neko-update',
+        'arch/releases/testing.json')}
     atomic_json(root / 'build/logs/arch-update-test-summary.json', {'result': 'running'})
     verified = vm.verify_images(root)
     work_parent = vm.safe_directory(root / 'build/arch-update', create=True)
@@ -733,13 +837,11 @@ wmctrl -xa Thunar
                         f'printf %s {shlex.quote(NOTE)} > {AFTER_FILE}\n', 'NEKO_AFTER_UPDATE_DATA_READY')
             guest.poweroff()
         selected = manager.load()
-        if selected['active'] != candidate or selected['trial'] is not None:
+        if (selected['active'] != candidate or selected['previous'] != old
+                or selected['trial'] is not None or selected['last_recovery'] != staged['last_recovery']):
             raise RuntimeError('The updated generation did not confirm its first desktop boot')
-        manager.rollback()
-        restored = manager.health(old, manager.home, 'rollback', uefi=True, extra=check +
+        rollback = check_rollback(manager, selected, check +
                                   f'test -O {AFTER_FILE}; test "$(sha256sum {AFTER_FILE} | cut -d\" \" -f1)" = {digest}\n')
-        if restored != staged['generations'][old]['facts']:
-            raise RuntimeError('Rollback did not restore the original kernel and package versions')
         summary = {'result': 'passed', 'source_packages': staged['generations'][old]['facts'],
                    'updated_packages': staged['generations'][candidate]['facts'],
                    'snapshot': manager.release()['snapshot'], 'offline_preserved_active': True,
@@ -747,6 +849,7 @@ wmctrl -xa Thunar
                    'primary_archive_outage_updated': True, 'both_archives_down_preserved_active': True,
                    'wrong_database_pin_preserved_active': True,
                    'post_update_gui_file_survived_rollback': True, 'candidate_bios_uefi': True,
+                   'guarded_manual_rollback': rollback,
                    'unchanged_active_sha256_after_failures': root_hash,
                    'unchanged_home_sha256_after_failures': home_hash,
                    'persistent_test_file_sha256': digest, 'validation_inputs_sha256': inputs}

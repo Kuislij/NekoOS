@@ -1,0 +1,24 @@
+{
+  "actual_managed_vm_unchanged": true,
+  "custom_profile": {
+    "autohide": true,
+    "bottom_panel": true,
+    "customized_uefi_first_boot_confirmed_offline": true,
+    "isolated_window_closed": true,
+    "resolution": "1024x768",
+    "thunar_autostart_disabled": true
+  },
+  "desktop_automatic_recovery": true,
+  "interrupted_manager_recovered": true,
+  "kernel_automatic_recovery": true,
+  "offline_success_confirmed": true,
+  "orphan_writer_refused": true,
+  "recovery_gui_input": true,
+  "result": "passed",
+  "user_file_sha256": "92fd501fc1f6e70aa423f3f53afbb945c8c21bb9af2e3ccbf0a6ddbb99cfcca1",
+  "validation_inputs_sha256": {
+    "tools/arch_boot_test.py": "6d94848a44ddfa7101704166aa94d0ca0fc5473ba19071cee507d781f75849fd",
+    "tools/arch_update.py": "c70cc1fbdcb895bfebb6b56cc77f573e4e254d80622d4ca6e71dc24de7868ec8",
+    "tools/arch_vm.py": "e8d8098d29c55140f21c60eac05113b04247d08c3c3ad0af92810138d3156e29"
+  }
+}
