@@ -40,19 +40,20 @@ Write-Output ($path.Substring(0, 2) + ' ' + $drive.AvailableFreeSpace)
     return {'volume': match[1].decode(), 'free_bytes': int(match[2])} if match else None
 
 
-def estimate(directory, root_bytes=12 * GIB, home_bytes=8 * GIB):
+def estimate(directory, root_bytes=12 * GIB, home_bytes=8 * GIB, cache_bytes=0):
     free = shutil.disk_usage(Path(directory)).free
     windows = windows_volume()
     # Budget for fully populated sparse images, qcow2 metadata and host headroom.
     temporary = root_bytes + home_bytes
-    required = max(24 * GIB, temporary + 4 * GIB)
+    required = max(24 * GIB, temporary + cache_bytes + 4 * GIB)
     constraints = []
     if free < required:
         constraints.append('Linux')
     if windows is not None and windows['free_bytes'] < required:
         constraints.append('Windows ' + windows['volume'])
     return {'candidate_capacity_bytes': root_bytes, 'private_home_capacity_bytes': home_bytes,
-            'temporary_capacity_bytes': temporary, 'required_free_bytes': required,
+            'temporary_capacity_bytes': temporary, 'download_cache_capacity_bytes': cache_bytes,
+            'required_free_bytes': required,
             'linux_free_bytes': free, 'windows': windows,
             'windows_unavailable': bool(os.environ.get('WSL_DISTRO_NAME') and windows is None),
             'insufficient_space': constraints}
@@ -80,6 +81,8 @@ def describe(plan):
         approval = plan['approval']
         result.append(f"Подпись testing №{approval['sequence']} — {approval['key_id']}, "
                       f"действует до {approval['expires_utc']}")
+    if space.get('download_cache_capacity_bytes'):
+        result.append(f"Лимит кэша пакетов — {size(space['download_cache_capacity_bytes'])}")
     if space['windows']:
         host = space['windows']
         result.append(f"Свободно на томе Windows {host['volume']} — {size(host['free_bytes'])}")

@@ -60,7 +60,7 @@ curl() {
         *) return 2 ;;
     esac
 }
-neko_package_plan conf 2026/10/01 cache work
+neko_package_plan conf 2026/10/01 cache work "$SHARED"
 '''
 
 
@@ -77,12 +77,16 @@ class PackageTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, '^failed$'):
             arch_update.Manager.run_transaction(None, guest, ['fixture'])
 
-    def attempt(self, *, files=None, error=None, **options):
+    def attempt(self, *, files=None, shared=None, error=None, **options):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
             (root / 'cache').mkdir()
             (root / 'work').mkdir()
             (root / 'calls').touch()
+            if shared is not None:
+                (root / 'shared').mkdir()
+                for entry, content in shared.items():
+                    (root / 'shared' / entry).write_bytes(content)
             for entry, data in (files or {}).items():
                 path = root / 'cache' / entry
                 if data is None:
@@ -90,7 +94,8 @@ class PackageTests(unittest.TestCase):
                 else:
                     path.write_bytes(data)
             env = dict(os.environ, LIBRARY=str(LIBRARY), PLAN=PLAN, FIRST='ok', SECOND='ok', THIRD='ok',
-                       AVAILABLE=str(8 * 1024**3), DETACHED='ok', PLAN_ERROR='no', MESSAGE='pacman')
+                       AVAILABLE=str(8 * 1024**3), DETACHED='ok', PLAN_ERROR='no', MESSAGE='pacman',
+                       SHARED='shared' if shared is not None else '')
             result = subprocess.run(['bash', '-c', HARNESS], cwd=root, env={**env, **options},
                                     text=True, capture_output=True, timeout=10)
             if error is None:
@@ -98,12 +103,41 @@ class PackageTests(unittest.TestCase):
                 self.assertIn('signature=ok', result.stdout)
                 self.assertEqual((root / 'cache' / FILE).read_bytes(), PAYLOAD)
                 self.assertEqual((root / 'cache' / (FILE + '.sig')).read_bytes(), b'proof')
+                if shared is not None:
+                    self.assertEqual((root / 'shared' / DIGEST).read_bytes(), PAYLOAD)
             else:
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn('code=' + error + ' ', result.stderr)
                 self.assertFalse((root / 'outside').exists())
                 self.assertFalse(set(p.name for p in (root / 'cache').iterdir()) - (files or {}).keys())
             return (root / 'calls').read_text().splitlines()
+
+    def test_shared_cache_rechecks_current_signature_and_matches_only_digest(self):
+        self.assertEqual(self.attempt(shared={DIGEST: PAYLOAD}), ['key'])
+        self.assertEqual(self.attempt(shared={'0' * 64: PAYLOAD, '.part-broken': b'partial'}), ['primary', 'key'])
+        self.assertEqual(self.attempt(shared={DIGEST: b'corrupt'}, error='shared-checksum'), [])
+        wrong = PLAN.replace(SIGNATURE, base64.b64encode(b'wrong').decode())
+        self.assertEqual(self.attempt(shared={DIGEST: PAYLOAD}, PLAN=wrong, error='signature_invalid'), ['key'])
+
+    def test_concurrent_publication_leaves_one_complete_object(self):
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name)
+            (path / 'archive').write_bytes(PAYLOAD)
+            script = 'source "$1"; neko_save_download . "$2" archive'
+            cmd = ['bash', '-c', script, 'test', str(LIBRARY), DIGEST]
+            with subprocess.Popen(cmd, cwd=path, stderr=subprocess.DEVNULL) as first, \
+                    subprocess.Popen(cmd, cwd=path, stderr=subprocess.DEVNULL) as second:
+                self.assertEqual(sorted([first.wait(timeout=10), second.wait(timeout=10)]), [0, 1])
+            self.assertEqual((path / DIGEST).read_bytes(), PAYLOAD)
+            self.assertFalse(list(path.glob('.part-*')))
+
+    def test_broken_copy_does_not_publish_partial_data(self):
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name)
+            script = 'source "$1"; cp() { printf interrupted > "$3"; return 1; }; neko_save_download . "$2" archive'
+            result = subprocess.run(['bash', '-c', script, 'test', str(LIBRARY), DIGEST], cwd=path)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(list(path.iterdir()))
 
     def test_numeric_transport_fallback_is_independent_of_pacman_text(self):
         for wording in ('', 'Новая формулировка ошибки', 'failed to commit transaction (failed to retrieve some files)'):

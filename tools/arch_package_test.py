@@ -43,7 +43,7 @@ def evaluate(manager, name, reason, routes):
     fault = 'package-' + name
     log = manager.logs / f'arch-update-prepare-{fault}.log'
     try:
-        manager.prepare(fault=fault)
+        manager.prepare(fault=fault, use_cache=False)
     except RuntimeError as error:
         if not reason or not log.exists():
             raise

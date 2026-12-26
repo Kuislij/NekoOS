@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arch_vm as vm
 import arch_storage as storage
 import arch_release as catalog
+import arch_cache as cache
 from arch_release import release_record
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -198,6 +199,7 @@ class Manager:
         self.directory = vm.safe_directory(directory or self.root / 'out/arch/managed', create=True)
         self.state_path = self.directory / 'state.json'
         self.home = self.directory / 'home.img'
+        self.downloads = cache.DownloadCache(self.directory)
         self.timeout = timeout
         self.logs = vm.safe_directory(self.root / 'build/logs', create=True)
         self.previews = vm.safe_directory(self.root / 'out/previews', create=True)
@@ -454,13 +456,20 @@ class Manager:
     def approval_matches(pending, release, approval):
         return pending['release'] == release and pending.get('approval_sha256') == approval['sha256']
 
-    def staging_plan(self, state, release):
+    def cache_operation(self, clean=False):
+        with self.locked_state() as (state, _, _):
+            pending = state['pending'] is not None
+            if clean:
+                return self.downloads.clean(pending)
+            return self.downloads.plan(pending)
+
+    def staging_plan(self, state, release, use_cache=True):
         active = state['active']
         previous = state['previous']
         current = state['generations'][active]['snapshot']
         target = release['snapshot'] if release else None
         capacity = storage.estimate(self.directory, standalone(self.disk(active))['virtual-size'],
-                                    self.home.stat().st_size)
+                                    self.home.stat().st_size, cache.CAPACITY if use_cache else 0)
         tracked = {self.disk(identifier).name for identifier in state['generations']}
         if state['pending'] and state['pending'].get('private_home'):
             tracked.add(self.private_home(state['pending']['id']).name)
@@ -488,13 +497,13 @@ class Manager:
                 'untracked_images': untracked, 'max_system_disks': 3,
                 'activation_requires_replace_previous': previous is not None}
 
-    def plan(self):
+    def plan(self, use_cache=True):
         state = self.load()
         try:
             release, approval = self.approved_release()
         except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as exc:
-            return {**self.staging_plan(state, None), 'release_error': str(exc)}
-        result = self.staging_plan(state, release)
+            return {**self.staging_plan(state, None, use_cache), 'release_error': str(exc)}
+        result = self.staging_plan(state, release, use_cache)
         result['approval'] = approval
         pending = state['pending']
         if pending is not None:
@@ -518,13 +527,17 @@ class Manager:
 
     @contextmanager
     def boot(self, disk, home, tag, uefi=False, offline=False, home_format='raw',
-             headless=True, no_reboot=True, guarded=False, timeout=None):
+             headless=True, no_reboot=True, guarded=False, timeout=None, downloads=None):
         with tempfile.TemporaryDirectory(prefix='managed-boot-', dir=self.directory) as name:
             work = Path(name)
             qmp = work / 'qmp.sock'
             firmware = vm.uefi_firmware(work) if uefi else None
             command = vm.qemu_command(disk, 'grub', headless=headless, qmp_path=qmp, firmware=firmware, no_reboot=no_reboot)
             command += ['-drive', f'file={str(home).replace(",", ",,")},format={home_format},if=virtio']
+            if downloads is not None:
+                if home_format != 'qcow2' or not tag.startswith('prepare-'):
+                    raise RuntimeError('The package cache is restricted to staging')
+                command += ['-drive', f'file={str(downloads).replace(",", ",,")},format=raw,if=virtio']
             if offline:
                 index = command.index('-nic')
                 command[index + 1] = 'none'
@@ -536,13 +549,7 @@ class Manager:
                     time.sleep(.1)
                 guest.qmp = vm.QMP(qmp)
                 try:
-                    guest.wait('NEKO_ARCH_READY')
-                    # The profile prints READY before bash enters interactive
-                    # input. Wait for stty to finish before sending a long check.
-                    shell = 'NEKO_SERIAL_READY_' + uuid.uuid4().hex
-                    guest.send('set +o history; stty -echo && cd /home/neko && ' + vm.marker_command(shell)
-                               + ' || ' + vm.marker_command('ARCH_GUEST_FAILED'))
-                    guest.wait(shell)
+                    guest.wait_for_shell()
                 except RuntimeError as error:
                     if guarded:
                         self.raise_boot_error(guest, error)
@@ -648,6 +655,7 @@ class Manager:
                        'http_unavailable': 'архивы временно недоступны', 'space': 'мало места в гостевой системе',
                        'local_write': 'ошибка записи файла', 'cache-checksum': 'нарушена целостность кэша',
                        'download-checksum': 'неверная сумма скачанного файла', 'tls_trust': 'ошибка проверки TLS',
+                       'shared-checksum': 'повреждён кэш загрузок. После discard проверьте cache-plan',
                        'signature_invalid': 'подпись не прошла проверку', 'signature_missing': 'нет подписи'}
             reason = reasons.get(code, 'проверка пакета не пройдена')
             raise RuntimeError(f'{package} — {reason} ({code}). {error}') from error
@@ -697,13 +705,13 @@ class Manager:
             guest.poweroff()
         return facts
 
-    def prepare(self, fault=None):
+    def prepare(self, fault=None, use_cache=True):
         state = self.load()
         self.ensure_confirmed(state)
         if state['pending'] is not None:
             raise RuntimeError('A candidate already exists; activate it or discard it before preparing another')
         release, approval = self.approved_release()
-        plan = self.staging_plan(state, release)
+        plan = self.staging_plan(state, release, use_cache)
         if 'already_active' in plan['prepare_blockers']:
             raise RuntimeError('This snapshot is already active')
         if 'older_snapshot' in plan['prepare_blockers']:
@@ -724,10 +732,11 @@ class Manager:
                             'source': {'id': state['active'], 'sha256': original_root}}
         self.save(state)
         try:
+            downloads, cache_id = self.downloads.prepare() if use_cache else (None, None)
             clone(self.disk(state['active']), self.disk(identifier))
             with self.staging_home(identifier) as private_home:
                 with self.boot(self.disk(identifier), private_home, 'prepare-' + (fault or 'normal'),
-                               offline=fault == 'offline', home_format='qcow2') as guest:
+                               offline=fault == 'offline', home_format='qcow2', downloads=downloads) as guest:
                     guest.check(HOME_CHECK, 'NEKO_STAGE_HOME_READY')
                     self.install_helper(guest)
                     token = uuid.uuid4().hex
@@ -736,6 +745,8 @@ class Manager:
                                release['databases']['core'], release['databases']['extra']]
                     if fault == 'wrong-pin':
                         command[-1] = '0' * 64
+                    if cache_id is not None:
+                        command.append(cache_id)
                     if fault in ('primary-down', 'archives-down'):
                         # systemd-resolved reads the guest-wide hosts file, even when
                         # its client is in a private mount namespace.
@@ -916,7 +927,7 @@ def check_rollback(manager, before, checks):
 
 def test_updates(root=ROOT, timeout=1200):
     inputs = {name: vm.sha256_file(root / name) for name in (
-        'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_vm.py', *HELPER_INPUTS,
+        'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_cache.py', 'tools/arch_vm.py', *HELPER_INPUTS,
         *catalog.INPUTS)}
     atomic_json(root / 'build/logs/arch-update-test-summary.json', {'result': 'running'})
     verified = vm.verify_images(root)
@@ -938,7 +949,7 @@ def test_updates(root=ROOT, timeout=1200):
         }
         for fault in (*expected_errors, 'interrupt'):
             try:
-                manager.prepare(fault=fault)
+                manager.prepare(fault=fault, use_cache=False)
             except RuntimeError as error:
                 if manager.load()['pending']['phase'] != 'failed':
                     raise
@@ -1001,7 +1012,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard',
                                         'forget-previous', 'run', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain',
-                                        'test-packages'))
+                                        'test-packages', 'cache-plan', 'clean-cache', 'test-cache'))
+    parser.add_argument('--no-cache', action='store_true', help='skip the separate download image for this preparation')
     parser.add_argument('--replace-previous', action='store_true',
                         help='retire the oldest recovery disk only after committing activation')
     parser.add_argument('--summary', action='store_true', help='show the update plan in plain language')
@@ -1013,6 +1025,8 @@ def main(argv=None):
         parser.error('use an ordinary user in the native Linux workspace')
     if args.timeout < 1:
         parser.error('--timeout must be positive')
+    if args.no_cache and args.action not in ('prepare', 'plan'):
+        parser.error('--no-cache is valid only with prepare or plan')
     if args.replace_previous and args.action != 'activate':
         parser.error('--replace-previous is valid only with activate')
     if args.summary and args.action != 'plan':
@@ -1046,6 +1060,10 @@ def main(argv=None):
             from arch_package_test import test_packages
             test_packages(ROOT, args.timeout)
             return
+        if args.action == 'test-cache':
+            from arch_cache_test import test_cache
+            test_cache(ROOT, args.timeout)
+            return
         manager = Manager(timeout=args.timeout)
         if args.action == 'init':
             with vm.file_lock(ROOT / 'out/arch/disks/.run-lock'):
@@ -1059,8 +1077,12 @@ def main(argv=None):
         elif args.action == 'status':
             print(json.dumps(manager.status(), indent=2, ensure_ascii=False))
         elif args.action == 'plan':
-            plan = manager.plan()
+            plan = manager.plan(use_cache=not args.no_cache)
             print(storage.describe(plan) if args.summary else json.dumps(plan, indent=2, ensure_ascii=False))
+        elif args.action in ('cache-plan', 'clean-cache'):
+            print(json.dumps(manager.cache_operation(clean=args.action == 'clean-cache'), indent=2))
+        elif args.action == 'prepare':
+            manager.prepare(use_cache=not args.no_cache)
         elif args.action == 'activate':
             manager.activate(replace_previous=args.replace_previous)
         elif args.action == 'run':

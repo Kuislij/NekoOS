@@ -46,8 +46,25 @@ neko_fetch_file() {
     neko_package_error "$reason" "$name"
 }
 
+neko_save_download() (
+    # A full cache must not invalidate an otherwise verified update. Only a
+    # fully written, rehashed file becomes visible under its content digest.
+    set -euo pipefail
+    local directory=$1 digest=$2 archive=$3 part
+    [[ "$digest" =~ ^[0-9a-f]{64}$ ]] || exit 1
+    umask 077
+    part=$(mktemp "$directory/.part-XXXXXXXX") || exit 1
+    trap 'rm -f -- "$part"' EXIT
+    cp -- "$archive" "$part" || exit 1
+    printf '%s  %s\n' "$digest" "$part" | sha256sum --status -c - || exit 1
+    sync -d "$part" || exit 1
+    ln -T -- "$part" "$directory/$digest" || exit 1
+    rm -f -- "$part" || exit 1
+    sync -f "$directory" || exit 1
+)
+
 neko_package_plan() {
-    local config=$1 snapshot=$2 cache=$3 work=$4
+    local config=$1 snapshot=$2 cache=$3 work=$4 shared=${5:-}
     local name filename digest repo signature surplus archive proof origin available
     local -A seen=()
     pacman --config "$config" -Sup --print-format '%n %f %h %r %g' > "$work/plan" ||
@@ -64,6 +81,11 @@ neko_package_plan() {
         if [[ -e "$archive" || -L "$archive" ]]; then
             [[ -f "$archive" && ! -L "$archive" ]] || neko_package_error unsafe_cache "$name"
             origin=cache
+        elif [[ -n "$shared" && ( -e "$shared/$digest" || -L "$shared/$digest" ) ]]; then
+            [[ -f "$shared/$digest" && ! -L "$shared/$digest" ]] || neko_package_error unsafe_cache "$name"
+            origin=shared
+            archive="$work/package"
+            cp -- "$shared/$digest" "$archive" || neko_package_error local_write "$name"
         else
             origin=download
             archive="$work/package"
@@ -88,10 +110,17 @@ neko_package_plan() {
         # Even cached files must pass the detached check. libalpm separately
         # verifies trust and package integrity when consuming the same cache.
         pacman-key --verify "$proof" "$archive" || neko_package_error signature_invalid "$name"
+        if [[ "$origin" == download && -n "$shared" ]]; then
+            if neko_save_download "$shared" "$digest" "$archive"; then
+                printf 'NEKO_PACKAGE_STORED package=%s bytes=%s\n' "$name" "$(stat -c %s -- "$archive")"
+            else
+                printf 'NEKO_PACKAGE_NOT_STORED package=%s\n' "$name" >&2
+            fi
+        fi
         if [[ "$proof" == "$work/signature" ]]; then
             mv -T -- "$proof" "$cache/$filename.sig"
         fi
-        if [[ "$origin" == download ]]; then
+        if [[ "$origin" != cache ]]; then
             mv -T -- "$archive" "$cache/$filename"
         fi
         printf 'NEKO_PACKAGE_VERIFIED package=%s source=%s sha256=%s signature=ok\n' "$name" "$origin" "$digest"

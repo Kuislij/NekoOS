@@ -12,7 +12,8 @@ if [[ "${1:-status}" == status && $# -le 1 ]]; then
     fi
     exit 0
 fi
-[[ $# == 5 && "$1" == prepare && $EUID == 0 ]] || die 'Internal usage: prepare TOKEN SNAPSHOT CORE_SHA EXTRA_SHA'
+[[ ($# == 5 || $# == 6) && "$1" == prepare && $EUID == 0 ]] ||
+    die 'Internal usage: prepare TOKEN SNAPSHOT CORE_SHA EXTRA_SHA [CACHE_UUID]'
 token="$2"; snapshot="$3"; core_sha="$4"; extra_sha="$5"
 [[ "$token" =~ ^[0-9a-f]{32}$ && "$snapshot" =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2}$ &&
    "$core_sha" =~ ^[0-9a-f]{64}$ && "$extra_sha" =~ ^[0-9a-f]{64}$ ]] || die 'Invalid release fields.'
@@ -27,7 +28,25 @@ systemctl stop lightdm.service
 config=$(mktemp /run/neko-update-pacman.XXXXXXXX)
 cache=/var/cache/pacman/pkg
 download=$(mktemp -d "$cache/.neko-update.XXXXXXXX")
-trap 'rm -f "$config" "$download"/{local.conf,plan,package,signature}; rmdir "$download"' EXIT
+shared=''
+cleanup() {
+    rm -f "$config" "$download"/{local.conf,plan,package,signature}
+    rmdir "$download"
+    if [[ -n "$shared" ]]; then
+        umount "$shared"
+        rmdir "$shared"
+    fi
+}
+trap cleanup EXIT
+if [[ $# == 6 ]]; then
+    [[ "$6" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ &&
+       "$(blkid -s UUID -o value /dev/vdc)" == "$6" &&
+       "$(blkid -s LABEL -o value /dev/vdc)" == NEKO_DOWNLOADS &&
+       -z "$(findmnt -rn -S /dev/vdc)" ]] || die 'Invalid staging cache device.'
+    mount_dir=$(mktemp -d /run/neko-downloads.XXXXXXXX)
+    mount -t ext4 -o nodev,nosuid,noexec,noatime /dev/vdc "$mount_dir"
+    shared=$mount_dir
+fi
 cat > "$config" <<EOF
 [options]
 Architecture = x86_64
@@ -56,7 +75,7 @@ while read -r name version; do
 done < <(pacman -Q)
 # Freeze the verified databases. No later pacman call can silently retrieve
 # another copy of a rejected file or rely on text from a translated diagnostic.
-neko_package_plan "$config" "$snapshot" "$cache" "$download"
+neko_package_plan "$config" "$snapshot" "$cache" "$download" "$shared"
 sed "s|^Server = .*|Server = file://$download|" "$config" > "$download/local.conf"
 pacman --config "$download/local.conf" -Su --downloadonly --noconfirm ||
     neko_package_error pacman_validation transaction

@@ -1,0 +1,126 @@
+{
+  "bytes_saved_on_retry": 66369549,
+  "cache_preview": {
+    "allocated_bytes": 199553024,
+    "blocked_by_candidate": false,
+    "can_clean": true,
+    "capacity_bytes": 1073741824,
+    "file": "downloads-e1595714cf11463795e33c63a36f672f.img"
+  },
+  "cleaned": {
+    "allocated_bytes": 199553024,
+    "removed": "downloads-e1595714cf11463795e33c63a36f672f.img"
+  },
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/bin/neko-update": "a6a0e3322283eacfcaecf0bcc6a07422e2be28c459717b9405356604e0fe16fc",
+    "arch/airootfs/usr/local/lib/nekoos/packages.sh": "5769ce1052326374f09cbc137568adf874a1a8c4ab4d642af7c1fc1b172a52c8",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch-update.sh": "c09ddeb9ffa42001f1006aada08d7ab0eceb05efb63cebc3c56b3178d9a76641",
+    "scripts/arch.sh": "805ec6612e01306ad7a0374ca12087817ceaa60aca6dd20a124cf6a4d952e413",
+    "tools/arch_boot_test.py": "d6053b8fe9d636dc7047157473c85bd704caeb40007d7d7590803b46fefee89b",
+    "tools/arch_cache.py": "dd4f44cd7b9fd4ba5f868eab81debe24e5ab9e60baa16d009ff7c19de11fbd75",
+    "tools/arch_cache_test.py": "72d6b4732cdbc1413abb6783cd40d170b2c42ba54b8fbbc421dc97d0bc3445b9",
+    "tools/arch_disk_test.py": "a91fbac3f9c91b430d9f4b0daa612775ab5c191e2359f899ea0591d7bfa52280",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_storage.py": "c1e232d3f0fea83381ea49314d2f36b6207fc1417927ac9b8fc6bf8704302375",
+    "tools/arch_update.py": "135af2a3166a215d9603ac6bc046ee744c19bf5c9c9229eb78b3dcf695ab8c87",
+    "tools/arch_vm.py": "e8d8098d29c55140f21c60eac05113b04247d08c3c3ad0af92810138d3156e29"
+  },
+  "result": "passed",
+  "retry_bios_uefi": true,
+  "trials": {
+    "cold": {
+      "cache_after_bytes": 0,
+      "cache_before_bytes": 0,
+      "candidate_bytes": 3303886848,
+      "elapsed_seconds": 81.23,
+      "received_at_cut": null,
+      "reused": [],
+      "stored": {},
+      "successful_response_bytes": 165021147,
+      "verified": {
+        "firefox": "ce4e525c2069b4ee9e5d3f292a0e5ddff486f8c50c79c4da509ee3fe3ea240b1",
+        "firefox-i18n-ru": "ad9b019c9cac14ffaf5fa536efc5a1993fb3be7481800f2c56fd0034b4ce2675",
+        "gdb": "df58d8324b737daa8d300c0669af45a9cbcff5b4a0f6bffe4bfbbfa10aac5ff8",
+        "gdb-common": "e30b01d5b5515ec40bfda4a83c11d7eb59c7f4a5abbf1ff140580710da83d5a1",
+        "libpng": "c25e3f039aa598e65d01ee4404cb4a83b383b53b483a7b8627e391cc2c036de1",
+        "llvm-libs": "4f7b545ae89f54492f401bf6faf09375ea97868a6c169c489cc60abc97e5be8f",
+        "mesa": "30612ba3f88cc002566b687bc95c9a5b98aee499f5cbae708d4de519d578d296",
+        "openssl": "be0a07ef3d8ffa878732b138e98dee26559527212cb941fc5f6c282545c787cc",
+        "pam": "78edd987656671b1995412b60ac1a1ae92f7110a14ea3722c2ef3a81e928d7fb",
+        "pcre2": "e37f4152ff869a6ba050ad08307d7b6b474f4d48cbe0c6ccc01ce9118a774dbf",
+        "tzdata": "921d75b3bdb810be4a917013fd2569912d0cc23dc718c591764f64ed83de26ea"
+      }
+    },
+    "cut": {
+      "cache_after_bytes": 100888576,
+      "cache_before_bytes": 0,
+      "candidate_bytes": 3190435840,
+      "elapsed_seconds": 81.21,
+      "received_at_cut": 536576,
+      "reused": [],
+      "stored": {
+        "libpng": 265171,
+        "llvm-libs": 43453001,
+        "mesa": 14151861,
+        "openssl": 5783344,
+        "pam": 621467,
+        "pcre2": 1781740,
+        "tzdata": 312965
+      },
+      "successful_response_bytes": 66369549,
+      "verified": {
+        "libpng": "c25e3f039aa598e65d01ee4404cb4a83b383b53b483a7b8627e391cc2c036de1",
+        "llvm-libs": "4f7b545ae89f54492f401bf6faf09375ea97868a6c169c489cc60abc97e5be8f",
+        "mesa": "30612ba3f88cc002566b687bc95c9a5b98aee499f5cbae708d4de519d578d296",
+        "openssl": "be0a07ef3d8ffa878732b138e98dee26559527212cb941fc5f6c282545c787cc",
+        "pam": "78edd987656671b1995412b60ac1a1ae92f7110a14ea3722c2ef3a81e928d7fb",
+        "pcre2": "e37f4152ff869a6ba050ad08307d7b6b474f4d48cbe0c6ccc01ce9118a774dbf",
+        "tzdata": "921d75b3bdb810be4a917013fd2569912d0cc23dc718c591764f64ed83de26ea"
+      }
+    },
+    "retry": {
+      "cache_after_bytes": 199553024,
+      "cache_before_bytes": 100888576,
+      "candidate_bytes": 3836157952,
+      "elapsed_seconds": 67.88,
+      "received_at_cut": null,
+      "reused": [
+        "libpng",
+        "llvm-libs",
+        "mesa",
+        "openssl",
+        "pam",
+        "pcre2",
+        "tzdata"
+      ],
+      "stored": {
+        "firefox": 89392330,
+        "firefox-i18n-ru": 556452,
+        "gdb": 8577127,
+        "gdb-common": 125689
+      },
+      "successful_response_bytes": 98651598,
+      "verified": {
+        "firefox": "ce4e525c2069b4ee9e5d3f292a0e5ddff486f8c50c79c4da509ee3fe3ea240b1",
+        "firefox-i18n-ru": "ad9b019c9cac14ffaf5fa536efc5a1993fb3be7481800f2c56fd0034b4ce2675",
+        "gdb": "df58d8324b737daa8d300c0669af45a9cbcff5b4a0f6bffe4bfbbfa10aac5ff8",
+        "gdb-common": "e30b01d5b5515ec40bfda4a83c11d7eb59c7f4a5abbf1ff140580710da83d5a1",
+        "libpng": "c25e3f039aa598e65d01ee4404cb4a83b383b53b483a7b8627e391cc2c036de1",
+        "llvm-libs": "4f7b545ae89f54492f401bf6faf09375ea97868a6c169c489cc60abc97e5be8f",
+        "mesa": "30612ba3f88cc002566b687bc95c9a5b98aee499f5cbae708d4de519d578d296",
+        "openssl": "be0a07ef3d8ffa878732b138e98dee26559527212cb941fc5f6c282545c787cc",
+        "pam": "78edd987656671b1995412b60ac1a1ae92f7110a14ea3722c2ef3a81e928d7fb",
+        "pcre2": "e37f4152ff869a6ba050ad08307d7b6b474f4d48cbe0c6ccc01ce9118a774dbf",
+        "tzdata": "921d75b3bdb810be4a917013fd2569912d0cc23dc718c591764f64ed83de26ea"
+      }
+    }
+  },
+  "unchanged_sha256": {
+    "active": "6d95e3f65852129ff7d341c66c7c740d53bf14d5525b607e7648795a8857d5e5",
+    "home": "04406b966665707d89c5fa86e5f9888dd4a12bb9982a1c36ae22159c52658e59"
+  }
+}

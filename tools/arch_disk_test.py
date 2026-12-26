@@ -15,7 +15,7 @@ from arch_boot_test import stage_fixture
 vm = update.vm
 INPUTS = ('os', 'scripts/arch.sh', 'scripts/arch-update.sh', 'tools/arch_vm.py',
           'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_boot_test.py',
-          'tools/arch_disk_test.py', *update.catalog.INPUTS,
+          'tools/arch_disk_test.py', 'tools/arch_cache.py', *update.catalog.INPUTS,
           *update.HELPER_INPUTS)
 DOCUMENT = '/home/neko/Documents/keep-during-update.txt'
 SYSTEM = '/etc/neko-disk-test'
