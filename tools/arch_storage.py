@@ -1,0 +1,103 @@
+"""Report staging capacity on Linux and, where discoverable, the Windows WSL volume."""
+import base64
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+
+GIB = 1024 ** 3
+
+
+def windows_volume():
+    """Resolve the actual distro registration. /mnt/c is not necessarily the host volume."""
+    distro = os.environ.get('WSL_DISTRO_NAME')
+    if not distro:
+        return None
+    shell = shutil.which('powershell.exe')
+    if not shell:
+        return None
+    # Pass the distro name as data, including when it contains spaces or quotes.
+    name = base64.b64encode(distro.encode('utf-8')).decode('ascii')
+    command = r'''
+$ErrorActionPreference = 'Stop'
+$name = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('DISTRO_DATA'))
+$item = @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' |
+    Get-ItemProperty | Where-Object { $_.DistributionName -eq $name })
+if ($item.Count -ne 1) { exit 1 }
+$path = $item[0].BasePath -replace '^\\\\\?\\', ''
+if ($path -notmatch '^[A-Za-z]:\\') { exit 1 }
+$drive = [IO.DriveInfo]::new($path.Substring(0, 3))
+Write-Output ($path.Substring(0, 2) + ' ' + $drive.AvailableFreeSpace)
+'''.replace('DISTRO_DATA', name)
+    try:
+        result = subprocess.run([shell, '-NoProfile', '-NonInteractive', '-Command', command],
+                                capture_output=True, timeout=12, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    match = re.fullmatch(rb'([A-Za-z]:) ([0-9]+)', result.stdout.strip())
+    return {'volume': match[1].decode(), 'free_bytes': int(match[2])} if match else None
+
+
+def estimate(directory, root_bytes=12 * GIB, home_bytes=8 * GIB):
+    free = shutil.disk_usage(Path(directory)).free
+    windows = windows_volume()
+    # Budget for fully populated sparse images, qcow2 metadata and host headroom.
+    temporary = root_bytes + home_bytes
+    required = max(24 * GIB, temporary + 4 * GIB)
+    constraints = []
+    if free < required:
+        constraints.append('Linux')
+    if windows is not None and windows['free_bytes'] < required:
+        constraints.append('Windows ' + windows['volume'])
+    return {'candidate_capacity_bytes': root_bytes, 'private_home_capacity_bytes': home_bytes,
+            'temporary_capacity_bytes': temporary, 'required_free_bytes': required,
+            'linux_free_bytes': free, 'windows': windows,
+            'windows_unavailable': bool(os.environ.get('WSL_DISTRO_NAME') and windows is None),
+            'insufficient_space': constraints}
+
+
+def require(estimate):
+    if estimate['insufficient_space']:
+        gib = estimate['required_free_bytes'] / GIB
+        volumes = ', '.join(estimate['insufficient_space'])
+        raise RuntimeError(f'At least {gib:g} GiB of free space is required before staging on {volumes}')
+
+
+def describe(plan):
+    space = plan['storage']
+
+    def size(value):
+        return f'{value / GIB:.2f} ГиБ'
+
+    result = [f"Активная система — {plan['active_snapshot']}",
+              f"Следующий снимок — {plan['target_snapshot'] or 'недоступен'}",
+              f"Дополнительные диски — до {size(space['temporary_capacity_bytes'])} без запаса",
+              f"Требуется с запасом — {size(space['required_free_bytes'])}",
+              f"Свободно в Linux — {size(space['linux_free_bytes'])}"]
+    if space['windows']:
+        host = space['windows']
+        result.append(f"Свободно на томе Windows {host['volume']} — {size(host['free_bytes'])}")
+    elif space['windows_unavailable']:
+        result.append('Не удалось узнать свободное место на томе Windows. Проверьте его перед подготовкой.')
+    if plan['previous']:
+        result.append(f"Резерв сохранён — {plan['previous']} ({size(plan['previous_allocated_bytes'])})")
+    messages = {'unconfirmed_boot': 'Сначала подтвердите первую загрузку через verify.',
+                'release_unavailable': 'Нет доступного проверенного выпуска.',
+                'already_active': 'Снимок уже установлен.',
+                'older_snapshot': 'Предлагаемый снимок старше активной системы.',
+                'insufficient_space': 'Недостаточно места на ' + ', '.join(space['insufficient_space']) + '.',
+                'untracked_images': 'Сохраните и проверьте образы вне учёта — ' + ', '.join(plan['untracked_images'])}
+    result.extend(messages[key] for key in plan['prepare_blockers'] if key in messages)
+    if plan.get('release_error'):
+        result.append(plan['release_error'])
+    if plan['can_prepare']:
+        result.append('Можно запустить prepare. Резерв останется доступен.')
+    if plan.get('can_activate'):
+        result.append('Команда включения — ' + plan['activation'])
+        if plan['previous']:
+            result.append('Она удалит самый старый резерв после переключения. Текущая система станет новым резервом.')
+    elif plan.get('pending_phase'):
+        result.append('Кандидат не готов или устарел. Проверьте status перед discard и повторным prepare.')
+    return '\n'.join(result)

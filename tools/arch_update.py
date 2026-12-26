@@ -19,6 +19,7 @@ import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arch_vm as vm
+import arch_storage as storage
 
 ROOT = Path(__file__).resolve().parents[1]
 ID = re.compile(r'gen-[0-9a-f]{32}')
@@ -48,9 +49,10 @@ probe_thunar() {
     thunar "$HOME" >/dev/null 2>&1 &
     child=$!
     trap 'kill "$child" 2>/dev/null || true' EXIT
-    for attempt in {1..80}; do
+    for attempt in {1..180}; do
         if window=$(xdotool search --onlyvisible --all --pid "$child" --class '^[Tt]hunar$' 2>/dev/null | head -n 1) &&
-           test -n "$window"; then
+           test -n "$window" &&
+           wmctrl -l | awk -v id="$(printf '0x%08x' "$window")" '$1 == id { seen=1 } END { exit !seen }'; then
             wmctrl -ic "$(printf '0x%x' "$window")" || return 1
             wait "$child" || return 1
             trap - EXIT
@@ -70,7 +72,7 @@ isolated_thunar() (
     GIO_USE_VFS=local GIO_USE_VOLUME_MONITOR=unix GSETTINGS_BACKEND=memory \
     HOME="$scratch" XDG_RUNTIME_DIR="$scratch" XDG_DATA_HOME="$scratch/data" \
     XDG_CACHE_HOME="$scratch/cache" XDG_CONFIG_HOME="$scratch/config" XDG_STATE_HOME="$scratch/state" \
-        timeout 20 dbus-run-session -- bash -c "$(declare -f probe_thunar); probe_thunar"
+        timeout 50 dbus-run-session -- bash -c "$(declare -f probe_thunar); probe_thunar"
 )
 '''
 
@@ -212,6 +214,9 @@ class Manager:
             raise RuntimeError('Unsafe generation identifier')
         return self.directory / f'{identifier}.qcow2'
 
+    def private_home(self, identifier):
+        return self.directory / ('work-' + self.disk(identifier).name)
+
     def save(self, state):
         atomic_json(self.state_path, state)
 
@@ -244,11 +249,14 @@ class Manager:
         pending = state['pending']
         if pending is not None:
             if (not isinstance(pending, dict) or set(pending) not in (
-                    {'id', 'phase', 'release'}, {'id', 'phase', 'release', 'source'})
+                    {'id', 'phase', 'release'}, {'id', 'phase', 'release', 'source'},
+                    {'id', 'phase', 'release', 'source', 'private_home'})
                     or not isinstance(pending['id'], str)
                     or pending['phase'] not in ('preparing', 'failed', 'ready')
                     or pending['id'] not in state['generations']):
                 raise RuntimeError('Invalid pending transaction')
+            if 'private_home' in pending and (pending['private_home'] is not True or pending['phase'] == 'ready'):
+                raise RuntimeError('Invalid staging HOME metadata')
             if 'source' in pending:
                 source = pending['source']
                 if (not isinstance(source, dict) or set(source) != {'id', 'sha256'}
@@ -339,13 +347,15 @@ class Manager:
             images.append(('previous', state['previous'], self.disk(state['previous'])))
         if pending is not None:
             images.append(('pending', pending['id'], self.disk(pending['id'])))
+            if pending.get('private_home'):
+                images.append(('scratch', pending['id'], self.private_home(pending['id'])))
         issues, descriptors = [], {}
         with ExitStack() as stack:
             for role, identifier, path in images:
                 recoverable = role in ('pending', 'previous') and state['trial'] is None
                 try:
                     fd, problem = self.inspect_image(stack, role, path, state['generations'].get(identifier),
-                                                     role == 'pending' and pending['phase'] != 'ready')
+                                                     role in ('pending', 'scratch') and pending['phase'] != 'ready')
                     descriptors[role] = fd
                 except (OSError, RuntimeError) as error:
                     if not report:
@@ -428,13 +438,71 @@ class Manager:
         print('Новая версия не подтвердила рабочий стол. Возвращаю предыдущую систему; домашний диск сохраняется.', flush=True)
         return state
 
-    def require_space(self):
-        # Accommodate a fully allocated 12 GiB root + 8 GiB private home, with margin.
-        if shutil.disk_usage(self.directory).free < 24 * 1024**3:
-            raise RuntimeError('At least 24 GiB of host space is required before staging')
+    def require_space(self, estimate=None):
+        storage.require(estimate or storage.estimate(self.directory))
 
     def release(self):
         return release_record(vm.read_json(self.root / 'arch/releases/testing.json'))
+
+    def staging_plan(self, state, release):
+        active = state['active']
+        previous = state['previous']
+        current = state['generations'][active]['snapshot']
+        target = release['snapshot'] if release else None
+        capacity = storage.estimate(self.directory, standalone(self.disk(active))['virtual-size'],
+                                    self.home.stat().st_size)
+        tracked = {self.disk(identifier).name for identifier in state['generations']}
+        if state['pending'] and state['pending'].get('private_home'):
+            tracked.add(self.private_home(state['pending']['id']).name)
+        untracked = sorted(path.name for path in self.directory.iterdir() if path.name not in tracked
+                           and re.fullmatch(r'(work-)?gen-[0-9a-f]{32}\.qcow2', path.name))
+        allocated = 0 if previous is None else self.disk(previous).stat().st_blocks * 512
+        blockers = []
+        if target is None:
+            blockers.append('release_unavailable')
+        elif current == target:
+            blockers.append('already_active')
+        elif current != 'imported' and target < current:
+            blockers.append('older_snapshot')
+        if state['trial'] is not None:
+            blockers.append('unconfirmed_boot')
+        if state['pending'] is not None:
+            blockers.append('existing_candidate')
+        if capacity['insufficient_space']:
+            blockers.append('insufficient_space')
+        if untracked:
+            blockers.append('untracked_images')
+        return {'active': active, 'active_snapshot': current, 'target_snapshot': target,
+                'previous': previous, 'previous_allocated_bytes': allocated, 'storage': capacity,
+                'can_prepare': not blockers, 'prepare_blockers': blockers,
+                'untracked_images': untracked, 'max_system_disks': 3,
+                'activation_requires_replace_previous': previous is not None}
+
+    def plan(self):
+        state = self.load()
+        try:
+            release = self.release()
+        except (RuntimeError, ValueError, OSError) as exc:
+            return {**self.staging_plan(state, None), 'release_error': str(exc)}
+        result = self.staging_plan(state, release)
+        pending = state['pending']
+        if pending is not None:
+            result['pending_phase'] = pending['phase']
+            result['can_activate'] = pending['phase'] == 'ready' and self.source_matches(state)
+            if result['can_activate']:
+                result['activation'] = 'activate --replace-previous' if state['previous'] else 'activate'
+        return result
+
+    @contextmanager
+    def staging_home(self, identifier):
+        path = self.private_home(identifier)
+        clone(self.home, path, 'raw')
+        try:
+            yield path
+        finally:
+            if os.path.lexists(path):
+                with vm.exclusive_image(path) as fd:
+                    self.unlink_image(path, fd)
 
     @contextmanager
     def boot(self, disk, home, tag, uefi=False, offline=False, home_format='raw',
@@ -596,24 +664,28 @@ class Manager:
         self.ensure_confirmed(state)
         if state['pending'] is not None:
             raise RuntimeError('A candidate already exists; activate it or discard it before preparing another')
-        if state['previous'] is not None:
-            raise RuntimeError('Previous recovery generation is retained; remove it explicitly with forget-previous before another update')
         release = self.release()
-        if state['generations'][state['active']]['snapshot'] == release['snapshot']:
+        plan = self.staging_plan(state, release)
+        if 'already_active' in plan['prepare_blockers']:
             raise RuntimeError('This snapshot is already active')
-        self.require_space()
+        if 'older_snapshot' in plan['prepare_blockers']:
+            raise RuntimeError('This snapshot is older than the active system. Use rollback.')
+        if plan['untracked_images']:
+            raise RuntimeError('Review untracked images shown by plan before creating another generation')
+        self.require_space(plan['storage'])
         identifier = 'gen-' + uuid.uuid4().hex
+        if (identifier in state['generations'] or os.path.lexists(self.disk(identifier))
+                or os.path.lexists(self.private_home(identifier))):
+            raise RuntimeError('Unexpected existing generation or temporary disk')
         original_root = vm.sha256_file(self.disk(state['active']))
         original_home = vm.sha256_file(self.home)
         state['generations'][identifier] = {'snapshot': release['snapshot'], 'seal': None, 'facts': {}}
-        state['pending'] = {'id': identifier, 'phase': 'preparing', 'release': release,
+        state['pending'] = {'id': identifier, 'phase': 'preparing', 'release': release, 'private_home': True,
                             'source': {'id': state['active'], 'sha256': original_root}}
         self.save(state)
         try:
             clone(self.disk(state['active']), self.disk(identifier))
-            with tempfile.TemporaryDirectory(prefix='candidate-home-', dir=self.directory) as name:
-                private_home = Path(name) / 'home.qcow2'
-                clone(self.home, private_home, 'raw')
+            with self.staging_home(identifier) as private_home:
                 with self.boot(self.disk(identifier), private_home, 'prepare-' + (fault or 'normal'),
                                offline=fault == 'offline', home_format='qcow2') as guest:
                     guest.check(HOME_CHECK, 'NEKO_STAGE_HOME_READY')
@@ -651,7 +723,10 @@ class Manager:
                     guest.poweroff()
                 facts = self.health(identifier, private_home, 'candidate', home_format='qcow2')
                 # Second firmware gate uses the same isolated home, never real user data.
-                self.health(identifier, private_home, 'candidate-uefi', uefi=True, home_format='qcow2')
+                uefi_facts = self.health(identifier, private_home, 'candidate-uefi', uefi=True, home_format='qcow2')
+                if uefi_facts != facts:
+                    raise RuntimeError('BIOS and UEFI disagree on package or kernel versions')
+            del state['pending']['private_home']
             if vm.sha256_file(self.disk(state['active'])) != original_root or vm.sha256_file(self.home) != original_home:
                 raise RuntimeError('Staging unexpectedly changed active system or home')
             subprocess.run(['qemu-img', 'check', '-q', '-f', 'qcow2', str(self.disk(identifier))], check=True)
@@ -665,12 +740,15 @@ class Manager:
             self.save(state)
             raise
 
-    def activate(self):
-        with self.locked_state() as (state, _, _):
+    def activate(self, replace_previous=False):
+        with self.locked_state() as (state, locks, _):
             if state['pending'] is None or state['pending']['phase'] != 'ready':
                 raise RuntimeError('Only a completely tested candidate may be activated')
-            if state['previous'] is not None:
-                raise RuntimeError('A recovery generation is retained. Review status before forget-previous')
+            retired = state['previous']
+            if retired is not None and not replace_previous:
+                raise RuntimeError('A recovery generation is retained. Review plan before activate --replace-previous')
+            if retired is None and replace_previous:
+                raise RuntimeError('No previous generation to replace. Use activate.')
             if not self.source_matches(state):
                 raise RuntimeError('Source system changed or has no recorded digest. '
                                    'Keep using it or run discard and prepare before activation.')
@@ -680,7 +758,14 @@ class Manager:
             state['previous'] = previous
             state['pending'] = None
             state['trial'] = self.new_trial(state)
-            self.save(state)  # Both roots and the current HOME remain locked until durable.
+            if retired is not None:
+                del state['generations'][retired]
+            self.save(state)  # All roots and the current HOME remain locked until durable.
+            if retired is not None:
+                try:
+                    self.unlink_image(self.disk(retired), locks['previous'])
+                except (RuntimeError, OSError) as exc:
+                    raise RuntimeError(f'Selection committed. Check plan for leftover {retired} before staging again.') from exc
         print('NEKO_UPDATE_ACTIVATED: previous system retained; home was not switched', flush=True)
 
     def rollback(self):
@@ -697,7 +782,15 @@ class Manager:
         with self.locked_state(allow_damaged_copy=True) as (state, locks, _):
             if state['pending'] is None:
                 raise RuntimeError('No pending transaction')
-            self.remove_generation(state, 'pending', state['pending']['id'], locks['pending'])
+            identifier = state['pending']['id']
+            self.remove_generation(state, 'pending', identifier, locks['pending'])
+            if locks.get('scratch') is not None:
+                self.unlink_image(self.private_home(identifier), locks['scratch'])
+
+    def unlink_image(self, path, fd):
+        vm.verify_locked_path(path, fd)
+        path.unlink()
+        vm.sync_directory(path.parent)
 
     def remove_generation(self, state, role, identifier, fd):
         path = self.disk(identifier)
@@ -707,14 +800,15 @@ class Manager:
         del state['generations'][identifier]
         self.save(state)
         if fd is not None:
-            vm.verify_locked_path(path, fd)
-            path.unlink()
+            self.unlink_image(path, fd)
 
     def forget_previous(self):
-        with self.locked_state(allow_damaged_copy=True) as (state, locks, _):
+        with self.locked_state(allow_damaged_copy=True) as (state, locks, issues):
             self.ensure_confirmed(state)
-            if state['pending'] is not None or state['previous'] is None:
-                raise RuntimeError('A retained generation and no pending transaction are required')
+            if state['previous'] is None:
+                raise RuntimeError('No retained generation')
+            if state['pending'] is not None and not any(i['role'] == 'previous' for i in issues):
+                raise RuntimeError('Keep the fallback during staging. Use activate --replace-previous when ready.')
             self.remove_generation(state, 'previous', state['previous'], locks['previous'])
 
     def run(self, headless=False, uefi=False):
@@ -778,7 +872,7 @@ def check_rollback(manager, before, checks):
 
 def test_updates(root=ROOT, timeout=1200):
     inputs = {name: vm.sha256_file(root / name) for name in (
-        'tools/arch_update.py', 'tools/arch_vm.py', 'arch/airootfs/usr/local/bin/neko-update',
+        'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_vm.py', 'arch/airootfs/usr/local/bin/neko-update',
         'arch/releases/testing.json')}
     atomic_json(root / 'build/logs/arch-update-test-summary.json', {'result': 'running'})
     verified = vm.verify_images(root)
@@ -861,8 +955,11 @@ wmctrl -xa Thunar
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('init', 'status', 'prepare', 'activate', 'rollback', 'discard',
-                                        'forget-previous', 'run', 'verify', 'test', 'test-boot', 'test-disks'))
+    parser.add_argument('action', choices=('init', 'status', 'plan', 'prepare', 'activate', 'rollback', 'discard',
+                                        'forget-previous', 'run', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain'))
+    parser.add_argument('--replace-previous', action='store_true',
+                        help='retire the oldest recovery disk only after committing activation')
+    parser.add_argument('--summary', action='store_true', help='show the update plan in plain language')
     parser.add_argument('--headless', action='store_true')
     parser.add_argument('--uefi', action='store_true')
     parser.add_argument('--timeout', type=int, default=1200)
@@ -871,6 +968,10 @@ def main(argv=None):
         parser.error('use an ordinary user in the native Linux workspace')
     if args.timeout < 1:
         parser.error('--timeout must be positive')
+    if args.replace_previous and args.action != 'activate':
+        parser.error('--replace-previous is valid only with activate')
+    if args.summary and args.action != 'plan':
+        parser.error('--summary is valid only with plan')
     if args.action not in ('run', 'verify') and (args.uefi or args.headless):
         parser.error('only run accepts display/firmware flags; update tests are always headless BIOS+UEFI')
     for tool in ('qemu-img', 'qemu-system-x86_64', 'mkfs.ext4'):
@@ -888,6 +989,10 @@ def main(argv=None):
             from arch_disk_test import test_disk_guards
             test_disk_guards(ROOT)
             return
+        if args.action == 'test-chain':
+            from arch_chain_test import test_chain
+            test_chain(ROOT, args.timeout)
+            return
         manager = Manager(timeout=args.timeout)
         if args.action == 'init':
             with vm.file_lock(ROOT / 'out/arch/disks/.run-lock'):
@@ -900,6 +1005,11 @@ def main(argv=None):
                     raise RuntimeError('Original VM changed during import')
         elif args.action == 'status':
             print(json.dumps(manager.status(), indent=2, ensure_ascii=False))
+        elif args.action == 'plan':
+            plan = manager.plan()
+            print(storage.describe(plan) if args.summary else json.dumps(plan, indent=2, ensure_ascii=False))
+        elif args.action == 'activate':
+            manager.activate(replace_previous=args.replace_previous)
         elif args.action == 'run':
             manager.run(args.headless, args.uefi)
         elif args.action == 'verify':

@@ -90,6 +90,14 @@ sleep() { :; }
                      'requires Linux and qemu-img')
 class ManagedUpdateTests(unittest.TestCase):
     def setUp(self):
+        windows = patch.object(update.storage, 'windows_volume', return_value=None)
+        self.windows = windows.start()
+        self.addCleanup(windows.stop)
+        # /tmp may be a small tmpfs or CI workspace. Capacity cases are deterministic.
+        usage = patch.object(shutil, 'disk_usage', return_value=shutil._ntuple_diskusage(
+            128 * 1024**3, 32 * 1024**3, 96 * 1024**3))
+        usage.start()
+        self.addCleanup(usage.stop)
         self.workspace = tempfile.TemporaryDirectory(prefix='neko-update-guards-')
         self.addCleanup(self.workspace.cleanup)
         self.root = Path(self.workspace.name)
@@ -384,14 +392,15 @@ class ManagedUpdateTests(unittest.TestCase):
                     self.manager.load()
         self.assertEqual(self.manager.home.read_bytes(), b'current user files')
 
-    def test_retained_generation_prevents_automatic_disk_growth(self):
+    def test_same_release_preserves_previous_and_needs_no_cleanup(self):
         self.ready()
         self.manager.activate()
         boot = self.manager.load()
         nonce = self.manager.begin_boot(boot)
         self.manager.finish_boot(self.new, nonce)
         before = self.manager.state_path.read_bytes()
-        with self.assertRaisesRegex(RuntimeError, 'retained'):
+        self.assertIn('already_active', self.manager.plan()['prepare_blockers'])
+        with self.assertRaisesRegex(RuntimeError, 'already active'):
             self.manager.prepare()
         self.assertEqual(self.manager.state_path.read_bytes(), before)
         self.manager.forget_previous()
@@ -596,6 +605,123 @@ class ManagedUpdateTests(unittest.TestCase):
         self.manager.activate()
         self.manager.finish_boot(self.new, self.manager.begin_boot(self.manager.load()))
         return self.manager.load()
+
+    def next_release(self):
+        self.release = {**self.release, 'snapshot': '2026/10/02'}
+        (self.root / 'arch/releases/testing.json').write_text(json.dumps(self.release))
+
+    def three_roots(self):
+        state = self.confirmed_update()
+        self.next_release()
+        third = 'gen-' + '3' * 32
+        self.make_disk(third)
+        state['generations'][third] = {'snapshot': self.release['snapshot'], 'facts': self.facts,
+                                       'seal': update.vm.sha256_file(self.manager.disk(third))}
+        state['pending'] = {'id': third, 'phase': 'ready', 'release': self.release,
+                            'source': {'id': self.new, 'sha256': update.vm.sha256_file(self.manager.disk(self.new))}}
+        self.manager.save(state)
+        return third
+
+    def test_plan_reports_both_filesystems_missing_release_and_retained_generation(self):
+        self.confirmed_update()
+        self.next_release()
+        before = self.manager.state_path.read_bytes()
+        self.windows.return_value = {'volume': 'F:', 'free_bytes': 123}
+        plan = self.manager.plan()
+        self.assertFalse(plan['can_prepare'])
+        self.assertEqual(plan['storage']['insufficient_space'], ['Windows F:'])
+        self.assertEqual(plan['storage']['temporary_capacity_bytes'], 64 * 1024**2 + self.manager.home.stat().st_size)
+        self.assertGreater(plan['previous_allocated_bytes'], 0)
+        with self.assertRaisesRegex(RuntimeError, 'Windows F:'):
+            self.manager.prepare()
+        self.windows.return_value = {'volume': 'F:', 'free_bytes': 128 * 1024**3}
+        self.assertTrue(self.manager.plan()['can_prepare'])
+        (self.root / 'arch/releases/testing.json').unlink()
+        self.assertIn('release_unavailable', self.manager.plan()['prepare_blockers'])
+        with self.assertRaisesRegex(RuntimeError, 'Missing file'):
+            self.manager.prepare()
+        self.assertEqual(self.manager.state_path.read_bytes(), before)
+        self.assertTrue(self.manager.disk(self.old).exists())
+
+    def test_previous_survives_failed_prepare_and_discard(self):
+        self.confirmed_update()
+        self.next_release()
+        paths = (self.manager.disk(self.old), self.manager.disk(self.new), self.manager.home)
+        before = [update.vm.sha256_file(path) for path in paths]
+        with patch.object(update, 'clone', side_effect=OSError('out of space')):
+            with self.assertRaises(OSError):
+                self.manager.prepare()
+        state = self.manager.load()
+        self.assertEqual(state['previous'], self.old)
+        self.assertEqual(len(state['generations']), 3)
+        with self.assertRaisesRegex(RuntimeError, 'Keep the fallback'):
+            self.manager.forget_previous()
+        with self.assertRaisesRegex(RuntimeError, 'already exists'):
+            self.manager.prepare()
+        self.manager.discard()
+        self.assertEqual(before, [update.vm.sha256_file(path) for path in paths])
+        self.assertEqual(self.manager.load()['previous'], self.old)
+
+    def test_explicit_replacement_after_commit_leaves_exactly_two_roots(self):
+        third = self.three_roots()
+        before = self.manager.state_path.read_bytes()
+        self.assertEqual(self.manager.plan()['activation'], 'activate --replace-previous')
+        with self.assertRaisesRegex(RuntimeError, '--replace-previous'):
+            self.manager.activate()
+        with patch.object(self.manager, 'save', side_effect=OSError('injected')):
+            with self.assertRaises(OSError):
+                self.manager.activate(replace_previous=True)
+        self.assertEqual(self.manager.state_path.read_bytes(), before)
+        self.assertTrue(self.manager.disk(self.old).exists())
+        self.manager.activate(replace_previous=True)
+        state = self.manager.load()
+        self.assertEqual((state['active'], state['previous']), (third, self.new))
+        self.assertEqual(state['trial']['id'], third)
+        self.assertFalse(self.manager.disk(self.old).exists())
+        self.assertEqual(len(list(self.manager.directory.glob('gen-*.qcow2'))), 2)
+
+    def test_stale_second_candidate_still_keeps_the_oldest_generation(self):
+        self.three_roots()
+        with self.manager.disk(self.new).open('ab') as stream:
+            stream.write(b'edit after staging')
+        self.assertFalse(self.manager.plan()['can_activate'])
+        with self.assertRaisesRegex(RuntimeError, 'discard and prepare'):
+            self.manager.activate(replace_previous=True)
+        self.assertEqual(self.manager.load()['previous'], self.old)
+        self.assertTrue(self.manager.disk(self.old).exists())
+
+    def test_interrupted_cleanup_never_accumulates_more_automatic_copies(self):
+        third = self.three_roots()
+        with patch.object(self.manager, 'unlink_image', side_effect=OSError('interrupted')):
+            with self.assertRaisesRegex(RuntimeError, 'Selection committed'):
+                self.manager.activate(replace_previous=True)
+        state = self.manager.load()
+        self.assertEqual(state['active'], third)
+        self.assertEqual(state['previous'], self.new)
+        self.manager.finish_boot(third, self.manager.begin_boot(state))
+        self.assertEqual(self.manager.plan()['untracked_images'], [self.manager.disk(self.old).name])
+        (self.root / 'arch/releases/testing.json').write_text(
+            json.dumps({**self.release, 'snapshot': '2026/10/03'}))
+        with self.assertRaisesRegex(RuntimeError, 'untracked images'):
+            self.manager.prepare()
+        self.assertTrue(self.manager.disk(self.old).exists())
+
+    def test_discard_holds_both_the_candidate_and_recorded_private_home(self):
+        self.ready()
+        self.state['pending'].update(phase='preparing', private_home=True)
+        self.manager.save(self.state)
+        scratch = self.manager.private_home(self.new)
+        scratch.write_bytes(b'partial home')
+        before = self.manager.state_path.read_bytes()
+        with update.vm.exclusive_image(scratch):
+            with self.assertRaises(update.vm.ImageBusy):
+                self.manager.discard()
+        self.assertEqual(self.manager.state_path.read_bytes(), before)
+        self.assertTrue(self.manager.disk(self.new).exists())
+        self.manager.discard()
+        self.assertFalse(scratch.exists())
+        self.assertFalse(self.manager.disk(self.new).exists())
+        self.assertEqual(self.manager.home.read_bytes(), b'current user files')
 
     def test_rollback_qa_rejects_wrong_selection_before_starting_any_guest(self):
         before = self.confirmed_update()

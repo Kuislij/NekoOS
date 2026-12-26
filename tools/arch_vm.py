@@ -645,6 +645,15 @@ class Guest:
         self.process.stdin.write(command.encode('utf-8') + b'\n')
         self.process.stdin.flush()
 
+    def wait_for_shell(self):
+        # A profile banner comes before the interactive shell. Wait for stty
+        # and a fresh acknowledgement before streaming long multiline scripts.
+        self.wait('NEKO_ARCH_READY')
+        marker = 'NEKO_SERIAL_READY_' + uuid.uuid4().hex
+        self.send('set +o history; export PS1="neko$ "; stty -echo && cd /home/neko && '
+                  + marker_command(marker) + ' || ' + marker_command('ARCH_GUEST_FAILED'))
+        self.wait(marker)
+
     def check(self, command, marker):
         script = ('set -euo pipefail\n' + GUEST_HELPERS +
                   "\ntrap 'status=$?; trap - ERR; set +e; arch_guest_diagnostics; exit \"$status\"' ERR\n" +
@@ -783,8 +792,7 @@ def test_desktop(root, verified, headless, uefi=False, timeout=480):
                             raise RuntimeError(f'QEMU did not open its control socket; see {log}')
                         time.sleep(0.1)
                     guest.qmp = QMP(qmp_path)
-                    guest.wait('NEKO_ARCH_READY')
-                    guest.send('stty -echo; set +o history; export PS1="neko$ "')
+                    guest.wait_for_shell()
                     if pass_number > 1:
                         # Assert the previous boot's data before any test writes.
                         guest.check(f'test -d {FOLDER}\ntest -O {FOLDER}\n'

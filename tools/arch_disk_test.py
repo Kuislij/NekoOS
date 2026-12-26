@@ -14,7 +14,8 @@ from arch_boot_test import stage_fixture
 
 vm = update.vm
 INPUTS = ('os', 'scripts/arch.sh', 'scripts/arch-update.sh', 'tools/arch_vm.py',
-          'tools/arch_update.py', 'tools/arch_boot_test.py', 'tools/arch_disk_test.py', 'arch/releases/testing.json',
+          'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_boot_test.py',
+          'tools/arch_disk_test.py', 'arch/releases/testing.json',
           'arch/airootfs/usr/local/bin/neko-update')
 DOCUMENT = '/home/neko/Documents/keep-during-update.txt'
 SYSTEM = '/etc/neko-disk-test'
@@ -61,11 +62,12 @@ def interrupted_stage(manager):
             if pending['phase'] != 'preparing':
                 raise RuntimeError('Did not interrupt a real prepare transaction')
             candidate = manager.disk(pending['id'])
+            scratch = manager.private_home(pending['id'])
             metadata = manager.state_path.read_bytes()
             monitor = vm.QMP(socket)
             try:
                 command(manager, 'discard', error='Image busy')
-                if (metadata != manager.state_path.read_bytes() or not candidate.exists()
+                if (metadata != manager.state_path.read_bytes() or not candidate.exists() or not scratch.exists()
                         or not monitor.execute('query-status')['running']):
                     raise RuntimeError('Discard changed an in-use generation or stopped the guest')
                 monitor.execute('system_powerdown')
@@ -75,7 +77,7 @@ def interrupted_stage(manager):
                 monitor.close()
             wait_for(lambda: not socket.exists(), 20, 'release of staging disk')
             command(manager, 'discard')
-            if candidate.exists() or manager.load()['pending'] is not None:
+            if candidate.exists() or scratch.exists() or manager.load()['pending'] is not None:
                 raise RuntimeError('Discard left a pending transaction after shutdown')
         except BaseException:
             # Only the private test session created just above, never another VM.
@@ -95,9 +97,8 @@ def interrupted_stage(manager):
 def run_confirmed(manager, tag, check):
     """Use exactly the interactive launcher's disk selection and serial input."""
     invocation = ['bash', str(manager.root / 'os'), 'arch', 'update', 'run', '--headless']
-    with vm.Guest(invocation, manager.logs / f'{tag}.log', timeout=180) as guest:
-        guest.wait('NEKO_ARCH_READY')
-        guest.send('stty -echo; set +o history; cd /home/neko')
+    with vm.Guest(invocation, manager.logs / f'{tag}.log', timeout=360) as guest:
+        guest.wait_for_shell()
         guest.check(update.HOME_CHECK + update.BOOT_CHECK + check, 'NEKO_USER_FILES_READY')
         guest.poweroff()
 
@@ -180,9 +181,15 @@ def test_disk_guards(root=update.ROOT):
             (work / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / path, work / path)
         manager = update.Manager(work)
-        manager.initialize(verified)
-        result = interrupted_stage(manager)
-        result.update(source_and_recovery(manager))
+        try:
+            manager.initialize(verified)
+            result = interrupted_stage(manager)
+            result.update(source_and_recovery(manager))
+        except Exception:
+            for path in manager.logs.glob('*.log'):
+                with vm.open_guarded_log(report.parent / ('disks-' + path.name)) as output:
+                    output.write(vm.read_regular(path))
+            raise
         if inputs != {path: vm.sha256_file(work / path) for path in INPUTS} or inputs != {
                 path: vm.sha256_file(root / path) for path in INPUTS}:
             raise RuntimeError('Disk test inputs changed during QA')

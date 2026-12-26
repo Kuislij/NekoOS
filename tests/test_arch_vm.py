@@ -341,6 +341,24 @@ mapped_shell_window '[Xx]fce4-panel' DOCK 640 16
                                         env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                 self.assertEqual(result.returncode == 0, expected, result.stderr)
 
+    def test_serial_handshake_waits_for_a_fresh_non_echoed_marker(self):
+        guest = arch_vm.Guest([], Path('/unused-log'))
+        events = []
+        guest.wait = lambda marker: events.append(('wait', marker))
+        guest.send = lambda command: events.append(('send', command))
+        guest.wait_for_shell()
+        guest.wait_for_shell()
+        for i in (0, 3):
+            self.assertEqual(events[i], ('wait', 'NEKO_ARCH_READY'))
+            self.assertEqual(events[i + 1][0], 'send')
+            self.assertIn('stty -echo', events[i + 1][1])
+            self.assertEqual(events[i + 2][0], 'wait')
+            marker = events[i + 2][1]
+            self.assertRegex(marker, '^NEKO_SERIAL_READY_[0-9a-f]{32}$')
+            self.assertNotIn(marker, events[i + 1][1])
+            self.assertIn(arch_vm.marker_command(marker), events[i + 1][1])
+        self.assertNotEqual(events[2], events[5])
+
     def test_failed_assertion_remains_failure_even_if_diagnostics_fail(self):
         guest = arch_vm.Guest([], Path('/unused-log'))
         guest.process = Mock()

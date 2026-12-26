@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "channel": "testing",
+  "snapshot": "2026/10/02",
+  "architecture": "x86_64",
+  "databases": {
+    "core": "357a152f9886ec73f18af7449d1ed8d73d54181fd45d239585feb4f9cbc5d0fb",
+    "extra": "434c2ff7a7fe3d264d43e3261f0f97950c284674b380b4a6a582788d4fdd0974"
+  }
+}
