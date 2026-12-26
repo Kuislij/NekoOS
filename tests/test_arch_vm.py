@@ -1,6 +1,7 @@
 """Check image integrity and preservation of an installed Arch VM."""
 
 import hashlib
+import errno
 import io
 import importlib.util
 import json
@@ -102,6 +103,100 @@ class ArchVMTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Invalid persistent VM metadata'):
             arch_vm.prepare_persistent(self.root, arch_vm.verify_images(self.root))
         self.assertEqual(disk.read_bytes(), original)
+
+    def test_interrupted_creation_retries_before_and_after_disk_publication(self):
+        for mode in ('grub', 'direct'):
+            (self.images / 'boot-mode.txt').write_text(mode + '\n')
+            self.write_manifest()
+            verified = arch_vm.verify_images(self.root)
+            for fail_at in ('system.creating.json', 'system.qcow2', 'system.json'):
+                with self.subTest(mode=mode, fail_at=fail_at), tempfile.TemporaryDirectory(
+                        dir=self.root) as name:
+                    work = Path(name)
+                    publish = arch_vm.publish_new
+
+                    def interrupt(source, destination):
+                        if destination.name == fail_at:
+                            raise OSError(errno.ENOSPC, 'simulated full volume')
+                        return publish(source, destination)
+
+                    with patch.object(arch_vm, 'publish_new', interrupt):
+                        with self.assertRaises(OSError) as exc:
+                            arch_vm.prepare_persistent(work, verified)
+                    self.assertEqual(exc.exception.errno, errno.ENOSPC)
+                    directory = work / 'out/arch/disks'
+                    disk = directory / 'system.qcow2'
+                    journal = directory / 'system.creating.json'
+                    self.assertEqual(disk.exists(), fail_at == 'system.json')
+                    self.assertFalse((directory / 'system.json').exists())
+                    self.assertEqual(journal.exists(), fail_at != 'system.creating.json')
+                    previous = disk.stat().st_ino if disk.exists() else None
+                    result = arch_vm.prepare_persistent(work, verified if not journal.exists() else None)
+                    self.assertEqual(result[:2], (disk, mode))
+                    if previous is not None:
+                        self.assertEqual(disk.stat().st_ino, previous)
+                    self.assertEqual(all(result[2:]), mode == 'direct')
+                    self.assertFalse(journal.exists())
+                    self.assertFalse(list(directory.glob('.system-new-*')))
+                    self.assertEqual(arch_vm.prepare_persistent(work, None), result)
+
+    def test_json_write_failure_leaves_no_orphan_and_user_writes_survive_retry(self):
+        verified = arch_vm.verify_images(self.root)
+        with patch.object(json, 'dump', side_effect=OSError(errno.ENOSPC, 'disk full')):
+            with self.assertRaises(OSError):
+                arch_vm.prepare_persistent(self.root, verified)
+        directory = self.root / 'out/arch/disks'
+        self.assertFalse((directory / 'system.qcow2').exists())
+        self.assertFalse((directory / 'system.json').exists())
+        disk = arch_vm.prepare_persistent(self.root, verified)[0]
+        subprocess.run(['qemu-io', '-f', 'qcow2', '-c', 'write -P 0xca 0 512',
+                        str(disk)], check=True, stdout=subprocess.DEVNULL)
+        before = disk.read_bytes()
+        self.assertEqual(arch_vm.prepare_persistent(self.root, None)[0], disk)
+        self.assertEqual(disk.read_bytes(), before)
+        (directory / 'system.json').unlink()
+        with self.assertRaisesRegex(RuntimeError, 'unrecognized|incomplete'):
+            arch_vm.prepare_persistent(self.root, verified)
+        self.assertEqual(disk.read_bytes(), before)
+
+    def test_recovery_rejects_an_unknown_base_or_changed_uncommitted_disk(self):
+        verified = arch_vm.verify_images(self.root)
+        publish = arch_vm.publish_new
+
+        def interrupt(source, destination):
+            if destination.name == 'system.json':
+                raise OSError('simulated interruption')
+            publish(source, destination)
+
+        with patch.object(arch_vm, 'publish_new', interrupt), self.assertRaises(OSError):
+            arch_vm.prepare_persistent(self.root, verified)
+        directory = self.root / 'out/arch/disks'
+        disk = directory / 'system.qcow2'
+        journal = directory / 'system.creating.json'
+        original = journal.read_bytes()
+        record = json.loads(original)
+        record['record']['base'] = '1' * 64
+        journal.write_text(json.dumps(record))
+        with self.assertRaisesRegex(RuntimeError, 'Missing file'):
+            arch_vm.prepare_persistent(self.root, verified)
+        journal.write_bytes(original)
+        with disk.open('ab') as stream:
+            stream.write(b'unexpected user data')
+        before = disk.read_bytes()
+        with self.assertRaisesRegex(RuntimeError, 'changed'):
+            arch_vm.prepare_persistent(self.root, verified)
+        self.assertEqual(disk.read_bytes(), before)
+        self.assertEqual(journal.read_bytes(), original)
+        self.assertFalse((directory / 'system.json').exists())
+
+    def test_publish_never_replaces_a_concurrent_destination(self):
+        staged, wanted = self.root / 'new', self.root / 'owned'
+        staged.write_bytes(b'new')
+        wanted.write_bytes(b'personal')
+        with self.assertRaises(FileExistsError):
+            arch_vm.publish_new(staged, wanted)
+        self.assertEqual(wanted.read_bytes(), b'personal')
+        self.assertTrue(staged.exists())
 
     def test_changed_saved_base_is_refused_and_disk_is_preserved(self):
         disk, _, _, _ = arch_vm.prepare_persistent(self.root, arch_vm.verify_images(self.root))

@@ -3,6 +3,7 @@
 
 import argparse
 from contextlib import contextmanager
+import ctypes
 import errno
 import hashlib
 import json
@@ -18,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 
 if sys.platform == 'linux':
     import fcntl
@@ -208,71 +210,161 @@ def validate_qcow(path, base):
         raise RuntimeError('Persistent VM disk has unsafe external data or corrupt metadata')
 
 
-def create_qcow(path, base):
-    if os.path.lexists(path):
-        raise RuntimeError(f'Refusing to replace an existing VM disk: {path}')
-    descriptor, temporary_name = tempfile.mkstemp(prefix='.system-new-', dir=path.parent)
-    os.close(descriptor)
-    temporary = Path(temporary_name)
+def sync_directory(path):
+    descriptor = os.open(path, os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
-        subprocess.run(['qemu-img', 'create', '-f', 'qcow2', '-F', 'raw',
-                        '-b', str(base), str(temporary)], check=True,
-                       stdout=subprocess.DEVNULL)
-        temporary.replace(path)
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def publish_new(source, destination):
+    """Linux renameat2 with RENAME_NOREPLACE, including for whole directories."""
+    rename = ctypes.CDLL(None, use_errno=True).renameat2
+    rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    rename.restype = ctypes.c_int
+    at_fdcwd, noreplace = -100, 1
+    if rename(at_fdcwd, os.fsencode(source), at_fdcwd, os.fsencode(destination), noreplace):
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code), str(destination))
+    sync_directory(destination.parent)
+
+
+def write_new_json(path, value):
+    descriptor, name = tempfile.mkstemp(prefix='.metadata-new-', dir=path.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(descriptor, 'w') as stream:
+            json.dump(value, stream, sort_keys=True, indent=2)
+            stream.write('\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        publish_new(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
 
 
-def prepare_persistent(root, verified):
+def create_qcow(path, base):
+    if os.path.lexists(path):
+        raise RuntimeError(f'Refusing to replace an existing VM disk: {path}')
+    descriptor, temporary_name = tempfile.mkstemp(prefix='.system-new-', dir=path.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, 'rb') as stream:
+            subprocess.run(['qemu-img', 'create', '-f', 'qcow2', '-F', 'raw',
+                            '-b', str(base), str(temporary)], check=True,
+                           stdout=subprocess.DEVNULL)
+            os.fsync(stream.fileno())
+        publish_new(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def valid_digest(value):
+    return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value) is not None
+
+
+def persistent_record(record):
+    expected_keys = {'version', 'base', 'mode'}
+    if isinstance(record, dict) and record.get('mode') == 'direct':
+        expected_keys |= {'kernel', 'initramfs'}
+    if (not isinstance(record, dict) or set(record) != expected_keys or
+            type(record['version']) is not int or record['version'] != 1 or
+            record['mode'] not in ('grub', 'direct') or
+            any(not valid_digest(record[key]) for key in expected_keys - {'version', 'mode'})):
+        raise RuntimeError('Invalid persistent VM metadata; preserving the disk')
+    return record
+
+
+def saved_images(directory, record):
+    record = persistent_record(record)
+    assets = {}
+    for key in ('base', 'kernel', 'initramfs'):
+        if key in record:
+            path = directory / f'{key}-{record[key]}.img'
+            if sha256_file(path) != record[key]:
+                raise RuntimeError(f'Immutable VM {key} checksum failed; preserving the disk')
+            assets[key] = path
+    return assets
+
+
+def begin_creation(directory, verified):
     images, hashes, mode = verified
+    record = {'version': 1, 'base': hashes['system-template.img'], 'mode': mode}
+    if mode == 'direct':
+        record.update(kernel=hashes['vmlinuz-linux'], initramfs=hashes['initramfs-linux.img'])
+    persistent_record(record)
+    for name, key in (('system-template.img', 'base'), ('vmlinuz-linux', 'kernel'),
+                      ('initramfs-linux.img', 'initramfs')):
+        if key in record:
+            snapshot_file(images / name, directory / f'{key}-{record[key]}.img', record[key])
+    staged = directory / ('.system-new-' + uuid.uuid4().hex)
+    journal = directory / 'system.creating.json'
+    create_qcow(staged, directory / f'base-{record["base"]}.img')
+    try:
+        # A durable intent precedes both public names. Never infer ownership
+        # from a familiar filename or backing file alone.
+        write_new_json(journal, {'record': record, 'staged': staged.name,
+                                 'sha256': sha256_file(staged)})
+    except BaseException:
+        if not os.path.lexists(journal):
+            staged.unlink(missing_ok=True)
+        raise
+
+
+def finish_creation(directory):
+    journal = directory / 'system.creating.json'
+    disk = directory / 'system.qcow2'
+    metadata = directory / 'system.json'
+    safe_regular(journal, writable=True)
+    intent = read_json(journal)
+    if (not isinstance(intent, dict) or set(intent) != {'record', 'staged', 'sha256'}
+            or not isinstance(intent['staged'], str)
+            or not re.fullmatch(r'\.system-new-[0-9a-f]{32}', intent['staged'])
+            or not valid_digest(intent['sha256'])):
+        raise RuntimeError('Invalid creation journal; preserving all files')
+    record = persistent_record(intent['record'])
+    assets = saved_images(directory, record)
+    staged = directory / intent['staged']
+    if os.path.lexists(staged) and (os.path.lexists(disk) or os.path.lexists(metadata)):
+        raise RuntimeError('Ambiguous VM creation with a conflicting destination; preserving all files')
+    source = staged if os.path.lexists(staged) else disk
+    validate_qcow(source, assets['base'])
+    with exclusive_image(source) as fd:
+        if sha256_file(source) != intent['sha256']:
+            raise RuntimeError('Uncommitted VM disk changed; preserving it for manual recovery')
+        if source == staged:
+            publish_new(staged, disk)
+        verify_locked_path(disk, fd)
+        if os.path.lexists(metadata):
+            safe_regular(metadata, writable=True)
+            if persistent_record(read_json(metadata)) != record:
+                raise RuntimeError('VM metadata conflicts with the creation journal')
+        else:
+            write_new_json(metadata, record)
+        journal.unlink()
+        sync_directory(directory)
+    return disk, record['mode'], assets.get('kernel'), assets.get('initramfs')
+
+
+def prepare_persistent(root, verified=None):
     directory = safe_directory(root / 'out/arch/disks', create=True)
     disk = directory / 'system.qcow2'
     metadata = directory / 'system.json'
+    if os.path.lexists(directory / 'system.creating.json'):
+        return finish_creation(directory)
     if os.path.lexists(disk) or os.path.lexists(metadata):
-        safe_regular(disk, writable=True)
-        record = json.loads(read_regular(metadata))
-        if not isinstance(record, dict):
-            raise RuntimeError('Invalid persistent VM metadata; preserving the disk')
-        expected_keys = {'version', 'base', 'mode'}
-        if record.get('mode') == 'direct':
-            expected_keys |= {'kernel', 'initramfs'}
-        if (set(record) != expected_keys or record.get('version') != 1 or
-                record.get('mode') not in ('grub', 'direct') or
-                any(not isinstance(record.get(key), str) or
-                    re.fullmatch('[0-9a-f]{64}', record[key]) is None
-                    for key in expected_keys - {'version', 'mode'})):
-            raise RuntimeError('Invalid persistent VM metadata; preserving the disk')
-        base = directory / f'base-{record["base"]}.img'
-        if sha256_file(base) != record['base']:
-            raise RuntimeError('Immutable VM base checksum failed; preserving the disk')
-        validate_qcow(disk, base)
-    else:
-        record = {'version': 1, 'base': hashes['system-template.img'], 'mode': mode}
-        base = directory / f'base-{record["base"]}.img'
-        snapshot_file(images / 'system-template.img', base, record['base'])
-        if mode == 'direct':
-            record['kernel'] = hashes['vmlinuz-linux']
-            record['initramfs'] = hashes['initramfs-linux.img']
-            for name, key in (('vmlinuz-linux', 'kernel'), ('initramfs-linux.img', 'initramfs')):
-                snapshot_file(images / name, directory / f'{key}-{record[key]}.img', record[key])
-        create_qcow(disk, base)
-        descriptor, temporary_name = tempfile.mkstemp(prefix='.metadata-new-', dir=directory)
-        temporary = Path(temporary_name)
-        try:
-            with os.fdopen(descriptor, 'w') as stream:
-                json.dump(record, stream, sort_keys=True)
-                stream.write('\n')
-            temporary.replace(metadata)
-        finally:
-            temporary.unlink(missing_ok=True)
-    kernel = initramfs = None
-    if record['mode'] == 'direct':
-        kernel = directory / f'kernel-{record["kernel"]}.img'
-        initramfs = directory / f'initramfs-{record["initramfs"]}.img'
-        for path, key in ((kernel, 'kernel'), (initramfs, 'initramfs')):
-            if sha256_file(path) != record[key]:
-                raise RuntimeError(f'Immutable direct-boot {key} checksum failed')
-    return disk, record['mode'], kernel, initramfs
+        if not (os.path.lexists(disk) and os.path.lexists(metadata)):
+            raise RuntimeError('Unrecognized or incomplete VM without a creation journal; preserving all files')
+        safe_regular(metadata, writable=True)
+        record = persistent_record(read_json(metadata))
+        assets = saved_images(directory, record)
+        validate_qcow(disk, assets['base'])
+        return disk, record['mode'], assets.get('kernel'), assets.get('initramfs')
+    if verified is None:
+        raise RuntimeError('No saved VM. A verified template is required for the first run.')
+    begin_creation(directory, verified)
+    return finish_creation(directory)
 
 
 def acceleration():
@@ -299,14 +391,14 @@ def uefi_firmware(directory):
 
 
 def qemu_command(disk, mode, kernel=None, initramfs=None, headless=False, qmp_path=None,
-                 firmware=None, no_reboot=False):
+                 firmware=None, no_reboot=False, offline=False):
     command = ['qemu-system-x86_64', '-machine', 'q35', *acceleration(),
                '-m', '2048M', '-smp', '2', '-nodefaults',
                '-display', 'none' if headless else 'gtk',
                '-monitor', 'none', '-serial', 'stdio',
                '-device', 'virtio-vga', '-device', 'qemu-xhci',
                '-device', 'usb-kbd', '-device', 'usb-tablet',
-               '-nic', 'user,model=virtio-net-pci',
+               '-nic', 'none' if offline else 'user,model=virtio-net-pci',
                '-drive', f'file={str(disk).replace(",", ",,")},format=qcow2,if=virtio']
     if no_reboot:
         command.append('-no-reboot')
@@ -731,6 +823,7 @@ def main(argv=None):
     parser.add_argument('action', choices=('run', 'test'))
     parser.add_argument('--no-build', action='store_true', help='require existing verified images')
     parser.add_argument('--headless', action='store_true', help='hide the QEMU window')
+    parser.add_argument('--offline', action='store_true', help='launch the saved VM without a network adapter')
     parser.add_argument('--uefi', action='store_true',
                         help='run with private UEFI firmware, or add a third UEFI test boot')
     parser.add_argument('--timeout', type=int, default=480,
@@ -738,6 +831,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.timeout < 1:
         parser.error('--timeout must be positive')
+    if args.offline and args.action != 'run':
+        parser.error('--offline requires run')
     if sys.platform != 'linux' or os.geteuid() == 0:
         parser.error('run as a regular Linux / WSL2 user')
     if str(ROOT).startswith('/mnt/'):
@@ -750,9 +845,13 @@ def main(argv=None):
     with file_lock(lock_path):
         if args.action == 'run':
             print('Подготавливаю запуск NekoOS…', flush=True)
-        ensure_images(ROOT, args.no_build)
+        directory = ROOT / 'out/arch/disks'
+        installed = args.action == 'run' and any(os.path.lexists(directory / name) for name in
+                                                ('system.qcow2', 'system.json', 'system.creating.json'))
+        if not installed:
+            ensure_images(ROOT, args.no_build or args.offline)
         with file_lock(ROOT / 'build/arch/.build.lock', shared=True):
-            verified = verify_images(ROOT)
+            verified = None if installed else verify_images(ROOT)
             if args.action == 'test':
                 test_desktop(ROOT, verified, args.headless, args.uefi, args.timeout)
             else:
@@ -764,9 +863,10 @@ def main(argv=None):
                     with tempfile.TemporaryDirectory(prefix='arch-run-', dir=ROOT / 'build/arch') as directory:
                         firmware = uefi_firmware(Path(directory))
                         run_vm(qemu_command(disk, mode, kernel, initramfs,
-                                            args.headless, firmware=firmware), args.headless, ROOT)
+                                            args.headless, firmware=firmware, offline=args.offline), args.headless, ROOT)
                 else:
-                    run_vm(qemu_command(disk, mode, kernel, initramfs, args.headless), args.headless, ROOT)
+                    run_vm(qemu_command(disk, mode, kernel, initramfs, args.headless,
+                                        offline=args.offline), args.headless, ROOT)
 
 
 if __name__ == '__main__':

@@ -4,6 +4,7 @@ param(
     [switch]$Build,
     [switch]$Test,
     [switch]$Headless,
+    [switch]$Offline,
     [switch]$Uefi,
     [switch]$Iso,
     [switch]$Usb,
@@ -27,6 +28,10 @@ $nekoArguments = @('-d', $Distribution, '-u', $LinuxUser, '--cd', $LinuxPath,
 if ($Iso) { $nekoArguments += 'iso' }
 if ($Managed) { $nekoArguments += 'update' }
 $nekoArguments += $nekoAction
+if ($Offline) {
+    if ($Build -or $Test -or $Iso -or $Managed) { throw '-Offline applies to the ordinary VM only.' }
+    $nekoArguments += '--offline'
+}
 if ($Headless) {
     if ($Build) { throw '-Headless selects VM display; use it with run or -Test.' }
     if (-not ($Managed -and $Test)) { $nekoArguments += '--headless' }

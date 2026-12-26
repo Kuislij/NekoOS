@@ -40,6 +40,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | --- | --- |
 | Проверка инструментов | `python3 -m unittest discover -s tests -v` |
 | Обычная VM с готовым проверенным шаблоном | `bash os arch test --no-build --headless --uefi` |
+| Прерванное создание обычной VM, GRUB и direct | `bash os arch test-persistence` |
 | Полный цикл обновления на временных дисках | `bash os arch update test` |
 | Ошибки первого запуска и восстановление | `bash os arch update test-boot` |
 | Прерванная подготовка и блокировки дисков | `bash os arch update test-disks` |

@@ -1,0 +1,24 @@
+{
+  "direct": {
+    "file_sha256": "0ecb7406a9bfd7e9f7af453ab8e1f00fe188d1a8df47aad498f068f8e20dcfa4",
+    "offline_repeat": true,
+    "recovered_enospc": true,
+    "same_inode": true,
+    "second_boot": "direct"
+  },
+  "grub": {
+    "file_sha256": "0ecb7406a9bfd7e9f7af453ab8e1f00fe188d1a8df47aad498f068f8e20dcfa4",
+    "offline_repeat": true,
+    "recovered_enospc": true,
+    "same_inode": true,
+    "second_boot": "uefi"
+  },
+  "inputs_sha256": {
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch.sh": "0e0beac655ccce33f1d9e96a1f1d2c36155ea881f9e21ab3d23afdc543819526",
+    "tools/arch_persistence_test.py": "82e04a36d88e33903d3b66d414049b7eec822c0eee71c4b013899debf25a9043",
+    "tools/arch_vm.py": "66f4705f467a466584ac0a7633bc2d71f17682133b438fe51d42490e550b7351"
+  },
+  "result": "passed",
+  "source_template_sha256": "de9303052b33d3dc99919f9829d0a9eb735469c861add81489a8e58e34d65d41"
+}
