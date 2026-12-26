@@ -1,0 +1,149 @@
+"""Network-free tests of the exact archive helper installed in the VM."""
+import base64
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import arch_update
+
+
+LIBRARY = Path(__file__).resolve().parents[1] / 'arch/airootfs/usr/local/lib/nekoos/packages.sh'
+FILE = 'demo-1:2.0-1-any.pkg.tar.zst'
+PAYLOAD = b'fixture'
+DIGEST = hashlib.sha256(PAYLOAD).hexdigest()
+SIGNATURE = base64.b64encode(b'proof').decode()
+PLAN = f'demo {FILE} {DIGEST} core {SIGNATURE}'
+HARNESS = r'''
+set -euo pipefail
+source "$LIBRARY"
+pacman() {
+    printf '%s\n' "$MESSAGE" >&2
+    [[ "$PLAN_ERROR" == no ]] || return 1
+    printf '%s\n' "$PLAN"
+}
+pacman-key() {
+    printf 'key\n' >> calls
+    [[ "$1" == --verify && "$(cat "$2")" == proof && "$(cat "$3")" == fixture ]]
+}
+df() { printf 'Avail\n%s\n' "$AVAILABLE"; }
+curl() {
+    local url="${!#}" out route reply
+    [[ "$1" == -q ]]
+    while (( $# )); do
+        if [[ "$1" == --output ]]; then out=$2; break; fi
+        shift
+    done
+    case "$url" in
+        https://archive.archlinux.org/repos/2026/10/01/core/os/x86_64/*) route=primary; reply=$FIRST ;;
+        https://umea.archive.pkgbuild.com/repos/2026/10/01/core/os/x86_64/*) route=secondary; reply=$SECOND ;;
+        https://umea.archive.pkgbuild.com/packages/d/demo/*) route=packages; reply=$THIRD ;;
+        *) return 2 ;;
+    esac
+    printf '%s\n' "$route" >> calls
+    if [[ "$url" == *.sig ]]; then reply=$DETACHED; fi
+    case "$reply" in
+        ok) if [[ "$url" == *.sig ]]; then printf proof; else printf fixture; fi > "$out"; printf 200 ;;
+        damaged) printf changed > "$out"; printf 200 ;;
+        timeout) printf partial > "$out"; printf 000; return 28 ;;
+        cert) printf 000; return 60 ;;
+        write) printf 000; return 23 ;;
+        missing) printf 404; return 22 ;;
+        busy) printf 503; return 22 ;;
+        refused) printf 403; return 22 ;;
+        redirect) printf 302 ;;
+        *) return 2 ;;
+    esac
+}
+neko_package_plan conf 2026/10/01 cache work
+'''
+
+
+@unittest.skipUnless(sys.platform == 'linux', 'requires Linux/bash')
+class PackageTests(unittest.TestCase):
+    def test_manager_reports_machine_reason_without_parsing_localized_text(self):
+        guest = Mock()
+        guest.wait.side_effect = RuntimeError('failed')
+        for code in ('network', 'not_found', 'space', 'signature_invalid', 'download-checksum'):
+            guest.content.return_value = f'localized message\nNEKO_PACKAGE_ERROR code={code} package=tzdata\n'
+            with self.assertRaisesRegex(RuntimeError, f'tzdata.*{code}'):
+                arch_update.Manager.run_transaction(None, guest, ['fixture'])
+        guest.content.return_value = 'untrusted text\nNEKO_PACKAGE_ERROR code=network package=;bad\n'
+        with self.assertRaisesRegex(RuntimeError, '^failed$'):
+            arch_update.Manager.run_transaction(None, guest, ['fixture'])
+
+    def attempt(self, *, files=None, error=None, **options):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / 'cache').mkdir()
+            (root / 'work').mkdir()
+            (root / 'calls').touch()
+            for entry, data in (files or {}).items():
+                path = root / 'cache' / entry
+                if data is None:
+                    path.symlink_to(root / 'outside')
+                else:
+                    path.write_bytes(data)
+            env = dict(os.environ, LIBRARY=str(LIBRARY), PLAN=PLAN, FIRST='ok', SECOND='ok', THIRD='ok',
+                       AVAILABLE=str(8 * 1024**3), DETACHED='ok', PLAN_ERROR='no', MESSAGE='pacman')
+            result = subprocess.run(['bash', '-c', HARNESS], cwd=root, env={**env, **options},
+                                    text=True, capture_output=True, timeout=10)
+            if error is None:
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('signature=ok', result.stdout)
+                self.assertEqual((root / 'cache' / FILE).read_bytes(), PAYLOAD)
+                self.assertEqual((root / 'cache' / (FILE + '.sig')).read_bytes(), b'proof')
+            else:
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('code=' + error + ' ', result.stderr)
+                self.assertFalse((root / 'outside').exists())
+                self.assertFalse(set(p.name for p in (root / 'cache').iterdir()) - (files or {}).keys())
+            return (root / 'calls').read_text().splitlines()
+
+    def test_numeric_transport_fallback_is_independent_of_pacman_text(self):
+        for wording in ('', 'Новая формулировка ошибки', 'failed to commit transaction (failed to retrieve some files)'):
+            with self.subTest(message=wording):
+                self.assertEqual(self.attempt(MESSAGE=wording), ['primary', 'key'])
+                self.assertEqual(self.attempt(FIRST='timeout', MESSAGE=wording), ['primary', 'secondary', 'key'])
+                self.assertEqual(self.attempt(FIRST='busy', SECOND='missing', MESSAGE=wording),
+                                 ['primary', 'secondary', 'packages', 'key'])
+                self.assertEqual(self.attempt(PLAN_ERROR='yes', MESSAGE=wording, error='plan_failed'), [])
+
+    def test_invalid_content_never_falls_through_to_another_mirror(self):
+        for position, field in enumerate(('FIRST', 'SECOND', 'THIRD')):
+            opts = {'FIRST': 'missing', 'SECOND': 'timeout', field: 'damaged'}
+            self.assertEqual(self.attempt(error='download-checksum', **opts),
+                             ['primary', 'secondary', 'packages'][:position + 1])
+        for reply, error in (('cert', 'tls_trust'), ('write', 'local_write'), ('refused', 'transfer_refused'),
+                             ('redirect', 'transfer_refused')):
+            self.assertEqual(self.attempt(FIRST=reply, error=error), ['primary'])
+        self.assertEqual(self.attempt(AVAILABLE='1', error='space'), [])
+
+    def test_cache_hit_still_requires_checksum_and_signature(self):
+        pair = {FILE: PAYLOAD, FILE + '.sig': b'proof'}
+        self.assertEqual(self.attempt(files=pair), ['key'])
+        self.assertEqual(self.attempt(files={FILE: PAYLOAD}), ['key'])
+        for entry, data, error, calls in ((FILE, None, 'unsafe_cache', []), (FILE, b'broken', 'cache-checksum', []),
+                                          (FILE + '.sig', None, 'unsafe_cache', []),
+                                          (FILE + '.sig', b'', 'signature_missing', []),
+                                          (FILE + '.sig', b'other', 'signature_invalid', ['key'])):
+            self.assertEqual(self.attempt(files={**pair, entry: data}, error=error), calls)
+
+    def test_missing_and_invalid_detached_signatures(self):
+        unsigned = PLAN.replace(SIGNATURE, '(null)')
+        self.assertEqual(self.attempt(PLAN=unsigned), ['primary', 'primary', 'key'])
+        self.assertEqual(self.attempt(PLAN=unsigned, DETACHED='missing', error='signature_missing'),
+                         ['primary', 'primary', 'secondary', 'packages'])
+        self.assertEqual(self.attempt(PLAN=unsigned, DETACHED='damaged', error='signature_invalid'),
+                         ['primary', 'primary', 'key'])
+        self.assertEqual(self.attempt(PLAN=PLAN.replace(SIGNATURE, '???'), error='signature_encoding'), ['primary'])
+
+    def test_invalid_plan_does_not_initiate_transfers(self):
+        for bad in (PLAN.replace('demo ', '../demo '), PLAN.replace(FILE, 'demo-/bad.pkg.tar.zst'),
+                    PLAN.replace('core', 'unknown'), PLAN.replace(DIGEST, 'x' * 64), PLAN + ' extra'):
+            self.assertEqual(self.attempt(PLAN=bad, error='invalid_plan'), [])

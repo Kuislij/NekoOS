@@ -1,0 +1,141 @@
+{
+  "cases": {
+    "bad-packages": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "download-checksum",
+      "routes": [
+        "primary",
+        "secondary",
+        "packages"
+      ]
+    },
+    "bad-primary": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "download-checksum",
+      "routes": [
+        "primary"
+      ]
+    },
+    "bad-secondary": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "download-checksum",
+      "routes": [
+        "primary",
+        "secondary"
+      ]
+    },
+    "cache": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "cache-checksum",
+      "routes": []
+    },
+    "missing-signature": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "signature_missing",
+      "routes": [
+        "primary",
+        "secondary",
+        "packages",
+        "primary",
+        "secondary",
+        "packages"
+      ]
+    },
+    "network": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "network",
+      "routes": [
+        "primary",
+        "secondary",
+        "packages"
+      ]
+    },
+    "not-found": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "not_found",
+      "routes": [
+        "primary",
+        "secondary",
+        "packages"
+      ]
+    },
+    "space": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "space",
+      "routes": []
+    },
+    "valid": {
+      "after": "tzdata 2026e-1",
+      "before": "tzdata 2026d-1",
+      "candidate_bios_uefi": true,
+      "libalpm_trusted_install": true,
+      "pacman_key_verified": true,
+      "routes": [
+        "primary",
+        "secondary",
+        "packages"
+      ],
+      "verified_sha256": "921d75b3bdb810be4a917013fd2569912d0cc23dc718c591764f64ed83de26ea"
+    },
+    "wrong-signature": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "signature_invalid",
+      "routes": [
+        "primary",
+        "secondary",
+        "packages"
+      ]
+    }
+  },
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/bin/neko-update": "a1ad57f1a0b1d02bef6281c1261e9182dfab0225206400db4f943af8c90eefd9",
+    "arch/airootfs/usr/local/lib/nekoos/packages.sh": "1ee471dfb9d356ada4ff8066e70b1c5f9e38db2ceb6716a8f2093184b6a67283",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch-update.sh": "c09ddeb9ffa42001f1006aada08d7ab0eceb05efb63cebc3c56b3178d9a76641",
+    "scripts/arch.sh": "a95ac2a8ddb655f0b820a78b7045c2dc7433f84c59007e4828f0d4f69c13d877",
+    "tests/fixtures/arch-package-faults.sh": "c85f374f6c3efd2dd1564028650741c256c22d196880e1f877c89981ff9c65fd",
+    "tools/arch_boot_test.py": "67f5ec87b06cc8669a84d5aa6fdef40ad0c45a9cd4d9820676686aac4ead1053",
+    "tools/arch_disk_test.py": "646f4f7b12085e6061c98b8a790adc89f0660e158b8fc131350d9418678903bf",
+    "tools/arch_package_test.py": "cdd88d0f5da64080b9952ec34d5df68527a2c45edbe43ffea38727bca9aa0809",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_storage.py": "9f2a025600896a651c9dd04fb36d5ea1bd34b4d56a6523a6ae353cabc3895654",
+    "tools/arch_update.py": "e71273ceae55efe9d8b87e66bcf21c493ea6a3a4c6b147b4ef46def9faa23b07",
+    "tools/arch_vm.py": "e8d8098d29c55140f21c60eac05113b04247d08c3c3ad0af92810138d3156e29"
+  },
+  "release": {
+    "architecture": "x86_64",
+    "channel": "testing",
+    "databases": {
+      "core": "48984a2b5a339954dc1a7c21bce7ff651b6b0c7747d0545c36ca454bee005a73",
+      "extra": "b2c0d01420d9bc1da17589c622fbf12c49af15d60e54f46cad8f6c307b5497ba"
+    },
+    "format": 1,
+    "snapshot": "2026/10/01"
+  },
+  "result": "passed",
+  "unchanged_sha256_each_trial": {
+    "active": "4a4be4539d05fb0d06500041d490e88570ff0b9dc4a37dc2571ca7c74d9fa6a0",
+    "home": "11387884ff52b735b9be5ba60a3ac8f68439a8ed3e1c6c81270fb6282618ef0c"
+  }
+}

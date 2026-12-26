@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Only use entries from the host-approved databases. No mirror URL comes
+# from a package. Network failures and verification failures are distinct.
+neko_package_error() {
+    printf 'NEKO_PACKAGE_ERROR code=%s package=%s\n' "$1" "$2" >&2
+    exit 1
+}
+
+neko_fetch_file() {
+    local snapshot=$1 repo=$2 name=$3 filename=$4 output=$5 limit=$6
+    local route url status result reason base
+    for route in primary secondary packages; do
+        case "$route" in
+            primary)   base="https://archive.archlinux.org/repos/$snapshot/$repo/os/x86_64" ;;
+            secondary) base="https://umea.archive.pkgbuild.com/repos/$snapshot/$repo/os/x86_64" ;;
+            packages)  base="https://umea.archive.pkgbuild.com/packages/${name:0:1}/$name" ;;
+        esac
+        url="$base/$filename"
+        result=0
+        status=$(curl -q --silent --show-error --fail --location --proto '=https' --proto-redir '=https' \
+            --connect-timeout 8 --speed-time 30 --speed-limit 1024 --max-time 600 --max-filesize "$limit" \
+            --write-out '%{response_code}' --output "$output" "$url") || result=$?
+        [[ "$status" =~ ^[0-9]{3}$ ]] || neko_package_error transfer_status "$name"
+        if [[ "$result" == 0 && "$status" == 200 ]]; then
+            printf 'NEKO_PACKAGE_FETCH package=%s route=%s http=200 bytes=%s file=%s\n' \
+                "$name" "$route" "$(stat -c %s -- "$output")" "$filename"
+            return 0
+        fi
+        case "$result:$status" in
+            22:404|22:410) reason=not_found ;;
+            22:408|22:429|22:5??) reason=http_unavailable ;;
+            5:*|6:*|7:*|18:*|28:*|52:*|55:*|56:*|92:*) reason=network ;;
+            23:*) neko_package_error local_write "$name" ;;
+            63:*) neko_package_error size_limit "$name" ;;
+            51:*|58:*|60:*|77:*|83:*|90:*|91:*) neko_package_error tls_trust "$name" ;;
+            *) neko_package_error transfer_refused "$name" ;;
+        esac
+        printf 'NEKO_PACKAGE_ROUTE_FAILURE package=%s route=%s reason=%s http=%s curl=%s\n' \
+            "$name" "$route" "$reason" "$status" "$result" >&2
+        # A partial response must not be used by another route.
+        rm -f -- "$output"
+    done
+    if [[ "$filename" == *.sig && "$reason" == not_found ]]; then
+        neko_package_error signature_missing "$name"
+    fi
+    neko_package_error "$reason" "$name"
+}
+
+neko_package_plan() {
+    local config=$1 snapshot=$2 cache=$3 work=$4
+    local name filename digest repo signature surplus archive proof origin available
+    local -A seen=()
+    pacman --config "$config" -Sup --print-format '%n %f %h %r %g' > "$work/plan" ||
+        neko_package_error plan_failed transaction
+    while read -r name filename digest repo signature surplus; do
+        [[ "$name" =~ ^[a-zA-Z0-9@_+.-]+$ && "$name" != . && "$name" != .. &&
+           "$filename" == "$name"-*.pkg.tar.* && "$filename" =~ ^[a-zA-Z0-9@_+.~:-]+$ &&
+           "$digest" =~ ^[0-9a-f]{64}$ && "$repo" =~ ^(core|extra)$ && -z "$surplus" ]] ||
+            neko_package_error invalid_plan transaction
+        [[ ! -v "seen[$name]" ]] || neko_package_error duplicate_plan "$name"
+        seen[$name]=1
+        archive="$cache/$filename"
+        proof="$archive.sig"
+        if [[ -e "$archive" || -L "$archive" ]]; then
+            [[ -f "$archive" && ! -L "$archive" ]] || neko_package_error unsafe_cache "$name"
+            origin=cache
+        else
+            origin=download
+            archive="$work/package"
+            available=$(df --output=avail -B1 "$work" | tail -n 1)
+            (( available > 512 * 1024 * 1024 )) || neko_package_error space "$name"
+            neko_fetch_file "$snapshot" "$repo" "$name" "$filename" "$archive" "$((available - 512 * 1024 * 1024))"
+        fi
+        printf '%s  %s\n' "$digest" "$archive" | sha256sum --status -c - ||
+            neko_package_error "$origin-checksum" "$name"
+        if [[ -e "$proof" || -L "$proof" ]]; then
+            [[ -f "$proof" && ! -L "$proof" ]] || neko_package_error unsafe_cache "$name"
+        else
+            proof="$work/signature"
+            if [[ -n "$signature" && "$signature" != '(null)' ]]; then
+                printf %s "$signature" | base64 -d > "$proof" ||
+                    neko_package_error signature_encoding "$name"
+            else
+                neko_fetch_file "$snapshot" "$repo" "$name" "$filename.sig" "$proof" 1048576
+            fi
+        fi
+        [[ -s "$proof" ]] || neko_package_error signature_missing "$name"
+        # Even cached files must pass the detached check. libalpm separately
+        # verifies trust and package integrity when consuming the same cache.
+        pacman-key --verify "$proof" "$archive" || neko_package_error signature_invalid "$name"
+        if [[ "$proof" == "$work/signature" ]]; then
+            mv -T -- "$proof" "$cache/$filename.sig"
+        fi
+        if [[ "$origin" == download ]]; then
+            mv -T -- "$archive" "$cache/$filename"
+        fi
+        printf 'NEKO_PACKAGE_VERIFIED package=%s source=%s sha256=%s signature=ok\n' "$name" "$origin" "$digest"
+    done < "$work/plan"
+}

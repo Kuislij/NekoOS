@@ -4,6 +4,7 @@ import argparse
 import base64
 from contextlib import contextmanager, ExitStack
 import datetime
+import gzip
 import hashlib
 import json
 import os
@@ -29,6 +30,8 @@ SHA = re.compile(r'[0-9a-f]{64}')
 NOTE = 'NekoOS: данные отдельно от версии системы.\n'
 HOME_FILE = '/home/neko/Documents/Neko-update-check.txt'
 AFTER_FILE = '/home/neko/after-update/README.txt'
+HELPERS = ('/usr/local/lib/nekoos/packages.sh', '/usr/local/bin/neko-update')
+HELPER_INPUTS = tuple('arch/airootfs' + name for name in HELPERS)
 
 
 class BootFailure(RuntimeError):
@@ -597,18 +600,28 @@ class Manager:
             raise
 
     def install_helper(self, guest):
-        source = self.root / 'arch/airootfs/usr/local/bin/neko-update'
-        payload = vm.read_regular(source)
-        encoded = base64.b64encode(payload).decode()
-        guest.check("printf 'neko\\n' | sudo -S -p '' install -m 0600 /dev/null /run/neko-update.b64", 'NEKO_HELPER_BEGIN')
+        for source, target in zip(HELPER_INPUTS, HELPERS):
+            self.upload_script(guest, vm.read_regular(self.root / source), target)
+
+    @staticmethod
+    def upload_script(guest, payload, target):
+        if target not in HELPERS and target != '/run/neko-package-qa':
+            raise RuntimeError('Unexpected helper destination')
+        encoded = base64.b64encode(gzip.compress(payload, mtime=0)).decode('ascii')
+        nonce = uuid.uuid4().hex
+        path = '/run/neko-' + nonce
+        guest.check(f"printf 'neko\\n' | sudo -S -p '' install -m 0600 /dev/null {path}.b64",
+                    'NEKO_HELPER_BEGIN_' + nonce)
         for index, offset in enumerate(range(0, len(encoded), 1600)):
             chunk = encoded[offset:offset + 1600]
-            guest.check(f"printf %s {shlex.quote(chunk)} | sudo -n tee -a /run/neko-update.b64 >/dev/null",
-                        f'NEKO_HELPER_CHUNK_{index}')
+            guest.check(f"printf %s {shlex.quote(chunk)} | sudo -n tee -a {path}.b64 >/dev/null",
+                        f'NEKO_HELPER_CHUNK_{index}_{nonce}')
         digest = hashlib.sha256(payload).hexdigest()
-        guest.check("sudo -n bash -c 'base64 -d /run/neko-update.b64 > /usr/local/bin/neko-update; "
-                    "chmod 0755 /usr/local/bin/neko-update; rm /run/neko-update.b64'\n"
-                    f'test "$(sha256sum /usr/local/bin/neko-update | cut -d\" \" -f1)" = {digest}', 'NEKO_HELPER_READY')
+        script = (f'set -euo pipefail\numask 077\nbase64 -d {path}.b64 | gzip -dc > {path}\n'
+                  f'echo "{digest}  {path}" | sha256sum --status -c -\n'
+                  f'install -D -m 0755 {path} {target}\nrm -f -- {path}.b64 {path}')
+        guest.check('sudo -n bash -c ' + shlex.quote(script) +
+                    f'\ntest "$(sha256sum {target} | cut -d" " -f1)" = {digest}', 'NEKO_HELPER_READY_' + nonce)
 
     def run_transaction(self, guest, command, interrupt=False):
         # A progress line from inside sudo does not mean the interactive shell
@@ -621,7 +634,23 @@ class Manager:
             guest.qmp.execute('quit')
             guest.process.wait(timeout=10)
             raise RuntimeError('QA interrupted a real ALPM transaction')
-        guest.wait(completed)
+        try:
+            guest.wait(completed)
+        except RuntimeError as error:
+            # Only the helper's machine-readable status is interpreted. Never
+            # display arbitrary lines from an untrusted remote response here.
+            failed = re.findall(r'^NEKO_PACKAGE_ERROR code=([a-z_-]+) package=([a-zA-Z0-9@_+.-]+)$',
+                                guest.content(), re.M)
+            if not failed:
+                raise
+            code, package = failed[-1]
+            reasons = {'network': 'нет связи с архивами', 'not_found': 'файл не найден в архивах',
+                       'http_unavailable': 'архивы временно недоступны', 'space': 'мало места в гостевой системе',
+                       'local_write': 'ошибка записи файла', 'cache-checksum': 'нарушена целостность кэша',
+                       'download-checksum': 'неверная сумма скачанного файла', 'tls_trust': 'ошибка проверки TLS',
+                       'signature_invalid': 'подпись не прошла проверку', 'signature_missing': 'нет подписи'}
+            reason = reasons.get(code, 'проверка пакета не пройдена')
+            raise RuntimeError(f'{package} — {reason} ({code}). {error}') from error
         if 'NEKO_UPDATE_PREPARED' not in guest.content().splitlines():
             raise RuntimeError('Update command exited without confirming preparation')
 
@@ -887,7 +916,7 @@ def check_rollback(manager, before, checks):
 
 def test_updates(root=ROOT, timeout=1200):
     inputs = {name: vm.sha256_file(root / name) for name in (
-        'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_vm.py', 'arch/airootfs/usr/local/bin/neko-update',
+        'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_vm.py', *HELPER_INPUTS,
         *catalog.INPUTS)}
     atomic_json(root / 'build/logs/arch-update-test-summary.json', {'result': 'running'})
     verified = vm.verify_images(root)
@@ -971,7 +1000,8 @@ wmctrl -xa Thunar
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard',
-                                        'forget-previous', 'run', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain'))
+                                        'forget-previous', 'run', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain',
+                                        'test-packages'))
     parser.add_argument('--replace-previous', action='store_true',
                         help='retire the oldest recovery disk only after committing activation')
     parser.add_argument('--summary', action='store_true', help='show the update plan in plain language')
@@ -1011,6 +1041,10 @@ def main(argv=None):
         if args.action == 'test-chain':
             from arch_chain_test import test_chain
             test_chain(ROOT, args.timeout)
+            return
+        if args.action == 'test-packages':
+            from arch_package_test import test_packages
+            test_packages(ROOT, args.timeout)
             return
         manager = Manager(timeout=args.timeout)
         if args.action == 'init':
