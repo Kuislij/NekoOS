@@ -1,0 +1,28 @@
+{
+  "busy_discard_refused": true,
+  "confirmed_run_read_file_with_damaged_candidate": true,
+  "confirmed_run_read_file_with_damaged_previous": true,
+  "discard_after_shutdown": true,
+  "home_only_edit_visible_uefi": true,
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/bin/neko-update": "a6a0e3322283eacfcaecf0bcc6a07422e2be28c459717b9405356604e0fe16fc",
+    "arch/airootfs/usr/local/lib/nekoos/packages.sh": "5769ce1052326374f09cbc137568adf874a1a8c4ab4d642af7c1fc1b172a52c8",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch-update.sh": "c09ddeb9ffa42001f1006aada08d7ab0eceb05efb63cebc3c56b3178d9a76641",
+    "scripts/arch.sh": "6f08ca1ec0a7a2a89fe3319529ecb278ade07481c9d08d97ae9ec9c687c96589",
+    "tools/arch_boot_test.py": "d6053b8fe9d636dc7047157473c85bd704caeb40007d7d7590803b46fefee89b",
+    "tools/arch_cache.py": "dd4f44cd7b9fd4ba5f868eab81debe24e5ab9e60baa16d009ff7c19de11fbd75",
+    "tools/arch_disk_test.py": "2a26ab21ea443f76a1f50bcf439bfc6046d2fc197f7ed0ca05e166bd67938d04",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_storage.py": "c1e232d3f0fea83381ea49314d2f36b6207fc1417927ac9b8fc6bf8704302375",
+    "tools/arch_update.py": "9d74fcd6ac01eb0bd88aad9dd7ddf9987276661026fbf9279c94bf26f91c354f",
+    "tools/arch_vm.py": "3b387e7f33467feeca1d1ba2811e3e62815941c06600c11ca4fb8cb1792ca215"
+  },
+  "preserved_active_sha256": "3e183c503ce3201220e87800c0dfbd700b5f0a8dbd8d249b0cf5b8035f311196",
+  "preserved_home_sha256": "c6cca53de2af8ff4d3e1973b0eac61765be40fa35d7bb7bf12e62ad409f97422",
+  "result": "passed",
+  "stale_after_etc_edit_refused": true
+}
