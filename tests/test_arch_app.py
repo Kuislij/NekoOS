@@ -1,8 +1,10 @@
 """Read-only selection and the one explicitly supported pacman transaction."""
 import hashlib
+import fcntl
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -126,6 +128,66 @@ class ArchAppTests(unittest.TestCase):
                     app.apply(op, data)
             before.assert_not_called()
             command.assert_not_called()
+
+    def test_helper_excludes_concurrent_requests_and_rechecks_after_lock(self):
+        with tempfile.TemporaryDirectory() as work, patch.object(app.os, 'geteuid', return_value=0), \
+                patch.object(app, 'HELPER', Path(app.__file__).resolve()), \
+                patch.object(app, 'LOCK', Path(work) / 'transaction.lock'), \
+                patch.object(app, 'preview', return_value={'change': False}) as before, \
+                patch.object(app.subprocess, 'run') as command:
+            with app.LOCK.open('xb') as held:
+                fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                with self.assertRaises(BlockingIOError):
+                    app.apply('remove', b'')
+                before.assert_not_called()
+            with self.assertRaisesRegex(RuntimeError, 'уже изменился'):
+                app.apply('remove', b'')
+            before.assert_called_once_with('remove')
+            command.assert_not_called()
+
+    def test_helper_uses_an_offline_signed_transaction_and_cleans_up_on_error(self):
+        data = b'unit test, no actual package'
+        temporary = tempfile.TemporaryDirectory
+        with temporary() as work, patch.object(app.os, 'geteuid', return_value=0), \
+                patch.object(app, 'HELPER', Path(app.__file__).resolve()), \
+                patch.object(app, 'LOCK', Path(work) / 'transaction.lock'), \
+                patch.object(app, 'BYTES', len(data)), patch.object(app, 'SHA256', hashlib.sha256(data).hexdigest()), \
+                patch.object(app, 'preview', return_value={'change': True}), \
+                patch.object(app, 'check_guest', side_effect=[True, False]) as check, \
+                patch.object(app.tempfile, 'TemporaryDirectory', side_effect=lambda **kw: temporary(dir=work)), \
+                patch.object(app.subprocess, 'run') as command:
+            def transaction(args, **options):
+                config = Path(args[2])
+                self.assertEqual(config.parent.parent, Path(work))
+                self.assertEqual(args[:2], ['/usr/bin/pacman', '--config'])
+                self.assertEqual(args[3], '--noconfirm')
+                self.assertEqual(options, {'cwd': '/', 'env': app.ENV, 'stdin': subprocess.DEVNULL, 'check': True})
+                settings = config.read_text().splitlines()
+                self.assertIn('LocalFileSigLevel = Required TrustedOnly', settings)
+                self.assertIn('SigLevel = Required TrustedOnly', settings)
+                self.assertEqual([x for x in settings if x.startswith('[')], ['[options]'])
+                self.assertFalse(any(x.startswith(('Server', 'Include')) for x in settings))
+                with app.LOCK.open() as duplicate, self.assertRaises(BlockingIOError):
+                    fcntl.flock(duplicate, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if args[4] == '-U':
+                    package = config.parent / app.FILENAME
+                    self.assertEqual(args[4:], ['-U', '--', str(package)])
+                    self.assertEqual(package.read_bytes(), data)
+                    self.assertEqual(Path(str(package) + '.sig').read_bytes(), app.SIGNATURE)
+                else:
+                    self.assertEqual(args[4:], ['-R', '--', 'ristretto'])
+                    self.assertEqual(list(config.parent.iterdir()), [config])
+                if command.call_count == 1:
+                    raise subprocess.CalledProcessError(1, args)
+            command.side_effect = transaction
+            with self.assertRaises(subprocess.CalledProcessError):
+                app.apply('install', data)
+            check.assert_not_called()
+            self.assertEqual(list(Path(work).iterdir()), [app.LOCK])
+            app.apply('install', data)
+            app.apply('remove', b'')
+            self.assertEqual(list(Path(work).iterdir()), [app.LOCK])
+            self.assertEqual(command.call_count, 3)
 
     def test_request_uses_fixed_helper_and_rechecks_after_authorization(self):
         with patch.object(app.os, 'geteuid', return_value=1000), \
