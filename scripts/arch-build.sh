@@ -24,21 +24,10 @@ flock -n 8 || die 'Another Arch image preparation is running.'
 cache="$root/cache/arch"
 bootstrap="$cache/bootstrap-$ARCH_BOOTSTRAP_VERSION.tar.zst"
 signature="$bootstrap.sig"
-fetch() {
-    local url="$1" destination="$2"
-    [[ ! -L "$destination" && ! -L "$destination.part" &&
-       (! -e "$destination" || -f "$destination") ]] || die "Unsafe download path: $destination"
-    if [[ ! -f "$destination" ]]; then
-        curl --fail --location --proto '=https' --proto-redir '=https' \
-            --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 30 \
-            -o "$destination.part" "$url"
-        mv -- "$destination.part" "$destination"
-    fi
-}
 echo 'Подготавливаю проверенную основу Arch Linux для NekoOS.'
-fetch "$ARCH_BOOTSTRAP_URL" "$bootstrap"
+python3 -I -B "$root/tools/arch_snapshot.py" "$ARCH_PRIMARY" "$ARCH_SECONDARY" \
+    bootstrap "$bootstrap" "$ARCH_BOOTSTRAP_VERSION" "$ARCH_BOOTSTRAP_SHA256"
 printf '%s  %s\n' "$ARCH_BOOTSTRAP_SHA256" "$bootstrap" | sha256sum -c -
-fetch "$ARCH_BOOTSTRAP_SIGNATURE_URL" "$signature"
 keyring="$root/build/arch/gnupg"
 [[ ! -L "$keyring" ]] || die 'Release keyring must not be a symlink.'
 mkdir -p "$keyring"

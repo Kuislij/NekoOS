@@ -82,7 +82,32 @@ test "$(systemctl show -p Result --value neko-live-font-cache.service)" = succes
 '''
 
 
-def test_iso(iso, headless, timeout, root=ROOT):
+CATALOG_CHECK = r'''
+desktop_environment
+test "$(id -u)" = 1000
+test -x /usr/local/bin/neko-apps
+test -x /usr/local/lib/nekoos/apps/neko-apps-gtk
+test ! -e "$HOME/.config/nekoos/apps/org.xfce.Thunar.json"
+neko-apps search thunar --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["results"][0]["id"] == "org.xfce.Thunar"'
+neko-apps plan org.xfce.Thunar --json | python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["can_open"] and p["selected"]["provider"] == "arch" and not p["pin"]'
+nohup gio launch /usr/share/applications/neko-apps.desktop >"$HOME/.cache/neko-apps-test.log" 2>&1 </dev/null &
+attempt=0
+until wmctrl -xa Neko-apps-gtk; do
+    attempt=$((attempt+1)); test "$attempt" -lt 90; sleep 1
+done
+xdotool key --clearmodifiers ctrl+f
+xdotool type --delay 100 thunar
+attempt=0
+until xdotool search --onlyvisible --class '^[Nn]eko-apps-gtk$' |
+      xargs -r -n1 xdotool getwindowname | grep -q '^Thunar '; do
+    attempt=$((attempt+1)); test "$attempt" -lt 60; sleep 1
+done
+wmctrl -xa Neko-apps-gtk
+sleep 1
+'''
+
+
+def test_iso(iso, headless, timeout, root=ROOT, apps=False):
     build = vm.safe_directory(root / 'build/archiso', create=True)
     logs = vm.safe_directory(root / 'build/logs', create=True)
     previews = vm.safe_directory(root / 'out/previews', create=True)
@@ -112,8 +137,7 @@ def test_iso(iso, headless, timeout, root=ROOT):
                             raise RuntimeError(f'No ISO QMP socket; see {log}')
                         time.sleep(0.1)
                     guest.qmp = vm.QMP(qmp_path)
-                    guest.wait('NEKO_ARCH_READY')
-                    guest.send('stty -echo; set +o history; export PS1="neko$ "')
+                    guest.wait_for_shell()
                     guest.check(LIVE_CHECK, 'NEKO_LIVE_ROOT_READY')
                     guest.check(vm.CORE_CHECK, 'NEKO_LIVE_DESKTOP_READY')
                     guest.check('test -s /usr/share/licenses/nekoos-archiso-templates/LICENSE\n'
@@ -131,17 +155,31 @@ def test_iso(iso, headless, timeout, root=ROOT):
                     guest.check('desktop_environment\neval "$(xdotool getmouselocation --shell)"\n'
                                 f'dx=$((X-{x})); dy=$((Y-{y}))\n'
                                 'test "$dx" -ge -4; test "$dx" -le 4\n'
-                                'test "$dy" -ge -4; test "$dy" -le 4', 'NEKO_LIVE_POINTER_READY')
+                                'test "$dy" -ge -4; test "$dy" -le 4\n'
+                                'wmctrl -xa Thunar\nattempt=0\n'
+                                'until xdotool search --onlyvisible --class "^[Tt]hunar$" | '
+                                'grep -Fx "$(xdotool getactivewindow)"; do\n'
+                                'attempt=$((attempt+1)); test "$attempt" -lt 30; sleep 1\ndone',
+                                'NEKO_LIVE_POINTER_READY')
                     guest.qmp.key('ctrl-shift-n')
-                    time.sleep(0.7)
+                    guest.check('desktop_environment\nattempt=0\n'
+                                'until xprop -id "$(xdotool getactivewindow)" _NET_WM_WINDOW_TYPE '
+                                '| grep -q "_NET_WM_WINDOW_TYPE_DIALOG"; do\n'
+                                'attempt=$((attempt+1)); test "$attempt" -lt 30; sleep 1\ndone\n'
+                                'xdotool search --onlyvisible --class "^[Tt]hunar$" | '
+                                'grep -Fx "$(xdotool getactivewindow)"', 'NEKO_LIVE_FILE_DIALOG_READY')
+                    guest.qmp.key('ctrl-a')
                     guest.qmp.type_ascii('neko-live-check')
                     guest.qmp.key('ret')
                     guest.check('attempt=0\nwhile ! test -d "$HOME/neko-live-check"; do\n'
-                                'attempt=$((attempt+1)); test "$attempt" -lt 20; sleep 1\ndone\n'
+                                'attempt=$((attempt+1)); test "$attempt" -lt 60; sleep 1\ndone\n'
                                 'test -O "$HOME/neko-live-check"\n'
                                 'printf "Live data is temporary\\n" > "$HOME/neko-live-check/note.txt"',
                                 'NEKO_LIVE_KEYBOARD_READY')
                     guest.qmp.screenshot(previews / f'arch-live-{mode}.png')
+                    if apps and mode == 'bios-cd':
+                        guest.check(CATALOG_CHECK, 'NEKO_LIVE_APPS_READY')
+                        guest.qmp.screenshot(previews / 'arch-live-apps.png')
                     guest.poweroff()
                 except Exception:
                     if guest.qmp is not None and guest.process.poll() is None:
@@ -156,7 +194,8 @@ def test_iso(iso, headless, timeout, root=ROOT):
                 (work / 'OVMF_VARS.fd').unlink()
         summary = {'result': 'passed', 'iso_sha256': iso_hash,
                    'boot_modes': list(MODES), 'internal_probe_sha256': before,
-                   'internal_disk_unchanged': True, 'live_state_reset_between_boots': True}
+                   'internal_disk_unchanged': True, 'live_state_reset_between_boots': True,
+                   'catalog_search_bios_cd': apps}
         with vm.open_guarded_log(logs / 'arch-iso-test-summary.json') as stream:
             stream.write((json.dumps(summary, indent=2) + '\n').encode())
     print('NEKO_LIVE_ISO_TEST_PASSED: BIOS/UEFI CD+USB, desktop/input/HTTPS/GCC, ephemeral home, untouched internal disk')
@@ -169,12 +208,15 @@ def main(argv=None):
     parser.add_argument('--headless', action='store_true')
     parser.add_argument('--uefi', action='store_true')
     parser.add_argument('--usb', action='store_true')
+    parser.add_argument('--apps', action='store_true', help='also open the application catalog in Xfce')
     parser.add_argument('--timeout', type=int, default=900)
     args = parser.parse_args(argv)
     if sys.platform != 'linux' or os.geteuid() == 0 or str(ROOT).startswith('/mnt/'):
         parser.error('use a regular user in the native Linux workspace')
     if args.timeout < 1:
         parser.error('--timeout must be positive')
+    if args.apps and args.action != 'test':
+        parser.error('--apps is a Live ISO test option')
     if args.action == 'test' and (args.uefi or args.usb):
         parser.error('ISO test always checks both firmwares and both media types')
     build = vm.safe_directory(ROOT / 'build/archiso', create=True)
@@ -193,7 +235,7 @@ def main(argv=None):
                 raise RuntimeError(f'Missing host tool: {tool}')
         with vm.file_lock(build / '.vm.lock'):
             if args.action == 'test':
-                test_iso(iso, args.headless, args.timeout)
+                test_iso(iso, args.headless, args.timeout, apps=args.apps)
             else:
                 print('NekoOS Live: файлы сеанса временные; пользователь и пароль — neko.', flush=True)
                 with tempfile.TemporaryDirectory(prefix='live-run-', dir=build) as directory:

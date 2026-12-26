@@ -320,6 +320,28 @@ class ArchVMMarkerTests(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == 'linux' and shutil.which('bash'), 'requires Bash')
 class ArchVMShellReadinessTests(unittest.TestCase):
+    def test_wait_diagnostics_survive_missing_xfwm_properties(self):
+        wait = arch_vm.CORE_CHECK.split('read -r screen_width screen_height', 1)[1]
+        wait = wait.split('attempt=0\nuntil wmctrl -xa Thunar', 1)[0].split('\n', 1)[1]
+        simulated = r'''
+set -euo pipefail
+sleep() { :; }
+mapped_shell_window() { return 0; }
+wmctrl() {
+    if [[ "$1" == -lx ]]; then echo "no window list yet"; return 1; fi
+    (( attempt >= 11 )) || return 1
+    echo "Name: Xfwm4"
+}
+screen_width=1024 screen_height=768
+'''
+        result = subprocess.run(['bash', '-c', simulated + wait],
+                                capture_output=True, timeout=5, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('no window list yet', result.stdout)
+        broken = simulated.replace('attempt >= 11', 'attempt >= 110')
+        self.assertNotEqual(subprocess.run(['bash', '-c', broken + wait],
+                                           timeout=5, capture_output=True).returncode, 0)
+
     def test_visible_shell_rejects_normal_dialog_offscreen_and_hidden_windows(self):
         fixture = r'''
 xdotool() {

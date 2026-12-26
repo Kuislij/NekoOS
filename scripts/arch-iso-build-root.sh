@@ -60,17 +60,6 @@ trap 'exit 143' TERM
 tar --zstd --numeric-owner --same-owner --strip-components=1 -xpf "$bootstrap" -C "$runner"
 rm -f -- "$runner/etc/resolv.conf"
 cp -L -- /etc/resolv.conf "$runner/etc/resolv.conf"
-cat > "$runner/etc/pacman.conf" <<EOF
-[options]
-Architecture = auto
-CheckSpace
-SigLevel = Required TrustedOnly DatabaseOptional
-LocalFileSigLevel = Required
-[core]
-Server = $ARCH_REPOSITORY_URL/\$repo/os/\$arch
-[extra]
-Server = $ARCH_REPOSITORY_URL/\$repo/os/\$arch
-EOF
 mount --bind "$runner" "$runner"
 mount --make-private "$runner"
 mount -t proc -o nosuid,noexec,nodev proc "$runner/proc"
@@ -82,7 +71,11 @@ mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs "$runner/tmp"
 mount --bind "$root/cache/arch/packages" "$runner/var/cache/pacman/pkg"
 chroot "$runner" /usr/bin/pacman-key --init
 chroot "$runner" /usr/bin/pacman-key --populate archlinux
-chroot "$runner" /usr/bin/pacman -Syyu --needed --noconfirm archiso rsync python
+mapfile -t packages < <(sed 's/#.*//; /^[[:space:]]*$/d' "$root/arch/packages.x86_64" "$root/live/packages.x86_64")
+python3 -I -B "$root/tools/arch_snapshot.py" "$ARCH_PRIMARY" "$ARCH_SECONDARY" \
+    prepare "$runner" "$ARCH_REPOSITORY_SNAPSHOT" "$ARCH_CORE_SHA256" "$ARCH_EXTRA_SHA256" \
+    live "${packages[@]}"
+chroot "$runner" /usr/bin/pacman --config /run/neko-archive/pacman.conf -Syyu --needed --noconfirm archiso rsync python
 chroot "$runner" /usr/bin/pacman -Q archiso > "$output/archiso-version.txt"
 [[ "$(cat "$output/archiso-version.txt")" == 'archiso 90-1' ]] || die 'Unexpected archiso version in pinned snapshot.'
 profile="$runner/profile"
@@ -102,7 +95,7 @@ install -m 0644 "$runner/usr/share/doc/archiso/AUTHORS.rst" "$attribution/AUTHOR
 install -m 0644 "$runner/usr/share/licenses/spdx/GPL-3.0-or-later.txt" "$attribution/LICENSE"
 install -m 0644 "$root/live/UPSTREAM.md" "$attribution/UPSTREAM.md"
 cp -- "$root/live/profiledef.sh" "$profile/profiledef.sh"
-cp -- "$runner/etc/pacman.conf" "$profile/pacman.conf"
+cp -- "$runner/run/neko-archive/pacman.conf" "$profile/pacman.conf"
 cat "$root/arch/packages.x86_64" "$root/live/packages.x86_64" > "$profile/packages.x86_64"
 # Set boot timeout/serial console in copied templates; keep upstream licensing and structure.
 find "$profile/syslinux" "$profile/efiboot" -type f \( -name '*.cfg' -o -name '*.conf' \) -print0 |
@@ -110,7 +103,7 @@ find "$profile/syslinux" "$profile/efiboot" -type f \( -name '*.cfg' -o -name '*
         -e 's/console=tty1/console=tty0 console=ttyS0,115200/g' \
         -e 's/archisosearchuuid=%ARCHISO_UUID%/& console=tty0 console=ttyS0,115200 systemd.show_status=false cow_spacesize=50%/g' \
         -e 's/^TIMEOUT .*/TIMEOUT 20/' -e 's/^timeout .*/timeout 2/'
-profile_sha=$( { cd "$root"; find live arch/airootfs -type f -print0 | sort -z | xargs -0 sha256sum; sha256sum arch/packages.x86_64 scripts/arch-iso-build-root.sh arch/sources.sh; } | sha256sum | cut -d' ' -f1)
+profile_sha=$( { cd "$root"; find live arch/airootfs -type f -print0 | sort -z | xargs -0 sha256sum; sha256sum arch/packages.x86_64 scripts/arch-iso-build-root.sh arch/sources.sh tools/arch_snapshot.py; } | sha256sum | cut -d' ' -f1)
 chroot "$runner" /usr/bin/mkarchiso -v -w /work -o /result /profile
 mapfile -t generated < <(find "$runner/result" -maxdepth 1 -type f -name '*.iso')
 [[ ${#generated[@]} == 1 ]] || die 'Expected exactly one built ISO.'

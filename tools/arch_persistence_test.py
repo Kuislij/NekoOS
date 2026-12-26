@@ -79,8 +79,7 @@ def boot(work, tag, write=False, uefi=False, profile=None):
     if (work / 'out/arch/images').exists():
         raise RuntimeError('Test checkout must not have a build or template')
     with vm.Guest(command, ROOT / f'build/logs/arch-persistence-{tag}.log', timeout=240) as guest:
-        guest.wait('NEKO_ARCH_READY')
-        guest.send('stty -echo; set +o history; cd /home/neko')
+        guest.wait_for_shell()
         if write:
             guest.check(r'''
 umask 077

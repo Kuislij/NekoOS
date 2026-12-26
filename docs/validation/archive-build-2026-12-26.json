@@ -1,0 +1,102 @@
+{
+  "disk": {
+    "boot_checks": {
+      "bios-first": [
+        "NEKO_ARCH_READY",
+        "NEKO_ARCH_FRESH_READY",
+        "NEKO_ARCH_DESKTOP_READY",
+        "NEKO_ARCH_POINTER_READY",
+        "NEKO_ARCH_GUI_FOLDER_READY",
+        "NEKO_ARCH_EDITOR_READY",
+        "NEKO_ARCH_BROWSER_READY"
+      ],
+      "bios-second": [
+        "NEKO_ARCH_READY",
+        "NEKO_ARCH_PERSISTENCE_READY",
+        "NEKO_ARCH_DESKTOP_READY"
+      ],
+      "uefi": [
+        "NEKO_ARCH_READY",
+        "NEKO_ARCH_PERSISTENCE_READY",
+        "NEKO_ARCH_DESKTOP_READY"
+      ]
+    },
+    "bootstrap_signature_verified": true,
+    "build_seconds": 1361.1,
+    "command": "bash os arch test --no-build --headless --uefi --timeout 900",
+    "control_lock_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+    "empty_initial_cache": true,
+    "installed_lines": 471,
+    "lock_identical_to_control": true,
+    "packages_fetched": 364,
+    "sha256_after_failure_tests": {
+      "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+      "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+      "packages.lock": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+      "snapshot.txt": "9f3ed712def9f161ce6a122db5d706dc2bdc0670fb573e9e68b162b3aa7ecb54",
+      "system-template.img": "466652907a1b962457405106cfccc4b836c9b5ff78c5fa73fc2df752853e9340",
+      "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+    },
+    "test_script_sha256": "3b387e7f33467feeca1d1ba2811e3e62815941c06600c11ca4fb8cb1792ca215"
+  },
+  "failed_builds": {
+    "negative-disk-down": {
+      "error": "All archive routes failed for core.db",
+      "return_code": 1,
+      "unchanged_output_files": 13
+    },
+    "negative-disk-tamper": {
+      "error": "Archive checksum mismatch: core.db",
+      "return_code": 1,
+      "unchanged_output_files": 13
+    },
+    "negative-live-down": {
+      "error": "All archive routes failed for core.db",
+      "return_code": 1,
+      "unchanged_output_files": 13
+    },
+    "negative-live-tamper": {
+      "error": "Archive checksum mismatch: core.db",
+      "return_code": 1,
+      "unchanged_output_files": 13
+    }
+  },
+  "inputs_sha256": {
+    "scripts/arch-build-root.sh": "413b038d461534c64bddc9ed169c7e6c672bd90a6bbbdc78fed077d887b7ec35",
+    "scripts/arch-build.sh": "5690538a74e24b7cf2ab95ca7009b3c5986e395fbe34e58c29418b4783dd6777",
+    "scripts/arch-iso-build-root.sh": "8642b2fdf835499a4616e89848b7b16139572f1146c40ffa18bacfb25c2e5fa7",
+    "scripts/arch-iso-build.sh": "19fa5e653bdab06e3455a979ee1e1cc6db5a412c35271ff6acbb41c85f4ebc38",
+    "tools/arch_snapshot.py": "447ad8d4b09c9d932a4a0ff13c99dace7157f84301d624515d0c00983a6a30f9"
+  },
+  "live": {
+    "bootstrap_signature_verified": true,
+    "build_info": {
+      "archiso": "90-1",
+      "format": 1,
+      "git_commit": "f8d3ce90e088b02a9cc3b94b787060fc0b28ff59",
+      "live_persistence": false,
+      "profile_sha256": "22b279eb48ec82851bb4c99daa60f40f9d3d0720fa3408312a9232a4f05d11c4",
+      "secure_boot": false,
+      "snapshot": "2026/09/29",
+      "source_date_epoch": 1790812800,
+      "source_dirty": true
+    },
+    "build_seconds": 1527.1,
+    "control_lock_sha256": "0cb2f76110ba80eaf4d5284c4c8c0dcbd1af94c75975c84d8d64b5f8c73de790",
+    "empty_initial_cache": true,
+    "installed_lines": 496,
+    "lock_identical_to_control": true,
+    "packages_fetched": 503,
+    "sha256_after_failure_tests": {
+      "archiso-version.txt": "53a4207561283106795b8c77d3185b3af3e7fd7a0ab57b4e8971103c9f2f1aad",
+      "boot-modes.txt": "86331a7846c4c87011db3ab4cda9d767613497e31986bdb7c0dd957b2f2e5318",
+      "build-info.json": "7409757521cea110e06971b82f63be38b60cc533850bddbc54867e0fb91cd81b",
+      "nekoos-live-x86_64.iso": "f563e85eb6afb9aeb242430b07ffdf9dbb51d7be66bc06464741a3b3680663a8",
+      "packages.lock": "0cb2f76110ba80eaf4d5284c4c8c0dcbd1af94c75975c84d8d64b5f8c73de790"
+    }
+  },
+  "primary_override": "https://127.0.0.1:1",
+  "secondary": "https://umea.archive.pkgbuild.com",
+  "snapshot": "2026/09/29",
+  "test_environment": "WSL2 Ubuntu, KVM, x86_64"
+}

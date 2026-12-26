@@ -48,7 +48,7 @@ printf '%s  %s\n' "$ARCH_BOOTSTRAP_SHA256" "$bootstrap" | sha256sum -c -
 profile_hash="$(
     cd "$root"
     { printf '%s\n%s\n' "$ARCH_BOOTSTRAP_SHA256" "$ARCH_REPOSITORY_SNAPSHOT";
-      sha256sum scripts/arch-build-root.sh;
+      sha256sum scripts/arch-build-root.sh tools/arch_snapshot.py;
       find arch -type f -print0 | sort -z | xargs -0 sha256sum;
       find arch -type l -printf '%P -> %l\n' | sort; } | sha256sum | cut -d' ' -f1
 )"
@@ -170,7 +170,7 @@ Include = /etc/pacman.d/mirrorlist
 [extra]
 Include = /etc/pacman.d/mirrorlist
 EOF
-    printf 'Server = %s/$repo/os/$arch\n' "$ARCH_REPOSITORY_URL" > "$stage/etc/pacman.d/mirrorlist"
+    printf 'Server = file:///run/neko-archive/$repo\n' > "$stage/etc/pacman.d/mirrorlist"
     mapfile -t packages < <(sed 's/#.*//; /^[[:space:]]*$/d' "$root/arch/packages.x86_64")
     for package in "${packages[@]}"; do
         [[ "$package" =~ ^[a-z0-9][a-z0-9+_.@-]*$ ]] || die "Invalid Arch package name: $package"
@@ -179,8 +179,10 @@ EOF
     mount --bind "$cache/packages" "$stage/var/cache/pacman/pkg"
     chroot "$stage" /usr/bin/pacman-key --init
     chroot "$stage" /usr/bin/pacman-key --populate archlinux
-    chroot "$stage" /usr/bin/pacman -Syyu --noconfirm --needed \
-        base linux base-devel grub efibootmgr dosfstools "${packages[@]}"
+    python3 -I -B "$root/tools/arch_snapshot.py" "$ARCH_PRIMARY" "$ARCH_SECONDARY" \
+        prepare "$stage" "$ARCH_REPOSITORY_SNAPSHOT" "$ARCH_CORE_SHA256" "$ARCH_EXTRA_SHA256" \
+        disk "${packages[@]}"
+    chroot "$stage" /usr/bin/pacman --config /run/neko-archive/pacman.conf -Syyu --noconfirm --needed "${packages[@]}"
     # The profile is checked out by the ordinary host user. System files and
     # directories in the guest must belong to root, regardless of that UID.
     rsync -aH --chown=0:0 --chmod=D755,F644 -- "$root/arch/airootfs/" "$stage/"

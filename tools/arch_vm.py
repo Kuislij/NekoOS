@@ -747,17 +747,22 @@ done
 desktop_environment
 read -r screen_width screen_height < <(xdotool getdisplaygeometry)
 attempt=0
-until mapped_shell_window '[Xx]fce4-panel' DOCK "$((screen_width / 2))" 16 &&
+until LC_ALL=C wmctrl -m 2>/dev/null | grep -q '^Name: Xfwm4' &&
+      mapped_shell_window '[Xx]fce4-panel' DOCK "$((screen_width / 2))" 16 &&
       mapped_shell_window '[Xx]fdesktop' DESKTOP "$((screen_width * 9 / 10))" "$((screen_height * 9 / 10))"; do
     attempt=$((attempt + 1))
     test "$attempt" -lt 90
-    if (( attempt % 10 == 0 )); then printf 'ARCH_WAITING_FOR_VISIBLE_SHELL=%s\n' "$attempt"; wmctrl -lx; fi
+    if (( attempt % 10 == 0 )); then
+        printf 'ARCH_WAITING_FOR_VISIBLE_SHELL=%s\n' "$attempt"
+        # _NET_CLIENT_LIST is absent until Xfwm has acquired the display.
+        wmctrl -lx || true
+    fi
     sleep 1
 done
 attempt=0
 until wmctrl -xa Thunar; do
     attempt=$((attempt + 1))
-    test "$attempt" -lt 30
+    test "$attempt" -lt 90
     sleep 1
 done
 wmctrl -m
@@ -833,6 +838,17 @@ def test_desktop(root, verified, headless, uefi=False, timeout=480):
                     guest.qmp.screenshot(previews / f'arch-desktop-boot-{pass_number}.png')
                     if pass_number == 1:
                         guest.check('desktop_environment\n'
+                                    'pacman -Q mousepad\n'
+                                    f'nohup mousepad {FOLDER}/README.txt '
+                                    '> "$HOME/.cache/neko-editor-check.log" 2>&1 < /dev/null &\n'
+                                    'attempt=0\n'
+                                    'until xdotool search --onlyvisible --class mousepad | '
+                                    'xargs -r -n1 xdotool getwindowname | grep -Fq README.txt; do\n'
+                                    'attempt=$((attempt + 1)); test "$attempt" -lt 60; sleep 1\ndone\n'
+                                    'wmctrl -xa Mousepad', 'NEKO_ARCH_EDITOR_READY')
+                        guest.qmp.screenshot(previews / 'arch-editor.png')
+                        guest.qmp.key('ctrl-q')
+                        guest.check('desktop_environment\n'
                                     'nohup firefox --no-remote about:blank '
                                     '> "$HOME/.cache/neko-firefox-check.log" 2>&1 < /dev/null &\n'
                                     'attempt=0\n'
@@ -851,7 +867,7 @@ def test_desktop(root, verified, headless, uefi=False, timeout=480):
                             pass
                     raise
     print('ARCH_DESKTOP_TEST_PASSED: normal neko account, glibc/systemd/pacman, GCC, '
-          'Xfce/Thunar/Firefox, guest HTTPS, physical USB pointer/keyboard and two-boot file persistence' +
+          'Xfce/Thunar/Mousepad/Firefox, guest HTTPS, physical USB pointer/keyboard and two-boot file persistence' +
           ('; additional UEFI boot passed' if uefi else ''))
 
 

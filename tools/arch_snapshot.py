@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Prepare a local, pinned Arch repository for disk, ISO runner and live root."""
+import argparse
+import base64
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+from urllib.parse import urlsplit
+
+
+LOCAL = Path('/run/neko-archive')
+CACHE = Path('/var/cache/pacman/pkg')
+SHA = re.compile('[0-9a-f]{64}')
+NAME = re.compile('[a-zA-Z0-9@_+.-]+')
+FILE = re.compile('[a-zA-Z0-9@_+.~:-]+')
+FORMAT = 'NEKO_PLAN|%n|%f|%h|%r|%g'
+TRANSPORT = {5, 6, 7, 18, 28, 52, 55, 56, 92}
+
+
+def require(condition, reason):
+    if not condition:
+        raise RuntimeError(reason)
+
+
+def verify_file(path, digest, limit):
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= limit, f'Invalid archive file: {path.name}')
+    if digest is not None:
+        require(SHA.fullmatch(digest), 'Invalid SHA-256 pin')
+        check = hashlib.sha256()
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b''):
+                check.update(block)
+        require(check.hexdigest() == digest, f'Archive checksum mismatch: {path.name}')
+
+
+def fetch(path, urls, digest, limit):
+    """Only transport failures allow another URL. Publish verified bytes atomically."""
+    if os.path.lexists(path):
+        verify_file(path, digest, limit)
+        return
+    with tempfile.TemporaryDirectory(prefix='.fetch-', dir=path.parent) as tmp:
+        work = Path(tmp) / path.name
+        failures = []
+        for url in dict.fromkeys(urls):
+            target = urlsplit(url)
+            require(target.scheme == 'https' and target.hostname and not target.username, 'HTTPS mirror required')
+            work.unlink(missing_ok=True)
+            result = subprocess.run([
+                'curl', '-q', '--silent', '--show-error', '--location', '--fail', '--proto', '=https',
+                '--proto-redir', '=https', '--connect-timeout', '10', '--max-time', '600',
+                '--speed-limit', '1024', '--speed-time', '30', '--max-filesize', str(limit),
+                '--write-out', '%{response_code}', '--output', str(work), '--', url],
+                text=True, capture_output=True)
+            code = result.stdout.strip()
+            remote = f'{target.netloc} {code} curl={result.returncode}'
+            if result.returncode == 0 and code == '200':
+                verify_file(work, digest, limit)
+                work.chmod(0o644)
+                os.link(work, path, follow_symlinks=False)
+                print(f'NEKO_ARCHIVE_FILE {path.name} {target.netloc} attempts={len(failures)+1}', flush=True)
+                return
+            if result.returncode in TRANSPORT or (result.returncode == 22 and
+                    (code in ('404', '408', '410', '429') or re.fullmatch('5[0-9]{2}', code))):
+                failures.append(remote)
+                continue
+            raise RuntimeError(f'Archive request rejected: {path.name} {remote}')
+        raise RuntimeError(f'All archive routes failed for {path.name}: {", ".join(failures)}')
+
+
+def package_plan(output):
+    result = {}
+    for line in output.splitlines():
+        if not line.startswith('NEKO_PLAN|'):
+            continue  # pacman can include group-selection messages
+        _, name, filename, digest, repo, signature = line.split('|')
+        require(NAME.fullmatch(name) and name not in ('.', '..') and FILE.fullmatch(filename)
+                and filename.startswith(name + '-') and '.pkg.tar.' in filename
+                and SHA.fullmatch(digest) and repo in ('core', 'extra'), 'Invalid pinned package entry')
+        require(filename not in result, f'Duplicate plan entry: {filename}')
+        result[filename] = (name, digest, repo, signature)
+    require(result, 'Empty package plan for Arch build')
+    return result
+
+
+def prepare(stage, mirrors, snapshot, pins, profile, names):
+    require(stage.is_absolute() and stage.resolve() == stage and stage != Path('/'), 'Invalid chroot')
+    require(re.fullmatch('[0-9]{4}/[0-9]{2}/[0-9]{2}', snapshot), 'Invalid snapshot date')
+    require(names and all(NAME.fullmatch(name) and name not in ('.', '..') for name in names),
+            'Invalid package names')
+    archive = stage / LOCAL.relative_to('/')
+    cache = stage / CACHE.relative_to('/')
+    require(archive.parent.resolve() == archive.parent and cache.resolve() == cache and cache.is_dir(),
+            'Unsafe archive or package cache')
+    archive.mkdir()
+    conf = LOCAL / 'pacman.conf'
+    config = ('[options]\nArchitecture = auto\nCheckSpace\n'
+              'SigLevel = Required TrustedOnly DatabaseOptional\nLocalFileSigLevel = Required\n')
+    for repo, digest in pins.items():
+        (archive / repo).mkdir()
+        urls = [f'{mirror}/repos/{snapshot}/{repo}/os/x86_64/{repo}.db' for mirror in mirrors]
+        fetch(archive / repo / f'{repo}.db', urls, digest, 32 * 1024**2)
+        config += f'[{repo}]\nServer = file://{LOCAL}/{repo}\n'
+    # This file is also used for repeated refreshes inside mkarchiso/pacstrap.
+    # No network Server is available to replace either checked database.
+    (archive / 'pacman.conf').write_text(config, encoding='ascii')
+
+    def resolve(targets, empty=False):
+        command = ['chroot', str(stage), '/usr/bin/pacman', '--config', str(conf), '--noconfirm']
+        if empty:
+            (archive / 'empty').mkdir()
+            command.extend(['--dbpath', str(LOCAL / 'empty')])
+        subprocess.run(command + ['-Syy'], check=True)
+        plan = command + ['-Sp' if empty else '-Sup', '--needed', '--print-format', FORMAT, *targets]
+        return package_plan(subprocess.check_output(plan, text=True))
+
+    if profile == 'disk':
+        wanted = resolve(names)
+    else:
+        wanted = resolve(['archiso', 'rsync', 'python'])
+        # The runner has the bootstrap installed. The live root starts empty.
+        for filename, entry in resolve(names, empty=True).items():
+            require(wanted.get(filename, entry) == entry, f'Conflicting ISO package: {filename}')
+            wanted[filename] = entry
+
+    def stage_package(item):
+        filename, (name, digest, repo, signature) = item
+        urls = [f'{host}/repos/{snapshot}/{repo}/os/x86_64/{filename}' for host in mirrors]
+        urls += [f'{host}/packages/{name[0]}/{name}/{filename}' for host in reversed(mirrors)]
+        package = cache / filename
+        fetch(package, urls, digest, 2 * 1024**3)
+        proof = cache / (filename + '.sig')
+        if signature and signature != '(null)':
+            data = base64.b64decode(signature, validate=True)
+            require(0 < len(data) <= 1024**2, 'Invalid package signature size')
+            if not os.path.lexists(proof):
+                with tempfile.TemporaryDirectory(prefix='.proof-', dir=cache) as tmp:
+                    work = Path(tmp) / proof.name
+                    work.write_bytes(data)
+                    os.link(work, proof, follow_symlinks=False)
+            verify_file(proof, hashlib.sha256(data).hexdigest(), 1024**2)
+        else:
+            fetch(proof, [url + '.sig' for url in urls], None, 1024**2)
+        for path in (package, proof):
+            (archive / repo / path.name).symlink_to(CACHE / path.name)
+
+    print(f'NEKO_ARCHIVE_PLAN {profile} packages={len(wanted)} snapshot={snapshot}', flush=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        # Limit outstanding work. On failure stop submitting further transfers.
+        items = list(wanted.items())
+        for start in range(0, len(items), 16):
+            list(pool.map(stage_package, items[start:start + 16]))
+    print(f'NEKO_ARCHIVE_READY {profile} packages={len(wanted)}', flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('primary')
+    parser.add_argument('secondary')
+    actions = parser.add_subparsers(dest='operation', required=True)
+    base = actions.add_parser('bootstrap')
+    base.add_argument('path', type=Path)
+    base.add_argument('version')
+    base.add_argument('sha256')
+    repo = actions.add_parser('prepare')
+    repo.add_argument('stage', type=Path)
+    repo.add_argument('snapshot')
+    repo.add_argument('core')
+    repo.add_argument('extra')
+    repo.add_argument('profile', choices=('disk', 'live'))
+    repo.add_argument('packages', nargs='+')
+    args = parser.parse_args()
+    mirrors = (args.primary, args.secondary)
+    if args.operation == 'bootstrap':
+        require(re.fullmatch('[0-9]{4}\\.[0-9]{2}\\.[0-9]{2}', args.version), 'Invalid bootstrap version')
+        urls = [f'{mirror}/iso/{args.version}/archlinux-bootstrap-x86_64.tar.zst' for mirror in mirrors]
+        fetch(args.path, urls, args.sha256, 512 * 1024**2)
+        fetch(Path(str(args.path) + '.sig'), [url + '.sig' for url in urls], None, 1024**2)
+    else:
+        prepare(args.stage, mirrors, args.snapshot, {'core': args.core, 'extra': args.extra}, args.profile, args.packages)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        sys.exit(f'NEKO_ARCHIVE_FAILED: {error}')
