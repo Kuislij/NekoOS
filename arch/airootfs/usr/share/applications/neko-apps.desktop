@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=NekoOS Applications
+Name[ru]=Приложения NekoOS
+GenericName=Application catalog
+GenericName[ru]=Каталог приложений
+Comment=Compare versions and choose a package source
+Comment[ru]=Сравнить версии и выбрать источник пакета
+Exec=/usr/local/bin/neko-apps
+Icon=system-software-install
+Terminal=false
+StartupNotify=true
+Categories=System;PackageManager;
+Keywords=software;applications;packages;NekoOS;
+Keywords[ru]=программы;приложения;пакеты;источники;NekoOS;

@@ -26,8 +26,8 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Build signed-package live image
         run: bash os arch iso build
-      - name: Boot BIOS and UEFI from CD and USB
-        run: bash os arch iso test --no-build --headless --timeout 900
+      - name: Boot BIOS and UEFI from CD and USB, open the Xfce catalog
+        run: bash os arch iso test --no-build --headless --timeout 900 --apps
       - name: Upload tested ISO and manifest
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

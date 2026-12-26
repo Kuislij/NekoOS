@@ -41,6 +41,7 @@ if [[ ! -e "$panel_config" ]]; then
 fi
 chmod 0755 /usr/local/lib/nekoos/setup-desktop.sh /usr/local/lib/nekoos/desktop-first-login.sh
 chmod 0755 /usr/local/bin/neko-update
+bash /usr/local/lib/nekoos/apps/build.sh
 
 # Upstream grub-mkconfig reads /etc/default/grub, not grub.d drop-ins.
 # Source our small override explicitly, keeping the packaged defaults.

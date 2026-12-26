@@ -1,0 +1,544 @@
+#!/usr/bin/env python3
+"""Offline application records and source selection. Never invokes an installer."""
+import argparse
+from contextlib import contextmanager
+import datetime
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+
+
+CATALOG = Path(__file__).with_name('catalog.json')
+SOURCES = ('arch', 'aur', 'ubuntu', 'debian', 'flatpak')
+LAUNCHERS = {
+    'org.xfce.Thunar': ('thunar', 'thunar.desktop'),
+    'org.xfce.mousepad': ('mousepad', 'org.xfce.mousepad.desktop'),
+    'org.mozilla.firefox': ('firefox', 'firefox.desktop')
+}
+APP_ID = re.compile(r'[a-zA-Z][a-zA-Z0-9_-]*(?:\.[a-zA-Z][a-zA-Z0-9_-]*){2,}')
+TOKEN = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9+@._:~-]{0,191}')
+FIELDS = {'provider', 'channel', 'package', 'publisher', 'edition', 'architecture', 'upstream',
+          'revision', 'package_version', 'requires', 'features', 'access', 'availability', 'trust',
+          'compatibility', 'checked_on', 'evidence'}
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def tokens(items):
+    return (isinstance(items, list) and all(isinstance(item, str) and TOKEN.fullmatch(item) for item in items)
+            and len(set(items)) == len(items))
+
+
+def text(value):
+    return isinstance(value, str) and value.isprintable() and value.strip() and len(value) <= 500
+
+
+def validate(value):
+    check(isinstance(value, dict) and set(value) == {'format', 'target', 'interfaces', 'applications'}
+          and type(value['format']) is int and value['format'] == 1 and text(value['target'])
+          and tokens(value['interfaces']) and isinstance(value['applications'], list), 'Invalid application catalog')
+    identities = set()
+    packages = {}
+    for app in value['applications']:
+        check(isinstance(app, dict) and set(app) == {'id', 'name', 'publisher', 'summary', 'versions', 'variants'}
+              and isinstance(app['id'], str) and APP_ID.fullmatch(app['id'])
+              and all(text(app[key]) for key in ('name', 'publisher', 'summary'))
+              and tokens(app['versions']) and app['versions'] and isinstance(app['variants'], list),
+              'Invalid application identity')
+        check(app['id'].casefold() not in identities, 'Ambiguous application ID')
+        identities.add(app['id'].casefold())
+        builds = set()
+        for variant in app['variants']:
+            check(isinstance(variant, dict) and set(variant) == FIELDS and
+                  all(text(variant[key]) for key in FIELDS - {'requires', 'features', 'access'}) and
+                  all(tokens(variant[key]) for key in ('requires', 'features', 'access')) and
+                  all(TOKEN.fullmatch(variant[key]) for key in ('channel', 'package', 'edition', 'architecture',
+                                                              'package_version', 'revision', 'upstream')),
+                  'Invalid package fields')
+            check(variant['provider'] in SOURCES and variant['upstream'] in app['versions']
+                  and variant['availability'] in ('present', 'absent', 'unavailable')
+                  and variant['trust'] in ('verified', 'unknown', 'invalid')
+                  and variant['compatibility'] in ('verified', 'unknown', 'incompatible'),
+                  'Unknown version mapping or package status')
+            stamp = variant['checked_on']
+            check(datetime.date.fromisoformat(stamp).isoformat() == stamp, 'Invalid verification date')
+            key = tuple(variant[k] for k in ('provider', 'channel', 'package', 'architecture'))
+            check(packages.setdefault(key, app['id']) == app['id'], 'A package maps to two applications')
+            build = (*key, variant['package_version'])
+            check(build not in builds, 'Duplicate application build')
+            builds.add(build)
+    return value
+
+
+def version_compare(provider, left, right):
+    """Compare within one packaging system. Never order versions from different providers."""
+    check(provider in SOURCES and all(isinstance(v, str) and TOKEN.fullmatch(v) for v in (left, right)),
+          'Invalid version comparison')
+    if left == right:
+        return 0
+    if provider == 'flatpak':
+        return None  # Unrelated commit IDs have no intrinsic order.
+    try:
+        if provider in ('arch', 'aur'):
+            result = subprocess.run(['vercmp', left, right], text=True, capture_output=True, timeout=5)
+            if result.returncode or not re.fullmatch(r'-?\d+', result.stdout.strip()):
+                return None
+            number = int(result.stdout.strip())
+            return (number > 0) - (number < 0)
+        for operator, outcome in (('lt', -1), ('gt', 1), ('eq', 0)):
+            result = subprocess.run(['dpkg', '--compare-versions', left, operator, right],
+                                    capture_output=True, timeout=5)
+            if result.returncode not in (0, 1) or result.stderr:
+                return None
+            if result.returncode == 0:
+                return outcome
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return None
+
+
+def search(catalog, query):
+    terms = query.casefold().split()
+    rows = []
+    for app in catalog['applications']:
+        labels = [app[field] for field in ('id', 'name', 'publisher', 'summary')]
+        labels.extend(item['package'] for item in app['variants'])
+        if all(any(term in label.casefold() for label in labels) for term in terms):
+            row = {key: app[key] for key in ('id', 'name', 'publisher', 'summary')}
+            row['packages'] = sorted({item['package'] for item in app['variants']})
+            rows.append(row)
+    return sorted(rows, key=lambda row: row['id'])
+
+
+def lookup(catalog, identity):
+    # A name match or publisher string alone never authorizes selecting a package.
+    return next((app for app in catalog['applications'] if app['id'] == identity), None)
+
+
+def assess(app, variant, interfaces, architecture='x86_64', edition='desktop', exact=None,
+           minimum=None, require=(), deny=()):
+    rejected = []
+    if variant['publisher'] != app['publisher']:
+        rejected.append('publisher')
+    if variant['edition'] != edition:
+        rejected.append('edition')
+    arch = variant['architecture']
+    if variant['provider'] in ('ubuntu', 'debian'):
+        arch = {'amd64': 'x86_64', 'arm64': 'aarch64', 'all': 'any'}.get(arch, arch)
+    if arch not in (architecture, 'any'):
+        rejected.append('architecture')
+    if exact and exact != variant['upstream']:
+        rejected.append('version_conflict')
+    if minimum:
+        versions = app['versions']  # Explicit reviewed order of upstream releases.
+        if minimum not in versions:
+            rejected.append('unknown_version')
+        elif versions.index(variant['upstream']) < versions.index(minimum):
+            rejected.append('version_conflict')
+    if set(variant['requires']) - set(interfaces):
+        rejected.append('missing_interface')
+    if set(require) - set(variant['features']):
+        rejected.append('missing_feature')
+    if set(deny) & set(variant['access']):
+        rejected.append('access')
+    if variant['availability'] != 'present':
+        rejected.append(variant['availability'])
+    if variant['trust'] != 'verified':
+        rejected.append('trust_' + variant['trust'])
+    if variant['compatibility'] != 'verified':
+        rejected.append('compatibility_' + variant['compatibility'])
+    return {**variant, 'reasons': rejected}
+
+
+def card(catalog, identity, **requirements):
+    app = lookup(catalog, identity)
+    if app is None:
+        return {'status': 'not_found', 'id': identity, 'variants': []}
+    variants = [assess(app, item, catalog['interfaces'], **requirements) for item in app['variants']]
+    return {**app, 'target': catalog['target'], 'variants': variants, 'status': 'found'}
+
+
+PIN_FIELDS = ('provider', 'channel', 'package', 'publisher', 'architecture', 'edition', 'upstream',
+              'revision', 'package_version')
+
+
+def unique_keys(items):
+    result = dict(items)
+    if len(result) != len(items):
+        raise RuntimeError('Ambiguous metadata with duplicate keys')
+    return result
+
+
+def safe_parent(path, create=False):
+    for directory in reversed(path.parents):
+        if create:
+            directory.mkdir(mode=0o700, exist_ok=True)
+        if not stat.S_ISDIR(directory.lstat().st_mode):
+            raise RuntimeError(f'Unsafe directory: {directory}')
+
+
+def read_json(path):
+    safe_parent(path)
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise RuntimeError(f'Unsafe file: {path}')
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 4 * 1024 * 1024:
+            raise RuntimeError(f'Unsafe file: {path}')
+        return json.load(stream, object_pairs_hook=unique_keys)
+
+
+@contextmanager
+def pin_lock(path):
+    safe_parent(path, create=True)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    with os.fdopen(fd, 'a+b') as handle:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise RuntimeError('Unsafe preference lock')
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError('Another process is changing this preference') from None
+        yield
+
+
+def sync_directory(path):
+    fd = os.open(path, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def write_pin(path, record):
+    fd, filename = tempfile.mkstemp(dir=path.parent, prefix='.preference-')
+    try:
+        with os.fdopen(fd, 'w') as stream:
+            json.dump(record, stream, indent=2)
+            stream.write('\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        # No replacement, even if a file appeared after checking the pin.
+        os.link(filename, path)
+    finally:
+        os.unlink(filename)
+    sync_directory(path.parent)
+
+
+def pin_path(identity):
+    check(isinstance(identity, str) and APP_ID.fullmatch(identity) and len(identity) <= 188, 'Invalid application ID')
+    base = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
+    check(base.is_absolute() and '..' not in base.parts, 'Invalid XDG_CONFIG_HOME')
+    return base / 'nekoos' / 'apps' / (identity + '.json')
+
+
+def read_pin(path, identity):
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return None
+    data = read_json(path)
+    check(isinstance(data, dict) and set(data) == {'format', 'id', *PIN_FIELDS}
+          and type(data['format']) is int and data['format'] == 1 and data['id'] == identity
+          and data['provider'] in SOURCES and text(data['publisher'])
+          and all(isinstance(data[k], str) and TOKEN.fullmatch(data[k]) for k in PIN_FIELDS if k != 'publisher'),
+          'Invalid application pin')
+    return data
+
+
+def pinned(identity, item):
+    return {'format': 1, 'id': identity, **{key: item[key] for key in PIN_FIELDS}}
+
+
+def order_tuple(value):
+    items = tuple(value.split(','))
+    check(len(items) == len(SOURCES) and set(items) == set(SOURCES),
+          'Use each provider once in --order: ' + ','.join(SOURCES))
+    return items
+
+
+def choose_build(group, versions):
+    """Choose inside a single provider, never compare unrelated package names or channels."""
+    keys = {(item['channel'], item['package']) for item in group}
+    if len(keys) != 1:
+        return None, 'choice_required'
+    chosen = group[0]
+    for item in group[1:]:
+        comparison = version_compare(item['provider'], item['package_version'], chosen['package_version'])
+        if comparison is None:
+            return None, 'unknown_version'
+        if comparison == 0:
+            return None, 'choice_required'
+        # A conflicting mapping between upstream and native order needs human review.
+        upstream_diff = versions.index(item['upstream']) - versions.index(chosen['upstream'])
+        if upstream_diff * comparison < 0:
+            return None, 'unknown_version'
+        if comparison > 0:
+            chosen = item
+    return chosen, 'selected'
+
+
+def plan(catalog, identity, pin=None, order=SOURCES, source=None, allow_aur=False,
+         package=None, channel=None, package_version=None, **requirements):
+    check(not package_version or source, 'Use --source with --package-version')
+    check(not package or source, 'Use --source with --package')
+    result = card(catalog, identity, **requirements)
+    result.update(selected=None, pin=pin, order=list(order), migration=None, confirmation_required=False)
+    if result['status'] == 'not_found':
+        return result
+    variants = result['variants']
+    explicit_change = pin and source and pin['provider'] != source
+    locked = pin and not explicit_change
+    relevant = []
+    for item in variants:
+        reasons = item['reasons']
+        if item['provider'] == 'aur' and not allow_aur:
+            reasons.append('aur_disabled')
+            continue
+        if source and item['provider'] != source:
+            reasons.append('other_source')
+            continue
+        if locked and pinned(identity, item) != pin:
+            reasons.append('not_pinned')
+            continue
+        if ((package and item['package'] != package) or (channel and item['channel'] != channel)
+                or (package_version and item['package_version'] != package_version)):
+            reasons.append('other_build')
+            continue
+        relevant.append(item)
+    usable = [item for item in relevant if not item['reasons']]
+    failures = {reason for item in relevant for reason in item['reasons']}
+    if 'trust_invalid' in failures:
+        result['status'] = 'trust_invalid'
+    elif usable:
+        first = min((item['provider'] for item in usable), key=order.index)
+        group = [item for item in usable if item['provider'] == first]
+        chosen, result['status'] = choose_build(group, result['versions'])
+        if chosen:
+            result['selected'] = chosen
+            result['confirmation_required'] = not (locked or source)
+            for item in usable:
+                if item is not chosen:
+                    item['reasons'].append('older_build' if item in group else 'lower_priority')
+            if explicit_change:
+                result['migration'] = {
+                    'from': pin, 'to': pinned(identity, chosen),
+                    'steps': ['Закрыть программу и сохранить профиль и прежнюю сборку.',
+                              'Проверить новую сборку и импорт на отдельной копии профиля.',
+                              'Подтвердить переключение после проверки запуска и файлов.'],
+                    'rollback': 'Закрыть новую сборку и вернуть прежнего поставщика и сохранённый профиль.'
+                }
+    elif locked and not relevant:
+        result['status'] = 'pinned_unavailable'
+    elif not relevant:
+        result['status'] = 'aur_disabled' if any('aur_disabled' in v['reasons'] and
+                                                (not source or source == 'aur') for v in variants) else 'absent'
+    else:
+        priority = ('unavailable', 'version_conflict', 'unknown_version', 'trust_unknown', 'publisher',
+                    'architecture', 'edition', 'missing_interface', 'missing_feature', 'access',
+                    'compatibility_unknown', 'compatibility_incompatible', 'absent')
+        result['status'] = next(reason for reason in priority if reason in failures)
+    return result
+
+
+def preference(catalog, identity, operation, **options):
+    path = pin_path(identity)
+    if operation == 'plan':
+        return plan(catalog, identity, read_pin(path, identity), **options)
+    with pin_lock(path.with_suffix('.lock')):
+        current = read_pin(path, identity)
+        if operation == 'unpin':
+            if current:
+                path.unlink()
+                sync_directory(path.parent)
+            return {'id': identity, 'status': 'unpinned', 'previous': current}
+        check(operation == 'pin' and options.get('source') in SOURCES, 'Explicit --source required')
+        result = plan(catalog, identity, current, **options)
+        if result['selected'] is not None:
+            selection = pinned(identity, result['selected'])
+            if current and current != selection:
+                result['status'] = 'change_requires_unpin'
+            else:
+                if not current:
+                    write_pin(path, selection)
+                result.update(status='pinned', pin=selection)
+        return result
+
+
+def installed_launcher(record):
+    """Only allow packaged system launchers, independent of user-supplied desktop overrides."""
+    spec = LAUNCHERS.get(record['id'])
+    variant = record.get('selected')
+    if not spec or not variant or record.get('migration') or os.geteuid() == 0:
+        return None
+    package, filename = spec
+    if variant['provider'] != 'arch' or variant['package'] != package or variant['reasons']:
+        return None
+    path = Path('/usr/share/applications') / filename
+    try:
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+            return None
+        for args, expected in ((['-Q', '--', package], package + ' ' + variant['package_version']),
+                               (['-Qqo', '--', str(path)], package)):
+            result = subprocess.run(['/usr/bin/pacman', *args], capture_output=True, text=True, timeout=5)
+            if result.returncode or result.stdout.strip() != expected:
+                return None
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return path
+
+
+def launch(catalog, identity):
+    record = preference(catalog, identity, 'plan')
+    path = installed_launcher(record)
+    if not path:
+        raise RuntimeError('Подходящая установленная сборка не найдена. Проверьте версию и источник.')
+    subprocess.run(['/usr/bin/gio', 'launch', str(path)], check=True, timeout=15, cwd=Path.home(),
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+MESSAGES = {
+    'publisher': 'другой издатель', 'edition': 'другая редакция',
+    'architecture': 'другая архитектура', 'version_conflict': 'не подходит версия',
+    'unknown_version': 'сравнение версий не проверено', 'missing_interface': 'не хватает интерфейса',
+    'missing_feature': 'функция не подтверждена', 'access': 'противоречит ограничениям доступа',
+    'absent': 'пакет отсутствует', 'unavailable': 'источник недоступен',
+    'trust_invalid': 'ошибка подписи, выбор остановлен', 'trust_unknown': 'доверие не проверено',
+    'compatibility_unknown': 'совместимость не проверена',
+    'compatibility_incompatible': 'обнаружена несовместимость',
+    'aur_disabled': 'рецепты AUR отключены', 'other_source': 'выбран другой источник',
+    'other_build': 'запрошена другая сборка', 'older_build': 'есть более новая сборка',
+    'not_pinned': 'отличается от закреплённой сборки', 'lower_priority': 'источник ниже в списке',
+    'choice_required': 'уточните пакет, канал и версию сборки',
+    'pinned_unavailable': 'закреплённая сборка недоступна',
+    'change_requires_unpin': 'сначала проверьте перенос профиля и снимите прежнее закрепление',
+    'selected': 'предложена сборка', 'pinned': 'сборка закреплена',
+    'unpinned': 'закрепление снято', 'not_found': 'программа не найдена'
+}
+
+
+PROVIDER_NAMES = {'arch': 'Arch', 'aur': 'AUR', 'ubuntu': 'Ubuntu', 'debian': 'Debian', 'flatpak': 'Flatpak'}
+DISPLAY_NAMES = {
+    'x11': 'X11', 'gtk3': 'GTK 3', 'dbus': 'D-Bus', 'network': 'сеть', 'session-bus': 'шина сеанса',
+    'user-files': 'файлы пользователя', 'browse-home': 'домашняя папка', 'create-folder': 'создание папок',
+    'version-query': 'определение версии', 'open-file': 'открытие файла', 'open-window': 'открытие окна'
+}
+
+
+def readable(items):
+    return ', '.join(DISPLAY_NAMES.get(item, item) for item in items) or 'нет сведений'
+
+
+def decision(record):
+    status = record['status']
+    if status in ('not_found', 'unpinned'):
+        return MESSAGES[status].capitalize() + '.', ''
+    selected = record.get('selected')
+    if selected:
+        prefix = 'Закреплено' if record.get('pin') and not record.get('migration') else 'Подходит'
+        heading = prefix + ' · ' + PROVIDER_NAMES[selected['provider']] + ' / ' + selected['channel']
+    else:
+        heading = 'Варианты' if status == 'found' else MESSAGES[status].capitalize()
+    sections = []
+    if record.get('migration'):
+        transfer = record['migration']
+        heading = 'Смена источника требует подтверждения'
+        sections.append('\n'.join([*transfer['steps'], 'Возврат — ' + transfer['rollback']]))
+        if status == 'change_requires_unpin':
+            sections.append(MESSAGES[status].capitalize() + '.')
+    for item in record['variants']:
+        source = PROVIDER_NAMES[item['provider']]
+        lines = [f"{source} · {item['package']} {item['package_version']} · {item['architecture']}"]
+        if item['reasons']:
+            lines.append('Ограничения — ' + ', '.join(MESSAGES[reason] for reason in item['reasons']))
+        lines.extend([f"Программа {item['upstream']} · ревизия пакета {item['revision']}", '',
+                      'Проверено — ' + readable(item['features']),
+                      'Требуется — ' + readable(item['requires']),
+                      'Доступ — ' + readable(item['access']), '',
+                      'Дата проверки — ' + item['checked_on']])
+        sections.append('\n'.join(lines))
+    if not sections:
+        sections.append('Сведения о сборках отсутствуют.')
+    return heading, '\n\n'.join(sections)
+
+
+def describe(record):
+    if 'results' in record:
+        return '\n'.join(f"{row['id']}  {row['name']} · {row['publisher']} — {row['summary']}"
+                         for row in record['results']) or 'Программа не найдена.'
+    heading, details = decision(record)
+    if not details:
+        return heading
+    return '\n'.join([f"{record['name']} · {record['publisher']}  ({record['id']})", record['summary'],
+                      record['target'], heading, details])
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='operation', required=True)
+    find = commands.add_parser('search')
+    find.add_argument('query', nargs='?', default='')
+    find.add_argument('--json', action='store_true')
+    commands.add_parser('open').add_argument('identity')
+    for operation in ('show', 'plan', 'pin', 'unpin'):
+        sub = commands.add_parser(operation)
+        sub.add_argument('identity')
+        sub.add_argument('--json', action='store_true')
+        if operation == 'unpin':
+            continue
+        sub.add_argument('--architecture', default='x86_64')
+        sub.add_argument('--edition', default='desktop')
+        sub.add_argument('--require', action='append', default=[])
+        sub.add_argument('--deny', action='append', default=[])
+        versions = sub.add_mutually_exclusive_group()
+        versions.add_argument('--version', dest='exact')
+        versions.add_argument('--minimum')
+        if operation != 'show':
+            sub.add_argument('--source', choices=SOURCES, required=operation == 'pin')
+            sub.add_argument('--package')
+            sub.add_argument('--channel')
+            sub.add_argument('--package-version')
+            sub.add_argument('--allow-aur', action='store_true', help='Consider recipes without building them')
+            sub.add_argument('--order', type=order_tuple, default=SOURCES)
+    args = vars(parser.parse_args(argv))
+    operation = args.pop('operation')
+    machine = args.pop('json', False)
+    catalog = validate(read_json(CATALOG)) if operation != 'unpin' else None
+    if operation == 'open':
+        launch(catalog, **args)
+        return 0
+    if operation == 'search':
+        record = {'target': catalog['target'], 'results': search(catalog, **args)}
+    elif operation == 'show':
+        record = card(catalog, **args)
+    else:
+        record = preference(catalog, operation=operation, **args)
+    rendered = describe(record)
+    if machine:
+        if operation in ('plan', 'pin'):
+            record['can_open'] = installed_launcher(record) is not None
+        heading, details = ('', '') if 'results' in record else decision(record)
+        print(json.dumps({**record, 'explanation': rendered, 'heading': heading, 'details': details},
+                         ensure_ascii=False, indent=2))
+    else:
+        print(rendered)
+    return 0 if record.get('status') in (None, 'found', 'selected', 'pinned', 'unpinned') else 1
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
+        sys.exit(f'NEKO_APPS_ERROR: {exc}')

@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "target": "NekoOS x86_64 · 2026/09/29",
+  "interfaces": ["glibc", "x11", "dbus", "gtk3"],
+  "applications": [
+    {
+      "id": "org.xfce.Thunar",
+      "name": "Thunar",
+      "publisher": "Xfce",
+      "summary": "Файловый менеджер Xfce",
+      "versions": ["4.20.10"],
+      "variants": [
+        {
+          "provider": "arch", "channel": "extra", "package": "thunar",
+          "publisher": "Xfce", "edition": "desktop", "architecture": "x86_64",
+          "upstream": "4.20.10", "revision": "1", "package_version": "4.20.10-1",
+          "requires": ["glibc", "x11", "gtk3", "dbus"],
+          "features": ["browse-home", "create-folder"],
+          "access": ["user-files", "network", "x11", "session-bus"],
+          "availability": "present", "trust": "verified", "compatibility": "verified",
+          "checked_on": "2026-12-26", "evidence": "docs/validation-updates-2026-12-26.md"
+        }
+      ]
+    },
+    {
+      "id": "org.mozilla.firefox",
+      "name": "Firefox",
+      "publisher": "Mozilla",
+      "summary": "Веб-браузер Mozilla",
+      "versions": ["156.0.1"],
+      "variants": [
+        {
+          "provider": "arch", "channel": "extra", "package": "firefox",
+          "publisher": "Mozilla", "edition": "desktop", "architecture": "x86_64",
+          "upstream": "156.0.1", "revision": "1", "package_version": "156.0.1-1",
+          "requires": ["glibc", "x11", "gtk3"],
+          "features": ["version-query", "open-window"],
+          "access": ["user-files", "network", "x11", "session-bus"],
+          "availability": "present", "trust": "verified", "compatibility": "verified",
+          "checked_on": "2026-12-26", "evidence": "docs/apps.md"
+        }
+      ]
+    },
+    {
+      "id": "org.xfce.mousepad",
+      "name": "Mousepad",
+      "publisher": "Xfce",
+      "summary": "Текстовый редактор Xfce",
+      "versions": ["0.7.0"],
+      "variants": [
+        {
+          "provider": "arch", "channel": "extra", "package": "mousepad",
+          "publisher": "Xfce", "edition": "desktop", "architecture": "x86_64",
+          "upstream": "0.7.0", "revision": "1", "package_version": "0.7.0-1",
+          "requires": ["glibc", "x11", "gtk3"],
+          "features": ["open-file"],
+          "access": ["user-files", "network", "x11", "session-bus"],
+          "availability": "present", "trust": "verified", "compatibility": "verified",
+          "checked_on": "2026-12-26", "evidence": "docs/apps.md"
+        }
+      ]
+    }
+  ]
+}

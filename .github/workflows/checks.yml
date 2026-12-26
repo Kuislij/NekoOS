@@ -13,7 +13,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Install test tools
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-utils qemu-system-x86 e2fsprogs openssh-client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-utils qemu-system-x86 e2fsprogs openssh-client pacman-package-manager \
+            gcc pkg-config libgtk-3-dev libjansson-dev desktop-file-utils
       - name: Check shell syntax
         run: bash scripts/check-shell.sh
       - name: Parse PowerShell launchers
@@ -21,5 +25,12 @@ jobs:
         run: ./scripts/check-launchers.ps1
       - name: Verify the local testing catalog
         run: bash os arch update check-release
+      - name: Compile the Xfce catalog and validate its launcher
+        run: |
+          command -v vercmp
+          desktop-file-validate arch/airootfs/usr/share/applications/neko-apps.desktop
+          cc -std=c17 -O2 -Wall -Wextra -Wformat=2 -Werror \
+            -o "$RUNNER_TEMP/neko-apps-gtk" arch/airootfs/usr/local/lib/nekoos/apps/catalog.c \
+            $(pkg-config --cflags --libs gtk+-3.0 jansson)
       - name: Test tools and VM managers without downloading Arch packages
         run: python3 -B -m unittest discover -s tests -v
