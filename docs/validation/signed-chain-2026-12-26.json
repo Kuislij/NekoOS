@@ -1,0 +1,92 @@
+{
+  "accepted_sequence": 2,
+  "first": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "5eb49b45f96077f0c430f9372c9507c1ad9ab2d9b767e934332d1102bb7cd1a6"
+  },
+  "home_files": [
+    "/home/neko/Documents/before-chain.txt",
+    "/home/neko/Documents/after-kernel.txt"
+  ],
+  "imported": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473"
+  },
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/bin/neko-update": "b439f5d4da3d97ebba392b06ef6a3afe75c4c0df55d49498e01bbcb4d0c6ac32",
+    "arch/releases/qa-kernel.json": "fc9eaac7c5d13b344c61224f7036351664adda2e6f54acd874e521bb6aef4a83",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch-update.sh": "c09ddeb9ffa42001f1006aada08d7ab0eceb05efb63cebc3c56b3178d9a76641",
+    "scripts/arch.sh": "a456d8f211f51d9aa9f498ff57dee4cd1f43da79c03989d8e9c9643b56e672f8",
+    "tools/arch_boot_test.py": "67f5ec87b06cc8669a84d5aa6fdef40ad0c45a9cd4d9820676686aac4ead1053",
+    "tools/arch_chain_test.py": "97b477b789b1a3861e5180053dbef20b671a0af7e94d3f6dbae86198f8959c1d",
+    "tools/arch_disk_test.py": "95e98ef3197da7599a5b9a9966eab8c783d0711769786650556732b4c5fdb378",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_release_qa.py": "73f1417ae02297fbdd2c86f4e067a5ea466934a155c4ff0e7e3bc43b8b000a09",
+    "tools/arch_storage.py": "9f2a025600896a651c9dd04fb36d5ea1bd34b4d56a6523a6ae353cabc3895654",
+    "tools/arch_update.py": "236c2e3f662984be0bdffca85b4909e0330cf725afbfa6bc191c073609ea6354",
+    "tools/arch_vm.py": "e8d8098d29c55140f21c60eac05113b04247d08c3c3ad0af92810138d3156e29"
+  },
+  "kernel_bios_uefi": true,
+  "max_system_disks": 3,
+  "modules_storage_network_desktop": true,
+  "new_key_accepted": true,
+  "older_catalog_refused_after_offline_rollback": true,
+  "releases": [
+    {
+      "architecture": "x86_64",
+      "channel": "testing",
+      "databases": {
+        "core": "48984a2b5a339954dc1a7c21bce7ff651b6b0c7747d0545c36ca454bee005a73",
+        "extra": "b2c0d01420d9bc1da17589c622fbf12c49af15d60e54f46cad8f6c307b5497ba"
+      },
+      "format": 1,
+      "snapshot": "2026/10/01"
+    },
+    {
+      "architecture": "x86_64",
+      "channel": "testing",
+      "databases": {
+        "core": "357a152f9886ec73f18af7449d1ed8d73d54181fd45d239585feb4f9cbc5d0fb",
+        "extra": "434c2ff7a7fe3d264d43e3261f0f97950c284674b380b4a6a582788d4fdd0974"
+      },
+      "format": 1,
+      "snapshot": "2026/10/02"
+    }
+  ],
+  "replacement_explicit": true,
+  "result": "passed",
+  "rollback": {
+    "bios": {
+      "both_files_verified": true,
+      "confirmed": true,
+      "facts": {
+        "KERNEL": "7.2.7-arch1-1",
+        "PACKAGES": "5eb49b45f96077f0c430f9372c9507c1ad9ab2d9b767e934332d1102bb7cd1a6"
+      },
+      "selected": "gen-71a481eeb4dd485eb0d37646b204538c"
+    },
+    "uefi": {
+      "both_files_verified": true,
+      "confirmed": true,
+      "facts": {
+        "KERNEL": "7.2.7-arch1-1",
+        "PACKAGES": "5eb49b45f96077f0c430f9372c9507c1ad9ab2d9b767e934332d1102bb7cd1a6"
+      },
+      "selected": "gen-71a481eeb4dd485eb0d37646b204538c"
+    }
+  },
+  "same_release_preserved_fallback": true,
+  "second": {
+    "KERNEL": "7.2.8-arch1-2",
+    "PACKAGES": "829399a7b05422a45e1f714913b826c3e8cab700e2fcccb14cd35e993df7e556"
+  },
+  "space_offline_interrupt_preserved_sha256": {
+    "active": "03b522a9fb0ff616ee74787be7d7903c003bdc8fdd44bda2457aaaa1a9656d2c",
+    "fallback": "96e98cffe526cbbd0f9f9851ae90c8ca0999ee2f9e7b43622564ead4f841ca80",
+    "home": "6354435c08c181c4d914c0783476ead51e67f9384ceace7bece282cd90edfb04"
+  }
+}
