@@ -1,0 +1,58 @@
+{
+  "result": "passed",
+  "system_sha256": "135c4eeb16a9d3a95d3c0d7b2b1595db30dfa4c9e5e54b55972d3ec889dd098d",
+  "boots": [
+    {
+      "firmware": "bios",
+      "screen": [
+        640,
+        480
+      ],
+      "hold_seconds": 4,
+      "selection_sha256": [
+        "fe053e37b7d3a3dd6a66f8e961905821852f85233ec98187305558fd6be3338e",
+        "53ab1b7d2a4290886a1175f5c92faf579ec022c4ffcd80d783a2055ade256ddb",
+        "fe053e37b7d3a3dd6a66f8e961905821852f85233ec98187305558fd6be3338e"
+      ],
+      "held_sha256": "53ab1b7d2a4290886a1175f5c92faf579ec022c4ffcd80d783a2055ade256ddb",
+      "highlight_y": [
+        74,
+        90,
+        74
+      ],
+      "keys": [
+        "home",
+        "down",
+        "home",
+        "ret"
+      ],
+      "desktop": "passed"
+    },
+    {
+      "firmware": "uefi",
+      "screen": [
+        1280,
+        800
+      ],
+      "hold_seconds": 4,
+      "selection_sha256": [
+        "361dc9cb227de7ebb0857f11819a9eed1304cd3ba800a77393f39df82399959b",
+        "c3fa40e0220cdb517946a7c2bf323e30551cfc2f3f568a72457d0fe11b6a042e",
+        "361dc9cb227de7ebb0857f11819a9eed1304cd3ba800a77393f39df82399959b"
+      ],
+      "held_sha256": "c3fa40e0220cdb517946a7c2bf323e30551cfc2f3f568a72457d0fe11b6a042e",
+      "highlight_y": [
+        74,
+        90,
+        74
+      ],
+      "keys": [
+        "home",
+        "down",
+        "home",
+        "ret"
+      ],
+      "desktop": "passed"
+    }
+  ]
+}

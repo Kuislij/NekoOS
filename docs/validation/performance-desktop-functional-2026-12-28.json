@@ -1,0 +1,44 @@
+{
+  "result": "passed",
+  "system_sha256": "135c4eeb16a9d3a95d3c0d7b2b1595db30dfa4c9e5e54b55972d3ec889dd098d",
+  "offline": false,
+  "require_https": true,
+  "boots": [
+    {
+      "boot": 1,
+      "uefi": false,
+      "desktop": "ready",
+      "network": {
+        "network_manager": "active",
+        "ipv4_route": "present",
+        "https": "ready",
+        "http_status": 200,
+        "curl_exit": 0
+      }
+    },
+    {
+      "boot": 2,
+      "uefi": false,
+      "desktop": "ready",
+      "network": {
+        "network_manager": "active",
+        "ipv4_route": "present",
+        "https": "ready",
+        "http_status": 200,
+        "curl_exit": 0
+      }
+    },
+    {
+      "boot": 3,
+      "uefi": true,
+      "desktop": "ready",
+      "network": {
+        "network_manager": "active",
+        "ipv4_route": "present",
+        "https": "ready",
+        "http_status": 200,
+        "curl_exit": 0
+      }
+    }
+  ]
+}
