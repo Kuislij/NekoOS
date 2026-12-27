@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -32,6 +33,13 @@ LAUNCHERS = {
     'org.xfce.mousepad': ('mousepad', 'org.xfce.mousepad.desktop'),
     LIBREWOLF: ('librewolf', 'librewolf.desktop'),
     'org.mozilla.firefox': ('firefox', 'firefox.desktop')
+}
+ALIASES = {
+    'org.xfce.Thunar': ['files', 'file manager', 'тунар', 'папки', 'файлы', 'проводник'],
+    'org.xfce.ristretto': ['photos', 'image viewer', 'ристретто', 'фото', 'картинки', 'изображения'],
+    'org.xfce.mousepad': ['text editor', 'мауспад', 'блокнот', 'текст'],
+    'org.mozilla.firefox': ['browser', 'браузер', 'интернет', 'файрфокс'],
+    LIBREWOLF: ['browser', 'браузер', 'интернет', 'либревульф'],
 }
 APP_ID = re.compile(r'[a-zA-Z][a-zA-Z0-9_-]*(?:\.[a-zA-Z][a-zA-Z0-9_-]*){2,}')
 TOKEN = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9+@._:~-]{0,191}')
@@ -150,6 +158,7 @@ def search(catalog, query):
     rows = []
     for app in catalog['applications']:
         labels = [app[field] for field in ('id', 'name', 'publisher', 'summary')]
+        labels.extend(ALIASES.get(app['id'], ()))
         labels.extend(item['package'] for item in app['variants'])
         if all(any(term in label.casefold() for label in labels) for term in terms):
             row = {key: app[key] for key in ('id', 'name', 'publisher', 'summary')}
@@ -540,6 +549,63 @@ def installed_apps(catalog):
             for package, _ in [LAUNCHERS[app['id']]] if package in packages]
 
 
+def desktop_mode():
+    if Path('/run/archiso').exists():
+        return 'live'
+    if MANAGED_RELEASE.exists():
+        return 'managed'
+    return 'disk'
+
+
+def overview(catalog):
+    installed = {row['id']: row for row in installed_apps(catalog)}
+    mode = desktop_mode()
+    rows = []
+    for row in search(catalog, ''):
+        identity = row['id']
+        present = installed.get(identity)
+        if not present and not (identity == arch_app.IDENTITY and mode == 'disk'):
+            continue
+        rows.append({**row, 'aliases': ALIASES.get(identity, []), 'installed': bool(present),
+                     'version': present['version'] if present else None})
+    notes = {'live': 'Сеанс Live работает в памяти. Чтобы обновить его, загрузите новый проверенный образ.',
+             'managed': 'Обновление всей системы подготовьте в менеджере NekoOS после выключения этой VM. '
+                        'Предыдущее поколение можно вернуть вместе с текущими документами.',
+             'disk': 'Отдельное обновление системных библиотек отключено. Для обновления всего снимка '
+                     'и возврата к предыдущей версии используйте управляемую VM.'}
+    return {'target': catalog['target'], 'mode': mode, 'results': rows, 'free_bytes': shutil.disk_usage('/').free,
+            'updates': {'online_check': False, 'summary': notes[mode], 'installed': list(installed.values())}}
+
+
+def desktop_card(record):
+    mode = desktop_mode()
+    selected = record.get('selected')
+    result = {'mode': mode, 'free_bytes': shutil.disk_usage('/').free, 'transaction': None}
+    if not selected or record.get('migration') or selected['provider'] != 'arch':
+        return {**result, 'note': 'Проверьте источник, доступы, версию и доверие к сборке.'}
+    if mode == 'live':
+        return {**result, 'note': 'Live · изменения пакетов отключены. Файлы этого сеанса временные.'}
+    if mode == 'managed':
+        return {**result, 'note': 'Изменения пакетов готовятся на отдельном диске в менеджере NekoOS.'}
+    if record.get('id') != arch_app.IDENTITY:
+        return {**result, 'note': 'Входит в состав системы. Обновляется вместе с NekoOS.'}
+    try:
+        operation = 'remove' if record['can_open'] else 'install'
+        plan = arch_app.request(operation, record)
+        if not plan['change']:
+            return {**result, 'note': 'Проверьте системный ярлык и версию пакета.'}
+        result['transaction'] = plan
+        result['note'] = ('Обнаружена прерванная запись. Будут повторно проверены файлы программы.'
+                          if plan['recovery'] else 'Меняется один пакет. Ваши фотографии сохранятся.')
+    except RuntimeError as error:
+        result['note'] = str(error)
+    except subprocess.CalledProcessError:
+        result['note'] = 'Не удалось согласовать зависимости. Проверьте снимок и журнал pacman.'
+    except (OSError, subprocess.SubprocessError):
+        result['note'] = 'Не удалось проверить базу пакетов. Повторите проверку позже.'
+    return result
+
+
 def describe_transaction(item):
     if not item['change']:
         return 'Изменений нет. Нужное состояние уже достигнуто.'
@@ -572,10 +638,12 @@ def main(argv=None):
     access.add_argument('--check', action='store_true')
     access.add_argument('--json', action='store_true')
     commands.add_parser('list').add_argument('--json', action='store_true')
+    commands.add_parser('overview').add_argument('--json', action='store_true')
     for action in ('install', 'remove'):
         transaction = commands.add_parser(action, allow_abbrev=False)
         transaction.add_argument('identity')
         transaction.add_argument('--confirm', action='store_true')
+        transaction.add_argument('--graphical', action='store_true')
         transaction.add_argument('--json', action='store_true')
     for operation in ('show', 'plan', 'pin', 'unpin'):
         sub = commands.add_parser(operation)
@@ -583,6 +651,8 @@ def main(argv=None):
         sub.add_argument('--json', action='store_true')
         if operation == 'unpin':
             continue
+        if operation == 'plan':
+            sub.add_argument('--desktop', action='store_true')
         sub.add_argument('--architecture', default='x86_64')
         sub.add_argument('--edition', default='desktop')
         sub.add_argument('--require', action='append', default=[])
@@ -600,6 +670,7 @@ def main(argv=None):
     args = vars(parser.parse_args(argv))
     operation = args.pop('operation')
     machine = args.pop('json', False)
+    desktop = args.pop('desktop', False)
     if operation == 'preview':
         print(neko_access.preview(args['file']))
         return 0
@@ -624,6 +695,10 @@ def main(argv=None):
     if operation == 'open':
         launch(catalog, **args)
         return 0
+    if operation == 'overview':
+        result = overview(catalog)
+        print(json.dumps(result, ensure_ascii=False) if machine else describe(result))
+        return 0
     if operation == 'list':
         rows = installed_apps(catalog)
         print(json.dumps({'installed': rows}, ensure_ascii=False) if machine else
@@ -631,7 +706,14 @@ def main(argv=None):
         return 0
     if operation in ('install', 'remove'):
         record = preference(catalog, args['identity'], 'plan', source='arch')
-        result = arch_app.request(operation, record, args['confirm'])
+        try:
+            result = arch_app.request(operation, record, args['confirm'], args['graphical'])
+        except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+            if not (machine and args['graphical']):
+                raise
+            message = str(error) if isinstance(error, RuntimeError) else 'Не удалось выполнить операцию. Проверьте сеть и состояние пакетов.'
+            print(json.dumps({'operation': operation, 'applied': False, 'error': message}, ensure_ascii=False))
+            return 1
         print(json.dumps(result, ensure_ascii=False) if machine else describe_transaction(result))
         return 0
     if operation == 'search':
@@ -644,6 +726,8 @@ def main(argv=None):
     if machine:
         if operation in ('plan', 'pin'):
             record['can_open'] = installed_launcher(record) is not None
+        if desktop:
+            record['desktop'] = desktop_card(record)
         heading, details = ('', '') if 'results' in record else decision(record)
         print(json.dumps({**record, 'explanation': rendered, 'heading': heading, 'details': details},
                          ensure_ascii=False, indent=2))

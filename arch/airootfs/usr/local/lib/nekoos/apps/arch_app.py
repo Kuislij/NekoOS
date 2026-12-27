@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3 -IB
 """A single, reviewed Arch transaction for the ordinary NekoOS development VM.
 
 The privileged entry point never accepts a URL, a filename, environment-based
@@ -225,7 +225,23 @@ def audit(operation, status):
     syslog.syslog(syslog.LOG_INFO, f'package=ristretto operation={operation} result={status}')
 
 
-def request(operation, record, confirm=False):
+def authorize(operation, data, graphical=False):
+    require(operation in ('install', 'remove'), 'Недопустимая операция.')
+    argv = (['/usr/bin/pkexec', '--disable-internal-agent', str(HELPER), operation] if graphical else
+            ['/usr/bin/sudo', '--', '/usr/bin/python3', '-IB', str(HELPER), operation])
+    try:
+        subprocess.run(argv, input=data, stdout=sys.stderr, check=True, env=ENV, cwd='/')
+    except subprocess.CalledProcessError as error:
+        if not graphical:
+            raise
+        if error.returncode == 126:
+            raise RuntimeError('Подтверждение отменено. Пакеты не изменились.') from None
+        if error.returncode == 127:
+            raise RuntimeError('Нет авторизации. Проверьте вход в Xfce и службу polkit.') from None
+        raise RuntimeError('Системная проверка не прошла. Обновите карточку и проверьте журнал pacman.') from None
+
+
+def request(operation, record, confirm=False, graphical=False):
     require(os.geteuid() != 0, 'Запускайте neko-apps от обычного пользователя.')
     selected = record.get('selected') or {}
     require(record.get('id') == IDENTITY and not record.get('migration') and not selected.get('reasons')
@@ -242,9 +258,7 @@ def request(operation, record, confirm=False):
     audit(operation, 'started')
     try:
         data = download() if operation == 'install' else b''
-        # sudo authenticates on the controlling terminal. No sudoers rule or stored password.
-        subprocess.run(['/usr/bin/sudo', '--', '/usr/bin/python3', '-IB', str(HELPER), operation],
-                       input=data, stdout=sys.stderr, check=True, env=ENV, cwd='/')
+        authorize(operation, data, graphical)
         require(check_guest() == (operation == 'install'), 'Итоговый состав пакетов не подтверждён.')
     except (Exception, KeyboardInterrupt):
         audit(operation, 'aborted')

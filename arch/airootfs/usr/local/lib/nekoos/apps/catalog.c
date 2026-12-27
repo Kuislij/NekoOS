@@ -1,5 +1,5 @@
-/* Native Xfce view of the same offline plans exposed by neko-apps --json.
- * No repository access, build permissions or package transactions in this process. */
+/* Native Xfce view of the same plans exposed by neko-apps --json.
+ * The UI runs as the user. Authentication belongs to the polkit session agent. */
 #include <gtk/gtk.h>
 #include <jansson.h>
 
@@ -8,12 +8,13 @@
 
 typedef struct {
     GtkWidget *window, *layout, *list, *search, *target;
-    GtkWidget *title, *subtitle, *icon, *providers, *aur;
+    GtkWidget *title, *subtitle, *icon, *version, *note, *spinner;
+    GtkWidget *tabs[3], *updates, *install, *side;
     GtkWidget *status, *details, *action, *stack, *open;
     json_t *record;
     const char *identity;
-    guint serial;
-    gboolean changing;
+    guint serial, page;
+    gboolean changing, rebuilding;
 } Catalog;
 
 static Catalog ui;
@@ -52,7 +53,8 @@ static GtkWidget *scroll(GtkWidget *child) {
 
 static const char *icon_name(const char *app) {
     if (g_str_equal(app, "org.xfce.Thunar")) return "system-file-manager";
-    if (g_str_equal(app, "org.xfce.ristretto")) return "org.xfce.ristretto";
+    if (g_str_equal(app, "org.xfce.ristretto")) return "image-x-generic";
+    if (g_str_equal(app, "io.gitlab.librewolf-community")) return "librewolf";
     if (g_str_equal(app, "org.mozilla.firefox")) return "firefox";
     if (g_str_equal(app, "org.xfce.mousepad")) return "accessories-text-editor";
     return "application-x-executable";
@@ -66,6 +68,9 @@ static void clear_record(void) {
     gtk_window_set_title(GTK_WINDOW(ui.window), WINDOW_TITLE);
     gtk_widget_set_sensitive(ui.action, FALSE);
     gtk_widget_hide(ui.open);
+    gtk_widget_hide(ui.install);
+    gtk_label_set_text(GTK_LABEL(ui.note), "");
+    gtk_label_set_text(GTK_LABEL(ui.version), "");
     gtk_button_set_label(GTK_BUTTON(ui.action), "Закрепить сборку");
     gtk_label_set_text(GTK_LABEL(ui.status), "Проверяю варианты…");
     gtk_label_set_text(GTK_LABEL(ui.details), "");
@@ -83,6 +88,7 @@ static void show_error(const char *message) {
 }
 
 static gboolean filter_matches(GtkListBoxRow *row, gpointer data) {
+    if (ui.page == 1 && !g_object_get_data(G_OBJECT(row), "installed")) return FALSE;
     const char *haystack = g_object_get_data(G_OBJECT(row), "terms");
     const char *query = gtk_entry_get_text(GTK_ENTRY(data));
     g_autofree char *normalized = g_utf8_casefold(query, -1);
@@ -93,10 +99,17 @@ static gboolean filter_matches(GtkListBoxRow *row, gpointer data) {
 }
 
 static void search_changed(void) {
+    if (ui.page == 2 || ui.rebuilding || ui.changing) return;
     GtkListBox *list = GTK_LIST_BOX(ui.list);
     gtk_list_box_invalidate_filter(list);
     GtkListBoxRow *row = gtk_list_box_get_selected_row(list);
-    if (row && gtk_widget_get_child_visible(GTK_WIDGET(row))) return;
+    if (row && gtk_widget_get_child_visible(GTK_WIDGET(row))) {
+        if (!ui.record && !ui.identity) {
+            gtk_list_box_unselect_all(list);
+            gtk_list_box_select_row(list, row);
+        }
+        return;
+    }
     for (gint i = 0; (row = gtk_list_box_get_row_at_index(list, i)); i++) {
         if (gtk_widget_get_child_visible(GTK_WIDGET(row))) {
             gtk_list_box_select_row(list, row);
@@ -104,11 +117,13 @@ static void search_changed(void) {
         }
     }
     gtk_list_box_unselect_all(list);
+    gtk_stack_set_visible_child_name(GTK_STACK(ui.stack), "empty");
 }
 
 static void selected(GtkListBox *list, GtkListBoxRow *row, gpointer unused) {
     (void)list;
     (void)unused;
+    if (ui.rebuilding || ui.changing || ui.page == 2) return;
     ui.serial++;
     clear_record();
     ui.identity = row ? g_object_get_data(G_OBJECT(row), "id") : NULL;
@@ -124,23 +139,28 @@ static void append_row(json_t *app) {
     const char *id = field(app, "id");
     const char *name = field(app, "name");
     const char *publisher = field(app, "publisher");
+    gboolean present = json_is_true(json_object_get(app, "installed"));
     const char *summary = field(app, "summary");
     GtkWidget *row = gtk_list_box_row_new();
-    GtkWidget *line = box(GTK_ORIENTATION_HORIZONTAL, 12, 12);
+    GtkWidget *line = box(GTK_ORIENTATION_HORIZONTAL, 10, 9);
     GtkWidget *labels = box(GTK_ORIENTATION_VERTICAL, 2, 0);
     pack(line, gtk_image_new_from_icon_name(icon_name(id), GTK_ICON_SIZE_LARGE_TOOLBAR), FALSE);
     pack(labels, label(name, "app-name"), FALSE);
-    pack(labels, label(publisher, "dim-label"), FALSE);
+    pack(labels, label(present ? "Установлено" : "Доступно", "dim-label"), FALSE);
     pack(line, labels, TRUE);
     gtk_container_add(GTK_CONTAINER(row), line);
     g_object_set_data_full(G_OBJECT(row), "id", g_strdup(id), g_free);
     g_object_set_data_full(G_OBJECT(row), "name", g_strdup(name), g_free);
     g_object_set_data_full(G_OBJECT(row), "summary", g_strdup(summary), g_free);
+    g_object_set_data(G_OBJECT(row), "installed", GINT_TO_POINTER(present));
     GString *terms = g_string_new(NULL);
     g_string_append_printf(terms, "%s %s %s %s", name, publisher, summary, id);
     size_t i;
     json_t *item;
     json_array_foreach(json_object_get(app, "packages"), i, item) {
+        if (json_is_string(item)) g_string_append_printf(terms, " %s", json_string_value(item));
+    }
+    json_array_foreach(json_object_get(app, "aliases"), i, item) {
         if (json_is_string(item)) g_string_append_printf(terms, " %s", json_string_value(item));
     }
     g_object_set_data_full(G_OBJECT(row), "terms", g_utf8_casefold(terms->str, -1), g_free);
@@ -149,20 +169,62 @@ static void append_row(json_t *app) {
     gtk_list_box_insert(GTK_LIST_BOX(ui.list), row, -1);
 }
 
+static void display_overview(json_t *response) {
+    g_autofree char *prior = g_strdup(ui.identity);
+    ui.identity = NULL;
+    ui.rebuilding = TRUE;
+    GList *rows = gtk_container_get_children(GTK_CONTAINER(ui.list));
+    for (GList *p = rows; p; p = p->next) gtk_widget_destroy(GTK_WIDGET(p->data));
+    g_list_free(rows);
+    gtk_label_set_text(GTK_LABEL(ui.target), field(response, "target"));
+    size_t index;
+    json_t *entry;
+    GtkListBoxRow *wanted = NULL;
+    json_array_foreach(json_object_get(response, "results"), index, entry) {
+        append_row(entry);
+        if (prior && g_str_equal(prior, field(entry, "id")))
+            wanted = gtk_list_box_get_row_at_index(GTK_LIST_BOX(ui.list), (gint)index);
+    }
+    json_t *updates = json_object_get(response, "updates");
+    GString *text = g_string_new(field(updates, "summary"));
+    g_string_append(text, "\n\nВерсии в этом сеансе\n");
+    json_array_foreach(json_object_get(updates, "installed"), index, entry) {
+        g_string_append_printf(text, "\n%s   ·   %s", field(entry, "name"), field(entry, "version"));
+    }
+    g_string_append(text, "\n\nСведения получены из локальной базы. Внешние серверы не опрашивались.");
+    gtk_label_set_text(GTK_LABEL(ui.updates), text->str);
+    g_string_free(text, TRUE);
+    ui.rebuilding = FALSE;
+    if (ui.page == 2) {
+        gtk_window_set_title(GTK_WINDOW(ui.window), "Обновления — " WINDOW_TITLE);
+        gtk_stack_set_visible_child_name(GTK_STACK(ui.stack), "updates");
+    } else if (wanted && filter_matches(wanted, ui.search)) {
+        gtk_list_box_select_row(GTK_LIST_BOX(ui.list), wanted);
+        if (!ui.identity) selected(GTK_LIST_BOX(ui.list), wanted, NULL);
+    } else search_changed();
+}
+
 static void display(json_t *response) {
     if (json_is_array(json_object_get(response, "results"))) {
-        gtk_label_set_text(GTK_LABEL(ui.target), field(response, "target"));
-        size_t index;
-        json_t *entry;
-        json_array_foreach(json_object_get(response, "results"), index, entry) append_row(entry);
-        search_changed();
+        display_overview(response);
+        return;
+    }
+    if (json_is_string(json_object_get(response, "operation"))) {
+        if (*field(response, "error")) {
+            GtkWidget *warning = gtk_message_dialog_new(GTK_WINDOW(ui.window), GTK_DIALOG_MODAL,
+                GTK_MESSAGE_WARNING, GTK_BUTTONS_CLOSE, "%s", field(response, "error"));
+            gtk_window_set_title(GTK_WINDOW(warning), "Действие не завершено");
+            gtk_dialog_run(GTK_DIALOG(warning));
+            gtk_widget_destroy(warning);
+        }
+        request("overview");
         return;
     }
     if (!ui.identity || !g_str_equal(field(response, "id"), ui.identity)) {
         show_error("Получен ответ для другого приложения.");
         return;
     }
-    if (g_str_equal(field(response, "status"), "unpinned")) {
+    if (g_str_equal(field(response, "status"), "unpinned") || g_str_equal(field(response, "status"), "pinned")) {
         request("plan");
         return;
     }
@@ -175,9 +237,27 @@ static void display(json_t *response) {
     gboolean saved = json_is_object(pin);
     gtk_label_set_text(GTK_LABEL(ui.status), field(response, "heading"));
     gtk_label_set_text(GTK_LABEL(ui.details), field(response, "details"));
+    json_t *desktop = json_object_get(response, "desktop");
+    json_t *plan = json_object_get(desktop, "transaction");
+    gboolean present = json_is_true(json_object_get(response, "can_open"));
+    g_autofree char *free_space = g_format_size(json_integer_value(json_object_get(desktop, "free_bytes")));
+    g_autofree char *version = g_strdup_printf("%s   ·   %s   ·   Свободно %s",
+        present ? "Установлено" : json_is_object(plan) ? "Можно установить" : "Запуск недоступен",
+        json_is_object(choice) ? field(choice, "package_version") : "Сборка не выбрана", free_space);
+    gtk_label_set_text(GTK_LABEL(ui.version), version);
+    gtk_label_set_text(GTK_LABEL(ui.note), field(desktop, "note"));
+    if (json_is_object(plan)) {
+        gboolean remove = g_str_equal(field(plan, "operation"), "remove");
+        gboolean retry = json_is_true(json_object_get(plan, "recovery"));
+        gtk_button_set_label(GTK_BUTTON(ui.install), remove ? "Удалить" : retry ? "Восстановить" : "Установить");
+        GtkStyleContext *style = gtk_widget_get_style_context(ui.install);
+        gtk_style_context_remove_class(style, remove ? GTK_STYLE_CLASS_SUGGESTED_ACTION : GTK_STYLE_CLASS_DESTRUCTIVE_ACTION);
+        gtk_style_context_add_class(style, remove ? GTK_STYLE_CLASS_DESTRUCTIVE_ACTION : GTK_STYLE_CLASS_SUGGESTED_ACTION);
+        gtk_widget_show(ui.install);
+    }
     gtk_button_set_label(GTK_BUTTON(ui.action), saved ? "Снять закрепление" : "Закрепить сборку");
     gtk_widget_set_sensitive(ui.action, saved || json_is_object(choice));
-    gtk_widget_set_visible(ui.open, json_is_true(json_object_get(response, "can_open")));
+    gtk_widget_set_visible(ui.open, present);
 }
 
 static void opened(GObject *child, GAsyncResult *result, gpointer token) {
@@ -212,7 +292,9 @@ static void finished(GObject *child, GAsyncResult *result, gpointer token) {
                                                         &output, &diagnostic, &error);
     if (GPOINTER_TO_UINT(token) != ui.serial) return;
     ui.changing = FALSE;
-    gtk_widget_set_sensitive(ui.layout, TRUE);
+    gtk_widget_set_sensitive(ui.side, TRUE);
+    gtk_spinner_stop(GTK_SPINNER(ui.spinner));
+    gtk_widget_hide(ui.spinner);
     json_t *response = done && output ? json_loads(output, JSON_REJECT_DUPLICATES, NULL) : NULL;
     if (json_is_object(response))
         display(response);
@@ -228,14 +310,13 @@ static void request(const char *operation) {
     int n = 3;
     gboolean pinning = g_str_equal(operation, "pin");
     gboolean planning = g_str_equal(operation, "plan");
-    gboolean updating = pinning || g_str_equal(operation, "unpin");
-    if (ui.identity) argv[n++] = ui.identity;
-    if (planning) {
-        const char *source = gtk_combo_box_get_active_id(GTK_COMBO_BOX(ui.providers));
-        if (source && !g_str_equal(source, "auto")) {
-            argv[n++] = "--source";
-            argv[n++] = source;
-        }
+    gboolean transaction = g_str_equal(operation, "install") || g_str_equal(operation, "remove");
+    gboolean updating = pinning || g_str_equal(operation, "unpin") || transaction;
+    if (ui.identity && !g_str_equal(operation, "overview")) argv[n++] = ui.identity;
+    if (planning) argv[n++] = "--desktop";
+    if (transaction) {
+        argv[n++] = "--confirm";
+        argv[n++] = "--graphical";
     }
     if (pinning) {
         json_t *choice = json_object_get(ui.record, "selected");
@@ -249,8 +330,6 @@ static void request(const char *operation) {
         argv[n++] = "--package-version";
         argv[n++] = field(choice, "package_version");
     }
-    if ((planning || pinning) && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(ui.aur)))
-        argv[n++] = "--allow-aur";
     argv[n] = NULL;
     g_autoptr(GError) error = NULL;
     g_autoptr(GSubprocess) child = g_subprocess_newv(argv, G_SUBPROCESS_FLAGS_STDOUT_PIPE |
@@ -262,12 +341,45 @@ static void request(const char *operation) {
         return;
     }
     ui.changing = updating;
-    gtk_widget_set_sensitive(ui.layout, !updating);
+    gtk_widget_set_sensitive(ui.side, !updating);
+    if (transaction) {
+        gtk_widget_show(ui.spinner);
+        gtk_spinner_start(GTK_SPINNER(ui.spinner));
+        gtk_label_set_text(GTK_LABEL(ui.status), g_str_equal(operation, "install")
+                            ? "Получение и проверка Ristretto…" : "Подготовка удаления Ristretto…");
+        gtk_label_set_text(GTK_LABEL(ui.note), "Операцию можно отменить в системном окне подтверждения.");
+        gtk_label_set_text(GTK_LABEL(ui.details), "После подтверждения дождитесь завершения операции.");
+    }
     g_subprocess_communicate_utf8_async(child, NULL, NULL, finished, GUINT_TO_POINTER(ui.serial));
 }
 
-static void refresh(void) {
-    if (ui.identity) request("plan");
+static void package_dialog(void) {
+    if (!ui.record || ui.changing || ui.page == 2) return;
+    json_t *plan = json_object_get(json_object_get(ui.record, "desktop"), "transaction");
+    if (!json_is_object(plan) || !g_str_equal(field(plan, "id"), ui.identity)) return;
+    gboolean removing = g_str_equal(field(plan, "operation"), "remove");
+    g_autofree char *download = g_format_size(json_integer_value(json_object_get(plan, "download_bytes")));
+    gint64 delta = json_integer_value(json_object_get(plan, "installed_delta_bytes"));
+    g_autofree char *size = g_format_size(delta < 0 ? -delta : delta);
+    const char *action = gtk_button_get_label(GTK_BUTTON(ui.install));
+    GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(ui.window), GTK_DIALOG_MODAL,
+        GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE, "%s %s?", action, field(ui.record, "name"));
+    gtk_window_set_title(GTK_WINDOW(dialog), "Подтверждение — " WINDOW_TITLE);
+    gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dialog),
+        "Arch extra   ·   %s   ·   %s\n\nЗагрузка %s\n%s %s\n\n%s\n%s",
+        field(plan, "version"), field(plan, "snapshot"), download,
+        removing ? "Освободится" : "На диске", size,
+        removing ? "Ваши изображения и настройки останутся на месте." :
+                   "Будут проверены подпись и контрольная сумма пакета.",
+        "Другие пакеты не изменятся.");
+    gtk_dialog_add_buttons(GTK_DIALOG(dialog), "_Отмена", GTK_RESPONSE_CANCEL,
+                           action, GTK_RESPONSE_ACCEPT, NULL);
+    gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_CANCEL);
+    gtk_widget_grab_focus(gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog), GTK_RESPONSE_CANCEL));
+    guint token = ui.serial;
+    int response = gtk_dialog_run(GTK_DIALOG(dialog));
+    gtk_widget_destroy(dialog);
+    if (token == ui.serial && response == GTK_RESPONSE_ACCEPT) request(removing ? "remove" : "install");
 }
 
 static void confirm(void) {
@@ -291,17 +403,41 @@ static void confirm(void) {
     if (token == ui.serial && response == GTK_RESPONSE_ACCEPT) request(saved ? "unpin" : "pin");
 }
 
+static void switch_page(GtkToggleButton *button, gpointer data) {
+    if (!gtk_toggle_button_get_active(button) || !ui.stack || ui.changing) return;
+    ui.page = GPOINTER_TO_UINT(data);
+    gtk_widget_set_sensitive(ui.list, ui.page != 2);
+    gtk_widget_set_sensitive(ui.search, ui.page != 2);
+    if (ui.page == 2) {
+        ui.serial++;
+        clear_record();
+        ui.identity = NULL;
+        gtk_window_set_title(GTK_WINDOW(ui.window), "Обновления — " WINDOW_TITLE);
+        gtk_stack_set_visible_child_name(GTK_STACK(ui.stack), "updates");
+    } else search_changed();
+}
+
 static GtkWidget *sidebar(void) {
     GtkWidget *bar = box(GTK_ORIENTATION_VERTICAL, 12, 12);
-    gtk_widget_set_size_request(bar, 214, -1);
+    gtk_widget_set_size_request(bar, 228, -1);
+    const char *modes[] = {"Все приложения", "Установленные", "Обновления"};
+    GtkWidget *pages = box(GTK_ORIENTATION_VERTICAL, 0, 0);
+    gtk_style_context_add_class(gtk_widget_get_style_context(pages), GTK_STYLE_CLASS_LINKED);
+    for (guint i = 0; i < G_N_ELEMENTS(modes); i++) {
+        ui.tabs[i] = gtk_radio_button_new_with_label_from_widget(i ? GTK_RADIO_BUTTON(ui.tabs[0]) : NULL, modes[i]);
+        gtk_toggle_button_set_mode(GTK_TOGGLE_BUTTON(ui.tabs[i]), FALSE);
+        pack(pages, ui.tabs[i], FALSE);
+        g_signal_connect(ui.tabs[i], "toggled", G_CALLBACK(switch_page), GUINT_TO_POINTER(i));
+    }
+    pack(bar, pages, FALSE);
     ui.search = gtk_search_entry_new();
-    gtk_entry_set_placeholder_text(GTK_ENTRY(ui.search), "Найти приложение");
+    gtk_entry_set_placeholder_text(GTK_ENTRY(ui.search), "Найти   Ctrl+F");
     pack(bar, ui.search, FALSE);
     ui.list = gtk_list_box_new();
     gtk_list_box_set_selection_mode(GTK_LIST_BOX(ui.list), GTK_SELECTION_SINGLE);
     gtk_list_box_set_filter_func(GTK_LIST_BOX(ui.list), filter_matches, ui.search, NULL);
     pack(bar, scroll(ui.list), TRUE);
-    pack(bar, label("Локальный каталог", "app-name"), FALSE);
+    pack(bar, label("NekoOS   /   Arch", "app-name"), FALSE);
     ui.target = label("Загрузка…", "dim-label");
     pack(bar, ui.target, FALSE);
     g_signal_connect(ui.search, "search-changed", G_CALLBACK(search_changed), NULL);
@@ -328,33 +464,34 @@ static GtkWidget *detail(void) {
     pack(top, ui.open, FALSE);
     pack(view, top, FALSE);
     pack(view, gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE);
-    GtkWidget *line = box(GTK_ORIENTATION_HORIZONTAL, 10, 0);
-    ui.providers = gtk_combo_box_text_new();
-    const char *ids[] = {"auto", "arch", "aur", "ubuntu", "debian", "flatpak"};
-    const char *names[] = {"Автовыбор", "Arch", "AUR", "Ubuntu", "Debian", "Flatpak"};
-    for (gsize n = 0; n < G_N_ELEMENTS(ids); n++)
-        gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(ui.providers), ids[n], names[n]);
-    gtk_combo_box_set_active(GTK_COMBO_BOX(ui.providers), 0);
-    ui.aur = gtk_check_button_new_with_label("Учитывать рецепты AUR");
-    gtk_widget_set_tooltip_text(ui.aur, "Рецепты не запускаются. Меняется только подбор вариантов.");
-    pack(line, ui.providers, TRUE);
-    pack(line, ui.aur, FALSE);
-    pack(view, line, FALSE);
+    ui.version = label("", "dim-label");
+    pack(view, ui.version, FALSE);
     ui.status = label("", "app-status");
-    pack(view, ui.status, FALSE);
+    GtkWidget *line = box(GTK_ORIENTATION_HORIZONTAL, 10, 0);
+    ui.spinner = gtk_spinner_new();
+    gtk_widget_set_no_show_all(ui.spinner, TRUE);
+    pack(line, ui.spinner, FALSE);
+    pack(line, ui.status, TRUE);
+    pack(view, line, FALSE);
     ui.details = label("", NULL);
     gtk_label_set_selectable(GTK_LABEL(ui.details), TRUE);
     gtk_label_set_yalign(GTK_LABEL(ui.details), 0);
     pack(view, scroll(ui.details), TRUE);
+    ui.note = label("", "dim-label");
+    pack(view, ui.note, FALSE);
     pack(view, gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE);
     GtkWidget *actions = box(GTK_ORIENTATION_HORIZONTAL, 14, 0);
-    pack(actions, label("Выбор сохранится для вашего профиля. Пакеты не устанавливаются.", "dim-label"), TRUE);
     ui.action = gtk_button_new_with_label("Закрепить сборку");
+    gtk_widget_set_tooltip_text(ui.action, "Сохраняет выбор версии без установки");
     gtk_widget_set_sensitive(ui.action, FALSE);
     pack(actions, ui.action, FALSE);
+    pack(actions, label("", NULL), TRUE);
+    ui.install = gtk_button_new_with_label("Установить");
+    gtk_widget_set_tooltip_text(ui.install, "Показать план операции   Ctrl+I");
+    gtk_widget_set_no_show_all(ui.install, TRUE);
+    pack(actions, ui.install, FALSE);
     pack(view, actions, FALSE);
-    g_signal_connect(ui.providers, "changed", G_CALLBACK(refresh), NULL);
-    g_signal_connect(ui.aur, "toggled", G_CALLBACK(refresh), NULL);
+    g_signal_connect(ui.install, "clicked", G_CALLBACK(package_dialog), NULL);
     g_signal_connect(ui.action, "clicked", G_CALLBACK(confirm), NULL);
     g_signal_connect(ui.open, "clicked", G_CALLBACK(open_app), NULL);
     return view;
@@ -364,11 +501,24 @@ static gboolean key_pressed(GtkWidget *widget, GdkEventKey *event, gpointer unus
     (void)widget;
     (void)unused;
     if (ui.changing) return FALSE;
+    if (event->keyval == GDK_KEY_F5) {
+        request("overview");
+        return TRUE;
+    }
+    if ((event->state & GDK_CONTROL_MASK) && event->keyval >= GDK_KEY_1 && event->keyval <= GDK_KEY_3) {
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui.tabs[event->keyval - GDK_KEY_1]), TRUE);
+        return TRUE;
+    }
+    if ((event->state & GDK_CONTROL_MASK) && event->keyval == GDK_KEY_i) {
+        package_dialog();
+        return TRUE;
+    }
     if ((event->state & GDK_CONTROL_MASK) && event->keyval == GDK_KEY_o) {
         open_app();
         return TRUE;
     }
     if ((event->state & GDK_CONTROL_MASK) && event->keyval == GDK_KEY_f) {
+        if (ui.page == 2) gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui.tabs[0]), TRUE);
         gtk_widget_grab_focus(ui.search);
         gtk_editable_select_region(GTK_EDITABLE(ui.search), 0, -1);
         return TRUE;
@@ -380,12 +530,38 @@ static gboolean key_pressed(GtkWidget *widget, GdkEventKey *event, gpointer unus
     return FALSE;
 }
 
+static gboolean prevent_close(GtkWidget *widget, GdkEvent *event, gpointer unused) {
+    (void)widget;
+    (void)event;
+    (void)unused;
+    return ui.changing;
+}
+
+static void reload(void) {
+    request("overview");
+}
+
+static GtkWidget *updates_page(void) {
+    GtkWidget *view = box(GTK_ORIENTATION_VERTICAL, 18, 24);
+    pack(view, label("Обновления", "app-title"), FALSE);
+    pack(view, label("Система и приложения", "app-status"), FALSE);
+    ui.updates = label("Читаю сведения о системе…", NULL);
+    gtk_label_set_selectable(GTK_LABEL(ui.updates), TRUE);
+    gtk_label_set_yalign(GTK_LABEL(ui.updates), 0);
+    pack(view, scroll(ui.updates), TRUE);
+    GtkWidget *button = gtk_button_new_with_label("Обновить сведения   F5");
+    gtk_widget_set_halign(button, GTK_ALIGN_START);
+    g_signal_connect(button, "clicked", G_CALLBACK(reload), NULL);
+    pack(view, button, FALSE);
+    return view;
+}
+
 int main(int argc, char **argv) {
     gtk_init(&argc, &argv);
     g_set_application_name(WINDOW_TITLE);
     ui.window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(ui.window), WINDOW_TITLE);
-    gtk_window_set_default_size(GTK_WINDOW(ui.window), 880, 556);
+    gtk_window_set_default_size(GTK_WINDOW(ui.window), 911, 602);
     gtk_window_set_icon_name(GTK_WINDOW(ui.window), "system-software-install");
     gtk_window_set_position(GTK_WINDOW(ui.window), GTK_WIN_POS_CENTER);
     g_autoptr(GtkCssProvider) css = gtk_css_provider_new();
@@ -398,19 +574,22 @@ int main(int argc, char **argv) {
         GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     ui.layout = box(GTK_ORIENTATION_HORIZONTAL, 0, 0);
     gtk_container_add(GTK_CONTAINER(ui.window), ui.layout);
-    pack(ui.layout, sidebar(), FALSE);
+    ui.side = sidebar();
+    pack(ui.layout, ui.side, FALSE);
     pack(ui.layout, gtk_separator_new(GTK_ORIENTATION_VERTICAL), FALSE);
     ui.stack = gtk_stack_new();
     gtk_stack_add_named(GTK_STACK(ui.stack), label("По запросу ничего не найдено.", "dim-label"), "empty");
     gtk_stack_add_named(GTK_STACK(ui.stack), label("Не удалось открыть каталог.", NULL), "error");
     gtk_stack_add_named(GTK_STACK(ui.stack), detail(), "detail");
+    gtk_stack_add_named(GTK_STACK(ui.stack), updates_page(), "updates");
     gtk_stack_set_visible_child_name(GTK_STACK(ui.stack), "empty");
     pack(ui.layout, ui.stack, TRUE);
     g_signal_connect(ui.window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
+    g_signal_connect(ui.window, "delete-event", G_CALLBACK(prevent_close), NULL);
     g_signal_connect(ui.window, "key-press-event", G_CALLBACK(key_pressed), NULL);
     gtk_widget_show_all(ui.window);
     gtk_widget_grab_focus(ui.search);
-    request("search");
+    request("overview");
     gtk_main();
     json_decref(ui.record);
     return 0;
