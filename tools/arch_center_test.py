@@ -20,13 +20,18 @@ UI = r'''
 desktop_environment
 key() { xdotool key --clearmodifiers --delay 90 "$@"; sleep 0.3; }
 focus_title() {
-    local id='' attempt=0
-    until id=$(xdotool search --onlyvisible --name "$1" | head -1) && test -n "$id"; do
-        attempt=$((attempt + 1)); test "$attempt" -le 240 || { wmctrl -lx; return 1; }
+    local id desktop host title attempt=0
+    while true; do
+        while read -r id desktop host title; do
+            if [[ "$title" == "$1" ]]; then
+                wmctrl -ia "$id"
+                sleep 0.4
+                return 0
+            fi
+        done < <(wmctrl -l)
+        attempt=$((attempt + 1)); test "$attempt" -le 150 || { wmctrl -lx; return 1; }
         sleep 0.25
     done
-    xdotool windowactivate --sync "$id"
-    sleep 0.4
 }
 focus_class() {
     local attempt=0
@@ -37,11 +42,11 @@ focus_class() {
     sleep 0.4
 }
 viewer() {
-    focus_title '^Ristretto . Приложения NekoOS$'
+    focus_title 'Ristretto — Приложения NekoOS'
 }
 plan_window() {
     key ctrl+i
-    focus_title '^Подтверждение . Приложения NekoOS$'
+    focus_title 'Подтверждение — Приложения NekoOS'
 }
 accept_plan() { key Tab space; }
 polkit_dialog() {
@@ -87,7 +92,7 @@ test ! -e /var/lib/pacman/db.lck
 OFFLINE = r'''
 plan_window
 accept_plan
-focus_title '^Действие не завершено$'
+focus_title 'Действие не завершено'
 test ! -e /usr/bin/ristretto
 test ! -e /var/lib/pacman/db.lck
 '''
@@ -96,7 +101,7 @@ AFTER = r'''
 key Escape
 viewer
 key ctrl+3
-focus_title '^Обновления . Приложения NekoOS$'
+focus_title 'Обновления — Приложения NekoOS'
 '''
 
 INSTALL = r'''
@@ -128,7 +133,7 @@ plan_window
 accept_plan
 polkit_dialog
 key Escape
-focus_title '^Действие не завершено$'
+focus_title 'Действие не завершено'
 test -x /usr/bin/ristretto
 test ! -e /var/lib/pacman/db.lck
 key Escape
@@ -177,11 +182,11 @@ pkaction --action-id org.nekoos.apps.remove
         # Send physical keys, not precomposed text. On the stock us,ru
         # layout the following two queries are "текст" and "фото".
         hardware('alt-shift', 'ctrl-f', 'n', 't', 'r', 'c', 'n')
-        stage('russian_text', "focus_title '^Mousepad . Приложения NekoOS$'\n")
+        stage('russian_text', "focus_title 'Mousepad — Приложения NekoOS'\n")
         hardware('ctrl-f', 'a', 'j', 'n', 'j')
         stage('russian_photos', 'viewer\n', True)
         hardware('ctrl-i')
-        stage('russian_shortcut', "focus_title '^Подтверждение . Приложения NekoOS$'\n")
+        stage('russian_shortcut', "focus_title 'Подтверждение — Приложения NekoOS'\n")
         hardware('esc', 'alt-shift')
         stage('english', 'viewer\n')
         stage('preview', CANCEL, True)
