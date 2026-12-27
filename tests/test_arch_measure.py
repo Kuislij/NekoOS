@@ -1,0 +1,99 @@
+"""Space reports must not count shared images twice or suggest user data."""
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import arch_measure as measure
+
+
+class MeasurementTests(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name).resolve()
+        for func in ('commit', 'windows_host'):
+            stub = patch.object(measure, func, return_value={})
+            stub.start()
+            self.addCleanup(stub.stop)
+
+    def write(self, name):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'KEEP')
+        return path
+
+    def test_sparse_and_shared_disks_do_not_inflate_savings(self):
+        template = self.write('out/arch/images/system-template.img')
+        with template.open('a+b') as handle:
+            handle.truncate(128 * 1024**2)
+        overlay = self.write('out/arch/disks/system.qcow2')
+        os.link(template, overlay.parent / 'base.img')
+        report = measure.inventory(self.root)
+        base = report['groups']['system_template']
+        ordinary = report['groups']['ordinary_vm']
+        self.assertEqual(base['logical_bytes'], 128 * 1024**2)
+        self.assertEqual(base['allocated_bytes'], template.stat().st_blocks * 512)
+        self.assertEqual(ordinary['shared_bytes'], base['allocated_bytes'])
+        self.assertEqual(report['unique_group_bytes'], base['allocated_bytes'] + overlay.stat().st_blocks * 512)
+        self.assertEqual(report['review_total_bytes'], 0)
+        self.assertEqual(template.stat().st_nlink, 2)
+
+    def test_excludes_links_unknown_files_vm_data_and_the_last_generation(self):
+        active, previous = ('gen-' + digit * 32 for digit in '12')
+        home = self.write('out/arch/managed/home.img')
+        for identifier in (active, previous):
+            self.write(f'out/arch/managed/{identifier}.qcow2')
+        (home.parent / 'state.json').write_text(json.dumps({'active': active, 'previous': previous}))
+        log = self.write('build/logs/arch-apps.log')
+        self.write('build/logs/private.log')
+        self.write('build/logs/arch-apps.txt')
+        os.link(home, log.parent / 'arch-home.log')
+        (log.parent / 'arch-session.log').symlink_to(home)
+        self.write('out/previews/holiday.png')
+        self.write('cache/arch/packages/unrelated.zip')
+        cache = self.write('cache/arch/packages/thunar-1-x86_64.pkg.tar.zst')
+        report = measure.inventory(self.root)
+        self.assertEqual(set(report['managed_breakdown']), {'active', 'previous', 'home'})
+        self.assertEqual(report['review_total_bytes'], (log.stat().st_blocks + cache.stat().st_blocks) * 512)
+        self.assertEqual(report['groups']['logs']['review_files'], 1)
+        self.assertTrue(report['review_only'])
+        self.assertEqual(home.read_bytes(), b'KEEP')
+        self.assertTrue(cache.exists())
+        self.assertIn('без удаления', measure.describe(report))
+
+    def test_never_follows_indirect_artifacts_or_manifest_paths(self):
+        outside = self.write('private/arch-doc.log')
+        (self.root / 'build').symlink_to(outside.parent, target_is_directory=True)
+        state = self.write('out/arch/managed/state.json')
+        state.write_text(json.dumps({'active': '../../../private', 'previous': []}))
+        report = measure.inventory(self.root)
+        self.assertNotIn('active', report['managed_breakdown'])
+        self.assertNotIn('previous', report['managed_breakdown'])
+        self.assertFalse(report['groups']['logs']['review_files'])
+        self.assertEqual(outside.read_bytes(), b'KEEP')
+
+    def test_peak_records_transient_growth_and_keeps_failure_visible(self):
+        with patch.object(measure, 'counters', side_effect=[(100, 10), (310, 260), (140, 280)]), \
+                patch.object(measure.subprocess, 'Popen') as launch:
+            proc = launch.return_value.__enter__.return_value
+            proc.returncode = None
+
+            def finish(timeout):
+                if proc.wait.call_count == 1:
+                    raise measure.subprocess.TimeoutExpired('build', timeout)
+                proc.returncode = 9
+            proc.wait.side_effect = finish
+            self.assertEqual(measure.peak(self.root, 'build'), 9)
+            launch.assert_called_once_with(['bash', 'os', 'arch', 'build'], cwd=self.root)
+        report = json.loads((self.root / 'build/logs/arch-peak-build.json').read_text())
+        self.assertEqual(report['peak_extra_bytes'], 210)
+        self.assertEqual(report['written_bytes'], 270)
+        self.assertEqual(report['result'], 'failed')
+        self.assertEqual(report['samples'][-1][1], 40)
+        with self.assertRaises(ValueError):
+            measure.peak(self.root, 'clean-cache')

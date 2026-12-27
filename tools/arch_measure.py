@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""Read-only storage inventory and peak measurements for predefined NekoOS QA commands."""
+import argparse
+import base64
+import datetime
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import time
+
+import arch_vm as vm
+
+ROOT = Path(__file__).resolve().parents[1]
+JOBS = {
+    'build': ['build'],
+    'iso-build': ['iso', 'build'],
+    'test-apps': ['test-apps', '--installed-client'],
+    'test-managed-apps': ['update', 'test-apps'],
+    'test-update': ['update', 'test'],
+    'test-boot': ['update', 'test-boot'],
+    'test-cache': ['update', 'test-cache'],
+}
+
+
+def utc_now():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+
+
+def commit(root):
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=root, text=True, timeout=15).strip()
+    try:
+        return {'commit': git('rev-parse', 'HEAD'), 'source_dirty': bool(git('status', '--porcelain'))}
+    except (OSError, subprocess.SubprocessError):
+        return {'commit': None, 'source_dirty': None}
+
+
+def windows_host():
+    """Only collect volume, file allocation and power state. Do not mount or compact the VHD."""
+    distro = os.environ.get('WSL_DISTRO_NAME')
+    program = shutil.which('powershell.exe')
+    if not distro or not program:
+        return None
+    script = r'''
+$ErrorActionPreference = 'Stop'
+$name = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('DISTRO_DATA'))
+$entry = @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' |
+    Get-ItemProperty | Where-Object { $_.DistributionName -eq $name })
+if ($entry.Count -ne 1) { exit 1 }
+$path = $entry[0].BasePath -replace '^\\\\\?\\', ''
+if ($path -notmatch '^[A-Za-z]:\\') { exit 1 }
+$drive = [IO.DriveInfo]::new($path.Substring(0, 3))
+$info = [ordered]@{
+    volume=$drive.Name.Substring(0, 2)
+    free_bytes=$drive.AvailableFreeSpace
+    vhdx_length_bytes=$null
+    vhdx_allocated_bytes=$null
+    power_source=$null
+    power_scheme=$null
+}
+$files = @(Get-ChildItem -LiteralPath $path -File -Filter '*.vhdx')
+if ($files.Count -eq 1 -and !($files[0].Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    $info.vhdx_length_bytes=$files[0].Length
+    try {
+        $definition = '[DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] public static extern uint GetCompressedFileSizeW(string file, out uint high);'
+        Add-Type -Namespace NekoStorage -Name Kernel -MemberDefinition $definition
+        [uint32]$high = 0
+        $low = [NekoStorage.Kernel]::GetCompressedFileSizeW($files[0].FullName,[ref]$high)
+        if ($low -ne [uint32]::MaxValue) {
+            $info.vhdx_allocated_bytes=([uint64]$high -shl 32) + [uint64]$low
+        }
+    } catch { }
+}
+try {
+    Add-Type -AssemblyName System.Windows.Forms
+    $info.power_source = [Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus.ToString()
+    $scheme = (powercfg.exe /getactivescheme) -join ' '
+    if ($scheme -match '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}') { $info.power_scheme=$Matches[0] }
+} catch { }
+$info | ConvertTo-Json -Compress
+'''.replace('DISTRO_DATA', base64.b64encode(distro.encode()).decode())
+    encoded = base64.b64encode(script.encode('utf-16le')).decode()
+    try:
+        data = subprocess.run([program, '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
+                              capture_output=True, check=True, timeout=20).stdout
+        return json.loads(data)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def bucket(root, relative, eligible=None, *, seen=None):
+    """Do not follow links or cross mounts. Count allocated extents only once per bucket."""
+    path = root / relative
+    stats = {'path': relative, 'files': 0, 'allocated_bytes': 0, 'logical_bytes': 0, 'skipped': 0,
+             'review_bytes': 0, 'review_files': 0, 'review_by_uid': {}, 'shared_bytes': 0}
+    try:
+        vm.safe_directory(path.parent)
+        dev = root.stat().st_dev
+        path.lstat()
+    except FileNotFoundError:
+        return {**stats, 'present': False}
+    except (RuntimeError, OSError):
+        return {**stats, 'present': None, 'skipped': 1}
+    if seen is None:
+        seen = set()
+    todo = [path]
+    while todo:
+        node = todo.pop()
+        try:
+            info = node.lstat()
+            if info.st_dev != dev or stat.S_ISLNK(info.st_mode):
+                stats['skipped'] += 1
+                continue
+            if stat.S_ISDIR(info.st_mode):
+                if os.path.ismount(node):
+                    stats['skipped'] += 1
+                    continue
+                todo.extend(node.iterdir())
+                continue
+            if not stat.S_ISREG(info.st_mode):
+                stats['skipped'] += 1
+                continue
+            pair = info.st_dev, info.st_ino
+            if pair in seen:
+                stats['shared_bytes'] += info.st_blocks * 512
+                continue
+            seen.add(pair)
+            stats['files'] += 1
+            stats['allocated_bytes'] += info.st_blocks * 512
+            stats['logical_bytes'] += info.st_size
+            if (eligible and info.st_nlink == 1 and info.st_uid in (0, os.getuid()) and node.parent == path
+                    and re.fullmatch(eligible, node.name)):
+                stats['review_files'] += 1
+                stats['review_bytes'] += info.st_blocks * 512
+                owner = stats['review_by_uid'].setdefault(str(info.st_uid), {'files': 0, 'bytes': 0})
+                owner['files'] += 1
+                owner['bytes'] += info.st_blocks * 512
+        except OSError:
+            stats['skipped'] += 1
+    return {**stats, 'present': True}
+
+
+def inventory(root):
+    root = vm.safe_directory(root)
+    seen = set()
+    # The ordinary VM usually hard-links its base to the system template.
+    # Charge each inode to the first group only. Breakdowns are independent.
+    groups = {
+        'system_template': bucket(root, 'out/arch/images', seen=seen),
+        'ordinary_vm': bucket(root, 'out/arch/disks', seen=seen),
+        'managed_vm_including_home': bucket(root, 'out/arch/managed', seen=seen),
+        'live_iso': bucket(root, 'out/arch/iso', seen=seen),
+        'arch_cache': bucket(root, 'cache/arch', seen=seen),
+        'logs': bucket(root, 'build/logs', r'arch[-a-zA-Z0-9_.]+\.log', seen=seen),
+        'previews': bucket(root, 'out/previews', r'arch[-a-zA-Z0-9_.]+\.png', seen=seen),
+        'rootfs': bucket(root, 'build/arch/rootfs', seen=seen),
+    }
+    details = {}
+    packages = bucket(root, 'cache/arch/packages', r'[A-Za-z0-9_+@.:-]+\.pkg\.tar\.(?:zst|xz)(?:\.sig)?')
+    groups['arch_cache']['includes_packages'] = True
+    folder = root / 'out/arch/managed'
+    if groups['managed_vm_including_home']['present']:
+        try:
+            vm.safe_directory(folder)
+            if vm.safe_regular(folder / 'state.json').st_size > 1024**2:
+                raise ValueError('Oversized VM manifest')
+            state = vm.read_json(folder / 'state.json')
+            for role in ('active', 'previous'):
+                identifier = state.get(role)
+                if isinstance(identifier, str) and re.fullmatch(r'gen-[0-9a-f]{32}', identifier):
+                    details[role] = bucket(root, f'out/arch/managed/{identifier}.qcow2')
+            details['home'] = bucket(root, 'out/arch/managed/home.img')
+        except (ValueError, RuntimeError, OSError, AttributeError):
+            details['incomplete_metadata'] = True
+    free = shutil.disk_usage(root)
+    return {'format': 1, 'checked_utc': utc_now(), **commit(root),
+            'linux': {'used_bytes': free.used, 'free_bytes': free.free}, 'windows': windows_host(),
+            'groups': groups, 'managed_breakdown': details, 'package_cache': packages,
+            'unique_group_bytes': sum(row['allocated_bytes'] for row in groups.values()),
+            'review_only': True, 'review_total_bytes': sum(row['review_bytes'] for row in [*groups.values(), packages]),
+            'excludes_user_disks_and_home': True}
+
+
+def counters(root):
+    device = root.stat().st_dev
+    disk = Path('/sys/dev/block') / f'{os.major(device)}:{os.minor(device)}' / 'stat'
+    writes = None
+    try:
+        # Linux block stat sectors are always expressed in 512-byte units.
+        writes = int(disk.read_text().split()[6]) * 512
+    except (OSError, ValueError, IndexError):
+        pass
+    return shutil.disk_usage(root).used, writes
+
+
+def peak(root, job):
+    if job not in JOBS:
+        raise ValueError('Unknown QA command')
+    logs = vm.safe_directory(root / 'build/logs', create=True)
+    target = logs / ('arch-peak-' + job + '.json')
+    cmd = ['bash', 'os', 'arch', *JOBS[job]]
+    result = {'format': 1, 'started_utc': utc_now(), **commit(root), 'result': 'running',
+              'command': cmd, 'scope': 'Linux filesystem containing the workspace, including concurrent writes',
+              'windows_before': windows_host(), 'columns': ['elapsed_ms', 'additional_bytes', 'written_bytes']}
+    with vm.open_guarded_log(target) as out:
+        out.write((json.dumps(result) + '\n').encode())
+    before = counters(root)
+    start = time.monotonic()
+    samples = [[0, 0, 0 if before[1] is not None else None]]
+    with subprocess.Popen(cmd, cwd=root) as process:
+        while True:
+            try:
+                process.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                pass
+            used, writes = counters(root)
+            delta = None if writes is None or before[1] is None or writes < before[1] else writes - before[1]
+            samples.append([round((time.monotonic() - start) * 1000), used - before[0], delta])
+            if process.returncode is not None:
+                break
+    result.update(result='passed' if process.returncode == 0 else 'failed', returncode=process.returncode,
+                  duration_ms=samples[-1][0], linux_start_bytes=before[0], peak_extra_bytes=max(s[1] for s in samples),
+                  written_bytes=samples[-1][2], samples=samples, windows_after=windows_host())
+    with vm.open_guarded_log(target) as out:
+        out.write((json.dumps(result, ensure_ascii=False) + '\n').encode())
+    print(f"Отчёт {target.name} · время {result['duration_ms'] / 1000:g} с · "
+          f"прирост занятого места до {result['peak_extra_bytes'] / 1024**3:.2f} ГиБ")
+    return process.returncode
+
+
+def describe(report):
+    def size(value):
+        return f'{value / 1024**3:.2f} ГиБ' if value is not None else 'нет данных'
+
+    lines = ['Занято в Linux — ' + size(report['linux']['used_bytes']),
+             'Свободно в Linux — ' + size(report['linux']['free_bytes'])]
+    if report['windows']:
+        lines.append('VHDX на ' + report['windows']['volume'] + ' — ' +
+                     size(report['windows']['vhdx_allocated_bytes']))
+    for item in report['groups'].values():
+        if item['present'] is False:
+            continue
+        note = ' (нижняя оценка)' if item['skipped'] else ''
+        if item['shared_bytes']:
+            note += f", уже учтено {size(item['shared_bytes'])}"
+        lines.append(f"{item['path']} — {size(item['allocated_bytes'])}{note}")
+    for role, item in report['managed_breakdown'].items():
+        if isinstance(item, dict):
+            lines.append(f"  {role} — {size(item['allocated_bytes'])}")
+    lines.append('Для ручного просмотра, без удаления')
+    for item in [*report['groups'].values(), report['package_cache']]:
+        for owner, group in item['review_by_uid'].items():
+            lines.append(f"{item['path']} · UID {owner} · {group['files']} файлов · до {size(group['bytes'])}")
+    lines.append('Кэш может потребоваться для повторной сборки. Освобождение блоков Linux не уменьшает VHDX автоматически.')
+    return '\n'.join(lines)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    sub = parser.add_subparsers(dest='operation', required=True)
+    sub.add_parser('storage').add_argument('--json', action='store_true')
+    sub.add_parser('peak').add_argument('job', choices=sorted(JOBS))
+    args = parser.parse_args(argv)
+    if os.geteuid() == 0 or sys.platform != 'linux' or str(ROOT).startswith('/mnt/'):
+        parser.error('use the regular user in a native Linux workspace')
+    if args.operation == 'storage':
+        result = inventory(ROOT)
+        print(json.dumps(result, indent=2, ensure_ascii=False) if args.json else describe(result))
+        return 0
+    return peak(ROOT, args.job)
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
+        sys.exit(f'NEKO_MEASUREMENT_FAILED: {error}')
