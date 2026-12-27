@@ -275,6 +275,10 @@ def main(argv=None):
     load.add_argument('--tag', required=True)
     load.add_argument('--boots', type=int, default=5, dest='pairs')
     load.set_defaults(profile='nekoos', delay_fixture_ms=0)
+    pair = sub.add_parser('countdown', allow_abbrev=False)
+    pair.add_argument('--tag', required=True)
+    pair.add_argument('--pairs', type=int, default=5)
+    pair.set_defaults(profile='nekoos', delay_fixture_ms=0)
     for mode in ('limits', 'compare'):
         comparison = sub.add_parser(mode, allow_abbrev=False)
         comparison.add_argument('baseline', type=Path)
@@ -293,7 +297,7 @@ def main(argv=None):
         result = inventory(ROOT)
         print(json.dumps(result, indent=2, ensure_ascii=False) if args.json else describe(result))
         return 0
-    if args.operation in ('desktop', 'latency'):
+    if args.operation in ('desktop', 'latency', 'countdown'):
         import arch_benchmark
         arch_benchmark.main(args)
         return 0

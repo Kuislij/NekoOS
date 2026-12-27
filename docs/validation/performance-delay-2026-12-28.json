@@ -1,0 +1,1669 @@
+{
+  "format": 1,
+  "result": "passed",
+  "scope": "installed-vm",
+  "started_utc": "2026-12-27T21:37:37+00:00",
+  "profile_sha256": "0b99420b2cd84a32cb77c4fa592022ed76f4fad22a08ff737ff3c01106be181f",
+  "snapshot": "2026/09/29",
+  "commit": "6e3980d6acf7bc4ef75c756309a46a1381e14d6a",
+  "source_dirty": false,
+  "machine": {
+    "cpu_model": "11th Gen Intel(R) Core(TM) i5-11260H @ 2.60GHz",
+    "host_cpus": 12,
+    "host_memory_bytes": 8208920576,
+    "host_os": "Linux",
+    "host_kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "architecture": "x86_64",
+    "power": {
+      "power_source": "Online",
+      "power_scheme": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+    },
+    "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)",
+    "cpu": "host",
+    "accel": "kvm",
+    "memory": "2048M",
+    "smp": "2",
+    "machine": "q35",
+    "graphics": "virtio-vga",
+    "network": "none",
+    "firmware": "bios-grub",
+    "host_cache": "warm after verification, not dropped",
+    "guest_cache": "new VM each boot; first login, then reboot with saved profile",
+    "guest_idle_seconds": 6,
+    "storage": "qcow2 over prepared qcow2 over verified raw"
+  },
+  "system_sha256": "9d55ac4c789e92444d537a3af315d0502c77832bbc10ad71ff8257e7f9807d86",
+  "inputs_sha256": {
+    "tools/arch_benchmark_guest.py": "d6fd3b90a50dbf2fce7fad8d6bf0599da60a33db368a7ee8fe5a2e06cd90dc06",
+    "tools/arch_benchmark.py": "e635c94285a6281e6c3f9c5542009235049b472a229964533d3f01f025130d51",
+    "tools/arch_measure.py": "6ff4dc0c47c8868f2d2fc66dbdcc99918a4e85f93f4d6be38bb9be9595bdee6d",
+    "tools/arch_vm.py": "1e41fa689709e862a1410ea4505c047000f42ab2a0d6bf2232c11a18fffa9920"
+  },
+  "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+  "pairs": 5,
+  "profiles": [
+    "nekoos"
+  ],
+  "delay_fixture_ms": 9000,
+  "samples": [
+    {
+      "profile": "nekoos",
+      "pair": 1,
+      "phase": "fresh",
+      "host_events_ms": {
+        "start": 17171,
+        "shell": 17355,
+        "keyboard": 26731,
+        "input": 26812,
+        "settled": 29816,
+        "idle_begin": 29821,
+        "idle_end": 35827,
+        "thunar1": 35867,
+        "thunar2": 36570,
+        "mousepad1": 37253,
+        "mousepad2": 37848,
+        "firefox1": 38371,
+        "firefox2": 41953,
+        "done": 44897
+      },
+      "qemu_idle": {
+        "interval_ms": 6006,
+        "cpu_core_pct": 3.164,
+        "rss_bytes": 1160269824,
+        "disk_read_bytes": 0,
+        "disk_written_bytes": 299008
+      },
+      "guest": {
+        "desktop": {
+          "shell_ms": 11193,
+          "autostart_thunar_ms": 20201,
+          "input_ms": 20650
+        },
+        "idle": {
+          "interval_ms": 6006,
+          "cpu_busy_pct": 0.249,
+          "memory_used_bytes": 596271104,
+          "memory_available_bytes": 1457668096,
+          "swap_used_bytes": 0,
+          "disk_read_bytes": 0,
+          "disk_written_bytes": 81920,
+          "active_services": [
+            "NetworkManager.service",
+            "dbus-broker.service",
+            "lightdm.service",
+            "polkit.service",
+            "serial-getty@ttyS0.service",
+            "systemd-coredumpd.service",
+            "systemd-homed.service",
+            "systemd-hostnamed.service",
+            "systemd-journald.service",
+            "systemd-logind.service",
+            "systemd-networkd.service",
+            "systemd-nsresourced.service",
+            "systemd-resolved.service",
+            "systemd-timesyncd.service",
+            "systemd-udevd.service",
+            "systemd-userdbd.service",
+            "udisks2.service",
+            "upower.service",
+            "user@1000.service"
+          ],
+          "active_cpu_ticks": {
+            "systemd-udevd": 2,
+            "khugepaged": 1,
+            "tumblerd": 1
+          },
+          "ticks_per_second": 100
+        },
+        "applications": [
+          {
+            "application": "thunar",
+            "launch": 1,
+            "window_ms": 452,
+            "action_ms": 578
+          },
+          {
+            "application": "thunar",
+            "launch": 2,
+            "window_ms": 242,
+            "action_ms": 566
+          },
+          {
+            "application": "mousepad",
+            "launch": 1,
+            "window_ms": 294,
+            "action_ms": 505
+          },
+          {
+            "application": "mousepad",
+            "launch": 2,
+            "window_ms": 219,
+            "action_ms": 457
+          },
+          {
+            "application": "firefox",
+            "launch": 1,
+            "window_ms": 2549,
+            "action_ms": 2717
+          },
+          {
+            "application": "firefox",
+            "launch": 2,
+            "window_ms": 2500,
+            "action_ms": 2613
+          }
+        ],
+        "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+        "versions": {
+          "firefox": "156.0.1-1",
+          "grub": "2:2.16-1",
+          "linux": "7.2.7.arch1-1",
+          "mousepad": "0.7.0-1",
+          "systemd": "262-1",
+          "thunar": "4.20.10-1",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-session": "4.20.4-1"
+        },
+        "kernel": "7.2.7-arch1-1",
+        "display": "1280 800",
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "profile": "nekoos",
+      "pair": 1,
+      "phase": "reboot",
+      "host_events_ms": {
+        "start": 20344,
+        "shell": 20560,
+        "keyboard": 29917,
+        "input": 29999,
+        "settled": 33000,
+        "idle_begin": 33006,
+        "idle_end": 39013,
+        "thunar1": 39095,
+        "thunar2": 39580,
+        "mousepad1": 40073,
+        "mousepad2": 40690,
+        "firefox1": 41377,
+        "firefox2": 49966,
+        "done": 51877
+      },
+      "qemu_idle": {
+        "interval_ms": 6007,
+        "cpu_core_pct": 3.663,
+        "rss_bytes": 1171312640,
+        "disk_read_bytes": 0,
+        "disk_written_bytes": 0
+      },
+      "guest": {
+        "desktop": {
+          "shell_ms": 11249,
+          "autostart_thunar_ms": 20258,
+          "input_ms": 20688
+        },
+        "idle": {
+          "interval_ms": 6007,
+          "cpu_busy_pct": 0.332,
+          "memory_used_bytes": 621096960,
+          "memory_available_bytes": 1432842240,
+          "swap_used_bytes": 0,
+          "disk_read_bytes": 0,
+          "disk_written_bytes": 0,
+          "active_services": [
+            "NetworkManager.service",
+            "dbus-broker.service",
+            "lightdm.service",
+            "polkit.service",
+            "serial-getty@ttyS0.service",
+            "systemd-coredumpd.service",
+            "systemd-homed.service",
+            "systemd-hostnamed.service",
+            "systemd-journald.service",
+            "systemd-logind.service",
+            "systemd-networkd.service",
+            "systemd-nsresourced.service",
+            "systemd-resolved.service",
+            "systemd-timesyncd.service",
+            "systemd-udevd.service",
+            "systemd-userdbd.service",
+            "udisks2.service",
+            "upower.service",
+            "user@1000.service"
+          ],
+          "active_cpu_ticks": {
+            "khugepaged": 1,
+            "kworker/1:1-mm_percpu_wq": 1,
+            "python3": 1
+          },
+          "ticks_per_second": 100
+        },
+        "applications": [
+          {
+            "application": "thunar",
+            "launch": 1,
+            "window_ms": 261,
+            "action_ms": 370
+          },
+          {
+            "application": "thunar",
+            "launch": 2,
+            "window_ms": 269,
+            "action_ms": 377
+          },
+          {
+            "application": "mousepad",
+            "launch": 1,
+            "window_ms": 263,
+            "action_ms": 533
+          },
+          {
+            "application": "mousepad",
+            "launch": 2,
+            "window_ms": 309,
+            "action_ms": 568
+          },
+          {
+            "application": "firefox",
+            "launch": 1,
+            "window_ms": 7217,
+            "action_ms": 8143
+          },
+          {
+            "application": "firefox",
+            "launch": 2,
+            "window_ms": 1400,
+            "action_ms": 1568
+          }
+        ],
+        "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+        "versions": {
+          "firefox": "156.0.1-1",
+          "grub": "2:2.16-1",
+          "linux": "7.2.7.arch1-1",
+          "mousepad": "0.7.0-1",
+          "systemd": "262-1",
+          "thunar": "4.20.10-1",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-session": "4.20.4-1"
+        },
+        "kernel": "7.2.7-arch1-1",
+        "display": "1280 800",
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "profile": "nekoos",
+      "pair": 2,
+      "phase": "fresh",
+      "host_events_ms": {
+        "start": 18195,
+        "shell": 18282,
+        "keyboard": 27674,
+        "input": 27754,
+        "settled": 30758,
+        "idle_begin": 30763,
+        "idle_end": 36769,
+        "thunar1": 36806,
+        "thunar2": 37451,
+        "mousepad1": 38099,
+        "mousepad2": 38673,
+        "firefox1": 39204,
+        "firefox2": 43736,
+        "done": 45736
+      },
+      "qemu_idle": {
+        "interval_ms": 6006,
+        "cpu_core_pct": 3.663,
+        "rss_bytes": 1156395008,
+        "disk_read_bytes": 0,
+        "disk_written_bytes": 241664
+      },
+      "guest": {
+        "desktop": {
+          "shell_ms": 11426,
+          "autostart_thunar_ms": 20435,
+          "input_ms": 20898
+        },
+        "idle": {
+          "interval_ms": 6006,
+          "cpu_busy_pct": 0.166,
+          "memory_used_bytes": 595390464,
+          "memory_available_bytes": 1458548736,
+          "swap_used_bytes": 0,
+          "disk_read_bytes": 0,
+          "disk_written_bytes": 81920,
+          "active_services": [
+            "NetworkManager.service",
+            "dbus-broker.service",
+            "lightdm.service",
+            "polkit.service",
+            "serial-getty@ttyS0.service",
+            "systemd-coredumpd.service",
+            "systemd-homed.service",
+            "systemd-hostnamed.service",
+            "systemd-journald.service",
+            "systemd-logind.service",
+            "systemd-networkd.service",
+            "systemd-nsresourced.service",
+            "systemd-resolved.service",
+            "systemd-timesyncd.service",
+            "systemd-udevd.service",
+            "systemd-userdbd.service",
+            "udisks2.service",
+            "upower.service",
+            "user@1000.service"
+          ],
+          "active_cpu_ticks": {
+            "khugepaged": 1,
+            "python3": 1
+          },
+          "ticks_per_second": 100
+        },
+        "applications": [
+          {
+            "application": "thunar",
+            "launch": 1,
+            "window_ms": 333,
+            "action_ms": 533
+          },
+          {
+            "application": "thunar",
+            "launch": 2,
+            "window_ms": 371,
+            "action_ms": 546
+          },
+          {
+            "application": "mousepad",
+            "launch": 1,
+            "window_ms": 279,
+            "action_ms": 506
+          },
+          {
+            "application": "mousepad",
+            "launch": 2,
+            "window_ms": 240,
+            "action_ms": 467
+          },
+          {
+            "application": "firefox",
+            "launch": 1,
+            "window_ms": 3332,
+            "action_ms": 3468
+          },
+          {
+            "application": "firefox",
+            "launch": 2,
+            "window_ms": 1379,
+            "action_ms": 1584
+          }
+        ],
+        "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+        "versions": {
+          "firefox": "156.0.1-1",
+          "grub": "2:2.16-1",
+          "linux": "7.2.7.arch1-1",
+          "mousepad": "0.7.0-1",
+          "systemd": "262-1",
+          "thunar": "4.20.10-1",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-session": "4.20.4-1"
+        },
+        "kernel": "7.2.7-arch1-1",
+        "display": "1280 800",
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "profile": "nekoos",
+      "pair": 2,
+      "phase": "reboot",
+      "host_events_ms": {
+        "start": 16005,
+        "shell": 16272,
+        "keyboard": 25572,
+        "input": 25654,
+        "settled": 28654,
+        "idle_begin": 28662,
+        "idle_end": 34671,
+        "thunar1": 34751,
+        "thunar2": 35236,
+        "mousepad1": 35715,
+        "mousepad2": 36312,
+        "firefox1": 36885,
+        "firefox2": 39523,
+        "done": 41254
+      },
+      "qemu_idle": {
+        "interval_ms": 6009,
+        "cpu_core_pct": 3.162,
+        "rss_bytes": 1173110784,
+        "disk_read_bytes": 0,
+        "disk_written_bytes": 81920
+      },
+      "guest": {
+        "desktop": {
+          "shell_ms": 10011,
+          "autostart_thunar_ms": 19018,
+          "input_ms": 19393
+        },
+        "idle": {
+          "interval_ms": 6010,
+          "cpu_busy_pct": 0.249,
+          "memory_used_bytes": 620773376,
+          "memory_available_bytes": 1433165824,
+          "swap_used_bytes": 0,
+          "disk_read_bytes": 0,
+          "disk_written_bytes": 32768,
+          "active_services": [
+            "NetworkManager.service",
+            "dbus-broker.service",
+            "lightdm.service",
+            "polkit.service",
+            "serial-getty@ttyS0.service",
+            "systemd-coredumpd.service",
+            "systemd-homed.service",
+            "systemd-hostnamed.service",
+            "systemd-journald.service",
+            "systemd-logind.service",
+            "systemd-networkd.service",
+            "systemd-nsresourced.service",
+            "systemd-resolved.service",
+            "systemd-timesyncd.service",
+            "systemd-udevd.service",
+            "systemd-userdbd.service",
+            "udisks2.service",
+            "upower.service",
+            "user@1000.service"
+          ],
+          "active_cpu_ticks": {
+            "khugepaged": 1,
+            "systemd-udevd": 1
+          },
+          "ticks_per_second": 100
+        },
+        "applications": [
+          {
+            "application": "thunar",
+            "launch": 1,
+            "window_ms": 258,
+            "action_ms": 369
+          },
+          {
+            "application": "thunar",
+            "launch": 2,
+            "window_ms": 254,
+            "action_ms": 365
+          },
+          {
+            "application": "mousepad",
+            "launch": 1,
+            "window_ms": 250,
+            "action_ms": 519
+          },
+          {
+            "application": "mousepad",
+            "launch": 2,
+            "window_ms": 225,
+            "action_ms": 495
+          },
+          {
+            "application": "firefox",
+            "launch": 1,
+            "window_ms": 2199,
+            "action_ms": 2310
+          },
+          {
+            "application": "firefox",
+            "launch": 2,
+            "window_ms": 1246,
+            "action_ms": 1353
+          }
+        ],
+        "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+        "versions": {
+          "firefox": "156.0.1-1",
+          "grub": "2:2.16-1",
+          "linux": "7.2.7.arch1-1",
+          "mousepad": "0.7.0-1",
+          "systemd": "262-1",
+          "thunar": "4.20.10-1",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-session": "4.20.4-1"
+        },
+        "kernel": "7.2.7-arch1-1",
+        "display": "1280 800",
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "profile": "nekoos",
+      "pair": 3,
+      "phase": "fresh",
+      "host_events_ms": {
+        "start": 16949,
+        "shell": 17117,
+        "keyboard": 26451,
+        "input": 26573,
+        "settled": 29574,
+        "idle_begin": 29579,
+        "idle_end": 35585,
+        "thunar1": 35668,
+        "thunar2": 36221,
+        "mousepad1": 36917,
+        "mousepad2": 37530,
+        "firefox1": 38088,
+        "firefox2": 42143,
+        "done": 44127
+      },
+      "qemu_idle": {
+        "interval_ms": 6006,
+        "cpu_core_pct": 1.499,
+        "rss_bytes": 1154129920,
+        "disk_read_bytes": 0,
+        "disk_written_bytes": 262144
+      },
+      "guest": {
+        "desktop": {
+          "shell_ms": 10831,
+          "autostart_thunar_ms": 19837,
+          "input_ms": 20287
+        },
+        "idle": {
+          "interval_ms": 6006,
+          "cpu_busy_pct": 0.25,
+          "memory_used_bytes": 600338432,
+          "memory_available_bytes": 1453600768,
+          "swap_used_bytes": 0,
+          "disk_read_bytes": 0,
+          "disk_written_bytes": 77824,
+          "active_services": [
+            "NetworkManager.service",
+            "dbus-broker.service",
+            "lightdm.service",
+            "polkit.service",
+            "serial-getty@ttyS0.service",
+            "systemd-coredumpd.service",
+            "systemd-homed.service",
+            "systemd-hostnamed.service",
+            "systemd-journald.service",
+            "systemd-logind.service",
+            "systemd-networkd.service",
+            "systemd-nsresourced.service",
+            "systemd-resolved.service",
+            "systemd-timesyncd.service",
+            "systemd-udevd.service",
+            "systemd-userdbd.service",
+            "udisks2.service",
+            "upower.service",
+            "user@1000.service"
+          ],
+          "active_cpu_ticks": {
+            "khugepaged": 1,
+            "python3": 1
+          },
+          "ticks_per_second": 100
+        },
+        "applications": [
+          {
+            "application": "thunar",
+            "launch": 1,
+            "window_ms": 303,
+            "action_ms": 425
+          },
+          {
+            "application": "thunar",
+            "launch": 2,
+            "window_ms": 471,
+            "action_ms": 580
+          },
+          {
+            "application": "mousepad",
+            "launch": 1,
+            "window_ms": 269,
+            "action_ms": 547
+          },
+          {
+            "application": "mousepad",
+            "launch": 2,
+            "window_ms": 258,
+            "action_ms": 481
+          },
+          {
+            "application": "firefox",
+            "launch": 1,
+            "window_ms": 3163,
+            "action_ms": 3324
+          },
+          {
+            "application": "firefox",
+            "launch": 2,
+            "window_ms": 1432,
+            "action_ms": 1620
+          }
+        ],
+        "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+        "versions": {
+          "firefox": "156.0.1-1",
+          "grub": "2:2.16-1",
+          "linux": "7.2.7.arch1-1",
+          "mousepad": "0.7.0-1",
+          "systemd": "262-1",
+          "thunar": "4.20.10-1",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-session": "4.20.4-1"
+        },
+        "kernel": "7.2.7-arch1-1",
+        "display": "1280 800",
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "profile": "nekoos",
+      "pair": 3,
+      "phase": "reboot",
+      "host_events_ms": {
+        "start": 16805,
+        "shell": 16929,
+        "keyboard": 26259,
+        "input": 26339,
+        "settled": 29349,
+        "idle_begin": 29354,
+        "idle_end": 35360,
+        "thunar1": 35445,
+        "thunar2": 36054,
+        "mousepad1": 36557,
+        "mousepad2": 37112,
+        "firefox1": 37702,
+        "firefox2": 40494,
+        "done": 42260
+      },
+      "qemu_idle": {
+        "interval_ms": 6006,
+        "cpu_core_pct": 3.829,
+        "rss_bytes": 1171275776,
+        "disk_read_bytes": 0,
+        "disk_written_bytes": 73728
+      },
+      "guest": {
+        "desktop": {
+          "shell_ms": 10533,
+          "autostart_thunar_ms": 19542,
+          "input_ms": 19943
+        },
+        "idle": {
+          "interval_ms": 6006,
+          "cpu_busy_pct": 0.332,
+          "memory_used_bytes": 612397056,
+          "memory_available_bytes": 1441542144,
+          "swap_used_bytes": 0,
+          "disk_read_bytes": 0,
+          "disk_written_bytes": 32768,
+          "active_services": [
+            "NetworkManager.service",
+            "dbus-broker.service",
+            "lightdm.service",
+            "polkit.service",
+            "serial-getty@ttyS0.service",
+            "systemd-coredumpd.service",
+            "systemd-homed.service",
+            "systemd-hostnamed.service",
+            "systemd-journald.service",
+            "systemd-logind.service",
+            "systemd-networkd.service",
+            "systemd-nsresourced.service",
+            "systemd-resolved.service",
+            "systemd-timesyncd.service",
+            "systemd-udevd.service",
+            "systemd-userdbd.service",
+            "udisks2.service",
+            "upower.service",
+            "user@1000.service"
+          ],
+          "active_cpu_ticks": {
+            "khugepaged": 1,
+            "kworker/u8:4-events_unbound": 1,
+            "wrapper-2.0": 1
+          },
+          "ticks_per_second": 100
+        },
+        "applications": [
+          {
+            "application": "thunar",
+            "launch": 1,
+            "window_ms": 336,
+            "action_ms": 467
+          },
+          {
+            "application": "thunar",
+            "launch": 2,
+            "window_ms": 279,
+            "action_ms": 388
+          },
+          {
+            "application": "mousepad",
+            "launch": 1,
+            "window_ms": 244,
+            "action_ms": 493
+          },
+          {
+            "application": "mousepad",
+            "launch": 2,
+            "window_ms": 259,
+            "action_ms": 511
+          },
+          {
+            "application": "firefox",
+            "launch": 1,
+            "window_ms": 2314,
+            "action_ms": 2418
+          },
+          {
+            "application": "firefox",
+            "launch": 2,
+            "window_ms": 1350,
+            "action_ms": 1419
+          }
+        ],
+        "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+        "versions": {
+          "firefox": "156.0.1-1",
+          "grub": "2:2.16-1",
+          "linux": "7.2.7.arch1-1",
+          "mousepad": "0.7.0-1",
+          "systemd": "262-1",
+          "thunar": "4.20.10-1",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-session": "4.20.4-1"
+        },
+        "kernel": "7.2.7-arch1-1",
+        "display": "1280 800",
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "profile": "nekoos",
+      "pair": 4,
+      "phase": "fresh",
+      "host_events_ms": {
+        "start": 17203,
+        "shell": 17425,
+        "keyboard": 26772,
+        "input": 26852,
+        "settled": 29853,
+        "idle_begin": 29857,
+        "idle_end": 35864,
+        "thunar1": 35969,
+        "thunar2": 36624,
+        "mousepad1": 37250,
+        "mousepad2": 37845,
+        "firefox1": 38483,
+        "firefox2": 43269,
+        "done": 45193
+      },
+      "qemu_idle": {
+        "interval_ms": 6007,
+        "cpu_core_pct": 3.329,
+        "rss_bytes": 1162727424,
+        "disk_read_bytes": 0,
+        "disk_written_bytes": 393216
+      },
+      "guest": {
+        "desktop": {
+          "shell_ms": 10997,
+          "autostart_thunar_ms": 20001,
+          "input_ms": 20424
+        },
+        "idle": {
+          "interval_ms": 6006,
+          "cpu_busy_pct": 0.249,
+          "memory_used_bytes": 600170496,
+          "memory_available_bytes": 1453768704,
+          "swap_used_bytes": 0,
+          "disk_read_bytes": 0,
+          "disk_written_bytes": 81920,
+          "active_services": [
+            "NetworkManager.service",
+            "dbus-broker.service",
+            "lightdm.service",
+            "polkit.service",
+            "serial-getty@ttyS0.service",
+            "systemd-coredumpd.service",
+            "systemd-homed.service",
+            "systemd-hostnamed.service",
+            "systemd-journald.service",
+            "systemd-logind.service",
+            "systemd-networkd.service",
+            "systemd-nsresourced.service",
+            "systemd-resolved.service",
+            "systemd-timesyncd.service",
+            "systemd-udevd.service",
+            "systemd-userdbd.service",
+            "udisks2.service",
+            "upower.service",
+            "user@1000.service"
+          ],
+          "active_cpu_ticks": {
+            "python3": 2,
+            "khugepaged": 1,
+            "systemd-udevd": 1
+          },
+          "ticks_per_second": 100
+        },
+        "applications": [
+          {
+            "application": "thunar",
+            "launch": 1,
+            "window_ms": 280,
+            "action_ms": 537
+          },
+          {
+            "application": "thunar",
+            "launch": 2,
+            "window_ms": 276,
+            "action_ms": 489
+          },
+          {
+            "application": "mousepad",
+            "launch": 1,
+            "window_ms": 305,
+            "action_ms": 517
+          },
+          {
+            "application": "mousepad",
+            "launch": 2,
+            "window_ms": 255,
+            "action_ms": 521
+          },
+          {
+            "application": "firefox",
+            "launch": 1,
+            "window_ms": 4019,
+            "action_ms": 4205
+          },
+          {
+            "application": "firefox",
+            "launch": 2,
+            "window_ms": 1447,
+            "action_ms": 1560
+          }
+        ],
+        "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+        "versions": {
+          "firefox": "156.0.1-1",
+          "grub": "2:2.16-1",
+          "linux": "7.2.7.arch1-1",
+          "mousepad": "0.7.0-1",
+          "systemd": "262-1",
+          "thunar": "4.20.10-1",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-session": "4.20.4-1"
+        },
+        "kernel": "7.2.7-arch1-1",
+        "display": "1280 800",
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "profile": "nekoos",
+      "pair": 4,
+      "phase": "reboot",
+      "host_events_ms": {
+        "start": 15752,
+        "shell": 15950,
+        "keyboard": 25278,
+        "input": 25358,
+        "settled": 28376,
+        "idle_begin": 28381,
+        "idle_end": 34388,
+        "thunar1": 34473,
+        "thunar2": 34928,
+        "mousepad1": 35431,
+        "mousepad2": 36031,
+        "firefox1": 36576,
+        "firefox2": 38890,
+        "done": 40476
+      },
+      "qemu_idle": {
+        "interval_ms": 6007,
+        "cpu_core_pct": 1.332,
+        "rss_bytes": 1171255296,
+        "disk_read_bytes": 0,
+        "disk_written_bytes": 229376
+      },
+      "guest": {
+        "desktop": {
+          "shell_ms": 9939,
+          "autostart_thunar_ms": 18948,
+          "input_ms": 19348
+        },
+        "idle": {
+          "interval_ms": 6006,
+          "cpu_busy_pct": 0.249,
+          "memory_used_bytes": 620965888,
+          "memory_available_bytes": 1432973312,
+          "swap_used_bytes": 0,
+          "disk_read_bytes": 0,
+          "disk_written_bytes": 32768,
+          "active_services": [
+            "NetworkManager.service",
+            "dbus-broker.service",
+            "lightdm.service",
+            "polkit.service",
+            "serial-getty@ttyS0.service",
+            "systemd-coredumpd.service",
+            "systemd-homed.service",
+            "systemd-hostnamed.service",
+            "systemd-journald.service",
+            "systemd-logind.service",
+            "systemd-networkd.service",
+            "systemd-nsresourced.service",
+            "systemd-resolved.service",
+            "systemd-timesyncd.service",
+            "systemd-udevd.service",
+            "systemd-userdbd.service",
+            "udisks2.service",
+            "upower.service",
+            "user@1000.service"
+          ],
+          "active_cpu_ticks": {
+            "khugepaged": 1,
+            "python3": 1
+          },
+          "ticks_per_second": 100
+        },
+        "applications": [
+          {
+            "application": "thunar",
+            "launch": 1,
+            "window_ms": 254,
+            "action_ms": 364
+          },
+          {
+            "application": "thunar",
+            "launch": 2,
+            "window_ms": 282,
+            "action_ms": 390
+          },
+          {
+            "application": "mousepad",
+            "launch": 1,
+            "window_ms": 253,
+            "action_ms": 522
+          },
+          {
+            "application": "mousepad",
+            "launch": 2,
+            "window_ms": 216,
+            "action_ms": 467
+          },
+          {
+            "application": "firefox",
+            "launch": 1,
+            "window_ms": 1910,
+            "action_ms": 2013
+          },
+          {
+            "application": "firefox",
+            "launch": 2,
+            "window_ms": 1150,
+            "action_ms": 1255
+          }
+        ],
+        "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+        "versions": {
+          "firefox": "156.0.1-1",
+          "grub": "2:2.16-1",
+          "linux": "7.2.7.arch1-1",
+          "mousepad": "0.7.0-1",
+          "systemd": "262-1",
+          "thunar": "4.20.10-1",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-session": "4.20.4-1"
+        },
+        "kernel": "7.2.7-arch1-1",
+        "display": "1280 800",
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "profile": "nekoos",
+      "pair": 5,
+      "phase": "fresh",
+      "host_events_ms": {
+        "start": 17198,
+        "shell": 17448,
+        "keyboard": 26860,
+        "input": 26940,
+        "settled": 29949,
+        "idle_begin": 29954,
+        "idle_end": 35961,
+        "thunar1": 35999,
+        "thunar2": 36626,
+        "mousepad1": 37257,
+        "mousepad2": 37927,
+        "firefox1": 38490,
+        "firefox2": 42924,
+        "done": 45067
+      },
+      "qemu_idle": {
+        "interval_ms": 6007,
+        "cpu_core_pct": 3.33,
+        "rss_bytes": 1166209024,
+        "disk_read_bytes": 0,
+        "disk_written_bytes": 278528
+      },
+      "guest": {
+        "desktop": {
+          "shell_ms": 11197,
+          "autostart_thunar_ms": 20206,
+          "input_ms": 20690
+        },
+        "idle": {
+          "interval_ms": 6007,
+          "cpu_busy_pct": 0.415,
+          "memory_used_bytes": 595189760,
+          "memory_available_bytes": 1458749440,
+          "swap_used_bytes": 0,
+          "disk_read_bytes": 0,
+          "disk_written_bytes": 81920,
+          "active_services": [
+            "NetworkManager.service",
+            "dbus-broker.service",
+            "lightdm.service",
+            "polkit.service",
+            "serial-getty@ttyS0.service",
+            "systemd-coredumpd.service",
+            "systemd-homed.service",
+            "systemd-hostnamed.service",
+            "systemd-journald.service",
+            "systemd-logind.service",
+            "systemd-networkd.service",
+            "systemd-nsresourced.service",
+            "systemd-resolved.service",
+            "systemd-timesyncd.service",
+            "systemd-udevd.service",
+            "systemd-userdbd.service",
+            "udisks2.service",
+            "upower.service",
+            "user@1000.service"
+          ],
+          "active_cpu_ticks": {
+            "khugepaged": 1,
+            "systemd-udevd": 1,
+            "xfce4-session": 1,
+            "Thunar": 1
+          },
+          "ticks_per_second": 100
+        },
+        "applications": [
+          {
+            "application": "thunar",
+            "launch": 1,
+            "window_ms": 372,
+            "action_ms": 506
+          },
+          {
+            "application": "thunar",
+            "launch": 2,
+            "window_ms": 279,
+            "action_ms": 464
+          },
+          {
+            "application": "mousepad",
+            "launch": 1,
+            "window_ms": 419,
+            "action_ms": 593
+          },
+          {
+            "application": "mousepad",
+            "launch": 2,
+            "window_ms": 258,
+            "action_ms": 470
+          },
+          {
+            "application": "firefox",
+            "launch": 1,
+            "window_ms": 3478,
+            "action_ms": 3637
+          },
+          {
+            "application": "firefox",
+            "launch": 2,
+            "window_ms": 1600,
+            "action_ms": 1742
+          }
+        ],
+        "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+        "versions": {
+          "firefox": "156.0.1-1",
+          "grub": "2:2.16-1",
+          "linux": "7.2.7.arch1-1",
+          "mousepad": "0.7.0-1",
+          "systemd": "262-1",
+          "thunar": "4.20.10-1",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-session": "4.20.4-1"
+        },
+        "kernel": "7.2.7-arch1-1",
+        "display": "1280 800",
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "profile": "nekoos",
+      "pair": 5,
+      "phase": "reboot",
+      "host_events_ms": {
+        "start": 20875,
+        "shell": 21150,
+        "keyboard": 30541,
+        "input": 30621,
+        "settled": 33640,
+        "idle_begin": 33655,
+        "idle_end": 39668,
+        "thunar1": 39798,
+        "thunar2": 40486,
+        "mousepad1": 41158,
+        "mousepad2": 41909,
+        "firefox1": 42583,
+        "firefox2": 45369,
+        "done": 49420
+      },
+      "qemu_idle": {
+        "interval_ms": 6012,
+        "cpu_core_pct": 4.325,
+        "rss_bytes": 1165131776,
+        "disk_read_bytes": 0,
+        "disk_written_bytes": 393216
+      },
+      "guest": {
+        "desktop": {
+          "shell_ms": 14532,
+          "autostart_thunar_ms": 23540,
+          "input_ms": 24002
+        },
+        "idle": {
+          "interval_ms": 6012,
+          "cpu_busy_pct": 0.415,
+          "memory_used_bytes": 620544000,
+          "memory_available_bytes": 1433395200,
+          "swap_used_bytes": 0,
+          "disk_read_bytes": 0,
+          "disk_written_bytes": 36864,
+          "active_services": [
+            "NetworkManager.service",
+            "dbus-broker.service",
+            "lightdm.service",
+            "polkit.service",
+            "serial-getty@ttyS0.service",
+            "systemd-coredumpd.service",
+            "systemd-homed.service",
+            "systemd-hostnamed.service",
+            "systemd-journald.service",
+            "systemd-logind.service",
+            "systemd-networkd.service",
+            "systemd-nsresourced.service",
+            "systemd-resolved.service",
+            "systemd-timesyncd.service",
+            "systemd-udevd.service",
+            "systemd-userdbd.service",
+            "udisks2.service",
+            "upower.service",
+            "user@1000.service"
+          ],
+          "active_cpu_ticks": {
+            "systemd-udevd": 1,
+            "at-spi-bus-laun": 1,
+            "Thunar": 1,
+            "python3": 1
+          },
+          "ticks_per_second": 100
+        },
+        "applications": [
+          {
+            "application": "thunar",
+            "launch": 1,
+            "window_ms": 400,
+            "action_ms": 549
+          },
+          {
+            "application": "thunar",
+            "launch": 2,
+            "window_ms": 343,
+            "action_ms": 495
+          },
+          {
+            "application": "mousepad",
+            "launch": 1,
+            "window_ms": 376,
+            "action_ms": 629
+          },
+          {
+            "application": "mousepad",
+            "launch": 2,
+            "window_ms": 305,
+            "action_ms": 588
+          },
+          {
+            "application": "firefox",
+            "launch": 1,
+            "window_ms": 2299,
+            "action_ms": 2468
+          },
+          {
+            "application": "firefox",
+            "launch": 2,
+            "window_ms": 3011,
+            "action_ms": 3448
+          }
+        ],
+        "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+        "versions": {
+          "firefox": "156.0.1-1",
+          "grub": "2:2.16-1",
+          "linux": "7.2.7.arch1-1",
+          "mousepad": "0.7.0-1",
+          "systemd": "262-1",
+          "thunar": "4.20.10-1",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-session": "4.20.4-1"
+        },
+        "kernel": "7.2.7-arch1-1",
+        "display": "1280 800",
+        "interfaces": [
+          "lo"
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "nekoos/fresh": {
+      "vm_to_desktop_ms": {
+        "n": 5,
+        "median": 17425,
+        "min": 17117,
+        "max": 18282,
+        "mad": 70
+      },
+      "vm_to_input_ms": {
+        "n": 5,
+        "median": 26852,
+        "min": 26573,
+        "max": 27754,
+        "mad": 88
+      },
+      "guest_desktop_ms": {
+        "n": 5,
+        "median": 11193,
+        "min": 10831,
+        "max": 11426,
+        "mad": 196
+      },
+      "guest_input_ms": {
+        "n": 5,
+        "median": 20650,
+        "min": 20287,
+        "max": 20898,
+        "mad": 226
+      },
+      "before_guest_estimate_ms": {
+        "n": 5,
+        "median": 6286,
+        "min": 6162,
+        "max": 6856,
+        "mad": 124
+      },
+      "autostart_thunar_ms": {
+        "n": 5,
+        "median": 20201,
+        "min": 19837,
+        "max": 20435,
+        "mad": 200
+      },
+      "guest_idle_cpu_busy_pct": {
+        "n": 5,
+        "median": 0.249,
+        "min": 0.166,
+        "max": 0.415,
+        "mad": 0.0010000000000000009
+      },
+      "guest_idle_memory_used_bytes": {
+        "n": 5,
+        "median": 596271104,
+        "min": 595189760,
+        "max": 600338432,
+        "mad": 1081344
+      },
+      "guest_idle_disk_read_bytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "mad": 0
+      },
+      "guest_idle_disk_written_bytes": {
+        "n": 5,
+        "median": 81920,
+        "min": 77824,
+        "max": 81920,
+        "mad": 0
+      },
+      "host_qemu_idle_cpu_core_pct": {
+        "n": 5,
+        "median": 3.329,
+        "min": 1.499,
+        "max": 3.663,
+        "mad": 0.16500000000000004
+      },
+      "host_qemu_idle_rss_bytes": {
+        "n": 5,
+        "median": 1160269824,
+        "min": 1154129920,
+        "max": 1166209024,
+        "mad": 3874816
+      },
+      "host_qemu_idle_disk_read_bytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "mad": 0
+      },
+      "host_qemu_idle_disk_written_bytes": {
+        "n": 5,
+        "median": 278528,
+        "min": 241664,
+        "max": 393216,
+        "mad": 20480
+      },
+      "thunar_first_window_ms": {
+        "n": 5,
+        "median": 333,
+        "min": 280,
+        "max": 452,
+        "mad": 39
+      },
+      "thunar_first_action_ms": {
+        "n": 5,
+        "median": 533,
+        "min": 425,
+        "max": 578,
+        "mad": 27
+      },
+      "thunar_repeat_window_ms": {
+        "n": 5,
+        "median": 279,
+        "min": 242,
+        "max": 471,
+        "mad": 37
+      },
+      "thunar_repeat_action_ms": {
+        "n": 5,
+        "median": 546,
+        "min": 464,
+        "max": 580,
+        "mad": 34
+      },
+      "mousepad_first_window_ms": {
+        "n": 5,
+        "median": 294,
+        "min": 269,
+        "max": 419,
+        "mad": 15
+      },
+      "mousepad_first_action_ms": {
+        "n": 5,
+        "median": 517,
+        "min": 505,
+        "max": 593,
+        "mad": 12
+      },
+      "mousepad_repeat_window_ms": {
+        "n": 5,
+        "median": 255,
+        "min": 219,
+        "max": 258,
+        "mad": 3
+      },
+      "mousepad_repeat_action_ms": {
+        "n": 5,
+        "median": 470,
+        "min": 457,
+        "max": 521,
+        "mad": 11
+      },
+      "firefox_first_window_ms": {
+        "n": 5,
+        "median": 3332,
+        "min": 2549,
+        "max": 4019,
+        "mad": 169
+      },
+      "firefox_first_action_ms": {
+        "n": 5,
+        "median": 3468,
+        "min": 2717,
+        "max": 4205,
+        "mad": 169
+      },
+      "firefox_repeat_window_ms": {
+        "n": 5,
+        "median": 1447,
+        "min": 1379,
+        "max": 2500,
+        "mad": 68
+      },
+      "firefox_repeat_action_ms": {
+        "n": 5,
+        "median": 1620,
+        "min": 1560,
+        "max": 2613,
+        "mad": 60
+      }
+    },
+    "nekoos/reboot": {
+      "vm_to_desktop_ms": {
+        "n": 5,
+        "median": 16929,
+        "min": 15950,
+        "max": 21150,
+        "mad": 979
+      },
+      "vm_to_input_ms": {
+        "n": 5,
+        "median": 26339,
+        "min": 25358,
+        "max": 30621,
+        "mad": 981
+      },
+      "guest_desktop_ms": {
+        "n": 5,
+        "median": 10533,
+        "min": 9939,
+        "max": 14532,
+        "mad": 594
+      },
+      "guest_input_ms": {
+        "n": 5,
+        "median": 19943,
+        "min": 19348,
+        "max": 24002,
+        "mad": 595
+      },
+      "before_guest_estimate_ms": {
+        "n": 5,
+        "median": 6396,
+        "min": 6011,
+        "max": 9311,
+        "mad": 222
+      },
+      "autostart_thunar_ms": {
+        "n": 5,
+        "median": 19542,
+        "min": 18948,
+        "max": 23540,
+        "mad": 594
+      },
+      "guest_idle_cpu_busy_pct": {
+        "n": 5,
+        "median": 0.332,
+        "min": 0.249,
+        "max": 0.415,
+        "mad": 0.08299999999999996
+      },
+      "guest_idle_memory_used_bytes": {
+        "n": 5,
+        "median": 620773376,
+        "min": 612397056,
+        "max": 621096960,
+        "mad": 229376
+      },
+      "guest_idle_disk_read_bytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "mad": 0
+      },
+      "guest_idle_disk_written_bytes": {
+        "n": 5,
+        "median": 32768,
+        "min": 0,
+        "max": 36864,
+        "mad": 0
+      },
+      "host_qemu_idle_cpu_core_pct": {
+        "n": 5,
+        "median": 3.663,
+        "min": 1.332,
+        "max": 4.325,
+        "mad": 0.5009999999999999
+      },
+      "host_qemu_idle_rss_bytes": {
+        "n": 5,
+        "median": 1171275776,
+        "min": 1165131776,
+        "max": 1173110784,
+        "mad": 36864
+      },
+      "host_qemu_idle_disk_read_bytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "mad": 0
+      },
+      "host_qemu_idle_disk_written_bytes": {
+        "n": 5,
+        "median": 81920,
+        "min": 0,
+        "max": 393216,
+        "mad": 81920
+      },
+      "thunar_first_window_ms": {
+        "n": 5,
+        "median": 261,
+        "min": 254,
+        "max": 400,
+        "mad": 7
+      },
+      "thunar_first_action_ms": {
+        "n": 5,
+        "median": 370,
+        "min": 364,
+        "max": 549,
+        "mad": 6
+      },
+      "thunar_repeat_window_ms": {
+        "n": 5,
+        "median": 279,
+        "min": 254,
+        "max": 343,
+        "mad": 10
+      },
+      "thunar_repeat_action_ms": {
+        "n": 5,
+        "median": 388,
+        "min": 365,
+        "max": 495,
+        "mad": 11
+      },
+      "mousepad_first_window_ms": {
+        "n": 5,
+        "median": 253,
+        "min": 244,
+        "max": 376,
+        "mad": 9
+      },
+      "mousepad_first_action_ms": {
+        "n": 5,
+        "median": 522,
+        "min": 493,
+        "max": 629,
+        "mad": 11
+      },
+      "mousepad_repeat_window_ms": {
+        "n": 5,
+        "median": 259,
+        "min": 216,
+        "max": 309,
+        "mad": 43
+      },
+      "mousepad_repeat_action_ms": {
+        "n": 5,
+        "median": 511,
+        "min": 467,
+        "max": 588,
+        "mad": 44
+      },
+      "firefox_first_window_ms": {
+        "n": 5,
+        "median": 2299,
+        "min": 1910,
+        "max": 7217,
+        "mad": 100
+      },
+      "firefox_first_action_ms": {
+        "n": 5,
+        "median": 2418,
+        "min": 2013,
+        "max": 8143,
+        "mad": 108
+      },
+      "firefox_repeat_window_ms": {
+        "n": 5,
+        "median": 1350,
+        "min": 1150,
+        "max": 3011,
+        "mad": 104
+      },
+      "firefox_repeat_action_ms": {
+        "n": 5,
+        "median": 1419,
+        "min": 1255,
+        "max": 3448,
+        "mad": 149
+      }
+    }
+  },
+  "finished_utc": "2026-12-27T21:45:54+00:00"
+}

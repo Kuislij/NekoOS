@@ -30,6 +30,22 @@ def messages(events):
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_countdown_keeps_pairs_in_order_and_rejects_missing_or_noisy_proof(self):
+        samples = []
+        for phase in ('fresh', 'reboot'):
+            for n, offset in enumerate((2200, 1800, 2300, 2100, 1900), 1):
+                samples.append(dict(result(16000), pair=n, phase=phase))
+                samples.append(dict(result(16000 + offset), profile='nekoos-3s', pair=n, phase=phase))
+        pairs = bench.paired_results(list(reversed(samples)))
+        self.assertTrue(pairs['fresh/vm_to_input_ms']['consistent_gain'])
+        self.assertFalse(pairs['reboot/guest_input_ms']['consistent_gain'])
+        self.assertEqual(pairs['fresh/vm_to_input_ms']['savings_ms'], [2200, 1800, 2300, 2100, 1900])
+        samples[0]['host_events_ms']['input'] = 25000
+        samples[2]['host_events_ms']['input'] = 30000
+        self.assertFalse(bench.paired_results(samples)['fresh/vm_to_input_ms']['consistent_gain'])
+        with self.assertRaises(ValueError):
+            bench.paired_results(samples[:-1])
+
     def test_summary_separates_profiles_boot_phases_and_clocks(self):
         rows = [result(n) for n in (20, 40, 35, 91, 28)]
         rows.append(dict(result(99), profile='arch-xfce'))

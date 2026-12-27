@@ -45,6 +45,17 @@ sudo -n mv /etc/os-release /etc/os-release.neko-reference
 sudo -n ln -s ../usr/lib/os-release /etc/os-release
 grep -Fx ID=arch /etc/os-release
 '''
+COUNTDOWN = r'''
+# Only this temporary overlay gets the prior countdown. Verify all other
+# bytes by converting the two assignments back in an unprivileged pipe.
+cfg=/boot/grub/grub.cfg
+test "$(sudo -n grep -c '^  set timeout=1$' "$cfg")" = 2
+test "$(sudo -n grep -c '^  set timeout=3$' "$cfg" || true)" = 0
+before=$(sudo -n cat "$cfg" | sha256sum)
+sudo -n sed -i 's/^  set timeout=1$/  set timeout=3/' "$cfg"
+test "$(sudo -n grep -c '^  set timeout=3$' "$cfg")" = 2
+test "$before" = "$(sudo -n sed 's/^  set timeout=3$/  set timeout=1/' "$cfg" | sha256sum)"
+'''
 
 
 def prepare(root, work, verified, profile, stall, *, load_test=False):
@@ -55,17 +66,20 @@ def prepare(root, work, verified, profile, stall, *, load_test=False):
     files.mkdir()
     (files / 'probe.py').write_bytes(vm.read_regular(root / PROBE))
     entry = 'latency.py' if load_test else 'bench.py'
+    client_profile = 'nekoos' if profile == 'nekoos-3s' else profile
     if load_test:
         (files / 'latency.py').write_bytes(vm.read_regular(root / latency.PROBE))
     (files / 'bench.rules').write_text(f'SUBSYSTEM=="virtio-ports", ATTR{{name}}=="{PORT}", '
                                        'OWNER="neko", MODE="0600", SYMLINK+="neko-bench"\n')
     (files / 'bench.desktop').write_text(
         '[Desktop Entry]\nType=Application\nName=Session test\nOnlyShowIn=XFCE;\nTerminal=false\n'
-        f'Exec=/usr/bin/python3 -IB /usr/local/lib/nekoos/{entry} {profile} {stall}\n')
+        f'Exec=/usr/bin/python3 -IB /usr/local/lib/nekoos/{entry} {client_profile} {stall}\n')
     expected = [('probe.py', '/usr/local/lib/nekoos/bench.py'),
                 ('bench.rules', '/etc/udev/rules.d/91-neko-bench.rules'),
                 ('bench.desktop', '/etc/xdg/autostart/neko-bench.desktop')]
     script = PREPARE
+    if profile == 'nekoos-3s':
+        script += COUNTDOWN
     if load_test:
         dest = '/usr/local/lib/nekoos/latency.py'
         expected.append(('latency.py', dest))
@@ -236,11 +250,34 @@ def machine(verified):
             'guest_idle_seconds': 6, 'storage': 'qcow2 over prepared qcow2 over verified raw'}
 
 
-def run(root, verified, selected, repeats, tag, stall=0, *, load_test=False):
+def paired_results(rows):
+    results = {}
+    for phase in ('fresh', 'reboot'):
+        index = {(row['pair'], row['profile']): flatten(row) for row in rows if row['phase'] == phase}
+        numbers = sorted(n for n, profile in index if profile == 'nekoos')
+        if (len(numbers) * 2 != len(index) or any((n, 'nekoos-3s') not in index for n in numbers)
+                or numbers != list(range(1, len(numbers) + 1)) or len(numbers) < 5):
+            raise ValueError('Incomplete countdown pairs')
+        for key in ('vm_to_input_ms', 'before_guest_estimate_ms', 'guest_input_ms'):
+            deltas = [index[n, 'nekoos-3s'][key] - index[n, 'nekoos'][key] for n in numbers]
+            midpoint = statistics.median(deltas)
+            mad = statistics.median(abs(value - midpoint) for value in deltas)
+            wins = sum(d > 0 for d in deltas)
+            results[phase + '/' + key] = {
+                'savings_ms': deltas, 'median_ms': midpoint, 'mad_ms': mad, 'positive': wins,
+                'consistent_gain': wins * 5 >= len(deltas) * 4 and midpoint > max(250, 2 * mad)}
+    return results
+
+
+def run(root, verified, selected, repeats, tag, stall=0, *, load_test=False, countdown=False):
     if (selected not in (*PROFILES, 'both') or not 1 <= repeats <= 40 or not 0 <= stall <= 15000
             or not re.fullmatch('[a-z0-9][a-z0-9-]{0,40}', tag)):
         raise ValueError('Invalid benchmark configuration')
     profiles = list(PROFILES if selected == 'both' else [selected])
+    if countdown:
+        if selected != 'nekoos' or load_test or stall or repeats < 5:
+            raise ValueError('The countdown comparison requires at least five full NekoOS pairs')
+        profiles = ['nekoos', 'nekoos-3s']
     if load_test and (selected != 'nekoos' or stall):
         raise ValueError('The latency scenario requires the ordinary NekoOS profile')
     inputs = (*INPUTS, latency.PROBE, 'tools/arch_latency.py') if load_test else INPUTS
@@ -263,6 +300,9 @@ def run(root, verified, selected, repeats, tag, stall=0, *, load_test=False):
         result['machine']['workload'] = '20 keys + Mousepad save, idle / one gzip -1 / recovery'
         result['machine']['guest_idle_seconds'] = 3
         result['machine']['guest_cache'] = 'fresh VM, one login, three consecutive turns'
+    if countdown:
+        result['scenario'] = 'grub-countdown'
+        result['countdown_seconds'] = {'nekoos': 1, 'nekoos-3s': 3}
 
     def save():
         result['summary'] = summarize(result['samples'])
@@ -296,6 +336,8 @@ def run(root, verified, selected, repeats, tag, stall=0, *, load_test=False):
             raise RuntimeError('Benchmark source changed during the run')
         if vm.sha256_file(verified[0] / 'system-template.img') != result['system_sha256']:
             raise RuntimeError('Benchmark base changed during the run')
+        if countdown:
+            result['paired'] = paired_results(result['samples'])
     except BaseException as error:
         result.update(result='failed', reason=type(error).__name__)
         save()
@@ -309,4 +351,4 @@ def run(root, verified, selected, repeats, tag, stall=0, *, load_test=False):
 def main(args):
     with vm.file_lock(vm.ROOT / 'build/arch/.test.lock'), vm.file_lock(vm.ROOT / 'build/arch/.build.lock', shared=True):
         run(vm.ROOT, vm.verify_images(vm.ROOT), args.profile, args.pairs, args.tag, args.delay_fixture_ms,
-            load_test=args.operation == 'latency')
+            load_test=args.operation == 'latency', countdown=args.operation == 'countdown')
