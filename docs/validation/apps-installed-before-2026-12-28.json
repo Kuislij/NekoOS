@@ -1,0 +1,27 @@
+{
+  "result": "passed",
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "53b3409509e8e99d0452fd48497765a22ef8d37a1f12926fa960216c6ea31236",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "bba552f5f6b329a753b10fd4ad2be7833929c55480f92005cceaf8e9498dcc02",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "tools/arch_vm.py": "ee1aa2754c65ddafab4b44a553d38c0e43b571f78fbd8caa327751d54a3ca361",
+    "tools/arch_apps_test.py": "348b74c9d0be72dfd6d94dde73a8e11964be257378a62378043525971fe64b56"
+  },
+  "base_sha256": "9d55ac4c789e92444d537a3af315d0502c77832bbc10ad71ff8257e7f9807d86",
+  "source": "extra",
+  "package": "ristretto 0.14.0-1",
+  "download_bytes": 275178,
+  "preview_unchanged": true,
+  "invalid_input_refused": true,
+  "busy_refused": true,
+  "installed_client": true,
+  "conflicting_file_preserved": true,
+  "partial_write_bytes": 131072,
+  "modified_partial_file_preserved": true,
+  "retried_after_reboot": true,
+  "installed_binary_bytes": 242400,
+  "installed_and_opened_bios": true,
+  "reopened_file_offline_uefi": true,
+  "removed_without_changing_explicit_packages_or_user_file": true
+}
