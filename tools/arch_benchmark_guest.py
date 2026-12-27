@@ -177,17 +177,25 @@ def measure(emit, profile, stall):
     # The host injects a digit through the emulated keyboard once an actual
     # terminal has focus. Only a file written by that terminal acknowledges it.
     key = Path('/run/user/1000/neko-key')
-    command = 'bash -c \'read -rsn1 -t 25 digit; test "$digit" = 7 && echo yes > /run/user/1000/neko-key\''
+    listening = key.with_suffix('.ready')
+    command = ('bash -c \'stty -echo -icanon min 1; echo ready > /run/user/1000/neko-key.ready; '
+               'read -rsn1 -t 25 digit; test "$digit" = 7 && echo yes > /run/user/1000/neko-key\'')
     terminal = launch('xfce4-terminal', '--disable-server', '--title=Neko-input', '--command=' + command)
-    show('xfce4-terminal', 'Neko-input')
+    # A mapped window may not yet have a listening PTY, and the login
+    # file manager can still take focus. Never resend a lost key.
+    if profile != 'arch-xfce' and 'autostart_thunar_ms' not in ready:
+        wait(lambda: find_window('thunar'), 'autostart Thunar')
+        ready['autostart_thunar_ms'] = elapsed()
+    wait(listening.exists, 'terminal reader')
+    window = show('xfce4-terminal', 'Neko-input')
+    time.sleep(0.1)
+    if int(output('xdotool', 'getactivewindow')) != int(window, 16):
+        raise RuntimeError('Focus lost before keyboard input')
     emit('keyboard')
     wait(lambda: key.exists() and key.read_text().strip() == 'yes', 'keyboard input')
     ready['input_ms'] = elapsed()
     emit('input')
     terminal.wait(timeout=20)
-    if profile != 'arch-xfce' and 'autostart_thunar_ms' not in ready:
-        wait(lambda: find_window('thunar'), 'autostart Thunar')
-        ready['autostart_thunar_ms'] = elapsed()
     time.sleep(3)
     emit('settled')
     at_rest = idle(6, emit)
