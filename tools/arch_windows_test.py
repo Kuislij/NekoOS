@@ -11,6 +11,7 @@ import tempfile
 
 import arch_vm as vm
 import arch_windows_kit as kit
+import arch_windows_profiles as profiles
 from arch_windows_kit import require
 
 ROOT = vm.ROOT
@@ -165,12 +166,13 @@ def verify_runner(events, ref):
             'Missing path or exit tests')
 
 
-def run(build, timeout, *, runner=False):
+def run(build, timeout, *, runner=False, compare=False):
+    runner = runner or compare
     images, hashes, mode = vm.verify_images(ROOT)
     require(mode == 'grub', 'The Windows QA run requires a GRUB disk image')
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
     previews = vm.safe_directory(ROOT / 'out/previews', create=True)
-    prefix = 'arch-runner' if runner else 'arch-windows'
+    prefix = 'arch-windows-profiles' if compare else ('arch-runner' if runner else 'arch-windows')
     summary = logs / f'{prefix}-summary.json'
     data = {'schema': 1, 'result': 'running', 'suite': kit.SUITE, 'system_sha256': hashes['system-template.img'],
             'packages_sha256': hashes['packages.lock'], 'snapshot': kit.SNAPSHOT, 'extra_sha256': kit.EXTRA,
@@ -187,20 +189,26 @@ def run(build, timeout, *, runner=False):
     save()
     with tempfile.TemporaryDirectory(prefix='win-qa-', dir=ROOT / 'build') as name:
         work = Path(name)
-        media, checksum, ref, runner_info = kit.medium(build, work, runner=runner)
+        media, checksum, ref, runner_info = kit.medium(build, work, runner=runner, profiles=compare)
         if runner:
             data['runner'] = runner_info
             for name in ('arch_windows_runner.py', 'arch_runner_guest.py'):
+                data['inputs'][name] = vm.sha256_file(ROOT / 'tools' / name)
+        if compare:
+            data.update(earlier_snapshot=kit.OLDER, earlier_extra_sha256=kit.OLDER_DB[2],
+                        proton='not-tested', protection='shared X11 and Z: maps /, not sandboxed')
+            data['qa_packages'].update({name: sha for name, _, sha in kit.OLDER_PACKAGES.values()})
+            for name in ('arch_windows_profiles.py', 'arch_profiles_guest.py'):
                 data['inputs'][name] = vm.sha256_file(ROOT / 'tools' / name)
         data.update(reference_build=ref['build'], binaries=ref['fixture']['binaries'],
                     reference_sha256=kit.digest(json.dumps(ref, ensure_ascii=False, indent=2).encode() + b'\n'))
         save()
         disk = work / 'system.qcow2'
         vm.create_qcow(disk, images / 'system-template.img')
-        for stage in ('install', 'remove'):
+        for stage in (profiles.STAGES if compare else ('install', 'remove')):
             print('NEKO_WINDOWS', stage, flush=True)
             qmp = work / (stage + '.sock')
-            firmware = vm.uefi_firmware(work) if stage == 'remove' else None
+            firmware = vm.uefi_firmware(work) if stage in ('remove', 'switch') else None
             cmd = vm.qemu_command(disk, mode, headless=True, qmp_path=qmp, firmware=firmware,
                                   offline=True, no_reboot=True)
             cmd += ['-drive', f'file={str(media).replace(",", ",,")},format=raw,if=virtio,readonly=on']
@@ -210,13 +218,14 @@ def run(build, timeout, *, runner=False):
                 try:
                     guest.check(vm.DESKTOP_CHECK, 'NEKO_WIN_DESKTOP')
                     guest.check(MOUNT.replace('@SHA@', checksum), 'NEKO_WIN_MEDIA')
-                    if stage == 'install':
-                        guest.check(INSTALL, 'NEKO_WIN_PACKAGES')
-                    guest.check(CHECK, 'NEKO_WIN_OFFLINE')
-                    if runner:
-                        data['events'].extend(collect_runner(guest, stage, previews))
+                    if compare:
+                        data['events'].extend(profiles.collect(guest, stage, RUNNER_INSTALL, RUNNER_CHECK))
                     else:
-                        data['events'].extend(collect(guest, stage, previews))
+                        if stage == 'install':
+                            guest.check(INSTALL, 'NEKO_WIN_PACKAGES')
+                        guest.check(CHECK, 'NEKO_WIN_OFFLINE')
+                        probe = collect_runner if runner else collect
+                        data['events'].extend(probe(guest, stage, previews))
                 except (RuntimeError, ValueError, OSError):
                     if guest.process.poll() is None:
                         guest.qmp.screenshot(previews / f'{prefix}-failed.png')
@@ -225,6 +234,12 @@ def run(build, timeout, *, runner=False):
             data['boots'].append('uefi' if firmware else 'bios')
             save()
     require(vm.sha256_file(images / 'system-template.img') == data['system_sha256'], 'Base image changed')
+    if compare:
+        profiles.verify(data['events'], ref, CASES)
+        data.update(result='passed', matches=len(CASES) * len(kit.ARCHES) * 2)
+        save()
+        print('NEKO_WINDOWS_PROFILES_PASSED')
+        return
     if runner:
         verify_runner(data['events'], ref)
         data.update(result='passed', windows_guest='not-tested')
@@ -242,13 +257,16 @@ def run(build, timeout, *, runner=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--kit', type=Path, required=True, help='trusted output directory of Test-WindowsProbes.ps1')
-    parser.add_argument('--runner', action='store_true', help='build and exercise the local neko run launcher')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--runner', action='store_true', help='build and exercise the local neko run launcher')
+    mode.add_argument('--profiles', action='store_true', help='check versioned profiles and switch back offline')
     parser.add_argument('--timeout', type=int, default=1200)
     args = parser.parse_args()
     if os.geteuid() == 0 or sys.platform != 'linux' or str(ROOT).startswith('/mnt/') or args.timeout < 1:
         parser.error('use the regular Linux user, native workspace and positive timeout')
     try:
         with vm.file_lock(ROOT / 'build/arch/.test.lock'), vm.file_lock(ROOT / 'build/arch/.build.lock', shared=True):
-            run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout, runner=args.runner)
+            run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout,
+                runner=args.runner, compare=args.profiles)
     except (RuntimeError, ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
         sys.exit(f'NEKO_WINDOWS_FAILED: {error}')

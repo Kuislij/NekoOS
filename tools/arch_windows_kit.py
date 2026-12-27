@@ -26,6 +26,12 @@ PACKAGES = {
     'wine-11.18-1': ('wine-11.18-1-x86_64.pkg.tar.zst', 81033011,
                      'e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53'),
 }
+OLDER = '2026/09/19'
+OLDER_DB = ('extra-20260919.db', 8846331, '10193e9c50bbd53c15bee70e0297f78a9f399f12e2799cd05e8d3980d5f2b0a5')
+OLDER_PACKAGES = {
+    'wine-11.17-1': ('wine-11.17-1-x86_64.pkg.tar.zst', 81886262,
+                     'd251b09f2c7a46b5c434b3b3830c8e0632aeadfff4de9ce7aa0ea0a887f89285')
+}
 
 
 def require(value, message):
@@ -79,12 +85,13 @@ def programs(kit, dest, root=vm.ROOT):
     return reference
 
 
-def signatures(db):
+def signatures(db, *, older=False):
     data = vm.read_regular(db)
-    require(digest(data) == EXTRA, 'Expected the reviewed extra.db from ' + SNAPSHOT)
+    expected, snapshot, versions = (OLDER_DB[2], OLDER, OLDER_PACKAGES) if older else (EXTRA, SNAPSHOT, PACKAGES)
+    require(digest(data) == expected, 'Expected the reviewed extra.db from ' + snapshot)
     result = {}
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
-        for directory, (name, size, sha) in PACKAGES.items():
+        for directory, (name, size, sha) in versions.items():
             entry = archive.getmember(directory + '/desc')
             require(entry.isfile() and entry.size < 65536, 'Invalid package entry')
             fields = {}
@@ -101,17 +108,23 @@ def signatures(db):
 
 
 def download(cache, name, size, expected):
-    allowed = {entry[0]: entry for entry in PACKAGES.values()}
-    require(allowed.get(name) == (name, size, expected), 'Unreviewed test package')
+    entry = (name, size, expected)
+    if entry == OLDER_DB:
+        paths = ('repos/' + OLDER + '/extra/os/x86_64/extra.db',)
+    else:
+        require(entry in PACKAGES.values() or entry in OLDER_PACKAGES.values(), 'Unreviewed test package')
+        snapshot = OLDER if entry in OLDER_PACKAGES.values() else SNAPSHOT
+        package = name.rsplit('-', 3)[0]
+        paths = ('repos/' + snapshot + '/extra/os/x86_64/' + name,
+                 'packages/' + name[0] + '/' + package + '/' + name)
     target = cache / name
     if os.path.lexists(target):
         require(vm.safe_regular(target).st_size == size and vm.sha256_file(target) == expected,
                 'Invalid cached package: ' + name)
         return target
     for host in ('archive.archlinux.org', 'umea.archive.pkgbuild.com'):
-        package = name.rsplit('-', 3)[0]
-        for sub in ('repos/' + SNAPSHOT + '/extra/os/x86_64/', 'packages/' + name[0] + '/' + package + '/'):
-            url = 'https://' + host + '/' + sub + name
+        for sub in paths:
+            url = 'https://' + host + '/' + sub
             with tempfile.NamedTemporaryFile(dir=cache) as output:
                 result = subprocess.run(['curl', '-q', '--fail', '--location', '--silent', '--show-error',
                                          '--proto', '=https', '--proto-redir', '=https', '--max-redirs', '4',
@@ -124,21 +137,27 @@ def download(cache, name, size, expected):
     raise RuntimeError('No verified archive for ' + name)
 
 
-def packages(root, dest):
-    sig = signatures(root / 'build/arch/rootfs/var/lib/pacman/sync/extra.db')
+def packages(root, dest, *, older=False):
     cache = vm.safe_directory(root / 'cache/arch/windows', create=True)
-    for name, size, sha in PACKAGES.values():
+    db = download(cache, *OLDER_DB) if older else root / 'build/arch/rootfs/var/lib/pacman/sync/extra.db'
+    sig = signatures(db, older=older)
+    for name, size, sha in (OLDER_PACKAGES if older else PACKAGES).values():
         cached = download(cache, name, size, sha)
         shutil.copyfile(cached, dest / name)
         require(vm.sha256_file(dest / name) == sha, 'Archive changed during staging')
         (dest / (name + '.sig')).write_bytes(sig[name])
 
 
-def medium(kit, work, root=vm.ROOT, *, runner=False):
+def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False):
     dest = work / 'files'
     dest.mkdir()
     reference = programs(kit, dest, root)
     packages(root, dest)
+    if profiles:
+        require(runner, 'Runtime comparison requires the local runner')
+        (dest / 'older').mkdir()
+        packages(root, dest / 'older', older=True)
+        shutil.copyfile(root / 'tools/arch_profiles_guest.py', dest / 'profiles.py')
     shutil.copyfile(root / 'tools/arch_windows_guest.py', dest / 'exercise.py')
     runner_info = None
     if runner:
@@ -150,5 +169,5 @@ def medium(kit, work, root=vm.ROOT, *, runner=False):
     (dest / 'checksums').write_text(checks, encoding='ascii')
     image = work / 'test.img'
     subprocess.run(['mkfs.ext4', '-q', '-F', '-m', '0', '-d', str(dest), '-L', 'NEKOWINQA',
-                    str(image), '144M'], check=True)
+                    str(image), '224M' if profiles else '144M'], check=True)
     return image, vm.sha256_file(dest / 'checksums'), reference, runner_info
