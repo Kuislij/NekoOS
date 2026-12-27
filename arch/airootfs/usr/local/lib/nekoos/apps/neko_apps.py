@@ -17,6 +17,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arch_app
 import neko_access
+import neko_session
 
 
 CATALOG = Path(__file__).with_name('catalog.json')
@@ -187,6 +188,9 @@ def assess(app, variant, interfaces, architecture='x86_64', edition='desktop', e
     if set(require) - set(variant['features']):
         rejected.append('missing_feature')
     policy = neko_access.disclosure(app['id'], variant)
+    if variant['provider'] == 'arch' and app['id'] in neko_session.BROWSERS and neko_session.active():
+        policy['profile'] = [str(neko_session.profile(app['id'], variant['package_version']))]
+        policy['note'] += ' У этой сборки собственный профиль. Данные прежней версии остаются отдельно.'
     if neko_access.denied(policy, deny):
         rejected.append('access')
     if variant['availability'] != 'present':
@@ -439,11 +443,15 @@ def installed_launcher(record):
     return path
 
 
-def launch(catalog, identity):
+def launch(catalog, identity, urls=()):
     record = preference(catalog, identity, 'plan')
     path = installed_launcher(record)
     if not path:
         raise RuntimeError('Подходящая установленная сборка не найдена. Проверьте версию и источник.')
+    if identity in neko_session.BROWSERS and neko_session.active():
+        return neko_session.open_browser(sys.modules[__name__], identity, record['selected']['package_version'], urls)
+    if urls:
+        raise RuntimeError('Адреса поддержаны только для управляемого профиля браузера.')
     subprocess.run(['/usr/bin/gio', 'launch', str(path)], check=True, timeout=15, cwd=Path.home(),
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -551,7 +559,12 @@ def main(argv=None):
     find = commands.add_parser('search')
     find.add_argument('query', nargs='?', default='')
     find.add_argument('--json', action='store_true')
-    commands.add_parser('open').add_argument('identity')
+    opening = commands.add_parser('open', allow_abbrev=False)
+    opening.add_argument('identity')
+    opening.add_argument('urls', nargs='*')
+    session = commands.add_parser('reconcile', allow_abbrev=False)
+    session.add_argument('--json', action='store_true')
+    session.add_argument('--quiet', action='store_true')
     preview = commands.add_parser('preview', allow_abbrev=False)
     preview.add_argument('file', type=Path)
     access = commands.add_parser('access', allow_abbrev=False)
@@ -591,6 +604,12 @@ def main(argv=None):
         print(neko_access.preview(args['file']))
         return 0
     catalog = local_catalog() if operation != 'unpin' else None
+    if operation == 'reconcile':
+        state = neko_session.reconcile(sys.modules[__name__], catalog)
+        if not args['quiet']:
+            print(json.dumps(state, ensure_ascii=False) if machine else
+                  f"Поколение {state['generation']} · программ из каталога {len(state['installed'])}")
+        return 0
     if operation == 'access':
         identity = args['identity']
         if identity == neko_access.PREVIEW:

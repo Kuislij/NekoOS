@@ -13,7 +13,7 @@ import arch_update as update
 from arch_disk_test import INPUTS, command
 from arch_vm import open_guarded_log, read_regular, sha256_file, verify_images
 
-INPUTS = (*INPUTS, *update.APP_INPUTS, 'tools/arch_managed_apps.py', 'tools/arch_managed_apps_test.py',
+INPUTS = (*INPUTS, 'tools/arch_managed_apps.py', 'tools/arch_managed_apps_test.py',
           'tools/arch_stage_app.sh')
 PAGE = '<!doctype html><meta charset="UTF-8"><title>NekoOS app check</title><h1>NekoOS</h1>'
 DOCUMENT = '/home/neko/Documents/neko-app-check.html'
@@ -76,6 +76,46 @@ def document(path, data, create=False):
     return write + f'test -O {path}\necho "{digest}  {path}" | sha256sum -c -\n'
 
 
+def session_check(identifier, tag, version):
+    # Require the Xfce autostart to publish the active root before invoking
+    # reconciliation manually. The previous boot used this same HOME.
+    script = f'generation={identifier}\n' + r'''
+state="$HOME/.local/state/nekoos/apps"
+current="$state/current.json"
+launcher="$HOME/.local/share/applications/librewolf.desktop"
+profiles="$HOME/.local/share/nekoos/profiles/io.gitlab.librewolf-community/arch"
+test "$(cat /usr/share/nekoos/managed-generation)" = "$generation"
+attempt=0
+until test -s "$current" && grep -qF "$generation" "$current"; do
+    attempt=$((attempt + 1)); test "$attempt" -lt 45; sleep 1
+done
+cmp "$state/generations/$generation.json" "$current"
+neko-apps reconcile --json | python3 -c 'import json,sys; assert json.load(open(sys.argv[1])) == json.load(sys.stdin)' "$current"
+'''
+    if tag == 'install':
+        script += 'gio mime text/html firefox.desktop\n'
+    script += r'''
+LC_ALL=C gio mime text/html > "$HOME/association.txt"
+head -1 "$HOME/association.txt" | grep -F firefox.desktop
+'''
+    if version:
+        script += f'profile="$profiles/{version}"\n' + r'''
+test -O "$launcher"
+desktop-file-validate "$launcher"
+grep -Fx 'X-NekoOS-Owner=neko-apps-v1' "$launcher"
+grep -F "$profile" "$current"
+'''
+        if tag in ('install', 'update'):
+            script += 'test ! -e "$profile"\n'
+        else:
+            script += f'test "$(cat "$profile/neko-version")" = "{version}"\n'
+    else:
+        script += 'test ! -e "$launcher"\n'
+        for value in (apps.WOLF[day][0] for day in (apps.base.SNAPSHOT, apps.TESTING)):
+            script += f'test "$(cat "$profiles/{value}/neko-version")" = "{value}"\n'
+    return script
+
+
 def boot(manager, identifier, tag, version, uefi=False, recovery=None):
     print('NEKO_MANAGED_APPS_BOOT', tag, flush=True)
     with manager.guarded_boot(tag='app-' + tag, uefi=uefi, timeout=manager.timeout, offline=True) as guest:
@@ -88,22 +128,22 @@ def boot(manager, identifier, tag, version, uefi=False, recovery=None):
         checks += document(DOCUMENT, PAGE, tag == 'install')
         if tag != 'install':
             checks += document(AFTER, 'NekoOS after update', tag == 'update')
-        checks += 'neko-apps list --json\n'
+        checks += 'neko-apps list --json\n' + session_check(identifier, tag, version)
         if version:
             checks += f'test "$(pacman -Q librewolf)" = "librewolf {version}"\n'
             checks += f'neko-apps plan {apps.BROWSER} --json | python3 -c \'import json,sys; assert json.load(sys.stdin)["can_open"]\'\n'
-            # Avoid downgrading an actual browser profile when the old binary is restored.
             checks += r'''
 librewolf --version
-scratch=$(mktemp -d)
-HOME="$scratch" XDG_CACHE_HOME="$scratch/cache" XDG_CONFIG_HOME="$scratch/config" XDG_DATA_HOME="$scratch/data" \
-    gio launch /usr/share/applications/librewolf.desktop /home/neko/Documents/neko-app-check.html
+gtk-launch librewolf file:///home/neko/Documents/neko-app-check.html
 attempt=0
 until wmctrl -lx | grep -i librewolf | grep -F 'NekoOS app check'; do
     attempt=$((attempt + 1)); test "$attempt" -lt 90; sleep 1
 done
 wmctrl -a 'NekoOS app check'
+test -O "$profile/places.sqlite"
 '''
+            if tag in ('install', 'update'):
+                checks += f'printf %s {version} > "$profile/neko-version"\n'
         else:
             checks += f'if neko-apps open {apps.BROWSER}; then false; fi\n'
             checks += 'test ! -e /usr/bin/librewolf\ntest ! -e /usr/share/applications/librewolf.desktop\n'
@@ -111,6 +151,14 @@ wmctrl -a 'NekoOS app check'
         if recovery is not None:
             recovery['to_document_ms'] = round((time.monotonic() - recovery.pop('start')) * 1000)
         guest.qmp.screenshot(manager.previews / ('app-' + tag + '.png'))
+        if version:
+            guest.check(r'''
+wmctrl -c 'NekoOS app check'
+attempt=0
+while pgrep -u 1000 -x librewolf >/dev/null; do
+    attempt=$((attempt + 1)); test "$attempt" -lt 45; sleep 1
+done
+''', 'NEKO_MANAGED_BROWSER_CLOSED')
         facts = manager.facts(guest)
         require(state['generations'][identifier]['facts'] == facts, 'Version set changed at boot')
         guest.poweroff()
@@ -136,14 +184,19 @@ def scenario(manager, verified):
     command(manager, 'rollback')
     restored = boot(manager, old, 'rollback', first, recovery=recovery)
     require(restored == installed, 'Rollback did not restore the browser and OS')
-    removed = stage(manager, 'remove', first)
+    command(manager, 'rollback')
+    again = boot(manager, new, 'return', second, uefi=True)
+    require(again == updated, 'Return did not restore the updated browser and OS')
+    removed = stage(manager, 'remove', second)
     final = boot(manager, removed, 'remove', None, uefi=True)
-    require(final == original, 'Removal did not restore the original package inventory')
+    require(final['PACKAGES'] == apps.INVENTORIES[apps.TESTING][()], 'Unexpected testing inventory after removal')
     return {'application': apps.BROWSER, 'installed_version': first, 'updated_version': second,
             'rolled_back_version': first, 'before': original, 'installed': installed,
             'updated': updated, 'after_rollback': restored, 'after_removal': final, 'recovery': recovery,
-            'offline_window_verified': ['install', 'update', 'rollback'],
-            'kept_documents_across_rollback_and_removal': True, 'profiles': 'separate temporary homes',
+            'offline_window_verified': ['install', 'update', 'rollback', 'return'],
+            'kept_documents_across_rollback_and_removal': True, 'profiles': 'separate browser versions in shared HOME',
+            'after_return': again, 'generations': ['A', 'B', 'A', 'B'], 'menu_launch_verified': True,
+            'profile_sentinels_after_removal': True, 'default_browser_preserved': True,
             'bios_uefi_staging': True, 'busy_candidate_refused': True, 'explicit_packages_preserved': True}
 
 

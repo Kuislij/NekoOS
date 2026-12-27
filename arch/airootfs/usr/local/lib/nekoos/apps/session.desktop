@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=NekoOS application inventory
+Name[ru]=Проверка программ NekoOS
+Comment[ru]=Сверка меню и установленных версий после смены системы
+Exec=/usr/local/bin/neko-apps reconcile --quiet
+TryExec=/usr/local/bin/neko-apps
+OnlyShowIn=XFCE;
+Terminal=false
+NoDisplay=true

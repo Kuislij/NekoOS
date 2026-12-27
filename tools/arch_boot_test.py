@@ -207,7 +207,7 @@ def customized_boot(manager, checks):
 def test_boot_guard(root=ROOT):
     inputs = {name: vm.sha256_file(root / name) for name in (
         'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_boot_test.py', 'tools/arch_vm.py',
-        'tools/arch_cache.py', *update.catalog.INPUTS)}
+        'tools/arch_cache.py', *update.HELPER_INPUTS, *update.APP_INPUTS, *update.catalog.INPUTS)}
     summary_path = root / 'build/logs/arch-boot-test-summary.json'
     update.atomic_json(summary_path, {'result': 'running'})
     parent = vm.safe_directory(root / 'build/arch-boot-test', create=True)

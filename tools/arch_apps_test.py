@@ -12,7 +12,8 @@ import arch_vm as vm
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_DIR = Path('arch/airootfs/usr/local/lib/nekoos/apps')
-CLIENT = {name: APP_DIR / name for name in ('neko_apps.py', 'arch_app.py', 'neko_access.py', 'catalog.json')}
+CLIENT = {name: APP_DIR / name for name in ('neko_apps.py', 'arch_app.py', 'neko_access.py', 'neko_session.py',
+                                            'catalog.json')}
 CLIENT['neko-apps'] = Path('arch/airootfs/usr/local/bin/neko-apps')
 INPUTS = [*CLIENT.values(), Path('tools/arch_vm.py'), Path('tools/arch_apps_test.py')]
 
@@ -21,7 +22,7 @@ test "$(id -u)" = 1000
 sudo -k
 printf 'neko\n' | sudo -S -p '' /usr/bin/mount -o ro,nosuid,nodev,noexec /dev/vdb /mnt
 sudo -n /usr/bin/install -d -m 755 /usr/local/lib/nekoos/apps
-sudo -n /usr/bin/install -m 644 /mnt/{neko_apps.py,arch_app.py,neko_access.py,catalog.json} /usr/local/lib/nekoos/apps/
+sudo -n /usr/bin/install -m 644 /mnt/{neko_apps.py,arch_app.py,neko_access.py,neko_session.py,catalog.json} /usr/local/lib/nekoos/apps/
 sudo -n /usr/bin/install -m 755 /mnt/neko-apps /usr/local/bin/neko-apps
 sudo -n /usr/bin/umount /mnt
 '''

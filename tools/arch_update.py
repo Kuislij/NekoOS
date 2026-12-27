@@ -36,7 +36,8 @@ HELPERS = ('/usr/local/lib/nekoos/packages.sh', '/usr/local/bin/neko-update')
 HELPER_INPUTS = tuple('arch/airootfs' + name for name in HELPERS)
 APP_CLIENT = ('/usr/local/bin/neko-apps', '/usr/share/applications/neko-apps.desktop',
               *('/usr/local/lib/nekoos/apps/' + name for name in
-                ('arch_app.py', 'neko_apps.py', 'neko_access.py', 'catalog.json', 'catalog.c', 'build.sh')))
+                ('arch_app.py', 'neko_apps.py', 'neko_access.py', 'neko_session.py', 'session.desktop',
+                 'catalog.json', 'catalog.c', 'build.sh')))
 APP_INPUTS = tuple('arch/airootfs' + name for name in APP_CLIENT)
 
 
@@ -633,7 +634,16 @@ class Manager:
     def install_app_client(self, guest):
         for source, target in zip(APP_INPUTS, APP_CLIENT):
             self.upload_script(guest, vm.read_regular(self.root / source), target)
-        guest.check('sudo -n bash /usr/local/lib/nekoos/apps/build.sh', 'NEKO_MANAGED_CLIENT_READY')
+        guest.check('sudo -n bash /usr/local/lib/nekoos/apps/build.sh\n'
+                    'sudo -n install -Dm0644 /usr/local/lib/nekoos/apps/session.desktop '
+                    '/etc/xdg/autostart/neko-session-apps.desktop', 'NEKO_MANAGED_CLIENT_READY')
+
+    @staticmethod
+    def mark_generation(guest, identifier):
+        if not ID.fullmatch(identifier):
+            raise RuntimeError('Invalid generation identifier')
+        guest.check(f"printf '%s\\n' {identifier} | sudo -n tee /usr/share/nekoos/managed-generation >/dev/null\n"
+                    f'test "$(cat /usr/share/nekoos/managed-generation)" = {identifier}', 'NEKO_GENERATION_READY')
 
     @staticmethod
     def upload_script(guest, payload, target):
@@ -713,6 +723,8 @@ class Manager:
         with self.boot(root_disk, self.home, 'init', offline=True) as guest:
             guest.check(MIGRATE, 'NEKO_HOME_IMPORTED')
             self.install_helper(guest)
+            self.install_app_client(guest)
+            self.mark_generation(guest, identifier)
             guest.check(HOME_CHECK, 'NEKO_HOME_READY')
             facts = self.facts(guest)
             guest.poweroff()
@@ -775,6 +787,7 @@ class Manager:
                                offline=fault == 'offline', home_format='qcow2', downloads=downloads) as guest:
                     guest.check(HOME_CHECK, 'NEKO_STAGE_HOME_READY')
                     self.install_helper(guest)
+                    self.mark_generation(guest, identifier)
                     if change:
                         self.install_app_client(guest)
                         guest.check(applications.check_before(change), 'NEKO_APP_BEFORE_READY')
@@ -980,7 +993,7 @@ def check_rollback(manager, before, checks):
 def test_updates(root=ROOT, timeout=1200):
     inputs = {name: vm.sha256_file(root / name) for name in (
         'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_cache.py', 'tools/arch_vm.py', *HELPER_INPUTS,
-        *catalog.INPUTS)}
+        *APP_INPUTS, *catalog.INPUTS)}
     atomic_json(root / 'build/logs/arch-update-test-summary.json', {'result': 'running'})
     verified = vm.verify_images(root)
     work_parent = vm.safe_directory(root / 'build/arch-update', create=True)
