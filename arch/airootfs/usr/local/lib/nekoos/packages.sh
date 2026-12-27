@@ -67,7 +67,13 @@ neko_package_plan() {
     local config=$1 snapshot=$2 cache=$3 work=$4 shared=${5:-}
     local name filename digest repo signature surplus archive proof origin available
     local -A seen=()
-    pacman --config "$config" -Sup --print-format '%n %f %h %r %g' > "$work/plan" ||
+    local -a selection=(-Sup)
+    if (( $# > 5 )); then
+        [[ $# == 6 && ( $6 == extra/ristretto || $6 == extra/librewolf ) ]] ||
+            neko_package_error invalid_plan transaction
+        selection=(-Sp --needed --noconfirm "$6")
+    fi
+    pacman --config "$config" "${selection[@]}" --print-format '%n %f %h %r %g' > "$work/plan" ||
         neko_package_error plan_failed transaction
     while read -r name filename digest repo signature surplus; do
         [[ "$name" =~ ^[a-zA-Z0-9@_+.-]+$ && "$name" != . && "$name" != .. &&

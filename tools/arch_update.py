@@ -34,6 +34,10 @@ HOME_FILE = '/home/neko/Documents/Neko-update-check.txt'
 AFTER_FILE = '/home/neko/after-update/README.txt'
 HELPERS = ('/usr/local/lib/nekoos/packages.sh', '/usr/local/bin/neko-update')
 HELPER_INPUTS = tuple('arch/airootfs' + name for name in HELPERS)
+APP_CLIENT = ('/usr/local/bin/neko-apps', '/usr/share/applications/neko-apps.desktop',
+              *('/usr/local/lib/nekoos/apps/' + name for name in
+                ('arch_app.py', 'neko_apps.py', 'catalog.json', 'catalog.c', 'build.sh')))
+APP_INPUTS = tuple('arch/airootfs' + name for name in APP_CLIENT)
 
 
 class BootFailure(RuntimeError):
@@ -244,7 +248,7 @@ class Manager:
                 raise RuntimeError('Invalid generation metadata')
         pending = state['pending']
         if pending is not None:
-            if (not isinstance(pending, dict) or set(pending) - {'approval_sha256'} not in (
+            if (not isinstance(pending, dict) or set(pending) - {'approval_sha256', 'application'} not in (
                     {'id', 'phase', 'release'}, {'id', 'phase', 'release', 'source'},
                     {'id', 'phase', 'release', 'source', 'private_home'})
                     or not isinstance(pending['id'], str)
@@ -265,7 +269,7 @@ class Manager:
             release_record(pending['release'])
             self.disk(pending['id'])
             record = state['generations'][pending['id']]
-            if record['snapshot'] != pending['release']['snapshot']:
+            if 'application' not in pending and record['snapshot'] != pending['release']['snapshot']:
                 raise RuntimeError('Candidate snapshot does not match its transaction')
             if pending['phase'] == 'ready' and (record['seal'] is None or
                     set(record['facts']) != {'KERNEL', 'PACKAGES'} or
@@ -306,6 +310,9 @@ class Manager:
                 raise RuntimeError('Bootable generation lacks its package/kernel verification facts')
             if identifier != state['active'] and record['seal'] is None:
                 raise RuntimeError('Inactive generation is missing its verification seal')
+        if pending is not None and 'application' in pending:
+            import arch_managed_apps as applications
+            applications.validate_candidate(state)
         return state
 
     def inspect_image(self, stack, role, path, record, incomplete):
@@ -464,11 +471,14 @@ class Manager:
                 return self.downloads.clean(pending)
             return self.downloads.plan(pending)
 
-    def staging_plan(self, state, release, use_cache=True):
+    def staging_plan(self, state, release, use_cache=True, application=None):
         active = state['active']
         previous = state['previous']
         current = state['generations'][active]['snapshot']
         target = release['snapshot'] if release else None
+        same_generation = application is not None and not application['full_upgrade']
+        if same_generation and release:
+            target = current
         capacity = storage.estimate(self.directory, standalone(self.disk(active))['virtual-size'],
                                     self.home.stat().st_size, cache.CAPACITY if use_cache else 0)
         tracked = {self.disk(identifier).name for identifier in state['generations']}
@@ -480,7 +490,7 @@ class Manager:
         blockers = []
         if target is None:
             blockers.append('release_unavailable')
-        elif current == target:
+        elif current == target and not same_generation:
             blockers.append('already_active')
         elif current != 'imported' and target < current:
             blockers.append('older_snapshot')
@@ -504,11 +514,20 @@ class Manager:
             release, approval = self.approved_release()
         except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as exc:
             return {**self.staging_plan(state, None, use_cache), 'release_error': str(exc)}
-        result = self.staging_plan(state, release, use_cache)
-        result['approval'] = approval
         pending = state['pending']
+        app_plan = None
+        if pending and 'application' in pending:
+            import arch_managed_apps as applications
+            app_plan = applications.transaction(state['generations'][state['active']],
+                                                pending['release'], pending['application'])
+            use_cache = use_cache and app_plan['full_upgrade']
+        result = self.staging_plan(state, release, use_cache, application=app_plan)
+        result['approval'] = approval
         if pending is not None:
             result['pending_phase'] = pending['phase']
+            if 'application' in pending:
+                result['application'] = pending['application']
+                result['target_snapshot'] = state['generations'][pending['id']]['snapshot']
             result['can_activate'] = (pending['phase'] == 'ready' and self.source_matches(state)
                                       and self.approval_matches(pending, release, approval))
             if result['can_activate']:
@@ -611,10 +630,16 @@ class Manager:
         for source, target in zip(HELPER_INPUTS, HELPERS):
             self.upload_script(guest, vm.read_regular(self.root / source), target)
 
+    def install_app_client(self, guest):
+        for source, target in zip(APP_INPUTS, APP_CLIENT):
+            self.upload_script(guest, vm.read_regular(self.root / source), target)
+        guest.check('sudo -n bash /usr/local/lib/nekoos/apps/build.sh', 'NEKO_MANAGED_CLIENT_READY')
+
     @staticmethod
     def upload_script(guest, payload, target):
-        if target not in HELPERS and target != '/run/neko-package-qa':
+        if target not in (*HELPERS, *APP_CLIENT, '/run/neko-package-qa', '/run/neko-stage-app'):
             raise RuntimeError('Unexpected helper destination')
+        mode = '0644' if target in APP_CLIENT and target != '/usr/local/bin/neko-apps' else '0755'
         encoded = base64.b64encode(gzip.compress(payload, mtime=0)).decode('ascii')
         nonce = uuid.uuid4().hex
         path = '/run/neko-' + nonce
@@ -627,7 +652,7 @@ class Manager:
         digest = hashlib.sha256(payload).hexdigest()
         script = (f'set -euo pipefail\numask 077\nbase64 -d {path}.b64 | gzip -dc > {path}\n'
                   f'echo "{digest}  {path}" | sha256sum --status -c -\n'
-                  f'install -D -m 0755 {path} {target}\nrm -f -- {path}.b64 {path}')
+                  f'install -D -m {mode} {path} {target}\nrm -f -- {path}.b64 {path}')
         guest.check('sudo -n bash -c ' + shlex.quote(script) +
                     f'\ntest "$(sha256sum {target} | cut -d" " -f1)" = {digest}', 'NEKO_HELPER_READY_' + nonce)
 
@@ -706,13 +731,20 @@ class Manager:
             guest.poweroff()
         return facts
 
-    def prepare(self, fault=None, use_cache=True):
+    def prepare(self, fault=None, use_cache=True, application=None):
         state = self.load()
         self.ensure_confirmed(state)
         if state['pending'] is not None:
             raise RuntimeError('A candidate already exists; activate it or discard it before preparing another')
         release, approval = self.approved_release()
-        plan = self.staging_plan(state, release, use_cache)
+        change = None
+        if application is not None:
+            import arch_managed_apps as applications
+            change = applications.transaction(state['generations'][state['active']], release, application)
+            if not change['change'] or fault:
+                raise RuntimeError('Expected a pending application change')
+            use_cache = use_cache and change['full_upgrade']
+        plan = self.staging_plan(state, release, use_cache, application=change)
         if 'already_active' in plan['prepare_blockers']:
             raise RuntimeError('This snapshot is already active')
         if 'older_snapshot' in plan['prepare_blockers']:
@@ -727,10 +759,12 @@ class Manager:
         original_root = vm.sha256_file(self.disk(state['active']))
         original_home = vm.sha256_file(self.home)
         self.remember_release(approval)
-        state['generations'][identifier] = {'snapshot': release['snapshot'], 'seal': None, 'facts': {}}
+        state['generations'][identifier] = {'snapshot': plan['target_snapshot'], 'seal': None, 'facts': {}}
         state['pending'] = {'id': identifier, 'phase': 'preparing', 'release': release, 'private_home': True,
                             'approval_sha256': approval['sha256'],
                             'source': {'id': state['active'], 'sha256': original_root}}
+        if change:
+            state['pending']['application'] = dict(application)
         self.save(state)
         try:
             downloads, cache_id = self.downloads.prepare() if use_cache else (None, None)
@@ -740,6 +774,9 @@ class Manager:
                                offline=fault == 'offline', home_format='qcow2', downloads=downloads) as guest:
                     guest.check(HOME_CHECK, 'NEKO_STAGE_HOME_READY')
                     self.install_helper(guest)
+                    if change:
+                        self.install_app_client(guest)
+                        guest.check(applications.check_before(change), 'NEKO_APP_BEFORE_READY')
                     token = uuid.uuid4().hex
                     guest.check(f'printf %s {token} | sudo -n tee /run/neko-update-staging >/dev/null', 'NEKO_STAGING_READY')
                     command = ['sudo', '-n', '/usr/local/bin/neko-update', 'prepare', token, release['snapshot'],
@@ -748,6 +785,10 @@ class Manager:
                         command[-1] = '0' * 64
                     if cache_id is not None:
                         command.append(cache_id)
+                    if change and not change['full_upgrade']:
+                        self.upload_script(guest, vm.read_regular(self.root / 'tools/arch_stage_app.sh'),
+                                           '/run/neko-stage-app')
+                        command = applications.command(token, change, release)
                     if fault in ('primary-down', 'archives-down'):
                         # systemd-resolved reads the guest-wide hosts file, even when
                         # its client is in a private mount namespace.
@@ -769,15 +810,21 @@ class Manager:
                                     "  done\n"
                                     "done", 'NEKO_QA_HOSTS_READY')
                     self.run_transaction(guest, command, interrupt=fault == 'interrupt')
+                    if change:
+                        guest.check(applications.check_after(change), 'NEKO_APP_AFTER_READY')
                     if fault == 'primary-down':
                         guest.check("sudo -k\nprintf 'neko\\n' | sudo -S -p '' cp -p /run/neko-qa-hosts /etc/hosts\n"
                                     'cmp /run/neko-qa-hosts /etc/hosts', 'NEKO_QA_HOSTS_RESTORED')
                     guest.poweroff()
-                facts = self.health(identifier, private_home, 'candidate', home_format='qcow2')
+                extra = applications.health_check(change) if change else ''
+                facts = self.health(identifier, private_home, 'candidate', extra=extra, home_format='qcow2')
                 # Second firmware gate uses the same isolated home, never real user data.
-                uefi_facts = self.health(identifier, private_home, 'candidate-uefi', uefi=True, home_format='qcow2')
+                uefi_facts = self.health(identifier, private_home, 'candidate-uefi', uefi=True, extra=extra,
+                                         home_format='qcow2')
                 if uefi_facts != facts:
                     raise RuntimeError('BIOS and UEFI disagree on package or kernel versions')
+                if change and facts['PACKAGES'] != change['after_sha256']:
+                    raise RuntimeError('Unexpected packages after application transaction')
             del state['pending']['private_home']
             if vm.sha256_file(self.disk(state['active'])) != original_root or vm.sha256_file(self.home) != original_home:
                 raise RuntimeError('Staging unexpectedly changed active system or home')
@@ -786,7 +833,8 @@ class Manager:
             state['generations'][identifier]['facts'] = facts
             state['pending']['phase'] = 'ready'
             self.save(state)
-            print('NEKO_UPDATE_READY: signed full upgrade, BIOS+UEFI desktop tested, active system/home unchanged', flush=True)
+            action = 'application candidate' if change else 'signed full upgrade'
+            print(f'NEKO_UPDATE_READY: {action}, BIOS+UEFI desktop tested, active system/home unchanged', flush=True)
         except BaseException:
             state['pending']['phase'] = 'failed'
             self.save(state)
@@ -1010,10 +1058,10 @@ wmctrl -xa Thunar
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('action', choices=('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard',
                                         'forget-previous', 'run', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain',
-                                        'test-packages', 'cache-plan', 'clean-cache', 'test-cache'))
+                                        'test-packages', 'test-apps', 'cache-plan', 'clean-cache', 'test-cache'))
     parser.add_argument('--no-cache', action='store_true', help='skip the separate download image for this preparation')
     parser.add_argument('--replace-previous', action='store_true',
                         help='retire the oldest recovery disk only after committing activation')
@@ -1062,6 +1110,10 @@ def main(argv=None):
         if args.action == 'test-packages':
             from arch_package_test import test_packages
             test_packages(ROOT, args.timeout)
+            return
+        if args.action == 'test-apps':
+            from arch_managed_apps_test import test_managed_apps
+            test_managed_apps(ROOT, args.timeout)
             return
         if args.action == 'test-cache':
             from arch_cache_test import test_cache

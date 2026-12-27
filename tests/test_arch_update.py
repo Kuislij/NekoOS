@@ -252,6 +252,49 @@ class ManagedUpdateTests(unittest.TestCase):
                                      self.manager.disk(self.old))}}
         self.manager.save(self.state)
 
+    def app_candidate(self):
+        import arch_managed_apps as apps
+        self.facts['PACKAGES'] = apps.base.BASE
+        self.ready()
+        target = self.state['generations'][self.new]
+        target['snapshot'] = 'imported'
+        target['facts']['PACKAGES'] = apps.INVENTORIES[apps.base.SNAPSHOT][('librewolf',)]
+        self.state['pending']['application'] = {'id': apps.BROWSER, 'operation': 'install'}
+        self.manager.save(self.state)
+
+    def test_same_snapshot_application_keeps_approval_and_needs_an_explicit_activation(self):
+        import arch_managed_apps as apps
+        self.app_candidate()
+        plan = self.manager.plan()
+        self.assertEqual(plan['target_snapshot'], 'imported')
+        self.assertEqual(plan['application']['id'], apps.BROWSER)
+        self.assertTrue(plan['can_activate'])
+        self.assertEqual(plan['storage']['download_cache_capacity_bytes'], 0)
+        with self.assertRaisesRegex(RuntimeError, 'existing_candidate'):
+            apps.execute(self.manager, 'install', apps.VIEWER, True)
+        self.assertEqual(self.manager.load()['active'], self.old)
+        self.manager.activate()
+        state = self.manager.load()
+        self.assertEqual((state['active'], state['previous']), (self.new, self.old))
+        self.assertEqual(state['trial']['phase'], 'armed')
+        self.assertEqual(self.manager.home.read_bytes(), b'current user files')
+        with self.assertRaisesRegex(RuntimeError, 'unconfirmed_boot'):
+            apps.execute(self.manager, 'update', apps.BROWSER, True)
+
+    def test_application_candidate_refuses_unrelated_target_and_invalid_approval(self):
+        self.app_candidate()
+        self.state['pending']['application']['id'] = 'org.xfce.ristretto'
+        self.manager.save(self.state)
+        with self.assertRaisesRegex(RuntimeError, 'Application candidate'):
+            self.manager.activate()
+        self.state['pending']['application']['id'] = 'io.gitlab.librewolf-community'
+        self.state['pending']['approval_sha256'] = 'c' * 64
+        self.manager.save(self.state)
+        with self.assertRaisesRegex(RuntimeError, 'release approval'):
+            self.manager.activate()
+        self.manager.discard()
+        self.assertEqual(self.manager.load()['active'], self.old)
+
     def test_activation_refuses_stale_source_without_touching_either_generation(self):
         self.ready()
         subprocess.run(['qemu-io', '-f', 'qcow2', '-c', 'write -P 0xab 0 512',

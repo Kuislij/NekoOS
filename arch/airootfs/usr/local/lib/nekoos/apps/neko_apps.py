@@ -19,11 +19,16 @@ import arch_app
 
 
 CATALOG = Path(__file__).with_name('catalog.json')
+MANAGED_RELEASE = Path('/usr/share/nekoos/managed-release')
+LIBREWOLF = 'io.gitlab.librewolf-community'
+TESTING_SNAPSHOT = '2026/10/01'
+TESTING_VERSIONS = {'org.mozilla.firefox': '157.0', LIBREWOLF: '157.0.0_1'}
 SOURCES = ('arch', 'aur', 'ubuntu', 'debian', 'flatpak')
 LAUNCHERS = {
     'org.xfce.Thunar': ('thunar', 'thunar.desktop'),
     'org.xfce.ristretto': ('ristretto', 'org.xfce.ristretto.desktop'),
     'org.xfce.mousepad': ('mousepad', 'org.xfce.mousepad.desktop'),
+    LIBREWOLF: ('librewolf', 'librewolf.desktop'),
     'org.mozilla.firefox': ('firefox', 'firefox.desktop')
 }
 APP_ID = re.compile(r'[a-zA-Z][a-zA-Z0-9_-]*(?:\.[a-zA-Z][a-zA-Z0-9_-]*){2,}')
@@ -82,6 +87,33 @@ def validate(value):
             check(build not in builds, 'Duplicate application build')
             builds.add(build)
     return value
+
+
+def catalog_for_snapshot(snapshot):
+    """Keep package identity and launcher checks specific to the selected root."""
+    catalog = validate(read_json(CATALOG))
+    if snapshot == arch_app.SNAPSHOT:
+        return catalog
+    check(snapshot == TESTING_SNAPSHOT, 'Каталог для этого снимка ещё не проверен.')
+    catalog['target'] = 'NekoOS x86_64 · ' + snapshot
+    for identity, upstream in TESTING_VERSIONS.items():
+        app = lookup(catalog, identity)
+        item, = app['variants']
+        check(item['provider'] == 'arch' and item['package'] == LAUNCHERS[identity][0],
+              'Unexpected Arch catalog mapping')
+        app['versions'] = [upstream]
+        item.update(upstream=upstream, package_version=upstream + '-1', revision='1',
+                    checked_on='2026-12-27', evidence='docs/validation-managed-apps-2026-12-27.md')
+    return validate(catalog)
+
+
+def local_catalog():
+    if MANAGED_RELEASE.exists():
+        lines = MANAGED_RELEASE.read_text().splitlines()
+        snapshots = [line[9:] for line in lines if line.startswith('snapshot=')]
+        check(len(snapshots) == 1, 'Невозможно определить снимок управляемой системы.')
+        return catalog_for_snapshot(arch_app.SNAPSHOT if snapshots[0] == 'imported' else snapshots[0])
+    return catalog_for_snapshot(arch_app.SNAPSHOT)
 
 
 def version_compare(provider, left, right):
@@ -519,7 +551,7 @@ def main(argv=None):
     commands.add_parser('open').add_argument('identity')
     commands.add_parser('list').add_argument('--json', action='store_true')
     for action in ('install', 'remove'):
-        transaction = commands.add_parser(action)
+        transaction = commands.add_parser(action, allow_abbrev=False)
         transaction.add_argument('identity')
         transaction.add_argument('--confirm', action='store_true')
         transaction.add_argument('--json', action='store_true')
@@ -546,7 +578,7 @@ def main(argv=None):
     args = vars(parser.parse_args(argv))
     operation = args.pop('operation')
     machine = args.pop('json', False)
-    catalog = validate(read_json(CATALOG)) if operation != 'unpin' else None
+    catalog = local_catalog() if operation != 'unpin' else None
     if operation == 'open':
         launch(catalog, **args)
         return 0

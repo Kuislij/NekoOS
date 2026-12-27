@@ -1,7 +1,7 @@
 # Manage system generations of the separate NekoOS VM in the native WSL workspace.
 [CmdletBinding()]
 param(
-    [ValidateSet('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard', 'forget-previous', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain', 'test-packages', 'cache-plan', 'clean-cache', 'test-cache')]
+    [ValidateSet('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard', 'forget-previous', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain', 'test-packages', 'cache-plan', 'clean-cache', 'test-cache', 'test-apps', 'apps')]
     [string]$Action = 'status',
     [switch]$ReplacePrevious,
     [switch]$Json,
@@ -10,12 +10,35 @@ param(
     [int]$BootTimeout,
     [string]$Distribution = 'Ubuntu',
     [string]$LinuxUser = 'neko',
-    [string]$LinuxPath = '/home/neko/src/NekoOS'
+    [string]$LinuxPath = '/home/neko/src/NekoOS',
+    [ValidateSet('search', 'show', 'plan', 'list', 'install', 'remove', 'update')]
+    [string]$AppAction,
+    [string]$App,
+    [switch]$PrepareCandidate
 )
 
 $ErrorActionPreference = 'Stop'
 $nekoArguments = @('-d', $Distribution, '-u', $LinuxUser, '--cd', $LinuxPath,
-    '--', 'bash', 'os', 'arch', 'update', $Action)
+    '--', 'bash', 'os', 'arch')
+if ($Action -eq 'apps') {
+    if (!$AppAction -or $ReplacePrevious -or $NoCache -or $PSBoundParameters.ContainsKey('BootTimeout')) {
+        throw 'Use apps with -AppAction and no system update flags.'
+    }
+    if ($AppAction -eq 'list' -and $App) { throw 'list does not take -App.' }
+    if ($AppAction -notin @('search', 'list') -and !$App) { throw 'Provide an application ID with -App.' }
+    if ($App -and ($App.StartsWith('-') -or $App -match '[\x00-\x1F]')) { throw 'Invalid application argument.' }
+    if ($PrepareCandidate -and $AppAction -notin @('install', 'update', 'remove')) {
+        throw 'Only install, update and remove can prepare a candidate.'
+    }
+    $nekoArguments += @('apps', '--managed', $AppAction.ToLowerInvariant())
+    if ($App) { $nekoArguments += $App }
+    if ($PrepareCandidate) { $nekoArguments += '--confirm' }
+    if ($Json) { $nekoArguments += '--json' }
+    & wsl.exe @nekoArguments
+    exit $LASTEXITCODE
+}
+if ($AppAction -or $App -or $PrepareCandidate) { throw 'Application flags require -Action apps.' }
+$nekoArguments += @('update', $Action.ToLowerInvariant())
 if ($PSBoundParameters.ContainsKey('BootTimeout')) {
     if ($Action -ne 'verify') { throw '-BootTimeout is only valid for verify.' }
     $nekoArguments += @('--timeout', "$BootTimeout")

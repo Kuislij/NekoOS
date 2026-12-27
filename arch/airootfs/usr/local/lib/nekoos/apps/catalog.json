@@ -78,6 +78,25 @@
           "checked_on": "2026-12-26", "evidence": "docs/validation-app-transaction-2026-12-26.md"
         }
       ]
+    },
+    {
+      "id": "io.gitlab.librewolf-community",
+      "name": "LibreWolf",
+      "publisher": "LibreWolf Community",
+      "summary": "Веб-браузер LibreWolf",
+      "versions": ["156.0.1_1"],
+      "variants": [
+        {
+          "provider": "arch", "channel": "extra", "package": "librewolf",
+          "publisher": "LibreWolf Community", "edition": "desktop", "architecture": "x86_64",
+          "upstream": "156.0.1_1", "revision": "1", "package_version": "156.0.1_1-1",
+          "requires": ["glibc", "x11", "gtk3"],
+          "features": ["open-window", "open-file"],
+          "access": ["user-files", "network", "x11", "session-bus"],
+          "availability": "present", "trust": "verified", "compatibility": "verified",
+          "checked_on": "2026-12-27", "evidence": "docs/validation-managed-apps-2026-12-27.md"
+        }
+      ]
     }
   ]
 }

@@ -26,7 +26,7 @@ git status --short --branch
 git log -5 --oneline
 gh issue list --repo Kuislij/NekoOS --state open --limit 100 --json number,title,labels,milestone
 gh issue view 73 --repo Kuislij/NekoOS
-gh issue view 18 --repo Kuislij/NekoOS --comments
+gh issue view 35 --repo Kuislij/NekoOS --comments
 wsl -d Ubuntu -u neko --cd /home/neko/src/NekoOS -- git status --short --branch
 ```
 
@@ -48,6 +48,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Прерванное создание, резервирование и перенос обычной VM, GRUB и direct | `bash os arch test-persistence` |
 | Подпись и срок действия локального каталога без обращения к сети | `bash os arch update check-release` |
 | Полный цикл обновления на временных дисках | `bash os arch update test` |
+| Установка, обновление, возврат и удаление LibreWolf | `bash os arch update test-apps` |
 | Два обновления, замена резерва и откат ядра | `bash os arch update test-chain` |
 | Отказы зеркал и проверка пакетов в одноразовых VM | `bash os arch update test-packages` |
 | Обрыв передачи, повторная проверка и очистка кэша | `bash os arch update test-cache` |
@@ -66,18 +67,18 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 управляемую VM. Для P0 сначала прочитайте
 [известные ограничения](managed-updates.md#известные-ограничения).
 
-## Точка продолжения после проверок 26 декабря 2026
+## Точка продолжения после проверок 27 декабря 2026
 
-Начните с [№18](https://github.com/Kuislij/NekoOS/issues/18) и
-[прогона Ristretto](validation-app-transaction-2026-12-26.md). Для теста
+Начните с [№35](https://github.com/Kuislij/NekoOS/issues/35). Пройдены
+[восстановление Ristretto](validation-app-retry-2026-12-27.md) и
+[обновление LibreWolf](validation-managed-apps-2026-12-27.md). Для теста
 нового клиента на старом шаблоне доступен `bash os arch test-apps`.
 Этот вариант доставляет только клиент в одноразовую копию системы.
 Для проверки содержимого нового образа используйте `--installed-client`.
 Для старого Live без каталога опустите `--apps`. При проверке новой
 сборки сохраняйте этот параметр.
 
-Дальше нужно согласовать изменение приложения с менеджером поколений
-и проверить прерывание транзакции. Одновременно различайте список
+Различайте список
 возможных доступов и доказанную изоляцию из задачи №19. Отдельно
 планируйте доверие к следующему выпуску. Для каталога testing №1
 использовался одноразовый ключ, [порядок ротации](release-trust.md).

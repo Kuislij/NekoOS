@@ -3,13 +3,17 @@ set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 case "${1:-help}" in
     update) exec bash "$root/scripts/arch-update.sh" "${@:2}" ;;
-    apps) exec python3 -IB "$root/arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py" "${@:2}" ;;
+    apps)
+        if [[ ${2:-} == --managed ]]; then
+            exec python3 -IB "$root/tools/arch_managed_apps.py" "${@:3}"
+        fi
+        exec python3 -IB "$root/arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py" "${@:2}" ;;
     iso) exec bash "$root/scripts/arch-iso.sh" "${@:2}" ;;
     build) exec bash "$root/scripts/arch-build.sh" "${@:2}" ;;
     run|test) exec python3 "$root/tools/arch_vm.py" "$@" ;;
     backup|check-backup|restore) exec python3 "$root/tools/arch_backup.py" "$@" ;;
     test-persistence) exec python3 "$root/tools/arch_persistence_test.py" "${@:2}" ;;
     test-apps) exec python3 -B "$root/tools/arch_apps_test.py" "${@:2}" ;;
-    help|--help|-h) printf 'NekoOS on Arch\nUsage: bash os arch build\n       bash os arch apps {search|show|plan|pin|unpin|open|list|install|remove} [OPTIONS]\n       bash os arch test-apps [--timeout SECONDS]\n       bash os arch run [--headless] [--no-build] [--uefi] [--offline] [--profile NAME]\n       bash os arch test [--headless] [--no-build] [--uefi] [--timeout SECONDS]\n       bash os arch test-persistence\n       bash os arch backup DIRECTORY [--profile NAME]\n       bash os arch check-backup DIRECTORY [--sha256 DIGEST]\n       bash os arch restore DIRECTORY --profile NAME [--sha256 DIGEST]\n       bash os arch iso {build|run|test|verify}\n       bash os arch update {init|status|plan|check-release|prepare|activate|rollback|discard|run|verify|test|test-boot|test-disks|test-chain|test-packages|cache-plan|clean-cache|test-cache}\n       bash os arch update activate --replace-previous\n' ;;
+    help|--help|-h) printf 'NekoOS on Arch\nUsage: bash os arch build\n       bash os arch apps {search|show|plan|pin|unpin|open|list|install|remove} [OPTIONS]\n       bash os arch apps --managed {search|show|plan|list|install|update|remove} [ID] [--confirm] [--json]\n       bash os arch test-apps [--timeout SECONDS]\n       bash os arch run [--headless] [--no-build] [--uefi] [--offline] [--profile NAME]\n       bash os arch test [--headless] [--no-build] [--uefi] [--timeout SECONDS]\n       bash os arch test-persistence\n       bash os arch backup DIRECTORY [--profile NAME]\n       bash os arch check-backup DIRECTORY [--sha256 DIGEST]\n       bash os arch restore DIRECTORY --profile NAME [--sha256 DIGEST]\n       bash os arch iso {build|run|test|verify}\n       bash os arch update {init|status|plan|check-release|prepare|activate|rollback|discard|run|verify|test|test-boot|test-disks|test-chain|test-packages|test-apps|cache-plan|clean-cache|test-cache}\n       bash os arch update activate --replace-previous\n' ;;
     *) printf 'Unknown Arch command: %s\n' "$1" >&2; exit 2 ;;
 esac
