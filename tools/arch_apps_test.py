@@ -158,6 +158,16 @@ def inputs(root):
     return {str(p): vm.sha256_file(root / p) for p in INPUTS}
 
 
+def client_medium(root, work):
+    payload = work / 'files'
+    payload.mkdir()
+    for filename, path in CLIENT.items():
+        (payload / filename).write_bytes(vm.read_regular(root / path))
+    media = work / 'client.img'
+    subprocess.run(['mkfs.ext4', '-q', '-F', '-d', str(payload), str(media), '16M'], check=True)
+    return ['-drive', f'file={str(media).replace(",", ",,")},format=raw,if=virtio,readonly=on']
+
+
 def check(root, timeout, installed_client=False):
     if sys.platform != 'linux' or os.geteuid() == 0 or str(root).startswith('/mnt/'):
         raise RuntimeError('Use a regular user in a native Linux workspace')
@@ -172,13 +182,6 @@ def check(root, timeout, installed_client=False):
     test_inputs = inputs(root)
     with tempfile.TemporaryDirectory(prefix='app-', dir=root / 'build') as name:
         work = Path(name)
-        if not installed_client:
-            payload = work / 'files'
-            payload.mkdir()
-            for filename, path in CLIENT.items():
-                (payload / filename).write_bytes(vm.read_regular(root / path))
-            media = work / 'client.img'
-            subprocess.run(['mkfs.ext4', '-q', '-F', '-d', str(payload), str(media), '16M'], check=True)
         disk = work / 'system.qcow2'
         vm.create_qcow(disk, images / 'system-template.img')
         for tag in ('bios', 'retry', 'uefi'):
@@ -188,7 +191,7 @@ def check(root, timeout, installed_client=False):
             cmd = vm.qemu_command(disk, mode, headless=True, qmp_path=qmp, firmware=firmware,
                                   offline=tag == 'uefi', no_reboot=True)
             if tag == 'bios' and not installed_client:
-                cmd += ['-drive', f'file={str(media).replace(",", ",,")},format=raw,if=virtio,readonly=on']
+                cmd += client_medium(root, work)
             with vm.Guest(cmd, logs / f'arch-apps-{tag}.log', timeout=timeout) as guest:
                 guest.wait_for_shell()
                 guest.qmp = vm.QMP(qmp)
@@ -199,10 +202,12 @@ def check(root, timeout, installed_client=False):
                     checks = ''.join(f'echo "{test_inputs[str(path)]}  /{path.relative_to("arch/airootfs")}" | sha256sum -c -\n'
                                      for path in CLIENT.values())
                     guest.check(checks + SETUP, 'NEKO_APPS_PREVIEW_READY')
-                    guest.check(vm.NETWORK_CHECK + COLLISION, 'NEKO_APPS_CONFLICT_REFUSED')
+                    vm.check_network(guest)
+                    guest.check(COLLISION, 'NEKO_APPS_CONFLICT_REFUSED')
                     guest.check(INTERRUPT, 'NEKO_APPS_INTERRUPTED_WRITE')
                 elif tag == 'retry':
-                    guest.check(vm.NETWORK_CHECK + INSTALL, 'NEKO_APPS_INSTALL_READY')
+                    vm.check_network(guest)
+                    guest.check(INSTALL, 'NEKO_APPS_INSTALL_READY')
                 else:
                     guest.check(OPEN_AGAIN, 'NEKO_APPS_RESTART_READY')
                 guest.qmp.screenshot(previews / f'arch-apps-{tag}.png')

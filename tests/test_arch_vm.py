@@ -321,7 +321,7 @@ class ArchVMMarkerTests(unittest.TestCase):
 @unittest.skipUnless(sys.platform == 'linux' and shutil.which('bash'), 'requires Bash')
 class ArchVMShellReadinessTests(unittest.TestCase):
     def test_wait_diagnostics_survive_missing_xfwm_properties(self):
-        wait = arch_vm.CORE_CHECK.split('read -r screen_width screen_height', 1)[1]
+        wait = arch_vm.DESKTOP_CHECK.split('read -r screen_width screen_height', 1)[1]
         wait = wait.split('attempt=0\nuntil wmctrl -xa Thunar', 1)[0].split('\n', 1)[1]
         simulated = r'''
 set -euo pipefail

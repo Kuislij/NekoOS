@@ -127,6 +127,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False):
             stream.truncate(64 * 1024 * 1024)
         subprocess.run(['mkfs.ext4', '-F', '-q', '-m', '0', '-L', 'NEKO_ISO_PROBE', str(probe)], check=True)
         before = vm.sha256_file(probe)
+        network = {}
         for mode in MODES:
             firmware = vm.uefi_firmware(work) if mode.startswith('uefi') else None
             qmp_path = work / 'qmp.sock'
@@ -143,7 +144,8 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False):
                     guest.qmp = vm.QMP(qmp_path)
                     guest.wait_for_shell()
                     guest.check(LIVE_CHECK, 'NEKO_LIVE_ROOT_READY')
-                    guest.check(vm.CORE_CHECK, 'NEKO_LIVE_DESKTOP_READY')
+                    guest.check(vm.DESKTOP_CHECK, 'NEKO_LIVE_DESKTOP_READY')
+                    network[mode] = vm.check_network(guest, strict=True)
                     guest.check('test -s /usr/share/licenses/nekoos-archiso-templates/LICENSE\n'
                                 'test -s /usr/share/licenses/nekoos-archiso-templates/AUTHORS.rst\n'
                                 'attempt=0\nwhile ! test -e "$HOME/.config/nekoos/desktop-initialized"; do\n'
@@ -199,7 +201,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False):
         summary = {'result': 'passed', 'iso_sha256': iso_hash,
                    'boot_modes': list(MODES), 'internal_probe_sha256': before,
                    'internal_disk_unchanged': True, 'live_state_reset_between_boots': True,
-                   'catalog_search_bios_cd': apps}
+                   'catalog_search_bios_cd': apps, 'network': network}
         with vm.open_guarded_log(logs / 'arch-iso-test-summary.json') as stream:
             stream.write((json.dumps(summary, indent=2) + '\n').encode())
     print('NEKO_LIVE_ISO_TEST_PASSED: BIOS/UEFI CD+USB, desktop/input/HTTPS/GCC, ephemeral home, untouched internal disk')

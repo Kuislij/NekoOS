@@ -633,7 +633,7 @@ class Guest:
             content = self.content()
             lines = content.splitlines()
             if 'ARCH_GUEST_FAILED' in lines or 'Kernel panic' in content:
-                raise RuntimeError(f'Arch guest assertion failed; see {self.log}')
+                raise RuntimeError(f'Arch guest assertion failed while waiting for {marker}; see {self.log}')
             if marker in lines:
                 return
             if self.process.poll() is not None:
@@ -719,21 +719,83 @@ test "$c_output" = NEKO_ARCH_C_READY
 rm -r "$c_work"
 '''
 
-NETWORK_CHECK = r'''
-attempt=0
-until systemctl is-active --quiet NetworkManager.service &&
-      ip -4 route show default | grep -q '^default '; do
-    attempt=$((attempt + 1))
-    test "$attempt" -lt 90
+
+def network_probe(marker, *, strict=False, blocked=False):
+    """Report each layer. Only the QA fixture redirects this one HTTPS request."""
+    endpoint = '--noproxy "*" --resolve archlinux.org:443:127.0.0.1' if blocked else ''
+    return r'''
+manager=inactive route=missing https=skipped http=000 rc=0
+for (( attempt=1; ; attempt++ )); do
+    if systemctl is-active --quiet NetworkManager.service; then manager=active; else manager=inactive; fi
+    if ip -4 route show default | grep '^default ' >/dev/null; then route=present; else route=missing; fi
+    if [[ "$manager" == active && "$route" == present ]]; then break; fi
+    if [[ "$(ls -1 /sys/class/net)" == lo || $attempt -ge @ATTEMPTS@ ]]; then break; fi
     sleep 1
 done
-curl --fail --silent --show-error --max-time 30 --output /dev/null https://archlinux.org/
-'''
+if [[ "$route" == present ]]; then
+    https=unavailable
+    if http=$(curl -q --silent --fail --connect-timeout 5 --max-time @TIMEOUT@ \
+                   --proto '=https' @ENDPOINT@ --output /dev/null --write-out '%{response_code}' \
+                   -- https://archlinux.org/); then
+        if [[ "$http" == 2[0-9][0-9] ]]; then https=ready; fi
+    else
+        rc=$?
+    fi
+    [[ "$http" =~ ^[0-9]{3}$ ]] || http=000
+fi
+printf '\n@MARKER@ %s %s %s %s %s\n' "$manager" "$route" "$https" "$http" "$rc"
+'''.replace('@ATTEMPTS@', '90' if strict else '5').replace('@TIMEOUT@', '30' if strict else '8').replace(
+        '@ENDPOINT@', endpoint).replace('@MARKER@', marker)
+
+
+def network_result(content, marker):
+    pattern = (r'^' + re.escape(marker) +
+               r' (active|inactive) (present|missing) (ready|unavailable|skipped) ([0-9]{3}) ([0-9]{1,3})$')
+    matches = re.findall(pattern, content, re.M)
+    if len(matches) != 1:
+        raise RuntimeError('Не получен однозначный результат проверки сети.')
+    manager, route, https, status, code = matches[0]
+    if ((route == 'missing') != (https == 'skipped') or
+            (https == 'ready') != (code == '0' and status.startswith('2')) or
+            (https == 'skipped' and (code != '0' or status != '000'))):
+        raise RuntimeError('Противоречивый результат проверки сети.')
+    return {'network_manager': manager, 'ipv4_route': route, 'https': https,
+            'http_status': int(status) or None, 'curl_exit': int(code) if https != 'skipped' else None}
+
+
+def require_network(result):
+    if result['ipv4_route'] != 'present':
+        raise RuntimeError('Нет маршрута IPv4. Проверьте подключение виртуального адаптера.')
+    if result['network_manager'] != 'active':
+        raise RuntimeError('Служба NetworkManager не запущена.')
+    if result['https'] != 'ready':
+        raise RuntimeError('Маршрут есть, но проверка HTTPS archlinux.org не пройдена. '
+                           f"Код curl {result['curl_exit']}, HTTP {result['http_status'] or 'нет ответа'}.")
+
+
+def check_network(guest, *, strict=False, blocked=False):
+    nonce = uuid.uuid4().hex
+    marker = 'NEKO_NET_' + nonce
+    guest.check(network_probe(marker, strict=strict, blocked=blocked), 'NEKO_PROBED_' + nonce)
+    result = network_result(guest.content(), marker)
+    route = 'есть' if result['ipv4_route'] == 'present' else 'отсутствует'
+    site = {'ready': 'доступен', 'skipped': 'пропущен без маршрута', 'unavailable': 'недоступен'}
+    print(f"NetworkManager {result['network_manager']} · маршрут IPv4 {route} · "
+          f"HTTPS archlinux.org {site[result['https']]}", flush=True)
+    if strict:
+        require_network(result)
+    return result
+
 
 # The stock image QA also verifies the factory layout and home-folder autostart.
 DESKTOP_CHECK = SYSTEM_CHECK + r'''
 attempt=0
 while :; do
+    if systemctl is-failed --quiet lightdm.service ||
+       [[ "$(systemctl is-enabled lightdm.service || true)" == masked* ]]; then
+        echo NEKO_DISPLAY_MANAGER_FAILED
+        exit 1
+    fi
     if systemctl is-active --quiet lightdm.service &&
        pgrep -u 1000 -x xfce4-session >/dev/null &&
        pgrep -u 1000 -x xfce4-panel >/dev/null &&
@@ -768,15 +830,23 @@ done
 wmctrl -m
 wmctrl -lx
 '''
-CORE_CHECK = DESKTOP_CHECK + NETWORK_CHECK
 
 
-def test_desktop(root, verified, headless, uefi=False, timeout=480):
+def test_desktop(root, verified, headless, uefi=False, timeout=480, *, offline=False, require_https=False):
     images, hashes, mode = verified
     build = safe_directory(root / 'build/arch', create=True)
     previews = safe_directory(root / 'out/previews', create=True)
     logs = safe_directory(root / 'build/logs', create=True)
     digest = hashlib.sha256(NOTE.encode()).hexdigest()
+    report = logs / 'arch-desktop-summary.json'
+    summary = {'result': 'running', 'system_sha256': hashes['system-template.img'],
+               'offline': offline, 'require_https': require_https, 'boots': []}
+
+    def save_summary():
+        with open_guarded_log(report) as stream:
+            stream.write((json.dumps(summary, indent=2) + '\n').encode())
+
+    save_summary()
     with tempfile.TemporaryDirectory(prefix='arch-test-', dir=build) as directory:
         work = Path(directory)
         disk = work / 'system.qcow2'
@@ -789,7 +859,7 @@ def test_desktop(root, verified, headless, uefi=False, timeout=480):
             qmp_path.unlink(missing_ok=True)
             command = qemu_command(disk, mode, images / 'vmlinuz-linux',
                                    images / 'initramfs-linux.img', headless, qmp_path,
-                                   uefi_firmware(work) if use_uefi else None, no_reboot=True)
+                                   uefi_firmware(work) if use_uefi else None, no_reboot=True, offline=offline)
             log = logs / f'arch-test-{pass_number}.log'
             with Guest(command, log, timeout=timeout) as guest:
                 try:
@@ -808,7 +878,18 @@ def test_desktop(root, verified, headless, uefi=False, timeout=480):
                                     'NEKO_ARCH_PERSISTENCE_READY')
                     else:
                         guest.check(f'test ! -e {FOLDER}', 'NEKO_ARCH_FRESH_READY')
-                    guest.check(CORE_CHECK, 'NEKO_ARCH_DESKTOP_READY')
+                    entry = {'boot': pass_number, 'uefi': use_uefi, 'desktop': 'checking', 'network': None}
+                    summary['boots'].append(entry)
+                    save_summary()
+                    guest.check(DESKTOP_CHECK, 'NEKO_ARCH_DESKTOP_READY')
+                    entry['desktop'] = 'ready'
+                    print(f'Загрузка {pass_number} · Xfce и Thunar готовы', flush=True)
+                    entry['network'] = check_network(guest)
+                    save_summary()
+                    if require_https:
+                        require_network(entry['network'])
+                    if offline and entry['network']['ipv4_route'] != 'missing':
+                        raise RuntimeError('Unexpected route on an offline VM')
                     mice = guest.qmp.execute('query-mice')
                     if not any(mouse['current'] and mouse['absolute'] for mouse in mice):
                         raise RuntimeError('QEMU USB tablet is not an active absolute pointer')
@@ -861,23 +942,31 @@ def test_desktop(root, verified, headless, uefi=False, timeout=480):
                         guest.qmp.key('ctrl-q')
                     guest.poweroff()
                 except Exception:
+                    summary['result'] = 'failed'
+                    if summary['boots'] and summary['boots'][-1]['desktop'] == 'checking':
+                        summary['boots'][-1]['desktop'] = 'failed'
+                    save_summary()
                     if guest.qmp is not None and guest.process.poll() is None:
                         try:
                             guest.qmp.screenshot(previews / 'arch-desktop-failed.png')
                         except (OSError, RuntimeError, ValueError):
                             pass
                     raise
+    summary['result'] = 'passed'
+    save_summary()
     print('ARCH_DESKTOP_TEST_PASSED: normal neko account, glibc/systemd/pacman, GCC, '
-          'Xfce/Thunar/Mousepad/Firefox, guest HTTPS, physical USB pointer/keyboard and two-boot file persistence' +
+          'Xfce/Thunar/Mousepad/Firefox, USB pointer/keyboard and two-boot file persistence' +
           ('; additional UEFI boot passed' if uefi else ''))
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('action', choices=('run', 'test'))
     parser.add_argument('--no-build', action='store_true', help='require existing verified images')
     parser.add_argument('--headless', action='store_true', help='hide the QEMU window')
-    parser.add_argument('--offline', action='store_true', help='launch the saved VM without a network adapter')
+    parser.add_argument('--offline', action='store_true', help='run or test with no network adapter, using existing images')
+    parser.add_argument('--require-https', action='store_true', help='also require a route and HTTPS in the desktop test')
+    parser.add_argument('--network-cases', action='store_true', help='test isolated networking and login failures')
     parser.add_argument('--profile', help='run an explicitly restored copy, leaving the ordinary disk alone')
     parser.add_argument('--uefi', action='store_true',
                         help='run with private UEFI firmware, or add a third UEFI test boot')
@@ -886,8 +975,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.timeout < 1:
         parser.error('--timeout must be positive')
-    if (args.offline or args.profile is not None) and args.action != 'run':
-        parser.error('--offline and --profile require run')
+    if args.profile is not None and args.action != 'run':
+        parser.error('--profile requires run')
+    if args.require_https and (args.offline or args.action != 'test'):
+        parser.error('--require-https requires a network-enabled test')
+    if args.network_cases and (args.action != 'test' or args.offline or args.uefi or args.require_https):
+        parser.error('--network-cases requires test and selects its own network and firmware modes')
     if sys.platform != 'linux' or os.geteuid() == 0:
         parser.error('run as a regular Linux / WSL2 user')
     if str(ROOT).startswith('/mnt/'):
@@ -911,7 +1004,12 @@ def main(argv=None):
         with file_lock(ROOT / 'build/arch/.build.lock', shared=True):
             verified = None if installed else verify_images(ROOT)
             if args.action == 'test':
-                test_desktop(ROOT, verified, args.headless, args.uefi, args.timeout)
+                if args.network_cases:
+                    from arch_network_test import test_network
+                    test_network(ROOT, verified, args.timeout)
+                else:
+                    test_desktop(ROOT, verified, args.headless, args.uefi, args.timeout,
+                                 offline=args.offline, require_https=args.require_https)
             else:
                 disk, mode, kernel, initramfs = prepare_persistent(ROOT, verified, profile=args.profile)
                 if mode == 'direct':

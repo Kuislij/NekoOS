@@ -26,7 +26,7 @@ git status --short --branch
 git log -5 --oneline
 gh issue list --repo Kuislij/NekoOS --state open --limit 100 --json number,title,labels,milestone
 gh issue view 73 --repo Kuislij/NekoOS
-gh issue view 35 --repo Kuislij/NekoOS --comments
+gh issue view 36 --repo Kuislij/NekoOS --comments
 wsl -d Ubuntu -u neko --cd /home/neko/src/NekoOS -- git status --short --branch
 ```
 
@@ -45,6 +45,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Выбор приложения без загрузки пакетов | `bash os arch apps plan org.xfce.Thunar --json` |
 | Установка, запуск, повторная загрузка и удаление в одноразовой VM | `bash os arch test-apps --installed-client` |
 | Обычная VM с готовым проверенным шаблоном | `bash os arch test --no-build --headless --uefi` |
+| Локальная работа, отсутствие маршрута, недоступность сайта, отказ входа | `bash os arch test --no-build --network-cases` |
 | Прерванное создание, резервирование и перенос обычной VM, GRUB и direct | `bash os arch test-persistence` |
 | Подпись и срок действия локального каталога без обращения к сети | `bash os arch update check-release` |
 | Полный цикл обновления на временных дисках | `bash os arch update test` |
@@ -69,7 +70,8 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 
 ## Точка продолжения после проверок 27 декабря 2026
 
-Начните с [№35](https://github.com/Kuislij/NekoOS/issues/35). Пройдены
+Начните с [№36](https://github.com/Kuislij/NekoOS/issues/36). Пройдены
+[сценарии с сетью и без неё](validation-network-2026-12-28.md),
 [восстановление Ristretto](validation-app-retry-2026-12-27.md) и
 [обновление LibreWolf](validation-managed-apps-2026-12-27.md). Для теста
 нового клиента на старом шаблоне доступен `bash os arch test-apps`.

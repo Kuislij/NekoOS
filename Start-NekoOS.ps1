@@ -15,7 +15,9 @@ param(
     [int]$BootTimeout,
     [string]$Distribution = 'Ubuntu',
     [string]$LinuxUser = 'neko',
-    [string]$LinuxPath = '/home/neko/src/NekoOS'
+    [string]$LinuxPath = '/home/neko/src/NekoOS',
+    [switch]$RequireHttps,
+    [switch]$NetworkCases
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,8 +43,14 @@ if ($ProfileName) {
     $nekoArguments += @('--profile', $ProfileName)
 }
 if ($Offline) {
-    if ($Build -or $Test -or $Iso -or $Managed) { throw '-Offline applies to the ordinary VM only.' }
+    if ($Build -or $Iso -or $Managed) { throw '-Offline applies to the ordinary VM only.' }
     $nekoArguments += '--offline'
+}
+if ($RequireHttps -or $NetworkCases) {
+    if (!$Test -or $Iso -or $Managed -or $Offline) { throw 'Network checks require an ordinary online -Test.' }
+    if ($NetworkCases -and ($Uefi -or $RequireHttps)) { throw '-NetworkCases selects its own firmware and checks.' }
+    if ($NetworkCases) { $nekoArguments += @('--no-build', '--network-cases') }
+    if ($RequireHttps) { $nekoArguments += @('--no-build', '--require-https') }
 }
 if ($Headless) {
     if ($Build) { throw '-Headless selects VM display; use it with run or -Test.' }

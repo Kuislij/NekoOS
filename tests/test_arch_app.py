@@ -254,6 +254,7 @@ class ArchAppTests(unittest.TestCase):
         with patch.object(app.os, 'geteuid', return_value=1000), \
                 patch.object(app, 'HELPER', Path(app.__file__).resolve()), \
                 patch.object(app, 'preview', return_value={'change': True}), \
+                patch.object(app, 'query', side_effect=['', 'default via fe80::1 dev eth0']), \
                 patch.object(app, 'download', return_value=b'contents'), \
                 patch.object(app, 'check_guest', side_effect=[True, True]), patch.object(app.subprocess, 'run') as run:
             self.assertTrue(app.request('install', self.record, True)['applied'])
@@ -262,6 +263,20 @@ class ArchAppTests(unittest.TestCase):
             self.assertEqual(run.call_args.kwargs['input'], b'contents')
             with self.assertRaisesRegex(RuntimeError, 'не подтверждён'):
                 app.request('remove', self.record, True)
+
+    def test_no_route_does_not_download_or_request_elevation(self):
+        with patch.object(app.os, 'geteuid', return_value=1000), \
+                patch.object(app, 'HELPER', Path(app.__file__).resolve()), \
+                patch.object(app, 'preview', return_value={'change': True}), \
+                patch.object(app, 'query', return_value='') as route, \
+                patch.object(app, 'download') as get, patch.object(app.subprocess, 'run') as run:
+            self.assertFalse(app.request('install', self.record)['applied'])
+            route.assert_not_called()
+            with self.assertRaisesRegex(RuntimeError, 'Нет маршрута'):
+                app.request('install', self.record, True)
+            self.assertEqual([call.args[1] for call in route.call_args_list], ['-4', '-6'])
+            get.assert_not_called()
+            run.assert_not_called()
 
     def test_installed_list_includes_only_catalog_packages(self):
         with patch.object(app, 'query', return_value='thunar 4.20.10-1\nunlisted 2\nristretto 0.14.0-1\n'):

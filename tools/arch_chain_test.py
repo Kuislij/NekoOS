@@ -48,7 +48,8 @@ def selected_boot(manager, expected, tag, release, checks, uefi=False):
                 f'{tag}: wrong generation or unexpected recovery')
         pins = ''.join(f'echo "{digest}  /var/lib/pacman/sync/{name}.db" | sha256sum -c -\n'
                        for name, digest in release['databases'].items())
-        guest.check(update.HOME_CHECK + KERNEL + pins + vm.NETWORK_CHECK + checks, 'NEKO_CHAIN_GUEST_OK')
+        guest.check(update.HOME_CHECK + KERNEL + pins + checks, 'NEKO_CHAIN_GUEST_OK')
+        vm.check_network(guest, strict=True)
         facts = manager.facts(guest)
         require(facts == state['generations'][expected]['facts'], f'{tag}: packages or kernel changed')
         guest.poweroff()

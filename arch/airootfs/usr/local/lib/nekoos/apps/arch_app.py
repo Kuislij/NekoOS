@@ -224,6 +224,10 @@ def request(operation, record, confirm=False):
     if not confirm or not plan['change']:
         return {**plan, 'applied': False}
     require(Path(__file__).resolve() == HELPER, 'Изменять пакеты можно только из установленного клиента.')
+    if operation == 'install':
+        require(any(line.startswith('default ') for family in ('-4', '-6')
+                    for line in query('/usr/bin/ip', family, 'route', 'show', 'default').splitlines()),
+                'Нет маршрута для загрузки пакета. Проверьте подключение и повторите установку.')
     data = download() if operation == 'install' else b''
     # sudo authenticates on the controlling terminal. No sudoers rule or stored password.
     subprocess.run(['/usr/bin/sudo', '--', '/usr/bin/python3', '-IB', str(HELPER), operation],

@@ -63,6 +63,21 @@ sudo usermod -aG kvm "$USER"
 по умолчанию 480 секунд. Обычный тест делает две BIOS-загрузки,
 с `--uefi` добавляет третью UEFI. Используется временный qcow2;
 пользовательский `out/arch/disks/system.qcow2` не подключается к этому тесту.
+Готовность Xfce, маршрут IPv4 и ответ HTTPS выводятся отдельно.
+Обычная проверка оставляет недоступность сайта предупреждением.
+Результат каждой загрузки сохраняется в `build/logs/arch-desktop-summary.json`.
+
+| Цель | Linux | PowerShell |
+| --- | --- | --- |
+| Проверить рабочий стол без сетевой карты | `bash os arch test --offline --headless` | `.\Start-NekoOS.ps1 -Test -Offline -Headless` |
+| Дополнительно потребовать доступ к сайту | `bash os arch test --no-build --require-https --headless` | `.\Start-NekoOS.ps1 -Test -RequireHttps -Headless` |
+| Проверить три сетевых режима и отказ графического входа | `bash os arch test --no-build --network-cases` | `.\Start-NekoOS.ps1 -Test -NetworkCases` |
+
+Для всех трёх вариантов нужен готовый проверенный шаблон.
+Сетевые сценарии выполняются на отдельных копиях в фоновом режиме.
+В [отчёте проверки](validation-network-2026-12-28.md) разобраны случаи,
+когда рабочий стол работает, но загрузка пакетов невозможна.
+
 Windows `.\Start-NekoOS.ps1 -Test` также прошёл две BIOS-загрузки
 с видимым окном QEMU через WSLg. Обычный запуск допускает перезагрузку
 из Xfce; для QA `-no-reboot` сохраняется.

@@ -710,7 +710,7 @@ class Manager:
             stream.truncate(8 * 1024**3)
         self.home.chmod(0o600)
         subprocess.run(['mkfs.ext4', '-q', '-F', '-m', '0', '-L', 'NEKO_HOME', str(self.home)], check=True)
-        with self.boot(root_disk, self.home, 'init') as guest:
+        with self.boot(root_disk, self.home, 'init', offline=True) as guest:
             guest.check(MIGRATE, 'NEKO_HOME_IMPORTED')
             self.install_helper(guest)
             guest.check(HOME_CHECK, 'NEKO_HOME_READY')
@@ -722,10 +722,11 @@ class Manager:
                    'generations': {identifier: {'snapshot': 'imported', 'seal': None, 'facts': facts}}})
         print('NEKO_MANAGED_INIT_PASSED: copied system, separate home; original VM retained', flush=True)
 
-    def health(self, identifier, home, tag, uefi=False, extra='', home_format='raw'):
-        with self.boot(self.disk(identifier), home, tag, uefi, home_format=home_format) as guest:
-            guest.check(HOME_CHECK + vm.SYSTEM_CHECK + BOOT_CHECK + vm.NETWORK_CHECK + '\n' + extra,
+    def health(self, identifier, home, tag, uefi=False, extra='', home_format='raw', *, release_check=False):
+        with self.boot(self.disk(identifier), home, tag, uefi, offline=not release_check, home_format=home_format) as guest:
+            guest.check(HOME_CHECK + vm.SYSTEM_CHECK + BOOT_CHECK + '\n' + extra,
                         'NEKO_MANAGED_HEALTH_READY')
+            vm.check_network(guest, strict=release_check)
             guest.qmp.screenshot(self.previews / f'arch-update-{tag}.png')
             facts = self.facts(guest)
             guest.poweroff()
@@ -817,10 +818,12 @@ class Manager:
                                     'cmp /run/neko-qa-hosts /etc/hosts', 'NEKO_QA_HOSTS_RESTORED')
                     guest.poweroff()
                 extra = applications.health_check(change) if change else ''
-                facts = self.health(identifier, private_home, 'candidate', extra=extra, home_format='qcow2')
+                release_check = not change or change['full_upgrade']
+                facts = self.health(identifier, private_home, 'candidate', extra=extra, home_format='qcow2',
+                                    release_check=release_check)
                 # Second firmware gate uses the same isolated home, never real user data.
                 uefi_facts = self.health(identifier, private_home, 'candidate-uefi', uefi=True, extra=extra,
-                                         home_format='qcow2')
+                                         home_format='qcow2', release_check=release_check)
                 if uefi_facts != facts:
                     raise RuntimeError('BIOS and UEFI disagree on package or kernel versions')
                 if change and facts['PACKAGES'] != change['after_sha256']:
@@ -1027,7 +1030,8 @@ def test_updates(root=ROOT, timeout=1200):
 wmctrl -xa Thunar
 '''
         with manager.guarded_boot(tag='activated') as guest:
-            guest.check(HOME_CHECK + vm.CORE_CHECK + check + create_after, 'NEKO_ACTIVATED_DESKTOP_READY')
+            guest.check(HOME_CHECK + vm.DESKTOP_CHECK + check + create_after, 'NEKO_ACTIVATED_DESKTOP_READY')
+            vm.check_network(guest, strict=True)
             guest.qmp.key('ctrl-shift-n'); time.sleep(.7)
             guest.qmp.type_ascii('after-update'); guest.qmp.key('ret')
             guest.check('attempt=0\nwhile ! test -d "$HOME/after-update"; do\n'

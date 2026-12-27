@@ -1,0 +1,99 @@
+"""A desktop pass, a default route and the external web probe are different facts."""
+from contextlib import redirect_stderr
+import io
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from unittest.mock import Mock, patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import arch_vm as vm
+import arch_network_test as qa
+import arch_update as update
+
+
+class NetworkTests(unittest.TestCase):
+    def probe(self, manager=0, route=True, code=0, status='200', blocked=False):
+        fixture = '''
+set -euo pipefail
+sleep() { :; }
+systemctl() { return @MANAGER@; }
+ip() { echo '@ROUTE@'; }
+ls() { echo '@INTERFACE@'; }
+curl() {
+    printf '%s' '@STATUS@'
+    echo "$*" >&2
+    return @CODE@
+}
+'''.replace('@MANAGER@', str(manager)).replace('@ROUTE@', 'default via 10.0.2.2' if route else '')
+        fixture = fixture.replace('@INTERFACE@', 'eth0' if route else 'lo')
+        fixture = fixture.replace('@STATUS@', status).replace('@CODE@', str(code))
+        result = subprocess.run(['bash', '-c', fixture + vm.network_probe('STAMP', blocked=blocked)],
+                                text=True, capture_output=True, check=True, timeout=3)
+        return vm.network_result(result.stdout, 'STAMP'), result.stderr
+
+    def test_graphical_readiness_does_not_invoke_a_network_probe(self):
+        for script in (vm.DESKTOP_CHECK, update.BOOT_CHECK):
+            for fragment in ('curl ', 'ip -4 route', 'NetworkManager.service', 'https://'):
+                self.assertNotIn(fragment, script)
+
+    def test_no_route_skips_https_and_still_blocks_release(self):
+        result, calls = self.probe(route=False)
+        self.assertEqual(calls, '')
+        self.assertEqual(result['https'], 'skipped')
+        self.assertIsNone(result['curl_exit'])
+        self.assertIsNone(result['http_status'])
+        qa.verify_case('offline', result)
+        with self.assertRaisesRegex(RuntimeError, 'маршрута'):
+            vm.require_network(result)
+
+    def test_site_failure_preserves_working_local_network(self):
+        for code, http in ((6, '000'), (7, '000'), (28, '000'), (60, '000'), (22, '503'), (0, '301')):
+            result, _ = self.probe(code=code, status=http)
+            self.assertEqual(result['ipv4_route'], 'present')
+            self.assertEqual(result['https'], 'unavailable')
+            self.assertEqual(result['curl_exit'], code)
+            with self.assertRaisesRegex(RuntimeError, 'HTTPS'):
+                vm.require_network(result)
+
+    def test_a_valid_https_response_cannot_hide_a_manager_failure(self):
+        result, _ = self.probe(manager=3)
+        self.assertEqual(result['https'], 'ready')
+        with self.assertRaisesRegex(RuntimeError, 'NetworkManager'):
+            vm.require_network(result)
+
+    def test_redirect_is_limited_to_the_fixture_and_local_curl_config_is_disabled(self):
+        passed, calls = self.probe()
+        vm.require_network(passed)
+        self.assertTrue(calls.startswith('-q '))
+        self.assertNotIn('--resolve', calls)
+        self.assertNotIn('--insecure', calls)
+        failed, calls = self.probe(code=7, status='000', blocked=True)
+        self.assertIn('--resolve archlinux.org:443:127.0.0.1', calls)
+        qa.verify_case('site-down', failed)
+
+    def test_ambiguous_stale_or_inconsistent_results_fail_closed(self):
+        line = 'STAMP active present ready 200 0'
+        for bad in ('', line.replace('STAMP', 'OLD'), line + '\n' + line,
+                    line.replace('200', '503'), line.replace('present', 'missing'),
+                    line.replace('ready 200', 'skipped 000'), line + ' extra'):
+            with self.assertRaises(RuntimeError):
+                vm.network_result(bad, 'STAMP')
+
+    def test_probe_cannot_accept_a_previous_result(self):
+        guest = Mock()
+        guest.content.return_value = 'NEKO_NET_previous active present ready 200 0'
+        with self.assertRaises(RuntimeError):
+            vm.check_network(guest)
+        self.assertIn('NEKO_PROBED_', guest.check.call_args.args[1])
+
+    def test_invalid_cli_combinations_fail_before_build_or_disk_access(self):
+        for args in (['run', '--require-https'], ['test', '--offline', '--require-https'],
+                     ['test', '--network-cases', '--uefi'], ['test', '--profile', 'existing']):
+            with patch.object(sys, 'argv', ['arch_vm.py', *args]), patch.object(vm, 'ensure_images') as build, \
+                    redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as result:
+                vm.main()
+            self.assertEqual(result.exception.code, 2)
+            build.assert_not_called()

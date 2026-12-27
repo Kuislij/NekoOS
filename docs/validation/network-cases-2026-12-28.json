@@ -1,0 +1,94 @@
+{
+  "result": "passed",
+  "system_sha256": "de9303052b33d3dc99919f9829d0a9eb735469c861add81489a8e58e34d65d41",
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "53b3409509e8e99d0452fd48497765a22ef8d37a1f12926fa960216c6ea31236",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "bba552f5f6b329a753b10fd4ad2be7833929c55480f92005cceaf8e9498dcc02",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "tools/arch_vm.py": "ee1aa2754c65ddafab4b44a553d38c0e43b571f78fbd8caa327751d54a3ca361",
+    "tools/arch_apps_test.py": "348b74c9d0be72dfd6d94dde73a8e11964be257378a62378043525971fe64b56",
+    "tools/arch_network_test.py": "eb1a6db90bfa5a5f4422774e75a904ab5668a44bb94b08da2ea51ad83aa4c7fc"
+  },
+  "document_sha256": "666dba3c11c869fd25fcc0b6ebfb91652c4332641bfebf0df496710a52eebb26",
+  "boots": [
+    {
+      "case": "offline",
+      "boot": 1,
+      "desktop": "ready",
+      "document": "created",
+      "network_manager": "active",
+      "ipv4_route": "missing",
+      "https": "skipped",
+      "http_status": null,
+      "curl_exit": null
+    },
+    {
+      "case": "offline",
+      "boot": 2,
+      "desktop": "ready",
+      "document": "reopened",
+      "network_manager": "active",
+      "ipv4_route": "missing",
+      "https": "skipped",
+      "http_status": null,
+      "curl_exit": null
+    },
+    {
+      "case": "site-down",
+      "boot": 1,
+      "desktop": "ready",
+      "document": "created",
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "unavailable",
+      "http_status": null,
+      "curl_exit": 7
+    },
+    {
+      "case": "site-down",
+      "boot": 2,
+      "desktop": "ready",
+      "document": "reopened",
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "unavailable",
+      "http_status": null,
+      "curl_exit": 7
+    },
+    {
+      "case": "online",
+      "boot": 1,
+      "desktop": "ready",
+      "document": "created",
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0
+    },
+    {
+      "case": "online",
+      "boot": 2,
+      "desktop": "ready",
+      "document": "reopened",
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0
+    },
+    {
+      "case": "online",
+      "boot": 3,
+      "desktop": "failed_as_expected",
+      "document": "skipped",
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0
+    }
+  ],
+  "offline_install_refused_without_changes": true
+}
