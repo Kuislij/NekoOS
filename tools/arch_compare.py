@@ -16,7 +16,8 @@ MIN_SAMPLES = 5
 # points (not a ratio), storage is in bytes. No candidate data are used here.
 MIB = 1024**2
 FLOORS = {
-    'boot': {k: 250 for k in ('vm_to_input_ms', 'vm_to_desktop_ms', 'guest_input_ms', 'guest_desktop_ms')},
+    'boot': {k: 250 for k in ('vm_to_input_ms', 'vm_to_desktop_ms', 'guest_input_ms', 'guest_desktop_ms',
+                              'before_guest_estimate_ms')},
     'applications': {f'{name}_{launch}_{event}_ms': 70 for name in ('firefox', 'thunar', 'mousepad')
                      for launch in ('first', 'repeat') for event in ('window', 'action')},
     'idle': {'guest_idle_cpu_busy_pct': 0.5, 'guest_idle_memory_used_bytes': 16 * MIB,

@@ -39,6 +39,7 @@ class BenchmarkTests(unittest.TestCase):
         metrics = summary['nekoos/fresh']
         self.assertEqual(metrics['vm_to_input_ms'], {'min': 20, 'max': 91, 'n': 5, 'median': 35, 'mad': 7})
         self.assertEqual(metrics['guest_input_ms']['median'], 9)
+        self.assertEqual(metrics['before_guest_estimate_ms']['median'], 5)
         self.assertNotIn('autostart_thunar_ms', metrics)
         self.assertEqual(metrics['guest_idle_cpu_busy_pct']['median'], 0.3)
         self.assertEqual(metrics['host_qemu_idle_cpu_core_pct']['median'], 1.5)

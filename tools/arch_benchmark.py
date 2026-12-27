@@ -187,6 +187,9 @@ def flatten(row):
     guest = row['guest']
     result = {'vm_to_desktop_ms': row['host_events_ms']['shell'], 'vm_to_input_ms': row['host_events_ms']['input'],
               'guest_desktop_ms': guest['desktop']['shell_ms'], 'guest_input_ms': guest['desktop']['input_ms']}
+    # Difference of elapsed intervals ending at the same event. Includes
+    # emulator startup, firmware, GRUB and delivery of the marker to the host.
+    result['before_guest_estimate_ms'] = result['vm_to_desktop_ms'] - result['guest_desktop_ms']
     if 'autostart_thunar_ms' in guest['desktop']:
         result['autostart_thunar_ms'] = guest['desktop']['autostart_thunar_ms']
     for name in ('cpu_busy_pct', 'memory_used_bytes', 'disk_read_bytes', 'disk_written_bytes'):
