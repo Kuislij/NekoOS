@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "result": "passed",
+  "scope": "media identification and replay of specified evidence",
+  "catalog_sha256": "8a4919a5e92a5166b2474932a00306fe6c6c156982590107d02fa74d5c54f499",
+  "planner_sha256": "e373537b9b2ae8614d459c1e8363695f96369ee402d35e19b41aa0bd71cfa820",
+  "evidence": {
+    "reference": "321c5c753f15da927e1d0ef57fa9997b54f749af7d52557eb9def2a1a138b525",
+    "runner": "ff6658c212ab5852f18dd39f69a89cf02069c8219a72738e77791c3e417f531c",
+    "desktop": "38712047311fe735c3059e5040e326f4c3ebabe12b405068c8845be9824953f9"
+  },
+  "results": [
+    {
+      "target": "Windows 3.x",
+      "material": "original-media-required",
+      "local": "not-tested",
+      "windows_reference": "missing",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "status": "original-media-required"
+    },
+    {
+      "target": "Windows 95/98/NT 4",
+      "material": "py152.exe",
+      "local": "not-tested",
+      "windows_reference": "missing",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "observed": {
+        "format": "pe-gui",
+        "machine": "x86",
+        "kind": "unknown",
+        "size": 5028339,
+        "sha256": "67ae0a9e1187292d5d341a3bbfd0bf10c1483105ae244b8aeb38bd98aca35c75",
+        "can_launch": false
+      },
+      "status": "identified-only"
+    },
+    {
+      "target": "Windows 2000/XP",
+      "material": "python-2.5.msi",
+      "local": "not-tested",
+      "windows_reference": "missing",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "observed": {
+        "format": "msi",
+        "machine": "x86",
+        "kind": "installer",
+        "size": 10695680,
+        "sha256": "a229aad91b0db396222d255f07312483d904aa3155c249a39152489d29158084",
+        "can_launch": false
+      },
+      "status": "identified-only"
+    },
+    {
+      "target": "Windows Vista/7",
+      "material": "7za920.zip",
+      "local": "passed",
+      "windows_reference": "missing",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "observed": {
+        "format": "pe-console",
+        "machine": "x86",
+        "kind": "unknown",
+        "size": 587776,
+        "sha256": "c136b1467d669a725478a6110ebaaab3cb88a3d389dfa688e06173c066b76fcf",
+        "can_launch": false
+      },
+      "status": "local-only"
+    },
+    {
+      "target": "Windows 8/8.1",
+      "material": "python-3.4.2.amd64.msi",
+      "local": "not-tested",
+      "windows_reference": "missing",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "observed": {
+        "format": "msi",
+        "machine": "x64",
+        "kind": "installer",
+        "size": 25235456,
+        "sha256": "f9a4af20401d2cc0d65bc85d2ae39a17aabe0b076cde3944130f8f670f5bff69",
+        "can_launch": false
+      },
+      "status": "identified-only"
+    },
+    {
+      "target": "Windows 10/11",
+      "material": "neko-win32-1",
+      "local": "passed",
+      "windows_reference": "10.0.26300.0",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "status": "compared"
+    }
+  ],
+  "counts": {
+    "compared": 1,
+    "local-only": 1,
+    "identified-only": 3,
+    "original-media-required": 1
+  }
+}

@@ -1,4 +1,5 @@
 """Build the optional Windows file viewer and check launches from a disposable Xfce desktop."""
+import io
 import os
 import shlex
 import shutil
@@ -18,15 +19,20 @@ ARCHIVER = 'c136b1467d669a725478a6110ebaaab3cb88a3d389dfa688e06173c066b76fcf'
 
 def legacy(archive, dest):
     """Include just the specified console build and its original terms, never arbitrary archive members."""
-    require(vm.safe_regular(archive).st_size == 384846 and vm.sha256_file(archive) == ZIP,
-            'Expected the original 7-Zip 9.20 command line ZIP')
-    with zipfile.ZipFile(archive) as z:
+    error = 'Expected the original 7-Zip 9.20 command line ZIP'
+    require(vm.safe_regular(archive).st_size == 384846, error)
+    fd = os.open(archive, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    with os.fdopen(fd, 'rb') as stream:
+        original = stream.read(384847)
+    require(digest(original) == ZIP, error)
+    with zipfile.ZipFile(io.BytesIO(original)) as z:
         for name in ('7za.exe', 'license.txt', 'readme.txt'):
             require(z.getinfo(name).file_size <= 600000, 'Unexpected archive contents')
             data = z.read(name)
             if name == '7za.exe':
                 require(digest(data) == ARCHIVER, 'Wrong archiver executable')
-            (dest / name).write_bytes(data)
+            with (dest / name).open('xb') as f:
+                f.write(data)
 
 
 def build(root, dest, work, archive):

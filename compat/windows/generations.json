@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "target": "Windows 3.x",
+      "candidate": "Microsoft Write",
+      "edition": "Windows 3.1",
+      "architecture": "win16",
+      "installer": "system component",
+      "terms": "Requires licensed original media",
+      "source": null,
+      "material": "original-media-required"
+    },
+    {
+      "target": "Windows 95/98/NT 4",
+      "candidate": "Python",
+      "edition": "1.5.2",
+      "architecture": "x86",
+      "installer": "pe-gui",
+      "terms": "Python 1.5.2 CWI permissions in original release",
+      "source": "https://www.python.org/ftp/python/nt/py152.exe",
+      "material": "py152.exe",
+      "size": 5028339,
+      "sha256": "67ae0a9e1187292d5d341a3bbfd0bf10c1483105ae244b8aeb38bd98aca35c75"
+    },
+    {
+      "target": "Windows 2000/XP",
+      "candidate": "Python",
+      "edition": "2.5",
+      "architecture": "x86",
+      "installer": "msi",
+      "terms": "Python Software Foundation and included licenses",
+      "source": "https://www.python.org/ftp/python/2.5/python-2.5.msi",
+      "material": "python-2.5.msi",
+      "size": 10695680,
+      "sha256": "a229aad91b0db396222d255f07312483d904aa3155c249a39152489d29158084"
+    },
+    {
+      "target": "Windows Vista/7",
+      "candidate": "7-Zip (command line)",
+      "edition": "9.20",
+      "architecture": "x86",
+      "installer": "portable",
+      "terms": "GNU LGPL, license.txt in original archive",
+      "source": "https://www.7-zip.org/a/7za920.zip",
+      "material": "7za920.zip",
+      "size": 384846,
+      "sha256": "2a3afe19c180f8373fa02ff00254d5394fec0349f5804e0ad2f6067854ff28ac",
+      "member": "7za.exe",
+      "member_sha256": "c136b1467d669a725478a6110ebaaab3cb88a3d389dfa688e06173c066b76fcf"
+    },
+    {
+      "target": "Windows 8/8.1",
+      "candidate": "Python",
+      "edition": "3.4.2 (AMD64)",
+      "architecture": "x64",
+      "installer": "msi",
+      "terms": "Python Software Foundation and included licenses",
+      "source": "https://www.python.org/ftp/python/3.4.2/python-3.4.2.amd64.msi",
+      "material": "python-3.4.2.amd64.msi",
+      "size": 25235456,
+      "sha256": "f9a4af20401d2cc0d65bc85d2ae39a17aabe0b076cde3944130f8f670f5bff69"
+    },
+    {
+      "target": "Windows 10/11",
+      "candidate": "NekoPad",
+      "edition": "1.1",
+      "architecture": "x86,x64",
+      "installer": "portable and Setup.exe",
+      "terms": "Own QA source, built with MSVC",
+      "source": "compat/windows/probes/editor.c",
+      "material": "neko-win32-1",
+      "binaries": {
+        "x86": {
+          "NekoPad2.exe": "888b1cfb67d042b38410cb27fe20e5df9e5edaeddc9f2f032b302e0bae675221",
+          "Setup.exe": "b61af4d8ad076891a843c88256d3ace3b74058a69ddb65a1503b1cec1748f07a"
+        },
+        "x64": {
+          "NekoPad2.exe": "c4869942cb177b717cf71ab39d3671fa0266887a68f5483195fbbc94d3df337b",
+          "Setup.exe": "34bf3e6c3f7abf29b0d899f1cd1503549fd2306064f186a51944f9c881e7ac16"
+        }
+      }
+    }
+  ]
+}

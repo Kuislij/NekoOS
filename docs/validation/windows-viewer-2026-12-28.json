@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "result": "passed",
+  "suite": "neko-win32-1",
+  "system_sha256": "3739def21c49e904d498816b76053c435ec67b292d828a9eb59274aa05d9c7c5",
+  "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+  "snapshot": "2026/09/29",
+  "extra_sha256": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1",
+  "execution": "NekoOS on QEMU, local Wine, network disabled",
+  "acceleration": "kvm",
+  "windows_guest": "not-tested",
+  "remote": false,
+  "boots": [
+    "bios",
+    "uefi"
+  ],
+  "events": [
+    {
+      "offline": true,
+      "no_runtime": true,
+      "same_name": true,
+      "new_version": true,
+      "unknown": true,
+      "damaged": true,
+      "oversized": true,
+      "mismatch": true,
+      "symlink": true,
+      "fifo": true,
+      "no_launch": true,
+      "denied_after_change": true,
+      "denied_after_chmod": true,
+      "renamed": true,
+      "x86": true,
+      "installer": true,
+      "stale_token": true,
+      "msi": [
+        "x86",
+        "x64"
+      ],
+      "cancel": true,
+      "game": "60b195c517f48b30b3fbd0c67eb35e7421a746d0ad9c7d8920e3db3d771e0fce",
+      "profile": "app-49d4a8652952d8729faf50a957cc088e",
+      "original": "cc0c2b8169a03ae34ee6370f50dab6e56a4f7285274facf52097d0c977aa477a",
+      "double_click": true,
+      "no_chmod": true,
+      "loaded": true,
+      "loader": "/usr/lib/wine/x86_64-unix/wine-preloader",
+      "archive": "c136b1467d669a725478a6110ebaaab3cb88a3d389dfa688e06173c066b76fcf",
+      "stage": "install"
+    },
+    {
+      "offline": true,
+      "association_restored": true,
+      "game": "60b195c517f48b30b3fbd0c67eb35e7421a746d0ad9c7d8920e3db3d771e0fce",
+      "profile": "app-49d4a8652952d8729faf50a957cc088e",
+      "original": "cc0c2b8169a03ae34ee6370f50dab6e56a4f7285274facf52097d0c977aa477a",
+      "double_click": true,
+      "no_chmod": true,
+      "loaded": true,
+      "loader": "/usr/lib/wine/x86_64-unix/wine-preloader",
+      "archive": "c136b1467d669a725478a6110ebaaab3cb88a3d389dfa688e06173c066b76fcf",
+      "stage": "reopen"
+    }
+  ],
+  "qa_packages": {
+    "ntsync-autoload-1-1-any.pkg.tar.zst": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+    "wine-11.18-1-x86_64.pkg.tar.zst": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53"
+  },
+  "inputs": {
+    "arch_windows_test.py": "7db836d6185e748545d13aaeab64cc632a70f478bdaa69e3363c0f908f134793",
+    "arch_windows_kit.py": "b2e8ba5d17f5be5e251485f5fe0b05aa3d9c4a575146a67db0f936a0a09d08ed",
+    "arch_windows_guest.py": "e34d3eaedd23334fbc12531e7b5228b46fb586fcc6f905d6ac8122133e2f19d5",
+    "arch_windows_runner.py": "cc6b8c3c65916329327fb759ee2d1090387cf81de727b86a07dc18e05fb1a384",
+    "arch_runner_guest.py": "dcf98f278f1686e5239e14e530971f4822a72d36bc0e992fc005d3f723318bf1",
+    "arch_windows_desktop.py": "1a36601d1607e875eca0fe7a2ac8085f9a4772c1011cd71fc1bf31bb90da988b",
+    "arch_desktop_guest.py": "97a4985244d962b2d7cff3e3da446ac1b26eeeb1aeb3a15eae155c5e812e0d0a"
+  },
+  "runner": {
+    "base": {
+      "sources": {
+        "main.rs": "ecf7bb90ea66ddf0a837443d68f1208b0ac01352fcd8f6cd6586421bd7b4b933",
+        "cli.rs": "8873c8626055cd399f35835a16e41b7f84a4fd397f9f8a602349bf88f91dbb72",
+        "protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+        "runtime.rs": "c8a330d4a5b2a80649da17b8d0227145c3b14b0d5b310cc19a66db4f04cf5a4b",
+        "bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+        "lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6"
+      },
+      "build_ms": 2451,
+      "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+      "mingw": "13-win32",
+      "outputs": {
+        "neko": {
+          "size": 504664,
+          "sha256": "ac6d6a0f86ea44884a67cc9f1de919a560289720529bc20766f21be23400fbd3"
+        },
+        "neko-win32.exe": {
+          "size": 16384,
+          "sha256": "b9159937582da8f05161a69edfac7fe8fb39b8ca6b0759becd1bc1c2e60a67e9"
+        },
+        "Lifecycle.exe": {
+          "size": 16896,
+          "sha256": "5e6fd66516d8e03e0154f4ace94086cf3d29865a61ed8ca0555e847ccd936f3a"
+        }
+      }
+    },
+    "with_planner": {
+      "sources": {
+        "runner/formats.rs": "2fbd15ccfcca4ef601013799a4f8948931a4f3ab9581bf2be4935fd91403a168",
+        "runner/planner.rs": "3eb4ea74b3371daa48b42cf8557b8fa2de75aabd57950e1b5a48b0f2d910324a",
+        "runner/qa-rules.tsv": "bc8eccc2e5cfeb3aa19b7a9fdd9508d50070d4f82ebc532b8538554d27536c37",
+        "runner/open.c": "03efddceac5c393632979c1ab4b4a6f7317e52e60acf2eca33e856fdf1737aa8",
+        "runner/neko-windows-open.desktop": "2abfeaf8829cecf39f8fe41b2f2e4ebd1f2e10e4ee20d489a3ce360449074cf3",
+        "Cargo.toml": "2553562050a25d4204f1ac0f86731be15065feec8f5d8e3a036a67cb1a66e6b9",
+        "Cargo.lock": "8decd9b74cee3e18a90d39aa52a5e4ac1fbed02d7270c1532bd431b120abf883",
+        "probes/notice.wxs": "0858dbcf940b9e6c9f38b0dad3b3550faccdc770d529d23417179b5e0ad4db98",
+        "probes/notice.txt": "9b700721e9cc7e715e08eb807f6d2a5c8ede672c9391f3662c191189491df669"
+      },
+      "build_ms": 24274,
+      "target": "x86_64-unknown-linux-gnu",
+      "cargo": "cargo 1.93.1 (083ac5135 2025-12-15) (built from a source tarball)",
+      "wixl": "0.106",
+      "archive_sha256": "2a3afe19c180f8373fa02ff00254d5394fec0349f5804e0ad2f6067854ff28ac",
+      "files": {
+        "7za.exe": {
+          "size": 587776,
+          "sha256": "c136b1467d669a725478a6110ebaaab3cb88a3d389dfa688e06173c066b76fcf"
+        },
+        "Lifecycle.exe": {
+          "size": 16896,
+          "sha256": "5e6fd66516d8e03e0154f4ace94086cf3d29865a61ed8ca0555e847ccd936f3a"
+        },
+        "license.txt": {
+          "size": 1162,
+          "sha256": "ecb53b3791535a11c0acfd9f2ab0a3006d35700b7b470503ace12522630d1d40"
+        },
+        "neko": {
+          "size": 918440,
+          "sha256": "e373537b9b2ae8614d459c1e8363695f96369ee402d35e19b41aa0bd71cfa820"
+        },
+        "neko-win32.exe": {
+          "size": 16384,
+          "sha256": "b9159937582da8f05161a69edfac7fe8fb39b8ca6b0759becd1bc1c2e60a67e9"
+        },
+        "neko-windows-open.desktop": {
+          "size": 554,
+          "sha256": "2abfeaf8829cecf39f8fe41b2f2e4ebd1f2e10e4ee20d489a3ce360449074cf3"
+        },
+        "notice-x64.msi": {
+          "size": 9728,
+          "sha256": "ed4fe4597c4864ada5b62a8c34e74fd16da68f87ad3ad9841416aeb2e7e9cc1b"
+        },
+        "notice-x86.msi": {
+          "size": 9728,
+          "sha256": "11ebee942f0786c167c0209ca7f4ad11044e9f92f21e5fe64b78398af9b40a16"
+        },
+        "open.c": {
+          "size": 8496,
+          "sha256": "03efddceac5c393632979c1ab4b4a6f7317e52e60acf2eca33e856fdf1737aa8"
+        },
+        "readme.txt": {
+          "size": 1254,
+          "sha256": "c6b7b7cff5c2baa7716dadf835a633443b0a6ebdb7f5550f2c9049972fa231af"
+        }
+      }
+    }
+  },
+  "reference_build": "10.0.26300.0",
+  "binaries": {
+    "x86": {
+      "Probe.exe": "ad59986eb553bd3d1ca2399d185ee728828c11e394915df13fdf8de6fd5c1213",
+      "NekoPad.exe": "23501454adf4a4ee74b31f0b3a7961d11af9e72e9c878cb20c093f58820365e8",
+      "NekoPad2.exe": "888b1cfb67d042b38410cb27fe20e5df9e5edaeddc9f2f032b302e0bae675221",
+      "Game.exe": "b853df5bb4597033081bed4499c745cb0a69dbd0575e52842e50157e15051957",
+      "Setup.exe": "b61af4d8ad076891a843c88256d3ace3b74058a69ddb65a1503b1cec1748f07a"
+    },
+    "x64": {
+      "Probe.exe": "d44c19d0646ce4455538ba9a18ff1555184377702b8f8a5692169c3a1549269f",
+      "NekoPad.exe": "3500d19a731c77dfd88fced51bf984afbc804338922203225da52b469fb61820",
+      "NekoPad2.exe": "c4869942cb177b717cf71ab39d3671fa0266887a68f5483195fbbc94d3df337b",
+      "Game.exe": "cc0c2b8169a03ae34ee6370f50dab6e56a4f7285274facf52097d0c977aa477a",
+      "Setup.exe": "34bf3e6c3f7abf29b0d899f1cd1503549fd2306064f186a51944f9c881e7ac16"
+    }
+  },
+  "reference_sha256": "321c5c753f15da927e1d0ef57fa9997b54f749af7d52557eb9def2a1a138b525"
+}
