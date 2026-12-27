@@ -218,8 +218,18 @@ class Runner(Run):
         prefix = root / version
         # A live wineserver may still be holding the registry in memory. Wait for
         # this prefix only, then insist on durable files before the VM reboots.
-        subprocess.run(['/usr/bin/wineserver', '-w'], env=dict(self.env, WINEPREFIX=str(prefix / 'prefix')),
-                       check=True, timeout=150)
+        env = dict(self.env, WINEPREFIX=str(prefix / 'prefix'), WINEDEBUG='-all',
+                   WINEDLLOVERRIDES='mscoree,mshtml,winemenubuilder.exe=')
+        # A terminal or shell integration can leave a session service alive
+        # after all of the checked processes have returned. End only this
+        # disposable session through Wine before testing the on-disk files.
+        try:
+            subprocess.run(['/usr/bin/wineserver', '-w'], env=env, check=True, timeout=10)
+        except subprocess.TimeoutExpired:
+            print('NEKO_CLOSE_SESSION', self.arch, version, flush=True)
+            subprocess.run(['/usr/bin/wineboot', '--end-session', '--shutdown'], env=env,
+                           stdin=subprocess.DEVNULL, check=True, timeout=90)
+            subprocess.run(['/usr/bin/wineserver', '-w'], env=env, check=True, timeout=60)
         require((prefix / 'prefix/system.reg').is_file(), 'No local execution profile')
         require(not list(prefix.glob('request-*')), 'Leaked request arguments')
         return prefix / 'prefix'
