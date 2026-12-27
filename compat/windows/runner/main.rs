@@ -1,0 +1,58 @@
+//! Experimental trusted-EXE launcher, Linux x86_64. No automatic associations.
+mod cli;
+mod protocol;
+mod runtime;
+
+use protocol::Outcome;
+use std::io::Write;
+use std::process::ExitCode;
+
+fn execute() -> Result<u8, String> {
+    let args = std::env::args_os()
+        .skip(1)
+        .map(|s| {
+            s.into_string()
+                .map_err(|_| "Аргументы должны быть в UTF-8.")
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if args.is_empty() || args == ["--help"] || args == ["run", "--help"] {
+        println!("{}", cli::HELP);
+        return Ok(0);
+    }
+    let cfg = cli::parse(args)?;
+    let mut status = cfg
+        .status
+        .as_ref()
+        .map(|p| runtime::new_file(p))
+        .transpose()
+        .map_err(|e| format!("Нужен новый файл результата ({e})."))?;
+    let result = runtime::run(cfg);
+    let outcome = result.as_ref().unwrap_or(&Outcome::RunnerError);
+    if let Some(ref mut stream) = status {
+        stream
+            .write_all(outcome.json().as_bytes())
+            .map_err(|e| format!("Не удалось сохранить результат ({e})."))?;
+    }
+    let outcome = result?;
+    match outcome {
+        Outcome::Program(_) => (),
+        Outcome::Interrupted => eprintln!("neko: выполнение прервано."),
+        Outcome::Timeout => eprintln!("neko: время выполнения истекло."),
+        Outcome::Unavailable => {
+            eprintln!("neko: локальная среда недоступна. Другие среды не запускаются.")
+        }
+        Outcome::LaunchError(n) => eprintln!("neko: Windows не запустила программу, код {n}."),
+        Outcome::RunnerError => eprintln!("neko: не удалось подтвердить результат запуска."),
+    }
+    Ok(outcome.shell())
+}
+
+fn main() -> ExitCode {
+    match execute() {
+        Ok(code) => ExitCode::from(code),
+        Err(error) => {
+            eprintln!("neko: {error}");
+            ExitCode::from(125)
+        }
+    }
+}

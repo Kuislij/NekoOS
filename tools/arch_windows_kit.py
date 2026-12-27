@@ -134,16 +134,21 @@ def packages(root, dest):
         (dest / (name + '.sig')).write_bytes(sig[name])
 
 
-def medium(kit, work, root=vm.ROOT):
+def medium(kit, work, root=vm.ROOT, *, runner=False):
     dest = work / 'files'
     dest.mkdir()
     reference = programs(kit, dest, root)
     packages(root, dest)
     shutil.copyfile(root / 'tools/arch_windows_guest.py', dest / 'exercise.py')
+    runner_info = None
+    if runner:
+        import arch_windows_runner
+        runner_info = arch_windows_runner.build(root, dest / 'runner', work)
+        shutil.copyfile(root / 'tools/arch_runner_guest.py', dest / 'run_tests.py')
     files = sorted(f for f in dest.rglob('*') if f.is_file())
     checks = ''.join(f'{vm.sha256_file(f)}  {f.relative_to(dest)}\n' for f in files)
     (dest / 'checksums').write_text(checks, encoding='ascii')
     image = work / 'test.img'
     subprocess.run(['mkfs.ext4', '-q', '-F', '-m', '0', '-d', str(dest), '-L', 'NEKOWINQA',
                     str(image), '144M'], check=True)
-    return image, vm.sha256_file(dest / 'checksums'), reference
+    return image, vm.sha256_file(dest / 'checksums'), reference, runner_info
