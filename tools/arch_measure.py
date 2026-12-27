@@ -271,7 +271,18 @@ def main(argv=None):
     bench.add_argument('--tag', required=True, help='unique report label, lowercase letters, digits and hyphens')
     bench.add_argument('--delay-fixture-ms', type=int, default=0,
                        help='QA only: controlled delay before keyboard readiness')
+    for mode in ('limits', 'compare'):
+        comparison = sub.add_parser(mode, allow_abbrev=False)
+        comparison.add_argument('baseline', type=Path)
+        if mode == 'compare':
+            comparison.add_argument('candidate', type=Path)
+        comparison.add_argument('--profile', choices=('nekoos', 'arch-xfce'), default='nekoos')
+        comparison.add_argument('--component', choices=('all', 'boot', 'applications', 'idle'), default='all')
+        comparison.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
+    if args.operation in ('limits', 'compare'):
+        import arch_compare
+        return arch_compare.main(args)
     if os.geteuid() == 0 or sys.platform != 'linux' or str(ROOT).startswith('/mnt/'):
         parser.error('use the regular user in a native Linux workspace')
     if args.operation == 'storage':

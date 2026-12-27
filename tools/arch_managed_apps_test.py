@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 
 import arch_managed_apps as apps
 import arch_update as update
@@ -75,9 +76,11 @@ def document(path, data, create=False):
     return write + f'test -O {path}\necho "{digest}  {path}" | sha256sum -c -\n'
 
 
-def boot(manager, identifier, tag, version, uefi=False):
+def boot(manager, identifier, tag, version, uefi=False, recovery=None):
     print('NEKO_MANAGED_APPS_BOOT', tag, flush=True)
     with manager.guarded_boot(tag='app-' + tag, uefi=uefi, timeout=manager.timeout, offline=True) as guest:
+        if recovery is not None:
+            recovery['to_desktop_ms'] = round((time.monotonic() - recovery['start']) * 1000)
         state = manager.load(check_disks=False)
         require(state['active'] == identifier and not state['trial'] and not state['last_recovery'],
                 f'Unexpected recovery in {tag}')
@@ -105,6 +108,8 @@ wmctrl -a 'NekoOS app check'
             checks += f'if neko-apps open {apps.BROWSER}; then false; fi\n'
             checks += 'test ! -e /usr/bin/librewolf\ntest ! -e /usr/share/applications/librewolf.desktop\n'
         guest.check(checks, 'NEKO_MANAGED_APPS_OK')
+        if recovery is not None:
+            recovery['to_document_ms'] = round((time.monotonic() - recovery.pop('start')) * 1000)
         guest.qmp.screenshot(manager.previews / ('app-' + tag + '.png'))
         facts = manager.facts(guest)
         require(state['generations'][identifier]['facts'] == facts, 'Version set changed at boot')
@@ -127,15 +132,16 @@ def scenario(manager, verified):
     new = stage(manager, 'update', second)
     updated = boot(manager, new, 'update', second, uefi=True)
     require(not client(manager, 'update', apps.BROWSER, '--confirm')['change'], 'Unexpected repeat update')
+    recovery = {'start': time.monotonic(), 'scope': 'manual rollback, BIOS, offline'}
     command(manager, 'rollback')
-    restored = boot(manager, old, 'rollback', first)
+    restored = boot(manager, old, 'rollback', first, recovery=recovery)
     require(restored == installed, 'Rollback did not restore the browser and OS')
     removed = stage(manager, 'remove', first)
     final = boot(manager, removed, 'remove', None, uefi=True)
     require(final == original, 'Removal did not restore the original package inventory')
     return {'application': apps.BROWSER, 'installed_version': first, 'updated_version': second,
             'rolled_back_version': first, 'before': original, 'installed': installed,
-            'updated': updated, 'after_rollback': restored, 'after_removal': final,
+            'updated': updated, 'after_rollback': restored, 'after_removal': final, 'recovery': recovery,
             'offline_window_verified': ['install', 'update', 'rollback'],
             'kept_documents_across_rollback_and_removal': True, 'profiles': 'separate temporary homes',
             'bios_uefi_staging': True, 'busy_candidate_refused': True, 'explicit_packages_preserved': True}
