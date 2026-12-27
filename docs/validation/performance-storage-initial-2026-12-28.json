@@ -1,0 +1,187 @@
+{
+  "format": 1,
+  "checked_utc": "2026-12-27T21:36:00+00:00",
+  "commit": "6e3980d6acf7bc4ef75c756309a46a1381e14d6a",
+  "source_dirty": true,
+  "linux": {
+    "used_bytes": 37101600768,
+    "free_bytes": 989007220736
+  },
+  "windows": {
+    "volume": "F:",
+    "free_bytes": 907622703104,
+    "vhdx_length_bytes": 86013640704,
+    "vhdx_allocated_bytes": 86013640704,
+    "power_source": "Online",
+    "power_scheme": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+  },
+  "groups": {
+    "system_template": {
+      "path": "out/arch/images",
+      "files": 7,
+      "allocated_bytes": 3170250752,
+      "logical_bytes": 12945102473,
+      "skipped": 0,
+      "review_bytes": 0,
+      "review_files": 0,
+      "review_by_uid": {},
+      "shared_bytes": 0,
+      "present": true
+    },
+    "ordinary_vm": {
+      "path": "out/arch/disks",
+      "files": 3,
+      "allocated_bytes": 25047040,
+      "logical_bytes": 25100395,
+      "skipped": 0,
+      "review_bytes": 0,
+      "review_files": 0,
+      "review_by_uid": {},
+      "shared_bytes": 3110031360,
+      "present": true
+    },
+    "managed_vm_including_home": {
+      "path": "out/arch/managed",
+      "files": 4,
+      "allocated_bytes": 7170269184,
+      "logical_bytes": 15685387074,
+      "skipped": 0,
+      "review_bytes": 0,
+      "review_files": 0,
+      "review_by_uid": {},
+      "shared_bytes": 0,
+      "present": true
+    },
+    "live_iso": {
+      "path": "out/arch/iso",
+      "files": 6,
+      "allocated_bytes": 1940914176,
+      "logical_bytes": 1940891876,
+      "skipped": 0,
+      "review_bytes": 0,
+      "review_files": 0,
+      "review_by_uid": {},
+      "shared_bytes": 0,
+      "present": true
+    },
+    "arch_cache": {
+      "path": "cache/arch",
+      "files": 1012,
+      "allocated_bytes": 1327935488,
+      "logical_bytes": 1324989092,
+      "skipped": 0,
+      "review_bytes": 0,
+      "review_files": 0,
+      "review_by_uid": {},
+      "shared_bytes": 0,
+      "present": true,
+      "includes_packages": true
+    },
+    "logs": {
+      "path": "build/logs",
+      "files": 244,
+      "allocated_bytes": 19677184,
+      "logical_bytes": 19075140,
+      "skipped": 0,
+      "review_bytes": 1118208,
+      "review_files": 64,
+      "review_by_uid": {
+        "1000": {
+          "files": 64,
+          "bytes": 1118208
+        }
+      },
+      "shared_bytes": 0,
+      "present": true
+    },
+    "previews": {
+      "path": "out/previews",
+      "files": 42,
+      "allocated_bytes": 4796416,
+      "logical_bytes": 4730449,
+      "skipped": 0,
+      "review_bytes": 4112384,
+      "review_files": 33,
+      "review_by_uid": {
+        "1000": {
+          "files": 33,
+          "bytes": 4112384
+        }
+      },
+      "shared_bytes": 0,
+      "present": true
+    },
+    "rootfs": {
+      "path": "build/arch/rootfs",
+      "files": 76500,
+      "allocated_bytes": 2946875392,
+      "logical_bytes": 2756767191,
+      "skipped": 11253,
+      "review_bytes": 0,
+      "review_files": 0,
+      "review_by_uid": {},
+      "shared_bytes": 21397504,
+      "present": true
+    }
+  },
+  "managed_breakdown": {
+    "active": {
+      "path": "out/arch/managed/<active>",
+      "files": 1,
+      "allocated_bytes": 3957686272,
+      "logical_bytes": 3957653504,
+      "skipped": 0,
+      "review_bytes": 0,
+      "review_files": 0,
+      "review_by_uid": {},
+      "shared_bytes": 0,
+      "present": true
+    },
+    "previous": {
+      "path": "out/arch/managed/<previous>",
+      "files": 1,
+      "allocated_bytes": 3137822720,
+      "logical_bytes": 3137798144,
+      "skipped": 0,
+      "review_bytes": 0,
+      "review_files": 0,
+      "review_by_uid": {},
+      "shared_bytes": 0,
+      "present": true
+    },
+    "home": {
+      "path": "out/arch/managed/<home>",
+      "files": 1,
+      "allocated_bytes": 74756096,
+      "logical_bytes": 8589934592,
+      "skipped": 0,
+      "review_bytes": 0,
+      "review_files": 0,
+      "review_by_uid": {},
+      "shared_bytes": 0,
+      "present": true
+    }
+  },
+  "package_cache": {
+    "path": "cache/arch/packages",
+    "files": 1006,
+    "allocated_bytes": 1192292352,
+    "logical_bytes": 1189362190,
+    "skipped": 0,
+    "review_bytes": 1192292352,
+    "review_files": 1006,
+    "review_by_uid": {
+      "0": {
+        "files": 1006,
+        "bytes": 1192292352
+      }
+    },
+    "shared_bytes": 0,
+    "present": true
+  },
+  "unique_group_bytes": 16605765632,
+  "review_only": true,
+  "review_total_bytes": 1197522944,
+  "excludes_user_disks_and_home": true,
+  "redactions": "Removed managed generation filenames"
+}
