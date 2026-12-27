@@ -44,6 +44,8 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Синтаксис команд и пускателей | `bash scripts/check-shell.sh` в Linux и `.\scripts\check-launchers.ps1` в PowerShell |
 | Выбор приложения без загрузки пакетов | `bash os arch apps plan org.xfce.Thunar --json` |
 | Установка, запуск, повторная загрузка и удаление в одноразовой VM | `bash os arch test-apps --installed-client` |
+| Центр приложений с клавиатуры, поломка сети, отмена и повторная загрузка | `bash os arch test-center` |
+| Эталонные EXE из [собственного набора](windows-probes.md) и локальный исполнитель | `bash os arch test-windows --kit build/probes-01`, затем с `--runner` |
 | Обычная VM с готовым проверенным шаблоном | `bash os arch test --no-build --headless --uefi` |
 | Локальная работа, отсутствие маршрута, недоступность сайта, отказ входа | `bash os arch test --no-build --network-cases` |
 | Прерванное создание, резервирование и перенос обычной VM, GRUB и direct | `bash os arch test-persistence` |
