@@ -66,6 +66,9 @@ def inner():
                       ('pointer', ['xdotool', 'getmouselocation'])):
         result = subprocess.run(cmd, env=dict(os.environ, DISPLAY=display), capture_output=True, timeout=5)
         checks[name + '_blocked'] = result.returncode != 0 and not result.stdout
+    clipboard = subprocess.run(['/program/clipboard', 'blocked'], timeout=8, capture_output=True,
+                               env=dict(os.environ, GDK_BACKEND='x11', DISPLAY=display))
+    checks['clipboard_x11_blocked'] = clipboard.returncode == 77
     # Test the loader in the same namespace as the parent and its Win32 child.
     run = subprocess.run(['/usr/local/bin/neko', 'run', '--profile', 'filecheck', '--timeout', '120',
                           '--cwd', '/files', '--', '/program/FileCheck.exe', '--parent'],
@@ -74,8 +77,6 @@ def inner():
         # Keep troubleshooting inside the QA machine. No paths or environment in evidence.
         raise RuntimeError(f'FileCheck failed with {run.returncode}: {run.stderr[:140]!r}')
     checks['actors'] = [json.loads(line) for line in run.stdout.splitlines()]
-    checks['drive_c'] = False
-    checks['drive_z'] = False
     prefix = Path.home() / '.neko-windows/named-filecheck/wine-11.18-1/prefix'
     checks['drive_c'] = (prefix / 'dosdevices/c:').resolve(strict=True) == prefix / 'drive_c'
     checks['drive_z'] = (prefix / 'dosdevices/z:').resolve(strict=True) == Path('/')
@@ -101,6 +102,7 @@ def launch(grant, client, port, display):
                 '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', '--tmpfs', '/run',
                 '--bind', folder, '/home/check', '--dir', '/files/inside', '--symlink', str(PRIVATE), '/files/outside',
                 '--ro-bind', str(EXE), '/program/FileCheck.exe', '--ro-bind', '/mnt/access.py', '/check.py',
+                '--ro-bind', str(ROOT / 'clipboard'), '/program/clipboard',
                 '--chdir', '/home/check']
         for name in ('/etc/pacman.conf', '/etc/pacman.d/mirrorlist', '/var/lib/pacman/local',
                      '/etc/ld.so.cache', '/etc/fonts', '/etc/nsswitch.conf'):
@@ -136,6 +138,7 @@ def exercise(stage):
     require(local_check(['xprop', '-root', '_NET_ACTIVE_WINDOW']) and local_check(['xdotool', 'getmouselocation']),
             'No X11 control')
     require(not (Path.home() / '.neko-windows').exists(), 'Unexpected persistent profile')
+    local_check([ROOT / 'clipboard', 'control'], env=dict(os.environ, GDK_BACKEND='x11'))
     before = state()
     with socket.socket(socket.AF_INET) as loop, socket.socket(socket.AF_UNIX) as session:
         loop.bind(('127.0.0.1', 0))
@@ -169,6 +172,9 @@ def main():
     result = ROOT / 'menu-result'
     if stage == 'install':
         (ROOT / 'other').mkdir(parents=True)
+        flags = local_check(['pkg-config', '--cflags', '--libs', 'gtk+-3.0']).decode().split()
+        subprocess.run(['cc', '-std=c17', '-Wall', '-Wextra', '-Werror', '-O2', '-o', ROOT / 'clipboard',
+                        '/mnt/clipboard.c', *flags], check=True, timeout=30)
         PRIVATE.write_bytes(os.urandom(16))
         DOCUMENT.write_bytes(b'NekoOS preview\n')
         ENTRY.parent.mkdir(parents=True, exist_ok=True)
@@ -182,13 +188,18 @@ def main():
             output = json.dumps(data)
         except Exception as exc:
             output = json.dumps({'failed': str(exc)})
-        with result.open('x') as out:
+        temporary = ROOT / 'pending'
+        with temporary.open('x') as out:
             out.write(output)
+        temporary.rename(result)
         return
     else:
         require(stage == 'reopen' and not result.exists() and ENTRY.read_text() == DESKTOP and
                 state() == json.loads((ROOT / 'before').read_text()), 'Changed files on reboot')
-        local_check(['gtk-launch', ENTRY.stem])
+        # A launched desktop process inherits the output pipe. Wait for the
+        # launcher separately, then read the atomically published result.
+        subprocess.run(['gtk-launch', ENTRY.stem], check=True, stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
         deadline = time.monotonic() + 180
         while not result.exists() and time.monotonic() < deadline:
             time.sleep(0.25)

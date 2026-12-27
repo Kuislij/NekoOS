@@ -14,10 +14,11 @@ def prepare(root, dest):
     subprocess.run([cc, '-std=c17', '-O2', '-Wextra', '-Wall', '-Werror', '-municode', '-s',
                     '-Wl,--no-insert-timestamp', '-o', str(exe), str(source)], check=True, timeout=90)
     shutil.copyfile(root / 'tools/arch_access_guest.py', dest / 'access.py')
+    shutil.copyfile(source.parent / 'clipboard.c', dest / 'clipboard.c')
     helper = root / 'arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py'
     shutil.copyfile(helper, dest / 'neko_access.py')
     return {'probe_sha256': vm.sha256_file(source), 'exe_sha256': vm.sha256_file(exe),
-            'access_sha256': vm.sha256_file(helper)}
+            'access_sha256': vm.sha256_file(helper), 'clipboard_sha256': vm.sha256_file(dest / 'clipboard.c')}
 
 
 def collect(guest, stage):
@@ -31,7 +32,7 @@ def collect(guest, stage):
 
 CHECKS = ('loopback_private', 'control_socket_hidden', 'only_loopback', 'no_session_env',
           'no_devices', 'no_desktop', 'link_dangling', 'private_home', 'windows_blocked',
-          'pointer_blocked', 'drive_c', 'drive_z', 'netns_distinct', 'profile_removed')
+          'pointer_blocked', 'clipboard_x11_blocked', 'drive_c', 'drive_z', 'netns_distinct', 'profile_removed')
 
 
 def actors(granted):
