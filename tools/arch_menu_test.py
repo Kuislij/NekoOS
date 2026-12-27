@@ -7,33 +7,72 @@ import time
 import arch_vm as vm
 
 
-def menu(guest, path, firmware):
-    # The firmware handover is asynchronous. Keep pressing a navigation key
-    # until GRUB has loaded, then prove it stays interactive past the timeout.
-    start = time.monotonic()
-    while time.monotonic() - start < 10:
-        guest.qmp.key('down')
-        if guest.process.poll() is not None or 'Linux version ' in guest.content():
-            raise RuntimeError(f'{firmware}: countdown not interrupted')
-    guest.qmp.key('home')
+def highlight(data):
+    """Y coordinate of the wide grey selection band in the stock text menu."""
+    header = data.split(b'\n', 3)
+    if len(header) != 4 or header[0] != b'P6' or header[2] != b'255':
+        raise ValueError('Expected a binary QEMU PPM frame')
+    width, height = map(int, header[1].split())
+    pixels = header[3]
+    if width < 320 or height < 200 or len(pixels) != 3 * width * height:
+        raise ValueError('Invalid QEMU PPM dimensions')
+    start = None
+    bands = []
+    for y in range(height // 16, height // 2):
+        indexes = [3 * (y * width + (width * pct // 100)) for pct in (46, 54, 62, 70, 78, 86)]
+        if all(min(pixels[i:i+3]) >= 112 for i in indexes):
+            if start is None:
+                start = y
+        elif start is not None:
+            if 8 <= y - start <= 48:
+                bands.append(start)
+            start = None
+    return bands[0] if len(bands) == 1 else None
+
+
+def selection(guest, frame, match, *, interrupt=False):
+    limit = min(guest.deadline, time.monotonic() + (24 if interrupt else 6))
+    previous = None
+    while time.monotonic() < limit:
+        if guest.process.poll() is not None or 'NEKO_ARCH_READY' in guest.content():
+            raise RuntimeError('GRUB did not keep the menu open')
+        # Home is idempotent while the firmware hands input to GRUB.
+        if interrupt:
+            guest.qmp.key('home')
+        guest.qmp.execute('screendump', {'filename': str(frame), 'format': 'ppm'})
+        current = highlight(vm.read_regular(frame))
+        if current is not None and current == previous and match(current):
+            return current
+        previous = current
+        time.sleep(0.1)
+    raise RuntimeError('No stable GRUB row for the requested selection')
+
+
+def menu(guest, path, firmware, frame):
     first = path / f'grub-{firmware}.png'
     moved = path / f'grub-{firmware}-down.png'
+    held = path / f'grub-{firmware}-held.png'
     returned = path / f'grub-{firmware}-home.png'
-    time.sleep(0.35)
+    top = selection(guest, frame, lambda y: True, interrupt=True)
+    time.sleep(0.5)
+    selection(guest, frame, lambda y: y == top)
     screen = guest.qmp.screenshot(first)
     guest.qmp.key('down')
-    time.sleep(0.35)
+    second = selection(guest, frame, lambda y: 8 <= y - top <= 48)
     guest.qmp.screenshot(moved)
     time.sleep(4)
+    selection(guest, frame, lambda y: y == second)
+    guest.qmp.screenshot(held)
     guest.qmp.key('home')
-    time.sleep(0.35)
+    selection(guest, frame, lambda y: y == top)
     guest.qmp.screenshot(returned)
     hashes = [vm.sha256_file(p) for p in (first, moved, returned)]
-    if hashes[0] != hashes[2] or hashes[0] == hashes[1] or 'Linux version ' in guest.content():
+    if hashes[0] != hashes[2] or hashes[0] == hashes[1] or hashes[1] != vm.sha256_file(held):
         raise RuntimeError(f'{firmware}: could not confirm GRUB navigation, see {first.name}')
     guest.qmp.key('ret')
     return {'firmware': firmware, 'screen': screen, 'hold_seconds': 4,
-            'selection_sha256': hashes, 'keys': ['home', 'down', 'home', 'ret']}
+            'selection_sha256': hashes, 'held_sha256': vm.sha256_file(held), 'highlight_y': [top, second, top],
+            'keys': ['home', 'down', 'home', 'ret']}
 
 
 def test_menu(root, verified, timeout):
@@ -64,7 +103,7 @@ def test_menu(root, verified, timeout):
                         raise RuntimeError('QMP unavailable')
                     time.sleep(0.05)
                 guest.qmp = vm.QMP(channel)
-                record = menu(guest, previews, name)
+                record = menu(guest, previews, name, work / 'frame.ppm')
                 guest.wait_for_shell()
                 check = 'test ' + ('-d' if firmware else '! -d') + ' /sys/firmware/efi\n'
                 guest.check(check + vm.DESKTOP_CHECK, 'NEKO_MENU_DESKTOP_READY')

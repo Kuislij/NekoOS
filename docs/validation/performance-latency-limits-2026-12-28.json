@@ -1,0 +1,214 @@
+{
+  "format": 1,
+  "scope": "installed-vm",
+  "profile": "nekoos",
+  "component": "latency",
+  "status": "limits",
+  "metrics": {
+    "latency/idle_input_median_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          2.594,
+          2.3435,
+          2.3049999999999997,
+          2.346,
+          2.348
+        ],
+        "median": 2.346,
+        "mad": 0.0024999999999999467
+      },
+      "tolerance": 3,
+      "upper": 5.346
+    },
+    "latency/idle_input_p95_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          11.113,
+          2.517,
+          10.015,
+          5.589,
+          5.579
+        ],
+        "median": 5.589,
+        "mad": 3.0720000000000005
+      },
+      "tolerance": 9.216,
+      "upper": 14.805
+    },
+    "latency/idle_document_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          1297,
+          727,
+          812,
+          659,
+          714
+        ],
+        "median": 727,
+        "mad": 68
+      },
+      "tolerance": 204,
+      "upper": 931
+    },
+    "latency/loaded_input_median_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          2.3285,
+          2.3440000000000003,
+          2.5244999999999997,
+          1.3125,
+          2.4459999999999997
+        ],
+        "median": 2.3440000000000003,
+        "mad": 0.10199999999999942
+      },
+      "tolerance": 3,
+      "upper": 5.344
+    },
+    "latency/loaded_input_p95_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          8.315,
+          2.582,
+          3.805,
+          7.598,
+          5.058
+        ],
+        "median": 5.058,
+        "mad": 2.476
+      },
+      "tolerance": 8,
+      "upper": 13.058
+    },
+    "latency/loaded_document_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          629,
+          713,
+          772,
+          600,
+          626
+        ],
+        "median": 629,
+        "mad": 29
+      },
+      "tolerance": 87,
+      "upper": 716
+    },
+    "latency/recovered_input_median_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          2.2785,
+          2.364,
+          2.308,
+          2.333,
+          2.3274999999999997
+        ],
+        "median": 2.3274999999999997,
+        "mad": 0.01949999999999985
+      },
+      "tolerance": 3,
+      "upper": 5.327
+    },
+    "latency/recovered_input_p95_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          7.952,
+          5.605,
+          2.493,
+          11.432,
+          8.109
+        ],
+        "median": 7.952,
+        "mad": 2.3469999999999995
+      },
+      "tolerance": 8,
+      "upper": 15.952
+    },
+    "latency/recovered_document_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          569,
+          593,
+          531,
+          548,
+          632
+        ],
+        "median": 569,
+        "mad": 24
+      },
+      "tolerance": 72,
+      "upper": 641
+    }
+  },
+  "baseline": {
+    "commit": "3057fa47cc6981ae6355d756d1810c78089fc7e0",
+    "started_utc": "2026-12-27T22:18:22+00:00",
+    "snapshot": "2026/09/29",
+    "system_sha256": "135c4eeb16a9d3a95d3c0d7b2b1595db30dfa4c9e5e54b55972d3ec889dd098d",
+    "profile_sha256": "b9f80fcac477cc7ae0f7f718b7f5c03b502aceaa4f41b8d1c6646dfcbe00b526",
+    "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+    "pairs": 5,
+    "delay_fixture_ms": 0,
+    "guest": {
+      "kernel": "7.2.7-arch1-1",
+      "versions": {
+        "gzip": "1.15-1",
+        "linux": "7.2.7.arch1-1",
+        "mousepad": "0.7.0-1",
+        "xfce4-session": "4.20.4-1",
+        "xfce4-terminal": "1.2.0-1",
+        "xfwm4": "4.20.0-2"
+      },
+      "display": "1280 800",
+      "interfaces": [
+        "lo"
+      ]
+    }
+  },
+  "machine": {
+    "cpu_model": "11th Gen Intel(R) Core(TM) i5-11260H @ 2.60GHz",
+    "host_cpus": 12,
+    "host_memory_bytes": 8208920576,
+    "host_os": "Linux",
+    "host_kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "architecture": "x86_64",
+    "power": {
+      "power_source": "Online",
+      "power_scheme": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+    },
+    "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)",
+    "cpu": "host",
+    "accel": "kvm",
+    "memory": "2048M",
+    "smp": "2",
+    "machine": "q35",
+    "graphics": "virtio-vga",
+    "network": "none",
+    "firmware": "bios-grub",
+    "host_cache": "warm after verification, not dropped",
+    "guest_cache": "fresh VM, one login, three consecutive turns",
+    "guest_idle_seconds": 3,
+    "storage": "qcow2 over prepared qcow2 over verified raw",
+    "workload": "20 keys + Mousepad save, idle / one gzip -1 / recovery"
+  },
+  "baseline_sha256": "3990e71e55060bc0aa2f704efda14ae371b9b7856401cb4437492c0b3c2410e1"
+}
