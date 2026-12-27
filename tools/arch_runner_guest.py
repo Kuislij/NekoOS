@@ -212,15 +212,17 @@ class Runner(Run):
                 if terminal.poll() is None:
                     terminal.terminate()
 
-    def finish(self):
-        prefix = Path.home() / '.neko-windows' / ('named-' + self.profile)
-        require((prefix / 'identity').read_text() == 'suite:' + self.profile, 'Wrong local profile')
+    def finish(self, version='wine-11.18-1'):
+        root = Path.home() / '.neko-windows' / ('named-' + self.profile)
+        require((root / 'identity').read_text() == 'suite:' + self.profile, 'Wrong local profile')
+        prefix = root / version
         # A live wineserver may still be holding the registry in memory. Wait for
         # this prefix only, then insist on durable files before the VM reboots.
         subprocess.run(['/usr/bin/wineserver', '-w'], env=dict(self.env, WINEPREFIX=str(prefix / 'prefix')),
                        check=True, timeout=150)
         require((prefix / 'prefix/system.reg').is_file(), 'No local execution profile')
         require(not list(prefix.glob('request-*')), 'Leaked request arguments')
+        return prefix / 'prefix'
 
 
 def main():

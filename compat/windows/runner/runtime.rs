@@ -17,6 +17,32 @@ const BOOT: &str = "/usr/bin/wineboot";
 const BRIDGE: &str = "/usr/local/lib/nekoos/windows/neko-win32.exe";
 static CANCELLED: AtomicBool = AtomicBool::new(false);
 
+fn select_runtime(request: &str, packages: &[u8]) -> Option<&'static str> {
+    let installed = match packages {
+        b"wine 11.17-1\nntsync-autoload 1-1\n" => "wine-11.17-1",
+        b"wine 11.18-1\nntsync-autoload 1-1\n" => "wine-11.18-1",
+        _ => return None,
+    };
+    (request == "wine" || request == installed).then_some(installed)
+}
+
+fn installed_runtime(request: &str) -> Option<&'static str> {
+    if !matches!(request, "wine" | "wine-11.17-1" | "wine-11.18-1") {
+        return None;
+    }
+    let output = Command::new("/usr/bin/pacman")
+        .env_clear()
+        .env("LC_ALL", "C")
+        .args(["-Q", "wine", "ntsync-autoload"])
+        .stdin(Stdio::null())
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    select_runtime(request, &output.stdout)
+}
+
 // Linux, x86_64. The handler only sets an atomic flag. No I/O inside a signal.
 unsafe extern "C" {
     fn signal(sig: i32, handler: extern "C" fn(i32)) -> usize;
@@ -77,7 +103,7 @@ struct Profile {
 }
 
 impl Profile {
-    fn open(uid: u32, exe: &Path, name: &Option<String>) -> Result<Self, String> {
+    fn open(uid: u32, exe: &Path, name: &Option<String>, version: &str) -> Result<Self, String> {
         let home = env::var_os("HOME")
             .map(PathBuf::from)
             .ok_or("Не задан HOME.")?;
@@ -117,6 +143,13 @@ impl Profile {
         {
             return Err("Профиль принадлежит другой программе или повреждён.".into());
         }
+        // Never open an older registry with another build or guess the
+        // runtime of an unversioned experimental prefix.
+        if dir.join("prefix").symlink_metadata().is_ok() {
+            return Err("Для старого профиля без версии нужна явная миграция.".into());
+        }
+        let dir = dir.join(version);
+        guarded_dir(&dir, uid)?;
         let prefix = dir.join("prefix");
         guarded_dir(&prefix, uid)?;
         Ok(Self {
@@ -138,6 +171,16 @@ impl Profile {
             .env("WINEDEBUG", "-all")
             .env("WINEDLLOVERRIDES", "mscoree,mshtml,winemenubuilder.exe=")
             .current_dir(cwd);
+        // A headless virtio display may have no hardware render node. Avoid
+        // probing DRI3 in that case, without discarding the child's stderr.
+        if fs::read_dir("/dev/dri").is_ok_and(|mut entries| {
+            entries.all(|item| {
+                item.is_ok_and(|e| !e.file_name().as_encoded_bytes().starts_with(b"renderD"))
+            })
+        }) || !Path::new("/dev/dri").exists()
+        {
+            cmd.env("LIBGL_ALWAYS_SOFTWARE", "1");
+        }
         for key in ["DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"] {
             if let Some(value) = env::var_os(key) {
                 cmd.env(key, value);
@@ -207,7 +250,10 @@ fn file(path: PathBuf) -> Result<PathBuf, String> {
 
 pub fn run(mut cfg: Options) -> Result<Outcome, String> {
     let uid = owner()?;
-    if cfg.runtime != "wine" || [WINE, BOOT, BRIDGE].iter().any(|b| !Path::new(b).is_file()) {
+    let Some(version) = installed_runtime(&cfg.runtime) else {
+        return Ok(Outcome::Unavailable);
+    };
+    if [WINE, BOOT, BRIDGE].iter().any(|b| !Path::new(b).is_file()) {
         return Ok(Outcome::Unavailable);
     }
     let cwd = cfg.cwd.canonicalize().map_err(|e| e.to_string())?;
@@ -228,7 +274,7 @@ pub fn run(mut cfg: Options) -> Result<Outcome, String> {
         cfg.args[i] = windows_path(&file(cwd.join(&cfg.args[i]))?)?;
     }
     let bytes = request(&windows_path(&exe)?, &cfg.args)?;
-    let profile = Profile::open(uid, &exe, &cfg.profile)?;
+    let profile = Profile::open(uid, &exe, &cfg.profile, version)?;
     let exchange = Exchange::create(&profile)?;
     let inbox = exchange.0.join("request");
     let reply = exchange.0.join("reply");
@@ -279,4 +325,25 @@ pub fn run(mut cfg: Options) -> Result<Outcome, String> {
         .and_then(|f| f.take(13).read_to_end(&mut record))
         .map_err(|e| e.to_string())?;
     Ok(Outcome::from_reply(&record))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reviewed_versions_never_fall_back_to_another_build() {
+        let a = b"wine 11.17-1\nntsync-autoload 1-1\n";
+        let b = b"wine 11.18-1\nntsync-autoload 1-1\n";
+        assert_eq!(select_runtime("wine", a), Some("wine-11.17-1"));
+        assert_eq!(select_runtime("wine-11.18-1", b), Some("wine-11.18-1"));
+        assert_eq!(select_runtime("wine-11.18-1", a), None);
+        assert_eq!(select_runtime("wine-11.17-1", b), None);
+        assert_eq!(select_runtime("proton", b), None);
+        assert_eq!(select_runtime("wine", b"wine 11.18-1\n"), None);
+        assert_eq!(
+            select_runtime("wine", b"wine 11.18-2\nntsync-autoload 1-1\n"),
+            None
+        );
+    }
 }

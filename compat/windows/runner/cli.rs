@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 pub const HELP: &str = "\
-neko run [--profile ИМЯ] [--runtime wine] [--cwd ПАПКА] [--timeout СЕКУНДЫ]
+neko run [--profile ИМЯ] [--runtime СРЕДА] [--cwd ПАПКА] [--timeout СЕКУНДЫ]
          [--status НОВЫЙ_ФАЙЛ] [--path-arg НОМЕР] [--] ФАЙЛ.exe [АРГУМЕНТЫ...]
 
 Локальный экспериментальный запуск доверенного EXE. Профиль не изолирует
@@ -11,6 +11,8 @@ neko run [--profile ИМЯ] [--runtime wine] [--cwd ПАПКА] [--timeout СЕ�
 Аргументы после EXE передаются без оболочки. Только явно указанные --path-arg
 преобразуются в пути Windows. Нумерация с 1, файл должен существовать.
 --status сохраняет полный код Windows в новом файле JSON.
+--runtime принимает wine (установленная проверяемая сборка), wine-11.17-1
+или wine-11.18-1. Для каждой сборки отдельный реестр и диск C.
 Статус оболочки равен младшему байту. Таймаут 124, прерывание 130,
 ошибка запуска 125. Отличайте их от кодов программы по полю kind.";
 
@@ -63,7 +65,7 @@ pub fn parse(input: Vec<String>) -> Result<Options, String> {
             .ok_or("Нет значения параметра.")?;
         match key.as_str() {
             "--profile" if name_ok(&value) => named = Some(value),
-            "--runtime" if name_ok(&value) => runtime = value,
+            "--runtime" if runtime_ok(&value) => runtime = value,
             "--cwd" => cwd = value.into(),
             "--status" => status = Some(value.into()),
             "--timeout" => {
@@ -102,6 +104,10 @@ pub fn parse(input: Vec<String>) -> Result<Options, String> {
         exe: exe.into(),
         args,
     })
+}
+
+fn runtime_ok(value: &str) -> bool {
+    name_ok(value) || matches!(value, "wine-11.17-1" | "wine-11.18-1")
 }
 
 #[cfg(test)]
