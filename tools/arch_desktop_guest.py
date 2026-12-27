@@ -190,7 +190,7 @@ def exercise_game(stage, facts):
     require(plan['sha256'] == REF['fixture']['binaries']['x64']['Game.exe'], 'Unexpected game')
     save = FILES / SAVE
     profile = STATE / ('named-' + plan['profile']) / plan['runtime']
-    subprocess.run(['thunar', '--new-window', str(FILES)], check=True, timeout=15)
+    subprocess.run(['thunar', str(FILES)], check=True, timeout=15)
     window = focus(FILES.name)
     output('wmctrl', '-i', '-r', window, '-e', '0,60,65,650,510')
     time.sleep(1)

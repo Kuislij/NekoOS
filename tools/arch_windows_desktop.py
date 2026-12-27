@@ -35,7 +35,7 @@ def build(root, dest, work, archive):
     if not shutil.which('cargo') or not shutil.which('wixl'):
         raise RuntimeError('The desktop check needs Cargo and wixl. See docs/windows-plan.md')
     # Never resolve versions or make Cargo downloads as part of a VM test.
-    target = work / 'cargo-output'
+    target = vm.safe_directory(root / 'build/arch/windows-target', create=True)
     common = ['--frozen', '--release', '--target', TARGET, '--target-dir', str(target), '-j', '2']
     env = dict(os.environ, CARGO_NET_OFFLINE='true')
     start = time.monotonic()
