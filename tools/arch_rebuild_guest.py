@@ -53,15 +53,10 @@ def build():
 
 
 def sample(cmd):
-    # Avoid a shell and do not include the Python parent's peak RSS.
-    with open(os.devnull, 'wb') as sink:
-        actions = [(os.POSIX_SPAWN_DUP2, sink.fileno(), 1)]
-        start = time.monotonic_ns()
-        pid = os.posix_spawn(cmd[0], cmd, os.environ, file_actions=actions)
-        _, code, usage = os.wait4(pid, 0)
-        elapsed = time.monotonic_ns() - start
-        require(code == 0)
-        return [elapsed // 1000, usage.ru_maxrss]
+    # posix_spawn can inherit Python's RSS through vfork. Measure from a
+    # fresh small C process, including a control fork with no exec.
+    output = subprocess.check_output([BUILD / 'measure', *cmd], timeout=20)
+    return [int(value) for value in output.split()]
 
 
 def measure():
@@ -78,11 +73,12 @@ def measure():
             commands = {'base': [str(BUILD / 'base'), '--help'], 'planner': [PLANNER, '--help']}
         for cmd in commands.values():
             sample(cmd)  # One unrecorded warm-up per command.
+        floor = max(sample([])[1] for _ in range(3))
         samples = {'base': [], 'planner': []}
         for n in range(10):
             for key in (reversed(commands) if n % 2 else commands):
                 samples[key].append(sample(commands[key]))
-        emit(case=case, compiler_removed=True, planner_sha256=identity,
+        emit(case=case, compiler_removed=True, planner_sha256=identity, fork_kib=floor,
              baseline='sha256sum' if path else 'plain-help', **samples)
     require(not (Path.home() / '.neko-windows').exists())
 

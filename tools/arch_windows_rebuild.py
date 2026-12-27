@@ -1,5 +1,4 @@
 """Optional build in an offline NekoOS guest, using the exact reviewed Arch package set."""
-from pathlib import Path
 import re
 import shutil
 import subprocess
@@ -30,7 +29,9 @@ def prepare(root, dest, work):
             require(not path.is_symlink() and (path.is_dir() or path.is_file()), 'Expected regular build inputs')
             tar.add(path, arcname=str(path.relative_to(tree)), recursive=False)
     shutil.copyfile(root / 'tools/arch_rebuild_guest.py', dest / 'build-tools/build.py')
+    shutil.copyfile(src / 'probes/measure.c', dest / 'build-tools/measure.c')
     return {'inputs': {name: vm.sha256_file(tree / name) for name in FILES},
+            'measure_sha256': vm.sha256_file(dest / 'build-tools/measure.c'),
             'archive_sha256': vm.sha256_file(sources),
             'packages': {name: sha for name, _, sha in BUILD_PACKAGES.values()}}
 
@@ -50,6 +51,7 @@ test "$(pacman -Q rust)" = 'rust 1:1.98.1-1'
 mkdir -m 0700 "$HOME/build-plan"
 cd "$HOME/build-plan"
 tar --no-same-owner --no-same-permissions -xf /mnt/build-tools/sources.tar
+cc -std=c17 -O2 -Wall -Wextra -Werror -fPIE -pie -Wl,-z,now,-z,relro -o measure /mnt/build-tools/measure.c
 python3 -IBu /mnt/build-tools/build.py build
 sudo -n pacman --config /run/neko-build-qa.conf --noconfirm -R -- rust lld compiler-rt libgit2 llhttp
 pacman -Q | sort | cmp "$HOME/before-compiler" -
@@ -83,5 +85,6 @@ def verify(rows):
                 'Missing build comparison')
         for side in ('base', 'planner'):
             samples = row[side]
-            require(len(samples) == 10 and all(len(pair) == 2 and
-                    all(type(x) is int and x > 0 for x in pair) for pair in samples), 'Invalid time or memory')
+            require(len(samples) == 10 and type(row['fork_kib']) is int and row['fork_kib'] >= 0
+                    and all(len(pair) == 2 and all(type(x) is int and x > 0 for x in pair)
+                            and pair[1] > row['fork_kib'] for pair in samples), 'Invalid time or memory')
