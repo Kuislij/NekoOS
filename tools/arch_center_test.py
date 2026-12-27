@@ -169,6 +169,21 @@ pkaction --action-id org.nekoos.apps.remove
         vm.check_network(guest, strict=True)
     stage('launch', LAUNCH)
     if name == 'offline':
+        def hardware(*keys):
+            for key in keys:
+                guest.qmp.key(key)
+                time.sleep(0.28)
+
+        # Send physical keys, not precomposed text. On the stock us,ru
+        # layout the following two queries are "текст" and "фото".
+        hardware('alt-shift', 'ctrl-f', 'n', 't', 'r', 'c', 'n')
+        stage('russian_text', "focus_title '^Mousepad . Приложения NekoOS$'\n")
+        hardware('ctrl-f', 'a', 'j', 'n', 'j')
+        stage('russian_photos', 'viewer\n', True)
+        hardware('ctrl-i')
+        stage('russian_shortcut', "focus_title '^Подтверждение . Приложения NekoOS$'\n")
+        hardware('esc', 'alt-shift')
+        stage('english', 'viewer\n')
         stage('preview', CANCEL, True)
         stage('offline', OFFLINE, True)
         stage('updates', AFTER, True)
@@ -229,7 +244,8 @@ def run(timeout):
         raise RuntimeError('App Center base image changed')
     data.update(result='passed', viewer='ristretto 0.14.0-1', preflight_cancel=True, offline_retry=True,
                 polkit_approved=True, polkit_cancelled=True, installed_filter=True, launched_before_and_after_reboot=True,
-                updates_page=True, restored_packages=True, user_document_preserved=True)
+                updates_page=True, restored_packages=True, user_document_preserved=True,
+                physical_keyboard_search=['ristretto', 'текст', 'фото'], shortcuts_in_russian=True)
     save()
     print('NEKO_CENTER_PASSED')
 

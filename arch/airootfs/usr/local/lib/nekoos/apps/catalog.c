@@ -498,26 +498,36 @@ static GtkWidget *detail(void) {
 }
 
 static gboolean key_pressed(GtkWidget *widget, GdkEventKey *event, gpointer unused) {
-    (void)widget;
     (void)unused;
     if (ui.changing) return FALSE;
+    /* NekoOS ships us,ru. Keep shortcuts on the same keys in the second
+     * group, without translating ordinary text sent to the search field. */
+    guint key = event->keyval;
+    if (event->state & GDK_CONTROL_MASK) {
+        GdkKeymap *map = gdk_keymap_get_for_display(gtk_widget_get_display(widget));
+        guint translated;
+        if (event->group && gdk_keymap_translate_keyboard_state(map, event->hardware_keycode,
+                event->state, 0, &translated, NULL, NULL, NULL))
+            key = translated;
+        key = gdk_keyval_to_lower(key);
+    }
     if (event->keyval == GDK_KEY_F5) {
         request("overview");
         return TRUE;
     }
-    if ((event->state & GDK_CONTROL_MASK) && event->keyval >= GDK_KEY_1 && event->keyval <= GDK_KEY_3) {
-        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui.tabs[event->keyval - GDK_KEY_1]), TRUE);
+    if ((event->state & GDK_CONTROL_MASK) && key >= GDK_KEY_1 && key <= GDK_KEY_3) {
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui.tabs[key - GDK_KEY_1]), TRUE);
         return TRUE;
     }
-    if ((event->state & GDK_CONTROL_MASK) && event->keyval == GDK_KEY_i) {
+    if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_i) {
         package_dialog();
         return TRUE;
     }
-    if ((event->state & GDK_CONTROL_MASK) && event->keyval == GDK_KEY_o) {
+    if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_o) {
         open_app();
         return TRUE;
     }
-    if ((event->state & GDK_CONTROL_MASK) && event->keyval == GDK_KEY_f) {
+    if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_f) {
         if (ui.page == 2) gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui.tabs[0]), TRUE);
         gtk_widget_grab_focus(ui.search);
         gtk_editable_select_region(GTK_EDITABLE(ui.search), 0, -1);
