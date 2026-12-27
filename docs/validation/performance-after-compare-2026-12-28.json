@@ -1,0 +1,410 @@
+{
+  "format": 1,
+  "scope": "installed-vm",
+  "profile": "nekoos",
+  "component": "boot",
+  "status": "review",
+  "metrics": {
+    "fresh/vm_to_input_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          18391,
+          21254,
+          21951,
+          18827,
+          18708
+        ],
+        "median": 18827,
+        "mad": 436
+      },
+      "tolerance": 1882.7,
+      "upper": 20709.7,
+      "candidate": {
+        "n": 5,
+        "raw": [
+          26098,
+          21610,
+          19353,
+          18878,
+          16892
+        ],
+        "median": 19353,
+        "mad": 2257
+      },
+      "change": 526,
+      "over": 2,
+      "status": "review"
+    },
+    "fresh/vm_to_desktop_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          17626,
+          20181,
+          20933,
+          17881,
+          17726
+        ],
+        "median": 17881,
+        "mad": 255
+      },
+      "tolerance": 1788.1,
+      "upper": 19669.1,
+      "candidate": {
+        "n": 5,
+        "raw": [
+          25015,
+          20316,
+          18426,
+          18009,
+          16151
+        ],
+        "median": 18426,
+        "mad": 1890
+      },
+      "change": 545,
+      "over": 2,
+      "status": "review"
+    },
+    "fresh/guest_input_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          12401,
+          14256,
+          14071,
+          12508,
+          12493
+        ],
+        "median": 12508,
+        "mad": 107
+      },
+      "tolerance": 1250.8,
+      "upper": 13758.8,
+      "candidate": {
+        "n": 5,
+        "raw": [
+          21000,
+          14703,
+          13035,
+          11596,
+          12001
+        ],
+        "median": 13035,
+        "mad": 1439
+      },
+      "change": 527,
+      "over": 2,
+      "status": "review"
+    },
+    "fresh/guest_desktop_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          11637,
+          13183,
+          13053,
+          11562,
+          11511
+        ],
+        "median": 11637,
+        "mad": 126
+      },
+      "tolerance": 1163.7,
+      "upper": 12800.7,
+      "candidate": {
+        "n": 5,
+        "raw": [
+          19917,
+          13409,
+          12107,
+          10728,
+          11260
+        ],
+        "median": 12107,
+        "mad": 1302
+      },
+      "change": 470,
+      "over": 2,
+      "status": "review"
+    },
+    "fresh/before_guest_estimate_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          5989,
+          6998,
+          7880,
+          6319,
+          6215
+        ],
+        "median": 6319,
+        "mad": 330
+      },
+      "tolerance": 990,
+      "upper": 7309,
+      "candidate": {
+        "n": 5,
+        "raw": [
+          5098,
+          6907,
+          6319,
+          7281,
+          4891
+        ],
+        "median": 6319,
+        "mad": 962
+      },
+      "change": 0,
+      "over": 0,
+      "status": "pass"
+    },
+    "reboot/vm_to_input_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          17113,
+          21613,
+          21296,
+          17363,
+          18738
+        ],
+        "median": 18738,
+        "mad": 1625
+      },
+      "tolerance": 4875,
+      "upper": 23613,
+      "candidate": {
+        "n": 5,
+        "raw": [
+          22525,
+          17587,
+          17821,
+          16170,
+          15902
+        ],
+        "median": 17587,
+        "mad": 1417
+      },
+      "change": -1151,
+      "over": 0,
+      "status": "pass"
+    },
+    "reboot/vm_to_desktop_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          16074,
+          20519,
+          20280,
+          16359,
+          17581
+        ],
+        "median": 17581,
+        "mad": 1507
+      },
+      "tolerance": 4521,
+      "upper": 22102,
+      "candidate": {
+        "n": 5,
+        "raw": [
+          21104,
+          16790,
+          17049,
+          15277,
+          15018
+        ],
+        "median": 16790,
+        "mad": 1513
+      },
+      "change": -791,
+      "over": 0,
+      "status": "pass"
+    },
+    "reboot/guest_input_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          10747,
+          14006,
+          13916,
+          11012,
+          11524
+        ],
+        "median": 11524,
+        "mad": 777
+      },
+      "tolerance": 2331,
+      "upper": 13855,
+      "candidate": {
+        "n": 5,
+        "raw": [
+          15136,
+          11773,
+          12776,
+          11006,
+          10901
+        ],
+        "median": 11773,
+        "mad": 872
+      },
+      "change": 249,
+      "over": 1,
+      "status": "pass"
+    },
+    "reboot/guest_desktop_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          9707,
+          12913,
+          12900,
+          10008,
+          10367
+        ],
+        "median": 10367,
+        "mad": 660
+      },
+      "tolerance": 1980,
+      "upper": 12347,
+      "candidate": {
+        "n": 5,
+        "raw": [
+          13715,
+          10976,
+          12004,
+          10113,
+          10017
+        ],
+        "median": 10976,
+        "mad": 959
+      },
+      "change": 609,
+      "over": 1,
+      "status": "pass"
+    },
+    "reboot/before_guest_estimate_ms": {
+      "unit": "ms",
+      "baseline": {
+        "n": 5,
+        "raw": [
+          6367,
+          7606,
+          7380,
+          6351,
+          7214
+        ],
+        "median": 7214,
+        "mad": 392
+      },
+      "tolerance": 1176,
+      "upper": 8390,
+      "candidate": {
+        "n": 5,
+        "raw": [
+          7389,
+          5814,
+          5045,
+          5164,
+          5001
+        ],
+        "median": 5164,
+        "mad": 163
+      },
+      "change": -2050,
+      "over": 0,
+      "status": "pass"
+    }
+  },
+  "baseline": {
+    "commit": "b0f9aa13273c94dc5f9fe24420da137be1c0a272",
+    "started_utc": "2026-12-27T21:23:38+00:00",
+    "snapshot": "2026/09/29",
+    "system_sha256": "9d55ac4c789e92444d537a3af315d0502c77832bbc10ad71ff8257e7f9807d86",
+    "profile_sha256": "0b99420b2cd84a32cb77c4fa592022ed76f4fad22a08ff737ff3c01106be181f",
+    "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+    "pairs": 5,
+    "delay_fixture_ms": 0,
+    "guest": {
+      "kernel": "7.2.7-arch1-1",
+      "versions": {
+        "firefox": "156.0.1-1",
+        "grub": "2:2.16-1",
+        "linux": "7.2.7.arch1-1",
+        "mousepad": "0.7.0-1",
+        "systemd": "262-1",
+        "thunar": "4.20.10-1",
+        "xfce4-panel": "4.20.8-1",
+        "xfce4-session": "4.20.4-1"
+      },
+      "display": "1280 800",
+      "interfaces": [
+        "lo"
+      ]
+    }
+  },
+  "machine": {
+    "cpu_model": "11th Gen Intel(R) Core(TM) i5-11260H @ 2.60GHz",
+    "host_cpus": 12,
+    "host_memory_bytes": 8208920576,
+    "host_os": "Linux",
+    "host_kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "architecture": "x86_64",
+    "power": {
+      "power_source": "Online",
+      "power_scheme": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+    },
+    "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)",
+    "cpu": "host",
+    "accel": "kvm",
+    "memory": "2048M",
+    "smp": "2",
+    "machine": "q35",
+    "graphics": "virtio-vga",
+    "network": "none",
+    "firmware": "bios-grub",
+    "host_cache": "warm after verification, not dropped",
+    "guest_cache": "new VM each boot; first login, then reboot with saved profile",
+    "guest_idle_seconds": 6,
+    "storage": "qcow2 over prepared qcow2 over verified raw"
+  },
+  "candidate": {
+    "commit": "e669d050bbd8413678ccdd242ea1a88561b573b8",
+    "started_utc": "2026-12-27T21:55:55+00:00",
+    "snapshot": "2026/09/29",
+    "system_sha256": "135c4eeb16a9d3a95d3c0d7b2b1595db30dfa4c9e5e54b55972d3ec889dd098d",
+    "profile_sha256": "b9f80fcac477cc7ae0f7f718b7f5c03b502aceaa4f41b8d1c6646dfcbe00b526",
+    "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+    "pairs": 5,
+    "delay_fixture_ms": 0,
+    "guest": {
+      "kernel": "7.2.7-arch1-1",
+      "versions": {
+        "firefox": "156.0.1-1",
+        "grub": "2:2.16-1",
+        "linux": "7.2.7.arch1-1",
+        "mousepad": "0.7.0-1",
+        "systemd": "262-1",
+        "thunar": "4.20.10-1",
+        "xfce4-panel": "4.20.8-1",
+        "xfce4-session": "4.20.4-1"
+      },
+      "display": "1280 800",
+      "interfaces": [
+        "lo"
+      ]
+    }
+  },
+  "baseline_sha256": "862551ed9f132bef60d6133c3f847797514d3afd892e47791a0e3f309a4b40f0",
+  "candidate_sha256": "7b78085ab3c1a0ee4f360e5950c00ea2eeffcc01cbc87a2d464008c4c58c77c2"
+}
