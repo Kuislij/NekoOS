@@ -229,7 +229,23 @@ class Runner(Run):
             print('NEKO_CLOSE_SESSION', self.arch, version, flush=True)
             subprocess.run(['/usr/bin/wineboot', '--end-session', '--shutdown'], env=env,
                            stdin=subprocess.DEVNULL, check=True, timeout=90)
-            subprocess.run(['/usr/bin/wineserver', '-w'], env=env, check=True, timeout=60)
+            try:
+                subprocess.run(['/usr/bin/wineserver', '-w'], env=env, check=True, timeout=15)
+            except subprocess.TimeoutExpired:
+                # Only this disposable test owns the prefix. Never use a
+                # service shutdown to hide a still-running test application.
+                for proc in Path('/proc').glob('[0-9]*/comm'):
+                    try:
+                        name = proc.read_text().strip().casefold()
+                    except (FileNotFoundError, ProcessLookupError, PermissionError):
+                        continue
+                    require(name not in ('game.exe', 'nekopad.exe', 'nekopad2.exe', 'probe.exe', 'setup.exe',
+                                         'neko-win32.exe', 'lifecycle.exe'), 'A test program outlived its launcher')
+                require(prefix.resolve() == prefix and prefix.parent.parent == Path.home() / '.neko-windows'
+                        and self.profile in ('run-x86', 'run-x64'), 'Unexpected QA prefix')
+                print('NEKO_CLOSE_IDLE_SERVER', self.arch, version, flush=True)
+                subprocess.run(['/usr/bin/wineserver', '-k2'], env=env, check=True, timeout=10)
+                subprocess.run(['/usr/bin/wineserver', '-w'], env=env, check=True, timeout=30)
         require((prefix / 'prefix/system.reg').is_file(), 'No local execution profile')
         require(not list(prefix.glob('request-*')), 'Leaked request arguments')
         return prefix / 'prefix'
