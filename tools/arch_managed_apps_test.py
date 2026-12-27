@@ -152,7 +152,10 @@ test -O "$profile/places.sqlite"
             recovery['to_document_ms'] = round((time.monotonic() - recovery.pop('start')) * 1000)
         guest.qmp.screenshot(manager.previews / ('app-' + tag + '.png'))
         if version:
+            # Each check starts a separate serial shell, including the close
+            # after the screenshot. Resolve the real Xfce display again.
             guest.check(r'''
+desktop_environment
 wmctrl -c 'NekoOS app check'
 attempt=0
 while pgrep -u 1000 -x librewolf >/dev/null; do
