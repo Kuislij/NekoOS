@@ -478,6 +478,9 @@ static GtkWidget *detail(void) {
     gtk_label_set_yalign(GTK_LABEL(ui.details), 0);
     pack(view, scroll(ui.details), TRUE);
     ui.note = label("", "dim-label");
+    /* A narrow minimum width makes the height-for-width calculation wrap
+       the Live notice into many lines, pushing actions off small screens. */
+    gtk_label_set_width_chars(GTK_LABEL(ui.note), 36);
     pack(view, ui.note, FALSE);
     pack(view, gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE);
     GtkWidget *actions = box(GTK_ORIENTATION_HORIZONTAL, 14, 0);
@@ -571,7 +574,14 @@ int main(int argc, char **argv) {
     g_set_application_name(WINDOW_TITLE);
     ui.window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(ui.window), WINDOW_TITLE);
-    gtk_window_set_default_size(GTK_WINDOW(ui.window), 911, 602);
+    GdkDisplay *display = gtk_widget_get_display(ui.window);
+    GdkMonitor *monitor = gdk_display_get_primary_monitor(display);
+    if (!monitor && gdk_display_get_n_monitors(display) == 1)
+        monitor = gdk_display_get_monitor(display, 0);
+    GdkRectangle area = {.width = 1024, .height = 768};
+    if (monitor) gdk_monitor_get_workarea(monitor, &area);
+    gtk_window_set_default_size(GTK_WINDOW(ui.window), CLAMP(area.width - 32, 1, 911),
+                                CLAMP(area.height - 64, 1, 602));
     gtk_window_set_icon_name(GTK_WINDOW(ui.window), "system-software-install");
     gtk_window_set_position(GTK_WINDOW(ui.window), GTK_WIN_POS_CENTER);
     g_autoptr(GtkCssProvider) css = gtk_css_provider_new();

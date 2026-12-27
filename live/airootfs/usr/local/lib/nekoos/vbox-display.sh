@@ -6,10 +6,11 @@ export LC_ALL=C
 [[ -n ${DISPLAY:-} && ${XDG_SESSION_TYPE:-x11} == x11 ]] || exit 0
 [[ $(systemd-detect-virt --vm) == oracle ]] || exit 0
 
+previous=''
 fit_window() {
-    local output
+    local output current preferred old before_w before_h width height
     # Leave disabled outputs, multiple monitors and already fitted modes alone.
-    output=$(xrandr --query | awk '
+    if ! read -r output current preferred < <(xrandr --query | awk '
         /^[^[:space:]]/ {
             connected = ($2 == "connected")
             if (connected) {
@@ -26,10 +27,24 @@ fit_window() {
         }
         END {
             if (count == 1 && name ~ /^Virtual-?[0-9]+$/ &&
-                active && preferred && active != preferred) print name
-        }')
-    if [[ -n $output ]]; then
-        xrandr --output "$output" --preferred
+                active && preferred) print name, active, preferred
+        }'); then
+        previous=''
+        return
+    fi
+    [[ $current =~ ^[1-9][0-9]{0,4}x[1-9][0-9]{0,4}$ &&
+       $preferred =~ ^[1-9][0-9]{0,4}x[1-9][0-9]{0,4}$ ]] || return
+    old=${previous:-$current}
+    if [[ $current != "$preferred" ]]; then
+        xrandr --output "$output" --preferred || return
+    fi
+    previous=$preferred
+    IFS=x read -r before_w before_h <<< "$old"
+    IFS=x read -r width height <<< "$preferred"
+    if ((width < before_w || height < before_h)); then
+        # Allow Xfwm to publish its updated work area. No background poller.
+        sleep 0.15
+        "${BASH_SOURCE[0]%/*}/vbox-windows" "$before_w" "$before_h" "$width" "$height"
     fi
 }
 

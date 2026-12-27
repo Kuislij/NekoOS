@@ -79,6 +79,8 @@ if findmnt -rn -S /dev/vda | grep -q .; then exit 1; fi
 test "$(systemctl is-enabled sshd.service 2>/dev/null || true)" = masked
 systemctl is-active --quiet neko-live-font-cache.service
 test "$(systemctl show -p Result --value neko-live-font-cache.service)" = success
+test -x /usr/local/lib/nekoos/vbox-windows
+/usr/local/lib/nekoos/vbox-windows 1280 800 1440 900
 '''
 
 
@@ -109,7 +111,19 @@ until xdotool search --onlyvisible --class '^[Nn]eko-apps-gtk$' |
     attempt=$((attempt+1)); test "$attempt" -lt 60; sleep 1
 done
 wmctrl -xa Neko-apps-gtk
+window=$(xdotool getactivewindow)
+xdotool getwindowname "$window" | grep -q '^Thunar '
+xdotool windowsize "$window" 768 509
+sleep 0.5
+geometry=$(xdotool getwindowgeometry --shell "$window")
+grep -qx 'WIDTH=768' <<< "$geometry"
+grep -qx 'HEIGHT=509' <<< "$geometry"
+xdotool key --clearmodifiers ctrl+3
+sleep 0.5
+xdotool getwindowname "$window" | grep -q '^Обновления '
+xdotool key --clearmodifiers ctrl+1
 sleep 1
+xdotool getwindowname "$window" | grep -q '^Thunar '
 '''
 
 

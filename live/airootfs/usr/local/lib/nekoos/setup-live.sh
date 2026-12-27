@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 bash /usr/local/lib/nekoos/setup-desktop.sh --development
+(
+    cd /usr/local/lib/nekoos
+    clean=(/usr/bin/env -i HOME=/ PATH=/usr/bin LC_ALL=C)
+    "${clean[@]}" /usr/bin/pkg-config --exists 'libwnck-3.0 >= 43'
+    read -r -a flags <<< "$("${clean[@]}" /usr/bin/pkg-config --cflags --libs libwnck-3.0)"
+    "${clean[@]}" /usr/bin/cc -std=c17 -O2 -Wall -Wextra -Wformat=2 -Werror -fPIE -pie -Wl,-z,relro,-z,now \
+        -fstack-protector-strong -D_FORTIFY_SOURCE=3 -o vbox-windows vbox-windows.c "${flags[@]}"
+    chmod 0755 vbox-windows
+)
 install -d -m 0755 /usr/share/nekoos
 printf 'ephemeral-live\n' > /usr/share/nekoos/live-mode
 # Archiso removes build caches. Prepare fonts before SVG decoding starts;
