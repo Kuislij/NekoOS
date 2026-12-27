@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -16,7 +17,7 @@ from arch_vm import open_guarded_log, read_regular, sha256_file, verify_images
 INPUTS = (*INPUTS, 'tools/arch_managed_apps.py', 'tools/arch_managed_apps_test.py',
           'tools/arch_stage_app.sh')
 PAGE = '<!doctype html><meta charset="UTF-8"><title>NekoOS app check</title><h1>NekoOS</h1>'
-DOCUMENT = '/home/neko/Documents/neko-app-check.html'
+DOCUMENT = '/home/neko/Documents/Проект #01?.html'
 AFTER = '/home/neko/Documents/after-librewolf.txt'
 
 
@@ -72,8 +73,8 @@ def stage(manager, operation, version):
 
 def document(path, data, create=False):
     digest = hashlib.sha256(data.encode()).hexdigest()
-    write = f"printf %s '{data}' > {path}\n" if create else ''
-    return write + f'test -O {path}\necho "{digest}  {path}" | sha256sum -c -\n'
+    write = f'printf %s {shlex.quote(data)} > {shlex.quote(path)}\n' if create else ''
+    return write + f'test -O {shlex.quote(path)}\nprintf "%s  %s\\n" {digest} {shlex.quote(path)} | sha256sum -c -\n'
 
 
 def session_check(identifier, tag, version):
@@ -132,9 +133,8 @@ def boot(manager, identifier, tag, version, uefi=False, recovery=None):
         if version:
             checks += f'test "$(pacman -Q librewolf)" = "librewolf {version}"\n'
             checks += f'neko-apps plan {apps.BROWSER} --json | python3 -c \'import json,sys; assert json.load(sys.stdin)["can_open"]\'\n'
+            checks += f'librewolf --version\ngtk-launch librewolf {shlex.quote(Path(DOCUMENT).as_uri())}\n'
             checks += r'''
-librewolf --version
-gtk-launch librewolf file:///home/neko/Documents/neko-app-check.html
 attempt=0
 until wmctrl -lx | grep -i librewolf | grep -F 'NekoOS app check'; do
     attempt=$((attempt + 1)); test "$attempt" -lt 90; sleep 1
@@ -194,7 +194,8 @@ def scenario(manager, verified):
             'rolled_back_version': first, 'before': original, 'installed': installed,
             'updated': updated, 'after_rollback': restored, 'after_removal': final, 'recovery': recovery,
             'offline_window_verified': ['install', 'update', 'rollback', 'return'],
-            'kept_documents_across_rollback_and_removal': True, 'profiles': 'separate browser versions in shared HOME',
+            'kept_documents_across_rollback_and_removal': True, 'menu_document': Path(DOCUMENT).name,
+            'profiles': 'separate browser versions in shared HOME',
             'after_return': again, 'generations': ['A', 'B', 'A', 'B'], 'menu_launch_verified': True,
             'profile_sentinels_after_removal': True, 'default_browser_preserved': True,
             'bios_uefi_staging': True, 'busy_candidate_refused': True, 'explicit_packages_preserved': True}

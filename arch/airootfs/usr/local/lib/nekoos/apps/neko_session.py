@@ -153,15 +153,24 @@ def reconcile(client, catalog):
 def browser_args(identity, version, urls):
     if len(urls) > 16:
         raise ValueError('Слишком много адресов.')
+    targets = []
     for url in urls:
+        if not url.isprintable() or len(url) > 8192 or url.startswith(('-', '//')):
+            raise ValueError('Некорректный адрес или путь к файлу.')
+        # Both gtk-launch and gio launch can expand a local %U as an
+        # absolute filename. Keep # and ? in the filename, never as URL syntax.
+        if url.startswith('/'):
+            url = Path(url).as_uri()
         parts = urlsplit(url)
-        remote = (parts.scheme in ('https', 'http') and parts.hostname and parts.username is None
+        remote = (url.lower().startswith(('https://', 'http://')) and parts.hostname and parts.username is None
                   and parts.password is None)
-        local = parts.scheme == 'file' and parts.netloc in ('', 'localhost') and parts.path.startswith('/')
-        if not (url.isprintable() and len(url) <= 8192 and (remote or local) and not url.startswith('-')):
+        local = (url.lower().startswith('file:') and parts.netloc in ('', 'localhost')
+                 and parts.path.startswith('/') and not parts.path.startswith('//'))
+        if not (len(url) <= 8192 and (remote or local)):
             raise ValueError('Поддерживаются только файлы и адреса HTTP или HTTPS без данных входа.')
+        targets.append(url)
     folder = profile(identity, version)
-    return ['/usr/bin/' + BROWSERS[identity][0], '--profile', str(folder), *urls]
+    return ['/usr/bin/' + BROWSERS[identity][0], '--profile', str(folder), *targets]
 
 
 def open_browser(client, identity, version, urls):

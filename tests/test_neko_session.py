@@ -113,6 +113,8 @@ class ManagedSessionTests(unittest.TestCase):
         self.assertEqual(args[:2], ['/usr/bin/librewolf', '--profile'])
         self.assertEqual(Path(args[2]), session.profile(client.LIBREWOLF, version))
         for bad in (['--allow-downgrade'], ['file://remote/path'], ['https://name:secret@example.org'],
+                    ['//remote/path'], ['file:////remote/path'], ['relative.html'], ['/tmp/bad\nfile'],
+                    [' file:///tmp/x'], [' https://example.org'], ['/tmp/' + 'я' * 2000],
                     ['javascript:1'], ['file:/\nunsafe'], ['--profile', '/tmp/profile']):
             with self.assertRaises(ValueError):
                 session.browser_args(client.LIBREWOLF, version, bad)
@@ -125,3 +127,12 @@ class ManagedSessionTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             session.open_browser(client, client.LIBREWOLF, version, [])
         self.assertFalse(list(outside.iterdir()))
+
+    def test_local_file_expanded_by_gio_is_one_encoded_uri(self):
+        doc = self.root / 'Проект #01? файл %20.html'
+        urls = [str(doc), doc.as_uri(), 'https://example.org/a?b=c#ok']
+        args = session.browser_args(client.LIBREWOLF, '156.0.1_1-1', urls)
+        self.assertEqual(args[3:], [doc.as_uri(), doc.as_uri(), urls[2]])
+        self.assertIn('%23', args[3])
+        self.assertIn('%3F', args[3])
+        self.assertIn('%2520', args[3])
