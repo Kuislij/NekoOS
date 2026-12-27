@@ -1,5 +1,9 @@
 //! Experimental trusted-EXE launcher, Linux x86_64. No automatic associations.
 mod cli;
+#[cfg(feature = "planner")]
+mod formats;
+#[cfg(feature = "planner")]
+mod planner;
 mod protocol;
 mod runtime;
 
@@ -17,7 +21,13 @@ fn execute() -> Result<u8, String> {
         .collect::<Result<Vec<_>, _>>()?;
     if args.is_empty() || args == ["--help"] || args == ["run", "--help"] {
         println!("{}", cli::HELP);
+        #[cfg(feature = "planner")]
+        println!("\n{}", planner::HELP);
         return Ok(0);
+    }
+    #[cfg(feature = "planner")]
+    if matches!(args[0].as_str(), "plan" | "launch") {
+        return planner::dispatch(&args);
     }
     let cfg = cli::parse(args)?;
     let mut status = cfg

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <!-- A per-user test package containing one text document, no custom actions. -->
+  <Product Id="*" Name="NekoOS Notice" Manufacturer="NekoOS QA"
+           Language="1033" Version="1.0.0" UpgradeCode="20F53520-9C3E-4C0E-9A33-292A13305327">
+    <Package InstallerVersion="200" Compressed="yes" InstallScope="perUser"/>
+    <Media Id="1" Cabinet="notice.cab" EmbedCab="yes"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="APP" Name="NekoOS Notice">
+          <Component Id="NoticeText" Guid="*">
+            <File Id="Document" Source="notice.txt" KeyPath="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Readme" Title="Notice" Level="1">
+      <ComponentRef Id="NoticeText"/>
+    </Feature>
+  </Product>
+</Wix>

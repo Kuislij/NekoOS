@@ -196,7 +196,7 @@ impl Exchange {
 impl Drop for Exchange {
     fn drop(&mut self) {
         // Never recurse into an application-controlled directory.
-        for name in ["request", "reply"] {
+        for name in ["request", "reply", "confirmed.exe"] {
             let _ = fs::remove_file(self.0.join(name));
         }
         let _ = fs::remove_dir(&self.0);
@@ -238,7 +238,16 @@ fn file(path: PathBuf) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-pub fn run(mut cfg: Options) -> Result<Outcome, String> {
+#[cfg(feature = "planner")]
+pub fn available(name: &str) -> bool {
+    [WINE, BOOT, BRIDGE].iter().all(|b| Path::new(b).is_file()) && installed_runtime(name).is_some()
+}
+
+pub fn run(cfg: Options) -> Result<Outcome, String> {
+    run_image(cfg, None)
+}
+
+pub fn run_image(mut cfg: Options, reviewed: Option<&[u8]>) -> Result<Outcome, String> {
     let uid = owner()?;
     let Some(version) = installed_runtime(&cfg.runtime) else {
         return Ok(Outcome::Unavailable);
@@ -263,9 +272,20 @@ pub fn run(mut cfg: Options) -> Result<Outcome, String> {
     for i in cfg.paths {
         cfg.args[i] = windows_path(&file(cwd.join(&cfg.args[i]))?)?;
     }
-    let bytes = request(&windows_path(&exe)?, &cfg.args)?;
     let profile = Profile::open(uid, &exe, &cfg.profile, version)?;
     let exchange = Exchange::create(&profile)?;
+    // Approved portable fixtures use the bytes we inspected. A replaced
+    // download must not become the image passed to CreateProcessW.
+    let exe = if let Some(image) = reviewed {
+        let target = exchange.0.join("confirmed.exe");
+        new_file(&target)
+            .and_then(|mut file| file.write_all(image))
+            .map_err(|e| e.to_string())?;
+        target
+    } else {
+        exe
+    };
+    let bytes = request(&windows_path(&exe)?, &cfg.args)?;
     let inbox = exchange.0.join("request");
     let reply = exchange.0.join("reply");
     new_file(&inbox)

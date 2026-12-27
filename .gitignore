@@ -1,6 +1,7 @@
 /build/
 /cache/
 /out/
+/compat/windows/target/
 /packages/local/
 *.iso
 *.qcow2
