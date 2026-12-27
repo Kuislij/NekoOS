@@ -271,13 +271,17 @@ def main(argv=None):
     bench.add_argument('--tag', required=True, help='unique report label, lowercase letters, digits and hyphens')
     bench.add_argument('--delay-fixture-ms', type=int, default=0,
                        help='QA only: controlled delay before keyboard readiness')
+    load = sub.add_parser('latency', allow_abbrev=False)
+    load.add_argument('--tag', required=True)
+    load.add_argument('--boots', type=int, default=5, dest='pairs')
+    load.set_defaults(profile='nekoos', delay_fixture_ms=0)
     for mode in ('limits', 'compare'):
         comparison = sub.add_parser(mode, allow_abbrev=False)
         comparison.add_argument('baseline', type=Path)
         if mode == 'compare':
             comparison.add_argument('candidate', type=Path)
         comparison.add_argument('--profile', choices=('nekoos', 'arch-xfce'), default='nekoos')
-        comparison.add_argument('--component', choices=('all', 'boot', 'applications', 'idle'), default='all')
+        comparison.add_argument('--component', choices=('all', 'boot', 'applications', 'idle', 'latency'), default='all')
         comparison.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
     if args.operation in ('limits', 'compare'):
@@ -289,7 +293,7 @@ def main(argv=None):
         result = inventory(ROOT)
         print(json.dumps(result, indent=2, ensure_ascii=False) if args.json else describe(result))
         return 0
-    if args.operation == 'desktop':
+    if args.operation in ('desktop', 'latency'):
         import arch_benchmark
         arch_benchmark.main(args)
         return 0

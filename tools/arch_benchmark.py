@@ -12,6 +12,7 @@ import tempfile
 import time
 
 import arch_measure as measure
+import arch_latency as latency
 import arch_vm as vm
 
 PROFILES = ('nekoos', 'arch-xfce')
@@ -46,22 +47,30 @@ grep -Fx ID=arch /etc/os-release
 '''
 
 
-def prepare(root, work, verified, profile, stall):
+def prepare(root, work, verified, profile, stall, *, load_test=False):
     images, _, mode = verified
     disk = work / (profile + '.qcow2')
     vm.create_qcow(disk, images / 'system-template.img')
     files = work / (profile + '-files')
     files.mkdir()
     (files / 'probe.py').write_bytes(vm.read_regular(root / PROBE))
+    entry = 'latency.py' if load_test else 'bench.py'
+    if load_test:
+        (files / 'latency.py').write_bytes(vm.read_regular(root / latency.PROBE))
     (files / 'bench.rules').write_text(f'SUBSYSTEM=="virtio-ports", ATTR{{name}}=="{PORT}", '
                                        'OWNER="neko", MODE="0600", SYMLINK+="neko-bench"\n')
     (files / 'bench.desktop').write_text(
         '[Desktop Entry]\nType=Application\nName=Session test\nOnlyShowIn=XFCE;\nTerminal=false\n'
-        f'Exec=/usr/bin/python3 -IB /usr/local/lib/nekoos/bench.py {profile} {stall}\n')
-    (files / 'inputs').write_text(''.join(f'{vm.sha256_file(files / name)}  {target}\n' for name, target in
-        [('probe.py', '/usr/local/lib/nekoos/bench.py'),
-         ('bench.rules', '/etc/udev/rules.d/91-neko-bench.rules'),
-         ('bench.desktop', '/etc/xdg/autostart/neko-bench.desktop')]))
+        f'Exec=/usr/bin/python3 -IB /usr/local/lib/nekoos/{entry} {profile} {stall}\n')
+    expected = [('probe.py', '/usr/local/lib/nekoos/bench.py'),
+                ('bench.rules', '/etc/udev/rules.d/91-neko-bench.rules'),
+                ('bench.desktop', '/etc/xdg/autostart/neko-bench.desktop')]
+    script = PREPARE
+    if load_test:
+        dest = '/usr/local/lib/nekoos/latency.py'
+        expected.append(('latency.py', dest))
+        script = script.replace('sha256sum -c', f'sudo -n install -Dm644 /mnt/latency.py {dest}\nsha256sum -c')
+    (files / 'inputs').write_text(''.join(f'{vm.sha256_file(files / name)}  {target}\n' for name, target in expected))
     media = work / (profile + '.img')
     subprocess.run(['mkfs.ext4', '-q', '-F', '-d', str(files), str(media), '16M'], check=True)
     # Provision before the first graphical login. Timed boots use GRUB as shipped.
@@ -71,7 +80,7 @@ def prepare(root, work, verified, profile, stall):
             '-drive', f'file={str(media).replace(",", ",,")},format=raw,if=virtio,readonly=on']
     with vm.Guest(cmd, root / f'build/logs/arch-bench-{profile}-prepare.log', timeout=180) as guest:
         guest.wait_for_shell()
-        guest.check(PREPARE + (REFERENCE if profile == 'arch-xfce' else ''), 'NEKO_BENCH_PREPARED')
+        guest.check(script + (REFERENCE if profile == 'arch-xfce' else ''), 'NEKO_BENCH_PREPARED')
         guest.poweroff()
     return disk
 
@@ -136,7 +145,7 @@ def receive(guest, pipe, started):
     raise RuntimeError('Measurement timed out')
 
 
-def boot(root, work, disk, profile, number, phase):
+def boot(root, work, disk, profile, number, phase, *, reader=receive):
     qmp = work / 'q.sock'
     channel = work / 'm.sock'
     for path in (qmp, channel):
@@ -159,7 +168,7 @@ def boot(root, work, disk, profile, number, phase):
                 control.settimeout(95)
                 control.connect(vm.unix_socket(channel))
                 with control.makefile('rb') as pipe:
-                    result = receive(guest, pipe, started)
+                    result = reader(guest, pipe, started)
             guest.wait_for_shell()
             guest.poweroff()
         except Exception as error:
@@ -173,6 +182,8 @@ def boot(root, work, disk, profile, number, phase):
 
 
 def flatten(row):
+    if row['phase'] == 'latency':
+        return latency.flatten(row)
     guest = row['guest']
     result = {'vm_to_desktop_ms': row['host_events_ms']['shell'], 'vm_to_input_ms': row['host_events_ms']['input'],
               'guest_desktop_ms': guest['desktop']['shell_ms'], 'guest_input_ms': guest['desktop']['input_ms']}
@@ -222,11 +233,14 @@ def machine(verified):
             'guest_idle_seconds': 6, 'storage': 'qcow2 over prepared qcow2 over verified raw'}
 
 
-def run(root, verified, selected, repeats, tag, stall=0):
+def run(root, verified, selected, repeats, tag, stall=0, *, load_test=False):
     if (selected not in (*PROFILES, 'both') or not 1 <= repeats <= 40 or not 0 <= stall <= 15000
             or not re.fullmatch('[a-z0-9][a-z0-9-]{0,40}', tag)):
         raise ValueError('Invalid benchmark configuration')
     profiles = list(PROFILES if selected == 'both' else [selected])
+    if load_test and (selected != 'nekoos' or stall):
+        raise ValueError('The latency scenario requires the ordinary NekoOS profile')
+    inputs = (*INPUTS, latency.PROBE, 'tools/arch_latency.py') if load_test else INPUTS
     if verified[2] != 'grub':
         raise RuntimeError('The desktop benchmark requires a GRUB disk image')
     logs = vm.safe_directory(root / 'build/logs', create=True)
@@ -238,9 +252,14 @@ def run(root, verified, selected, repeats, tag, stall=0):
     result = {'format': 1, 'result': 'running', 'scope': 'installed-vm', 'started_utc': measure.utc_now(),
               'profile_sha256': image['profile_sha256'], 'snapshot': image['repository_snapshot'],
               **measure.commit(root), 'machine': machine(verified), 'system_sha256': verified[1]['system-template.img'],
-              'inputs_sha256': {path: vm.sha256_file(root / path) for path in INPUTS},
+              'inputs_sha256': {path: vm.sha256_file(root / path) for path in inputs},
               'packages_sha256': verified[1]['packages.lock'], 'pairs': repeats,
               'profiles': profiles, 'delay_fixture_ms': stall, 'samples': []}
+    if load_test:
+        result['scenario'] = 'latency'
+        result['machine']['workload'] = '20 keys + Mousepad save, idle / one gzip -1 / recovery'
+        result['machine']['guest_idle_seconds'] = 3
+        result['machine']['guest_cache'] = 'fresh VM, one login, three consecutive turns'
 
     def save():
         result['summary'] = summarize(result['samples'])
@@ -251,22 +270,26 @@ def run(root, verified, selected, repeats, tag, stall=0):
     try:
         with tempfile.TemporaryDirectory(prefix='bench-', dir=root / 'build') as name:
             work = Path(name)
-            parents = {key: prepare(root, work, verified, key, stall) for key in profiles}
+            parents = {key: prepare(root, work, verified, key, stall, load_test=load_test) for key in profiles}
             for number in range(1, repeats + 1):
                 for profile in profiles if number % 2 else reversed(profiles):
                     disk = work / f'{profile}-{number}.qcow2'
                     subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '-F', 'qcow2',
                                     '-b', str(parents[profile]), str(disk)], check=True)
-                    for phase in ('fresh', 'reboot'):
+                    for phase in (('latency',) if load_test else ('fresh', 'reboot')):
                         print(f'NEKO_BENCH {profile} {number}/{repeats} {phase}', flush=True)
-                        sample = boot(root, work, disk, profile, number, phase)
+                        sample = boot(root, work, disk, profile, number, phase,
+                                      reader=latency.receive if load_test else receive)
                         if sample['guest']['packages_sha256'] != result['packages_sha256']:
                             raise RuntimeError('Package set differs from verified image')
                         result['samples'].append(sample)
                         save()
-                        print('NEKO_INPUT_MS', sample['host_events_ms']['input'], flush=True)
+                        if load_test:
+                            print('NEKO_LATENCY_MS', latency.flatten(sample), flush=True)
+                        else:
+                            print('NEKO_INPUT_MS', sample['host_events_ms']['input'], flush=True)
                     disk.unlink()
-        if result['inputs_sha256'] != {path: vm.sha256_file(root / path) for path in INPUTS}:
+        if result['inputs_sha256'] != {path: vm.sha256_file(root / path) for path in inputs}:
             raise RuntimeError('Benchmark source changed during the run')
         if vm.sha256_file(verified[0] / 'system-template.img') != result['system_sha256']:
             raise RuntimeError('Benchmark base changed during the run')
@@ -282,4 +305,5 @@ def run(root, verified, selected, repeats, tag, stall=0):
 
 def main(args):
     with vm.file_lock(vm.ROOT / 'build/arch/.test.lock'), vm.file_lock(vm.ROOT / 'build/arch/.build.lock', shared=True):
-        run(vm.ROOT, vm.verify_images(vm.ROOT), args.profile, args.pairs, args.tag, args.delay_fixture_ms)
+        run(vm.ROOT, vm.verify_images(vm.ROOT), args.profile, args.pairs, args.tag, args.delay_fixture_ms,
+            load_test=args.operation == 'latency')

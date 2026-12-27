@@ -103,6 +103,24 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(v['fresh/host_qemu_idle_disk_written_bytes']['status'], 'blocked')
         self.assertEqual(v['fresh/guest_idle_disk_written_bytes']['status'], 'pass')
 
+    def test_latency_uses_separate_boot_population_and_all_twenty_keys(self):
+        def loaded(stamp, value):
+            report = sample(stamp)
+            report.update(scenario='latency', samples=report['samples'][:5])
+            report['machine']['workload'] = 'test'
+            report['inputs_sha256'][gate.latency.PROBE] = 'f' * 64
+            for row in report['samples']:
+                row['phase'] = 'latency'
+                row['guest']['turns'] = [
+                    {'stage': name, 'document_ms': 300, 'window_ms': 200, 'cpu_busy_pct': cpu}
+                    for name, cpu in zip(gate.latency.STAGES, (3, 54, 6))]
+                row['input_roundtrip_ms'] = {name: [value] * 20 for name in gate.latency.STAGES}
+            return report
+        self.assertEqual(gate.compare(loaded(1, 3), loaded(2, 4))['status'], 'pass')
+        self.assertEqual(gate.compare(loaded(1, 3), loaded(2, 18))['status'], 'blocked')
+        self.assertEqual(gate.compare(loaded(1, 3), sample(2))['status'], 'review')
+        self.assertEqual(gate.compare(loaded(1, 3), loaded(2, 5), component='boot')['status'], 'review')
+
     def test_cli_writes_json_and_stops_promotion(self):
         with tempfile.TemporaryDirectory() as work:
             a = Path(work) / 'base.json'

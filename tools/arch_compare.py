@@ -8,6 +8,7 @@ import re
 from statistics import median
 
 import arch_benchmark as bench
+import arch_latency as latency
 
 PHASES = ('fresh', 'reboot')
 MIN_SAMPLES = 5
@@ -22,6 +23,8 @@ FLOORS = {
              'host_qemu_idle_cpu_core_pct': 2, 'host_qemu_idle_rss_bytes': 32 * MIB,
              **{f'{side}_idle_disk_{action}_bytes': MIB
                 for side in ('guest', 'host_qemu') for action in ('read', 'written')}},
+    'latency': {f'{stage}_{metric}_ms': budget for stage in latency.STAGES
+                for metric, budget in (('input_median', 3), ('input_p95', 8), ('document', 70))},
 }
 MACHINE_KEYS = ('cpu_model', 'host_cpus', 'host_memory_bytes', 'host_os', 'host_kernel', 'architecture',
                 'power', 'qemu', 'cpu', 'accel', 'memory', 'smp', 'machine', 'graphics', 'network', 'firmware',
@@ -69,7 +72,7 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def validate(report, profile):
+def validate(report, profile, phases=PHASES):
     require(type(report['format']) is int and report['format'] == 1 and report['scope'] == 'installed-vm',
             'Ожидалась установленная VM')
     require(report['result'] == 'passed' and report['source_dirty'] is False,
@@ -92,11 +95,17 @@ def validate(report, profile):
     count = report['pairs']
     require(type(count) is int and MIN_SAMPLES <= count <= 40, 'Недостаточно или слишком много пар')
     seen = set()
-    groups = {name: {} for name in PHASES}
+    groups = {name: {} for name in phases}
+    if phases == ('latency',):
+        require(report['scenario'] == 'latency' and profile == 'nekoos' and machine['workload']
+                and re.fullmatch('[a-f0-9]{64}', report['inputs_sha256'][latency.PROBE]),
+                'Неизвестный сценарий нагрузки')
+    else:
+        require(report.get('scenario', 'desktop') == 'desktop', 'Нужен сценарий рабочего стола')
     guest_id = None
     for row in report['samples']:
         key = (row['profile'], row['phase'], row['pair'])
-        require(row['phase'] in PHASES and row['profile'] in report['profiles'] and
+        require(row['phase'] in phases and row['profile'] in report['profiles'] and
                 type(row['pair']) is int and 1 <= row['pair'] <= count and key not in seen,
                 'Повтор или неверный номер измерения')
         seen.add(key)
@@ -107,6 +116,9 @@ def validate(report, profile):
         require(guest['packages_sha256'] == report['packages_sha256'] and ident['interfaces'] == ['lo']
                 and all(ident.values()) and guest_id in (None, ident), 'Изменились условия внутри серии')
         guest_id = ident
+        if row['phase'] == 'latency':
+            groups['latency'][row['pair']] = latency.flatten(row)
+            continue
         for scope in (guest['idle'], row['qemu_idle']):
             expected = 1000 * machine['guest_idle_seconds']
             require(expected * 0.95 <= scope['interval_ms'] <= expected * 1.05, 'Изменился интервал простоя')
@@ -117,7 +129,7 @@ def validate(report, profile):
         require(0 < metrics['vm_to_desktop_ms'] <= metrics['vm_to_input_ms'] and
                 0 < metrics['guest_desktop_ms'] <= metrics['guest_input_ms'], 'Некорректные отметки времени')
         groups[row['phase']][row['pair']] = metrics
-    require(len(seen) == len(report['profiles']) * count * len(PHASES), 'Неполный набор загрузок')
+    require(len(seen) == len(report['profiles']) * count * len(phases), 'Неполный набор загрузок')
     return groups, guest_id
 
 
@@ -131,22 +143,27 @@ def compare(base, candidate=None, profile='nekoos', component='all'):
               'status': 'review', 'metrics': {}}
     try:
         require(base['delay_fixture_ms'] == 0, 'Искусственная задержка в эталоне')
-        groups, guest = validate(base, profile)
+        phases = ('latency',) if base.get('scenario') == 'latency' else PHASES
+        groups, guest = validate(base, profile, phases)
         result.update(baseline=identity(base, guest), machine=base['machine'])
         if candidate is not None:
-            current, actual = validate(candidate, profile)
+            current, actual = validate(candidate, profile, phases)
             result['candidate'] = identity(candidate, actual)
             mismatch = [key for key in MACHINE_KEYS if base['machine'][key] != candidate['machine'][key]]
             mismatch += [key for key in ('interfaces', 'display') if guest[key] != actual[key]]
             if base['inputs_sha256'][bench.PROBE] != candidate['inputs_sha256'][bench.PROBE]:
                 mismatch.append('guest_probe')
+            if phases == ('latency',) and (
+                    base['machine']['workload'] != candidate['machine']['workload'] or
+                    base['inputs_sha256'][latency.PROBE] != candidate['inputs_sha256'][latency.PROBE]):
+                mismatch.append('workload')
             if mismatch:
                 result.update(status='incompatible', reason=', '.join(mismatch))
                 return result
             require(base['started_utc'] != candidate['started_utc'], 'Нужна независимая серия')
-        for phase in PHASES:
+        for phase in phases:
             for group, metrics in FLOORS.items():
-                if component not in ('all', group):
+                if component not in ('all', group) or (phase == 'latency') != (group == 'latency'):
                     continue
                 for key, floor in metrics.items():
                     unit = key.rsplit('_', 1)[-1]

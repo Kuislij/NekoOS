@@ -978,6 +978,7 @@ def main(argv=None):
     parser.add_argument('--offline', action='store_true', help='run or test with no network adapter, using existing images')
     parser.add_argument('--require-https', action='store_true', help='also require a route and HTTPS in the desktop test')
     parser.add_argument('--network-cases', action='store_true', help='test isolated networking and login failures')
+    parser.add_argument('--boot-menu', action='store_true', help='test GRUB navigation under BIOS and UEFI')
     parser.add_argument('--profile', help='run an explicitly restored copy, leaving the ordinary disk alone')
     parser.add_argument('--uefi', action='store_true',
                         help='run with private UEFI firmware, or add a third UEFI test boot')
@@ -992,6 +993,8 @@ def main(argv=None):
         parser.error('--require-https requires a network-enabled test')
     if args.network_cases and (args.action != 'test' or args.offline or args.uefi or args.require_https):
         parser.error('--network-cases requires test and selects its own network and firmware modes')
+    if args.boot_menu and (args.action != 'test' or args.network_cases or args.uefi or args.require_https):
+        parser.error('--boot-menu requires test and selects its own network and firmware modes')
     if sys.platform != 'linux' or os.geteuid() == 0:
         parser.error('run as a regular Linux / WSL2 user')
     if str(ROOT).startswith('/mnt/'):
@@ -1015,7 +1018,10 @@ def main(argv=None):
         with file_lock(ROOT / 'build/arch/.build.lock', shared=True):
             verified = None if installed else verify_images(ROOT)
             if args.action == 'test':
-                if args.network_cases:
+                if args.boot_menu:
+                    from arch_menu_test import test_menu
+                    test_menu(ROOT, verified, args.timeout)
+                elif args.network_cases:
                     from arch_network_test import test_network
                     test_network(ROOT, verified, args.timeout)
                 else:
