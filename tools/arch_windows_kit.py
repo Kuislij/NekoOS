@@ -148,7 +148,7 @@ def packages(root, dest, *, older=False):
         (dest / (name + '.sig')).write_bytes(sig[name])
 
 
-def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False):
+def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=False, archive=None):
     dest = work / 'files'
     dest.mkdir()
     reference = programs(kit, dest, root)
@@ -164,6 +164,10 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False):
         import arch_windows_runner
         runner_info = arch_windows_runner.build(root, dest / 'runner', work)
         shutil.copyfile(root / 'tools/arch_runner_guest.py', dest / 'run_tests.py')
+        if desktop:
+            import arch_windows_desktop
+            runner_info = {'base': runner_info,
+                           'with_planner': arch_windows_desktop.build(root, dest / 'runner', work, archive)}
     files = sorted(f for f in dest.rglob('*') if f.is_file())
     checks = ''.join(f'{vm.sha256_file(f)}  {f.relative_to(dest)}\n' for f in files)
     (dest / 'checksums').write_text(checks, encoding='ascii')

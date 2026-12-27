@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=NekoOS Windows application viewer
+Name[ru]=Проверка Windows-программы
+Comment=Review a local file before choosing whether to run it
+Comment[ru]=Посмотреть сведения о файле и выбрать действие
+TryExec=/usr/local/bin/neko-windows-open
+Exec=/usr/local/bin/neko-windows-open %f
+Terminal=false
+Icon=application-x-executable
+NoDisplay=true
+MimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msi;
+Categories=Utility;

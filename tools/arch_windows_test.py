@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare a trusted local Windows QA build with two offline NekoOS boots."""
+"""Compare trusted local Windows QA builds on disposable offline NekoOS disks."""
 import argparse
 import json
 import os
@@ -12,6 +12,7 @@ import tempfile
 import arch_vm as vm
 import arch_windows_kit as kit
 import arch_windows_profiles as profiles
+import arch_windows_desktop as viewer
 from arch_windows_kit import require
 
 ROOT = vm.ROOT
@@ -166,13 +167,15 @@ def verify_runner(events, ref):
             'Missing path or exit tests')
 
 
-def run(build, timeout, *, runner=False, compare=False):
-    runner = runner or compare
+def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=None):
+    runner = runner or compare or desktop
     images, hashes, mode = vm.verify_images(ROOT)
     require(mode == 'grub', 'The Windows QA run requires a GRUB disk image')
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
     previews = vm.safe_directory(ROOT / 'out/previews', create=True)
     prefix = 'arch-windows-profiles' if compare else ('arch-runner' if runner else 'arch-windows')
+    if desktop:
+        prefix = 'arch-viewer'
     summary = logs / f'{prefix}-summary.json'
     data = {'schema': 1, 'result': 'running', 'suite': kit.SUITE, 'system_sha256': hashes['system-template.img'],
             'packages_sha256': hashes['packages.lock'], 'snapshot': kit.SNAPSHOT, 'extra_sha256': kit.EXTRA,
@@ -189,10 +192,14 @@ def run(build, timeout, *, runner=False, compare=False):
     save()
     with tempfile.TemporaryDirectory(prefix='win-qa-', dir=ROOT / 'build') as name:
         work = Path(name)
-        media, checksum, ref, runner_info = kit.medium(build, work, runner=runner, profiles=compare)
+        media, checksum, ref, runner_info = kit.medium(build, work, runner=runner, profiles=compare,
+                                                       desktop=desktop, archive=archive)
         if runner:
             data['runner'] = runner_info
             for name in ('arch_windows_runner.py', 'arch_runner_guest.py'):
+                data['inputs'][name] = vm.sha256_file(ROOT / 'tools' / name)
+        if desktop:
+            for name in ('arch_windows_desktop.py', 'arch_desktop_guest.py'):
                 data['inputs'][name] = vm.sha256_file(ROOT / 'tools' / name)
         if compare:
             data.update(earlier_snapshot=kit.OLDER, earlier_extra_sha256=kit.OLDER_DB[2],
@@ -205,10 +212,11 @@ def run(build, timeout, *, runner=False, compare=False):
         save()
         disk = work / 'system.qcow2'
         vm.create_qcow(disk, images / 'system-template.img')
-        for stage in (profiles.STAGES if compare else ('install', 'remove')):
+        stages = profiles.STAGES if compare else ('install', 'reopen' if desktop else 'remove')
+        for stage in stages:
             print('NEKO_WINDOWS', stage, flush=True)
             qmp = work / (stage + '.sock')
-            firmware = vm.uefi_firmware(work) if stage in ('remove', 'switch') else None
+            firmware = vm.uefi_firmware(work) if stage in ('remove', 'switch', 'reopen') else None
             cmd = vm.qemu_command(disk, mode, headless=True, qmp_path=qmp, firmware=firmware,
                                   offline=True, no_reboot=True)
             cmd += ['-drive', f'file={str(media).replace(",", ",,")},format=raw,if=virtio,readonly=on']
@@ -220,6 +228,14 @@ def run(build, timeout, *, runner=False, compare=False):
                     guest.check(MOUNT.replace('@SHA@', checksum), 'NEKO_WIN_MEDIA')
                     if compare:
                         data['events'].extend(profiles.collect(guest, stage, RUNNER_INSTALL, RUNNER_CHECK))
+                    elif desktop:
+                        if stage == 'install':
+                            guest.check(RUNNER_INSTALL + viewer.SETUP, 'NEKO_VIEWER_READY')
+                            guest.check('desktop_environment\npython3 -IBu /mnt/viewer.py missing',
+                                        'NEKO_VIEWER_MISSING')
+                            guest.check(INSTALL, 'NEKO_WIN_PACKAGES')
+                        guest.check(CHECK + RUNNER_CHECK, 'NEKO_WIN_OFFLINE')
+                        data['events'].extend(viewer.collect(guest, stage, previews))
                     else:
                         if stage == 'install':
                             guest.check(INSTALL, 'NEKO_WIN_PACKAGES')
@@ -234,6 +250,12 @@ def run(build, timeout, *, runner=False, compare=False):
             data['boots'].append('uefi' if firmware else 'bios')
             save()
     require(vm.sha256_file(images / 'system-template.img') == data['system_sha256'], 'Base image changed')
+    if desktop:
+        viewer.verify(data['events'], ref, bool(archive))
+        data.update(result='passed')
+        save()
+        print('NEKO_WINDOWS_DESKTOP_PASSED')
+        return
     if compare:
         profiles.verify(data['events'], ref, CASES)
         data.update(result='passed', matches=len(CASES) * len(kit.ARCHES) * 2)
@@ -260,13 +282,17 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--runner', action='store_true', help='build and exercise the local neko run launcher')
     mode.add_argument('--profiles', action='store_true', help='check versioned profiles and switch back offline')
+    mode.add_argument('--desktop', action='store_true', help='inspect MSI and EXE files, then use Thunar twice')
+    parser.add_argument('--legacy-archive', type=Path, help='optional original 7za920.zip, desktop test only')
     parser.add_argument('--timeout', type=int, default=1200)
     args = parser.parse_args()
+    if args.legacy_archive and not args.desktop:
+        parser.error('--legacy-archive needs --desktop')
     if os.geteuid() == 0 or sys.platform != 'linux' or str(ROOT).startswith('/mnt/') or args.timeout < 1:
         parser.error('use the regular Linux user, native workspace and positive timeout')
     try:
         with vm.file_lock(ROOT / 'build/arch/.test.lock'), vm.file_lock(ROOT / 'build/arch/.build.lock', shared=True):
             run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout,
-                runner=args.runner, compare=args.profiles)
+                runner=args.runner, compare=args.profiles, desktop=args.desktop, archive=args.legacy_archive)
     except (RuntimeError, ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
         sys.exit(f'NEKO_WINDOWS_FAILED: {error}')
