@@ -13,6 +13,7 @@ import arch_vm as vm
 import arch_windows_kit as kit
 import arch_windows_profiles as profiles
 import arch_windows_desktop as viewer
+import arch_windows_rebuild as native
 from arch_windows_kit import require
 
 ROOT = vm.ROOT
@@ -167,7 +168,7 @@ def verify_runner(events, ref):
             'Missing path or exit tests')
 
 
-def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=None):
+def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=None, rebuild=False):
     runner = runner or compare or desktop
     images, hashes, mode = vm.verify_images(ROOT)
     require(mode == 'grub', 'The Windows QA run requires a GRUB disk image')
@@ -175,7 +176,7 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
     previews = vm.safe_directory(ROOT / 'out/previews', create=True)
     prefix = 'arch-windows-profiles' if compare else ('arch-runner' if runner else 'arch-windows')
     if desktop:
-        prefix = 'arch-viewer'
+        prefix = 'arch-native-viewer' if rebuild else 'arch-viewer'
     summary = logs / f'{prefix}-summary.json'
     data = {'schema': 1, 'result': 'running', 'suite': kit.SUITE, 'system_sha256': hashes['system-template.img'],
             'packages_sha256': hashes['packages.lock'], 'snapshot': kit.SNAPSHOT, 'extra_sha256': kit.EXTRA,
@@ -193,13 +194,16 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
     with tempfile.TemporaryDirectory(prefix='win-qa-', dir=ROOT / 'build') as name:
         work = Path(name)
         media, checksum, ref, runner_info = kit.medium(build, work, runner=runner, profiles=compare,
-                                                       desktop=desktop, archive=archive)
+                                                       desktop=desktop, archive=archive, rebuild=rebuild)
         if runner:
             data['runner'] = runner_info
             for name in ('arch_windows_runner.py', 'arch_runner_guest.py'):
                 data['inputs'][name] = vm.sha256_file(ROOT / 'tools' / name)
         if desktop:
             for name in ('arch_windows_desktop.py', 'arch_desktop_guest.py'):
+                data['inputs'][name] = vm.sha256_file(ROOT / 'tools' / name)
+        if rebuild:
+            for name in ('arch_windows_rebuild.py', 'arch_rebuild_guest.py'):
                 data['inputs'][name] = vm.sha256_file(ROOT / 'tools' / name)
         if compare:
             data.update(earlier_snapshot=kit.OLDER, earlier_extra_sha256=kit.OLDER_DB[2],
@@ -229,12 +233,21 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
                     if compare:
                         data['events'].extend(profiles.collect(guest, stage, RUNNER_INSTALL, RUNNER_CHECK))
                     elif desktop:
+                        install, check = RUNNER_INSTALL, RUNNER_CHECK
+                        if rebuild:
+                            source = '"$HOME/build-plan/planner"'
+                            install = install.replace('/mnt/runner/neko ', source + ' ')
+                            check = check.replace('/mnt/runner/neko ', source + ' ')
                         if stage == 'install':
-                            guest.check(RUNNER_INSTALL + viewer.SETUP, 'NEKO_VIEWER_READY')
+                            if rebuild:
+                                guest.check(native.INSTALL, 'NEKO_NATIVE_COMPILER_REMOVED')
+                            guest.check(install + viewer.SETUP, 'NEKO_VIEWER_READY')
                             guest.check('desktop_environment\npython3 -IBu /mnt/viewer.py missing',
                                         'NEKO_VIEWER_MISSING')
                             guest.check(INSTALL, 'NEKO_WIN_PACKAGES')
-                        guest.check(CHECK + RUNNER_CHECK, 'NEKO_WIN_OFFLINE')
+                        guest.check(CHECK + check, 'NEKO_WIN_OFFLINE')
+                        if rebuild and stage == 'install':
+                            data['native'] = native.collect(guest)
                         data['events'].extend(viewer.collect(guest, stage, previews))
                     else:
                         if stage == 'install':
@@ -284,15 +297,19 @@ if __name__ == '__main__':
     mode.add_argument('--profiles', action='store_true', help='check versioned profiles and switch back offline')
     mode.add_argument('--desktop', action='store_true', help='inspect MSI and EXE files, then use Thunar twice')
     parser.add_argument('--legacy-archive', type=Path, help='optional original 7za920.zip, desktop test only')
+    parser.add_argument('--rebuild', action='store_true', help='build in NekoOS, remove compiler and test the result')
     parser.add_argument('--timeout', type=int, default=1200)
     args = parser.parse_args()
     if args.legacy_archive and not args.desktop:
         parser.error('--legacy-archive needs --desktop')
+    if args.rebuild and not args.desktop:
+        parser.error('--rebuild needs --desktop')
     if os.geteuid() == 0 or sys.platform != 'linux' or str(ROOT).startswith('/mnt/') or args.timeout < 1:
         parser.error('use the regular Linux user, native workspace and positive timeout')
     try:
         with vm.file_lock(ROOT / 'build/arch/.test.lock'), vm.file_lock(ROOT / 'build/arch/.build.lock', shared=True):
             run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout,
-                runner=args.runner, compare=args.profiles, desktop=args.desktop, archive=args.legacy_archive)
+                runner=args.runner, compare=args.profiles, desktop=args.desktop, archive=args.legacy_archive,
+                rebuild=args.rebuild)
     except (RuntimeError, ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
         sys.exit(f'NEKO_WINDOWS_FAILED: {error}')

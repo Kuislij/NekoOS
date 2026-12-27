@@ -27,6 +27,18 @@ PACKAGES = {
                      'e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53'),
 }
 OLDER = '2026/09/19'
+BUILD_PACKAGES = {
+    'compiler-rt-22.1.8-1': ('compiler-rt-22.1.8-1-x86_64.pkg.tar.zst', 4824931,
+                               'e7531589d13fcbacf3fe4a64624b2a62081f2532b690e77bbf88fbe0a5d1b75e'),
+    'libgit2-1:1.9.7-1': ('libgit2-1:1.9.7-1-x86_64.pkg.tar.zst', 1042400,
+                            '8968269a65683c87c0edde6d9e45844939770a6f1cccc3678849fd8fe7124223'),
+    'llhttp-9.3.1-1': ('llhttp-9.3.1-1-x86_64.pkg.tar.zst', 31498,
+                         'e93332a577aacebdef11d0626df9a4f45dd6468187309693ccaa8de1547dc71c'),
+    'lld-22.1.8-1': ('lld-22.1.8-1-x86_64.pkg.tar.zst', 2168467,
+                       '3032282365f09110922c8df0ef6afc56be2427b9396044334e22dced1aadc31c'),
+    'rust-1:1.98.1-1': ('rust-1:1.98.1-1-x86_64.pkg.tar.zst', 82208555,
+                          'a0e72c52cf8b8cbc9a16a82fca439e6fe502c6dc4a27b7c1d805f0399ad709ba'),
+}
 OLDER_DB = ('extra-20260919.db', 8846331, '10193e9c50bbd53c15bee70e0297f78a9f399f12e2799cd05e8d3980d5f2b0a5')
 OLDER_PACKAGES = {
     'wine-11.17-1': ('wine-11.17-1-x86_64.pkg.tar.zst', 81886262,
@@ -85,9 +97,12 @@ def programs(kit, dest, root=vm.ROOT):
     return reference
 
 
-def signatures(db, *, older=False):
+def signatures(db, *, older=False, compiler=False):
+    require(not (older and compiler), 'Build tools are only pinned for the current snapshot')
     data = vm.read_regular(db)
     expected, snapshot, versions = (OLDER_DB[2], OLDER, OLDER_PACKAGES) if older else (EXTRA, SNAPSHOT, PACKAGES)
+    if compiler:
+        versions = BUILD_PACKAGES
     require(digest(data) == expected, 'Expected the reviewed extra.db from ' + snapshot)
     result = {}
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
@@ -100,7 +115,7 @@ def signatures(db, *, older=False):
                 require(field not in fields, 'Repeated package field')
                 fields[field] = value
             require((fields['%FILENAME%'], int(fields['%CSIZE%']), fields['%SHA256SUM%']) == (name, size, sha),
-                    'Incorrect wine package metadata')
+                    'Incorrect Windows QA package metadata')
             sig = base64.b64decode(fields['%PGPSIG%'], validate=True)
             require(sig, 'Missing package signature')
             result[name] = sig
@@ -112,7 +127,8 @@ def download(cache, name, size, expected):
     if entry == OLDER_DB:
         paths = ('repos/' + OLDER + '/extra/os/x86_64/extra.db',)
     else:
-        require(entry in PACKAGES.values() or entry in OLDER_PACKAGES.values(), 'Unreviewed test package')
+        require(entry in PACKAGES.values() or entry in OLDER_PACKAGES.values()
+                or entry in BUILD_PACKAGES.values(), 'Unreviewed test package')
         snapshot = OLDER if entry in OLDER_PACKAGES.values() else SNAPSHOT
         package = name.rsplit('-', 3)[0]
         paths = ('repos/' + snapshot + '/extra/os/x86_64/' + name,
@@ -137,18 +153,20 @@ def download(cache, name, size, expected):
     raise RuntimeError('No verified archive for ' + name)
 
 
-def packages(root, dest, *, older=False):
+def packages(root, dest, *, older=False, compiler=False):
     cache = vm.safe_directory(root / 'cache/arch/windows', create=True)
     db = download(cache, *OLDER_DB) if older else root / 'build/arch/rootfs/var/lib/pacman/sync/extra.db'
-    sig = signatures(db, older=older)
-    for name, size, sha in (OLDER_PACKAGES if older else PACKAGES).values():
+    sig = signatures(db, older=older, compiler=compiler)
+    versions = BUILD_PACKAGES if compiler else (OLDER_PACKAGES if older else PACKAGES)
+    for name, size, sha in versions.values():
         cached = download(cache, name, size, sha)
         shutil.copyfile(cached, dest / name)
         require(vm.sha256_file(dest / name) == sha, 'Archive changed during staging')
         (dest / (name + '.sig')).write_bytes(sig[name])
 
 
-def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=False, archive=None):
+def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=False, archive=None, rebuild=False):
+    require(not rebuild or (runner and desktop and not profiles), 'Rebuilding needs the desktop suite')
     dest = work / 'files'
     dest.mkdir()
     reference = programs(kit, dest, root)
@@ -168,10 +186,15 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
             import arch_windows_desktop
             runner_info = {'base': runner_info,
                            'with_planner': arch_windows_desktop.build(root, dest / 'runner', work, archive)}
+            if rebuild:
+                import arch_windows_rebuild as rebuild_test
+                (dest / 'build-tools').mkdir()
+                packages(root, dest / 'build-tools', compiler=True)
+                runner_info['native_source'] = rebuild_test.prepare(root, dest, work)
     files = sorted(f for f in dest.rglob('*') if f.is_file())
     checks = ''.join(f'{vm.sha256_file(f)}  {f.relative_to(dest)}\n' for f in files)
     (dest / 'checksums').write_text(checks, encoding='ascii')
     image = work / 'test.img'
     subprocess.run(['mkfs.ext4', '-q', '-F', '-m', '0', '-d', str(dest), '-L', 'NEKOWINQA',
-                    str(image), '224M' if profiles else '144M'], check=True)
+                    str(image), '320M' if rebuild else ('224M' if profiles else '144M')], check=True)
     return image, vm.sha256_file(dest / 'checksums'), reference, runner_info
