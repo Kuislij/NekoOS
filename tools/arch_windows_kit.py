@@ -165,7 +165,9 @@ def packages(root, dest, *, older=False, compiler=False):
         (dest / (name + '.sig')).write_bytes(sig[name])
 
 
-def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=False, archive=None, rebuild=False):
+def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=False, archive=None,
+           rebuild=False, access=False):
+    require(not access or (runner and not desktop and not profiles), 'Separate access suite required')
     require(not rebuild or (runner and desktop and not profiles), 'Rebuilding needs the desktop suite')
     dest = work / 'files'
     dest.mkdir()
@@ -181,6 +183,9 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
     if runner:
         import arch_windows_runner
         runner_info = arch_windows_runner.build(root, dest / 'runner', work)
+        if access:
+            import arch_windows_access
+            runner_info['permissions'] = arch_windows_access.prepare(root, dest)
         shutil.copyfile(root / 'tools/arch_runner_guest.py', dest / 'run_tests.py')
         if desktop:
             import arch_windows_desktop

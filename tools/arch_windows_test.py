@@ -14,6 +14,7 @@ import arch_windows_kit as kit
 import arch_windows_profiles as profiles
 import arch_windows_desktop as viewer
 import arch_windows_rebuild as native
+import arch_windows_access as permissions
 from arch_windows_kit import require
 
 ROOT = vm.ROOT
@@ -168,8 +169,8 @@ def verify_runner(events, ref):
             'Missing path or exit tests')
 
 
-def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=None, rebuild=False):
-    runner = runner or compare or desktop
+def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=None, rebuild=False, access=False):
+    runner = runner or compare or desktop or access
     images, hashes, mode = vm.verify_images(ROOT)
     require(mode == 'grub', 'The Windows QA run requires a GRUB disk image')
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
@@ -177,6 +178,8 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
     prefix = 'arch-windows-profiles' if compare else ('arch-runner' if runner else 'arch-windows')
     if desktop:
         prefix = 'arch-native-viewer' if rebuild else 'arch-viewer'
+    if access:
+        prefix = 'arch-windows-access'
     summary = logs / f'{prefix}-summary.json'
     data = {'schema': 1, 'result': 'running', 'suite': kit.SUITE, 'system_sha256': hashes['system-template.img'],
             'packages_sha256': hashes['packages.lock'], 'snapshot': kit.SNAPSHOT, 'extra_sha256': kit.EXTRA,
@@ -194,7 +197,7 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
     with tempfile.TemporaryDirectory(prefix='win-qa-', dir=ROOT / 'build') as name:
         work = Path(name)
         media, checksum, ref, runner_info = kit.medium(build, work, runner=runner, profiles=compare,
-                                                       desktop=desktop, archive=archive, rebuild=rebuild)
+                                                       desktop=desktop, archive=archive, rebuild=rebuild, access=access)
         if runner:
             data['runner'] = runner_info
             for name in ('arch_windows_runner.py', 'arch_runner_guest.py'):
@@ -205,6 +208,11 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
         if rebuild:
             for name in ('arch_windows_rebuild.py', 'arch_rebuild_guest.py'):
                 data['inputs'][name] = vm.sha256_file(ROOT / 'tools' / name)
+        if access:
+            for name in ('arch_windows_access.py', 'arch_access_guest.py'):
+                data['inputs'][name] = vm.sha256_file(ROOT / 'tools' / name)
+            data['scope'] = 'own x64 console fixture only, no graphical isolation'
+            data['expected'] = {'granted': permissions.actors(True), 'revoked': permissions.actors(False)}
         if compare:
             data.update(earlier_snapshot=kit.OLDER, earlier_extra_sha256=kit.OLDER_DB[2],
                         proton='not-tested', protection='shared X11 and Z: maps /, not sandboxed')
@@ -216,7 +224,7 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
         save()
         disk = work / 'system.qcow2'
         vm.create_qcow(disk, images / 'system-template.img')
-        stages = profiles.STAGES if compare else ('install', 'reopen' if desktop else 'remove')
+        stages = profiles.STAGES if compare else ('install', 'reopen' if desktop or access else 'remove')
         for stage in stages:
             print('NEKO_WINDOWS', stage, flush=True)
             qmp = work / (stage + '.sock')
@@ -232,6 +240,11 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
                     guest.check(MOUNT.replace('@SHA@', checksum), 'NEKO_WIN_MEDIA')
                     if compare:
                         data['events'].extend(profiles.collect(guest, stage, RUNNER_INSTALL, RUNNER_CHECK))
+                    elif access:
+                        if stage == 'install':
+                            guest.check(INSTALL + RUNNER_INSTALL, 'NEKO_WIN_PACKAGES')
+                        guest.check(CHECK + RUNNER_CHECK, 'NEKO_WIN_OFFLINE')
+                        data['events'].extend(permissions.collect(guest, stage))
                     elif desktop:
                         install, check = RUNNER_INSTALL, RUNNER_CHECK
                         if rebuild:
@@ -263,6 +276,12 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
             data['boots'].append('uefi' if firmware else 'bios')
             save()
     require(vm.sha256_file(images / 'system-template.img') == data['system_sha256'], 'Base image changed')
+    if access:
+        permissions.verify(data['events'], data['runner']['permissions']['exe_sha256'])
+        data.update(result='passed')
+        save()
+        print('NEKO_WINDOWS_ACCESS_PASSED')
+        return
     if desktop:
         viewer.verify(data['events'], ref, bool(archive))
         data.update(result='passed')
@@ -296,6 +315,7 @@ if __name__ == '__main__':
     mode.add_argument('--runner', action='store_true', help='build and exercise the local neko run launcher')
     mode.add_argument('--profiles', action='store_true', help='check versioned profiles and switch back offline')
     mode.add_argument('--desktop', action='store_true', help='inspect MSI and EXE files, then use Thunar twice')
+    mode.add_argument('--access', action='store_true', help='test a read-only document grant in an offline namespace')
     parser.add_argument('--legacy-archive', type=Path, help='optional original 7za920.zip, desktop test only')
     parser.add_argument('--rebuild', action='store_true', help='build in NekoOS, remove compiler and test the result')
     parser.add_argument('--timeout', type=int, default=1200)
@@ -310,6 +330,6 @@ if __name__ == '__main__':
         with vm.file_lock(ROOT / 'build/arch/.test.lock'), vm.file_lock(ROOT / 'build/arch/.build.lock', shared=True):
             run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout,
                 runner=args.runner, compare=args.profiles, desktop=args.desktop, archive=args.legacy_archive,
-                rebuild=args.rebuild)
+                rebuild=args.rebuild, access=args.access)
     except (RuntimeError, ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
         sys.exit(f'NEKO_WINDOWS_FAILED: {error}')
