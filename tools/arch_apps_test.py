@@ -12,7 +12,7 @@ import arch_vm as vm
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_DIR = Path('arch/airootfs/usr/local/lib/nekoos/apps')
-CLIENT = {name: APP_DIR / name for name in ('neko_apps.py', 'arch_app.py', 'catalog.json')}
+CLIENT = {name: APP_DIR / name for name in ('neko_apps.py', 'arch_app.py', 'neko_access.py', 'catalog.json')}
 CLIENT['neko-apps'] = Path('arch/airootfs/usr/local/bin/neko-apps')
 INPUTS = [*CLIENT.values(), Path('tools/arch_vm.py'), Path('tools/arch_apps_test.py')]
 
@@ -21,7 +21,7 @@ test "$(id -u)" = 1000
 sudo -k
 printf 'neko\n' | sudo -S -p '' /usr/bin/mount -o ro,nosuid,nodev,noexec /dev/vdb /mnt
 sudo -n /usr/bin/install -d -m 755 /usr/local/lib/nekoos/apps
-sudo -n /usr/bin/install -m 644 /mnt/{neko_apps.py,arch_app.py,catalog.json} /usr/local/lib/nekoos/apps/
+sudo -n /usr/bin/install -m 644 /mnt/{neko_apps.py,arch_app.py,neko_access.py,catalog.json} /usr/local/lib/nekoos/apps/
 sudo -n /usr/bin/install -m 755 /mnt/neko-apps /usr/local/bin/neko-apps
 sudo -n /usr/bin/umount /mnt
 '''
@@ -36,6 +36,17 @@ LC_ALL=C pacman -Q > "$HOME/before.list"
 LC_ALL=C pacman -Qqe > "$HOME/explicit.list"
 sha256sum "$HOME/before.list"
 test ! -e /usr/bin/ristretto
+scratch=$(mktemp -d)
+printf 'NekoOS text\n' > "$scratch/selected.txt"
+printf 'control\n' > "$scratch/private"
+test "$(HOME="$scratch" neko-apps preview "$scratch/selected.txt")" = 'NekoOS text'
+HOME="$scratch" NEKO_TEST_SECRET=private-value neko-apps access org.nekoos.TextPreview --check --json |
+    python3 -c 'import json,sys; v=json.load(sys.stdin)["verified"]; assert v["granted"]["readonly"] and v["granted"]["controls_hidden"] and v["revoked"]["absent"]'
+neko-apps access org.xfce.Thunar --json |
+    python3 -c 'import json,sys; v=json.load(sys.stdin); assert v["verified"] is None and v["allowed"]["clipboard"] == "user-permissions"'
+if neko-apps plan org.xfce.Thunar --deny clipboard; then false; fi
+test "$(cat "$scratch/private")" = control
+test ! -e "$scratch/.config"
 neko-apps search ristretto --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["results"][0]["id"] == "org.xfce.ristretto"'
 neko-apps install org.xfce.ristretto --json | tee "$HOME/preview.json"
 python3 -c 'import json; d=json.load(open("preview.json")); assert d["change"] and not d["applied"] and d["download_bytes"]==275178 and d["extra_packages"]==[]'
@@ -141,7 +152,39 @@ while pgrep -u 1000 -x ristretto >/dev/null; do
     attempt=$((attempt+1)); test "$attempt" -lt 30; sleep 1
 done
 sudo -k
+# Cancel the actual sudo authentication dialog on a new controlling PTY.
+python3 - <<'PY'
+import os, pty, select, time
+pid, tty = pty.fork()
+if pid == 0:
+    os.environ['NEKO_TEST_SECRET'] = 'private-value'
+    os.execl('/usr/local/bin/neko-apps', 'neko-apps', 'remove', 'org.xfce.ristretto', '--confirm')
+end = time.monotonic() + 15
+out = b''
+try:
+    while b'password' not in out.lower():
+        if time.monotonic() > end:
+            raise RuntimeError('No sudo prompt')
+        if select.select([tty], [], [], 0.1)[0]:
+            out += os.read(tty, 2048)
+    os.write(tty, b'\x03')
+    while time.monotonic() < end:
+        finished, status = os.waitpid(pid, os.WNOHANG)
+        if finished:
+            assert os.waitstatus_to_exitcode(status) != 0
+            break
+        time.sleep(0.1)
+    else:
+        raise RuntimeError('Authorization was not cancelled')
+finally:
+    os.close(tty)
+PY
+test "$(pacman -Q ristretto)" = 'ristretto 0.14.0-1'
+test ! -e /var/lib/pacman/db.lck
 printf 'neko\n' | sudo -S -p '' /usr/bin/id -u
+sudo -n journalctl -b -t neko-apps -o cat --no-pager > "$HOME/transaction.log"
+grep -Fx 'package=ristretto operation=remove result=aborted' "$HOME/transaction.log"
+if grep -Ev '^package=ristretto operation=remove result=(started|aborted)$' "$HOME/transaction.log"; then false; fi
 neko-apps remove org.xfce.ristretto --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["change"] and not d["applied"]'
 test -x /usr/bin/ristretto
 neko-apps remove org.xfce.ristretto --confirm
@@ -220,6 +263,8 @@ def check(root, timeout, installed_client=False):
                'source': 'extra', 'package': 'ristretto 0.14.0-1', 'download_bytes': 275178,
                'preview_unchanged': True, 'invalid_input_refused': True, 'busy_refused': True,
                'installed_client': installed_client, 'conflicting_file_preserved': True,
+               'preview_read_only_and_revoked': True, 'native_clipboard_filter': True,
+               'cancelled_real_sudo_prompt': True, 'transaction_log_checked': True,
                'partial_write_bytes': 131072, 'modified_partial_file_preserved': True,
                'retried_after_reboot': True, 'installed_binary_bytes': 242400,
                'installed_and_opened_bios': True, 'reopened_file_offline_uefi': True,

@@ -16,6 +16,7 @@ import tempfile
 # The installed launcher uses an isolated interpreter without script search paths.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arch_app
+import neko_access
 
 
 CATALOG = Path(__file__).with_name('catalog.json')
@@ -185,7 +186,8 @@ def assess(app, variant, interfaces, architecture='x86_64', edition='desktop', e
         rejected.append('missing_interface')
     if set(require) - set(variant['features']):
         rejected.append('missing_feature')
-    if set(deny) & set(variant['access']):
+    policy = neko_access.disclosure(app['id'], variant)
+    if neko_access.denied(policy, deny):
         rejected.append('access')
     if variant['availability'] != 'present':
         rejected.append(variant['availability'])
@@ -193,7 +195,7 @@ def assess(app, variant, interfaces, architecture='x86_64', edition='desktop', e
         rejected.append('trust_' + variant['trust'])
     if variant['compatibility'] != 'verified':
         rejected.append('compatibility_' + variant['compatibility'])
-    return {**variant, 'reasons': rejected}
+    return {**variant, 'reasons': rejected, 'permissions': policy}
 
 
 def card(catalog, identity, **requirements):
@@ -503,7 +505,8 @@ def decision(record):
         lines.extend([f"Программа {item['upstream']} · ревизия пакета {item['revision']}", '',
                       'Проверено — ' + readable(item['features']),
                       'Требуется — ' + readable(item['requires']),
-                      'Доступ — ' + readable(item['access']), '',
+                      'В карточке указаны — ' + readable(item['access']),
+                      neko_access.describe(item['permissions']), '',
                       'Дата проверки — ' + item['checked_on']])
         sections.append('\n'.join(lines))
     if not sections:
@@ -549,6 +552,12 @@ def main(argv=None):
     find.add_argument('query', nargs='?', default='')
     find.add_argument('--json', action='store_true')
     commands.add_parser('open').add_argument('identity')
+    preview = commands.add_parser('preview', allow_abbrev=False)
+    preview.add_argument('file', type=Path)
+    access = commands.add_parser('access', allow_abbrev=False)
+    access.add_argument('identity')
+    access.add_argument('--check', action='store_true')
+    access.add_argument('--json', action='store_true')
     commands.add_parser('list').add_argument('--json', action='store_true')
     for action in ('install', 'remove'):
         transaction = commands.add_parser(action, allow_abbrev=False)
@@ -578,7 +587,21 @@ def main(argv=None):
     args = vars(parser.parse_args(argv))
     operation = args.pop('operation')
     machine = args.pop('json', False)
+    if operation == 'preview':
+        print(neko_access.preview(args['file']))
+        return 0
     catalog = local_catalog() if operation != 'unpin' else None
+    if operation == 'access':
+        identity = args['identity']
+        if identity == neko_access.PREVIEW:
+            policy = neko_access.preview_policy(args['check'])
+        else:
+            check(not args['check'], 'Проверка изоляции доступна только для org.nekoos.TextPreview.')
+            item = preference(catalog, identity, 'plan').get('selected')
+            check(item, 'Нет выбранного способа запуска. Откройте карточку программы.')
+            policy = item['permissions']
+        print(json.dumps({'id': identity, **policy}, ensure_ascii=False) if machine else neko_access.describe(policy))
+        return 0
     if operation == 'open':
         launch(catalog, **args)
         return 0
@@ -613,5 +636,7 @@ def main(argv=None):
 if __name__ == '__main__':
     try:
         sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)
     except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
         sys.exit(f'NEKO_APPS_ERROR: {exc}')

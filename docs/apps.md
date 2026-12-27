@@ -49,6 +49,23 @@ neko-apps unpin org.xfce.Thunar
 версия требует проверки. Точные сборки уточняются параметрами `--source`,
 `--channel`, `--package` и `--package-version`.
 
+## Права и разовый просмотр текста
+
+В карточке различаются функциональная проверка, сведения о запрошенных
+доступах и ограничения способа запуска. Уточнить политику можно без установки.
+
+```bash
+neko-apps access org.xfce.Thunar
+neko-apps access org.mozilla.firefox --json
+neko-apps plan org.xfce.Thunar --deny clipboard
+neko-apps access org.nekoos.TextPreview --check --json
+neko-apps preview "$HOME/Documents/README.txt"
+```
+
+В последней команде укажите свой обычный файл UTF-8 размером до 256 КиБ.
+Программа выводит текст в терминал. Не показывайте пароли или ключи
+в терминале с записью вывода. Есть [описание проверки прав](app-access.md).
+
 ## Установка просмотрщика на обычный диск
 
 В свежем Live Ristretto уже установлен. Откройте его по **Ctrl+O** из

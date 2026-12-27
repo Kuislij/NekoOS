@@ -36,7 +36,7 @@ HELPERS = ('/usr/local/lib/nekoos/packages.sh', '/usr/local/bin/neko-update')
 HELPER_INPUTS = tuple('arch/airootfs' + name for name in HELPERS)
 APP_CLIENT = ('/usr/local/bin/neko-apps', '/usr/share/applications/neko-apps.desktop',
               *('/usr/local/lib/nekoos/apps/' + name for name in
-                ('arch_app.py', 'neko_apps.py', 'catalog.json', 'catalog.c', 'build.sh')))
+                ('arch_app.py', 'neko_apps.py', 'neko_access.py', 'catalog.json', 'catalog.c', 'build.sh')))
 APP_INPUTS = tuple('arch/airootfs' + name for name in APP_CLIENT)
 
 

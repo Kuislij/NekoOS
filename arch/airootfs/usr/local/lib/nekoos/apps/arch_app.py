@@ -15,6 +15,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import syslog
 import tarfile
 import tempfile
 
@@ -203,7 +204,8 @@ def download():
         response = subprocess.run(['/usr/bin/curl', '-q', '--fail', '--location', '--silent', '--show-error',
                                    '--proto', '=https', '--proto-redir', '=https', '--connect-timeout', '10',
                                    '--max-time', '90', '--max-filesize', str(BYTES), '--write-out',
-                                   '%{response_code}', '--', url], capture_output=True, timeout=100)
+                                   '%{response_code}', '--', url], capture_output=True, timeout=100,
+                                  env=ENV, stdin=subprocess.DEVNULL, cwd='/')
         code = response.stdout[-3:]
         if response.returncode == 0 and code == b'200':
             return payload(response.stdout[:-3])
@@ -212,6 +214,15 @@ def download():
             continue
         raise RuntimeError('Получение Ristretto остановлено. Проверьте соединение и сертификат.')
     raise RuntimeError('Оба архива недоступны. Повторите позже.')
+
+
+def audit(operation, status):
+    # No paths, downloads, exception data, environment values or arbitrary
+    # fields from the caller. This is a user event, not an authority record.
+    require(operation in ('install', 'remove') and status in ('started', 'aborted', 'applied'),
+            'Недопустимая запись операции.')
+    syslog.openlog('neko-apps')
+    syslog.syslog(syslog.LOG_INFO, f'package=ristretto operation={operation} result={status}')
 
 
 def request(operation, record, confirm=False):
@@ -228,11 +239,17 @@ def request(operation, record, confirm=False):
         require(any(line.startswith('default ') for family in ('-4', '-6')
                     for line in query('/usr/bin/ip', family, 'route', 'show', 'default').splitlines()),
                 'Нет маршрута для загрузки пакета. Проверьте подключение и повторите установку.')
-    data = download() if operation == 'install' else b''
-    # sudo authenticates on the controlling terminal. No sudoers rule or stored password.
-    subprocess.run(['/usr/bin/sudo', '--', '/usr/bin/python3', '-IB', str(HELPER), operation],
-                   input=data, stdout=sys.stderr, check=True)
-    require(check_guest() == (operation == 'install'), 'Итоговый состав пакетов не подтверждён.')
+    audit(operation, 'started')
+    try:
+        data = download() if operation == 'install' else b''
+        # sudo authenticates on the controlling terminal. No sudoers rule or stored password.
+        subprocess.run(['/usr/bin/sudo', '--', '/usr/bin/python3', '-IB', str(HELPER), operation],
+                       input=data, stdout=sys.stderr, check=True, env=ENV, cwd='/')
+        require(check_guest() == (operation == 'install'), 'Итоговый состав пакетов не подтверждён.')
+    except (Exception, KeyboardInterrupt):
+        audit(operation, 'aborted')
+        raise
+    audit(operation, 'applied')
     return {**plan, 'applied': True}
 
 

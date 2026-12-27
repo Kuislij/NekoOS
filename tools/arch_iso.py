@@ -87,6 +87,8 @@ desktop_environment
 test "$(id -u)" = 1000
 test -x /usr/local/bin/neko-apps
 test -x /usr/local/lib/nekoos/apps/neko-apps-gtk
+neko-apps access org.nekoos.TextPreview --check --json |
+    python3 -c 'import json,sys; v=json.load(sys.stdin)["verified"]; assert v["granted"]["readonly"] and v["revoked"]["absent"]'
 test ! -e "$HOME/.config/nekoos/apps/org.xfce.Thunar.json"
 neko-apps list --json | python3 -c 'import json,sys; assert {x["package"] for x in json.load(sys.stdin)["installed"]} >= {"thunar", "firefox", "mousepad", "ristretto"}'
 neko-apps plan org.xfce.ristretto --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["can_open"]'
