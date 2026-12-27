@@ -3,6 +3,7 @@ import hashlib
 import fcntl
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -145,12 +146,67 @@ class ArchAppTests(unittest.TestCase):
             before.assert_called_once_with('remove')
             command.assert_not_called()
 
+    def test_only_own_exact_lock_is_a_recovery_candidate(self):
+        with tempfile.TemporaryDirectory() as work, patch.object(app, 'DB_LOCK', Path(work) / 'lock'), \
+                patch.object(app, 'WITNESS', Path(work) / 'proof'), \
+                patch.object(app, 'check_environment'):
+            app.DB_LOCK.touch(mode=0o600)
+            self.assertFalse(app.witnessed_lock())
+            app.WITNESS.touch()
+            self.assertFalse(app.witnessed_lock())
+            app.WITNESS.unlink()
+            os.link(app.DB_LOCK, app.WITNESS)
+            self.assertEqual(app.witnessed_lock(), os.geteuid() == 0)
+            # Even a correct marker does not allow clearing a live pacman lock.
+            with patch.object(app, 'witnessed_lock', return_value=True), \
+                    patch.object(app.subprocess, 'run', return_value=fake_response(0, b'')), \
+                    self.assertRaisesRegex(RuntimeError, 'занята'):
+                app.recover_install(Path(work) / 'test.pkg')
+            self.assertTrue(app.DB_LOCK.exists())
+            app.DB_LOCK.unlink()
+            app.DB_LOCK.touch()
+            self.assertFalse(app.witnessed_lock())
+
+    def test_recovery_rejects_replaced_files_links_and_completed_database(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work).resolve()
+            target = root / 'usr/bin/ristretto'
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b'prefix')
+            directory = root / 'var/lib/pacman/local' / f'ristretto-{app.VERSION}'
+            directory.mkdir(parents=True)
+            mtree = directory / 'mtree'
+            mtree.write_bytes(b'data')
+            def inspect():
+                return app.partial_files(root, [('.MTREE', b'data'), ('usr/bin/ristretto', b'prefix-rest')],
+                                         uid=os.geteuid())
+            self.assertEqual([x[0] for x in inspect()], [mtree, target])
+            (directory / 'desc').touch()
+            with self.assertRaises(RuntimeError):
+                inspect()
+            (directory / 'desc').unlink()
+            target.write_bytes(b'foreign')
+            with self.assertRaises(RuntimeError):
+                inspect()
+            self.assertEqual(target.read_bytes(), b'foreign')
+            self.assertEqual(mtree.read_bytes(), b'data')
+            target.unlink()
+            target.symlink_to(mtree)
+            with self.assertRaises(RuntimeError):
+                inspect()
+            target.unlink()
+            os.link(mtree, target)
+            with self.assertRaises(RuntimeError):
+                inspect()
+
     def test_helper_uses_an_offline_signed_transaction_and_cleans_up_on_error(self):
         data = b'unit test, no actual package'
         temporary = tempfile.TemporaryDirectory
         with temporary() as work, patch.object(app.os, 'geteuid', return_value=0), \
                 patch.object(app, 'HELPER', Path(app.__file__).resolve()), \
                 patch.object(app, 'LOCK', Path(work) / 'transaction.lock'), \
+                patch.object(app, 'DB_LOCK', Path(work) / 'db.lck'), \
+                patch.object(app, 'WITNESS', Path(work) / 'proof'), \
                 patch.object(app, 'BYTES', len(data)), patch.object(app, 'SHA256', hashlib.sha256(data).hexdigest()), \
                 patch.object(app, 'preview', return_value={'change': True}), \
                 patch.object(app, 'check_guest', side_effect=[True, False]) as check, \
@@ -161,6 +217,8 @@ class ArchAppTests(unittest.TestCase):
                 self.assertEqual(config.parent.parent, Path(work))
                 self.assertEqual(args[:2], ['/usr/bin/pacman', '--config'])
                 self.assertEqual(args[3], '--noconfirm')
+                guard, = options.pop('pass_fds')
+                self.assertEqual(os.fstat(guard).st_ino, app.LOCK.stat().st_ino)
                 self.assertEqual(options, {'cwd': '/', 'env': app.ENV, 'stdin': subprocess.DEVNULL, 'check': True})
                 settings = config.read_text().splitlines()
                 self.assertIn('LocalFileSigLevel = Required TrustedOnly', settings)
@@ -170,6 +228,9 @@ class ArchAppTests(unittest.TestCase):
                 with app.LOCK.open() as duplicate, self.assertRaises(BlockingIOError):
                     fcntl.flock(duplicate, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 if args[4] == '-U':
+                    hook = (config.parent / '00-neko-ristretto.hook').read_text()
+                    self.assertIn('When = PreTransaction', hook)
+                    self.assertIn('AbortOnFail', hook)
                     package = config.parent / app.FILENAME
                     self.assertEqual(args[4:], ['-U', '--', str(package)])
                     self.assertEqual(package.read_bytes(), data)

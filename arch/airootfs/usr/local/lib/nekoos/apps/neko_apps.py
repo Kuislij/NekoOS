@@ -501,7 +501,8 @@ def describe_transaction(item):
     if not item['change']:
         return 'Изменений нет. Нужное состояние уже достигнуто.'
     action = 'Установка' if item['operation'] == 'install' else 'Удаление'
-    return '\n'.join([
+    return '\n'.join((['Прервана запись Ristretto. Перед повтором проверим блокировку и неполные файлы.']
+                       if item.get('recovery') and not item['applied'] else []) + [
         f"{action} · Arch extra · {item['package']} {item['version']} · {item['snapshot']}",
         f"Загрузить {item['download_bytes']} байт. Изменение на диске {item['installed_delta_bytes']:+d} байт.",
         'Другие пакеты не меняются. Файлы пользователя сохраняются.',

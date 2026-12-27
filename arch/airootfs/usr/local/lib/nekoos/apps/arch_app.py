@@ -8,12 +8,14 @@ guest, base package set and payload independently before invoking pacman.
 import base64
 import fcntl
 import hashlib
+import io
 import os
 from pathlib import Path
 import shutil
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
 
 IDENTITY = 'org.xfce.ristretto'
@@ -39,6 +41,9 @@ ENV = {'PATH': '/usr/bin', 'LC_ALL': 'C', 'HOME': '/', 'LANG': 'C'}
 PACMAN = '/usr/bin/pacman'
 MIRRORS = ('archive.archlinux.org', 'umea.archive.pkgbuild.com')
 LOCK = Path('/run/nekoos-apps.lock')
+DB = Path('/var/lib/pacman')
+DB_LOCK = DB / 'db.lck'
+WITNESS = DB / 'nekoos-ristretto.installing'
 
 
 def require(condition, message):
@@ -66,7 +71,7 @@ def package_state(output):
     return installed
 
 
-def check_guest():
+def check_environment():
     root = Path('/etc/os-release').read_text().splitlines()
     require('ID=nekoos' in root and 'BUILD_ID=arch-desktop-dev' in root, 'Нужна дисковая VM NekoOS.')
     require(query('/usr/bin/systemd-detect-virt', '--vm').strip() in ('kvm', 'qemu'),
@@ -74,21 +79,100 @@ def check_guest():
     require(query('/usr/bin/findmnt', '-n', '-o', 'SOURCE,FSTYPE', '/').split() == ['/dev/vda3', 'ext4']
             and not os.path.ismount('/home') and not Path('/run/archiso').exists(),
             'Нужна обычная дисковая VM. Live и управляемые поколения исключены.')
-    require(not os.path.lexists('/var/lib/pacman/db.lck'), 'База pacman занята.')
     for repo, digest in DATABASES.items():
-        path = Path('/var/lib/pacman/sync') / (repo + '.db')
+        path = DB / 'sync' / (repo + '.db')
         info = path.lstat()
         require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022
                 and 0 < info.st_size <= 32 * 1024**2 and hashlib.sha256(path.read_bytes()).hexdigest() == digest,
                 f'База {repo} отличается от снимка {SNAPSHOT}.')
+
+
+def check_guest():
+    check_environment()
+    require(not os.path.lexists(DB_LOCK), 'База pacman занята.')
     return package_state(query(PACMAN, '-Q'))
+
+
+def witnessed_lock():
+    """Only our PreTransaction hook links this exact database lock inode."""
+    try:
+        lock, proof = DB_LOCK.lstat(), WITNESS.lstat()
+    except FileNotFoundError:
+        return False
+    return (stat.S_ISREG(lock.st_mode) and lock.st_uid == 0 and not lock.st_mode & 0o022
+            and lock.st_size == 0 and lock.st_nlink == 2 and os.path.samestat(lock, proof))
+
+
+def partial_files(root, members, uid=0):
+    """Inspect all files before removing a single byte. No extraction to disk."""
+    found = []
+    package_dir = root / 'var/lib/pacman/local' / f'{PACKAGE}-{VERSION}'
+    if os.path.lexists(package_dir):
+        require(package_dir.resolve() == package_dir and package_dir.is_dir()
+                and package_dir.stat().st_uid == uid and not package_dir.stat().st_mode & 0o022
+                and {p.name for p in package_dir.iterdir()} <= {'mtree'},
+                'Имеется запись pacman. Автоматическая очистка запрещена.')
+    for name, contents in members:
+        if name == '.MTREE':
+            path = package_dir / 'mtree'
+        elif name.startswith('usr/'):
+            path = root / name
+        else:
+            continue
+        require(path.resolve() == path and '..' not in path.parts, 'Неожиданная ссылка в пути пакета.')
+        if not os.path.lexists(path):
+            continue
+        info = path.lstat()
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == uid and info.st_nlink == 1
+                and not info.st_mode & 0o022 and info.st_size <= len(contents)
+                and path.read_bytes() == contents[:info.st_size],
+                f'Содержимое {path} изменилось. Файл сохранён.')
+        found.append((path, info))
+    return found
+
+
+def recover_install(archive):
+    """Roll back an interrupted *new* install only, never a foreign db.lck."""
+    check_environment()
+    require(witnessed_lock(), 'Нет подтверждения прерванной установки.')
+    require(subprocess.run(['/usr/bin/pgrep', '-x', 'pacman'], env=ENV, stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL).returncode == 1, 'База pacman занята.')
+    # libalpm may enumerate a partial local directory from its name alone.
+    # Refuse any other differences even if our lock survived a reboot.
+    package_state(query(PACMAN, '-Q'))
+    # The archive has already passed the exact size and SHA-256 pin. Check
+    # its detached signature before using its contents for recovery as well.
+    query('/usr/bin/pacman-key', '--verify', str(archive) + '.sig', str(archive))
+    data = subprocess.run(['/usr/bin/zstd', '-dc', '--', str(archive)], env=ENV, check=True,
+                          stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, timeout=15).stdout
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as reader:
+        files = partial_files(Path('/'), ((item.name, reader.extractfile(item).read())
+                                           for item in reader if item.isfile()))
+    require(witnessed_lock(), 'Блокировка pacman изменилась.')
+    for path, info in files:
+        current = path.lstat()
+        require(os.path.samestat(info, current) and current.st_ctime_ns == info.st_ctime_ns,
+                'Файл изменён во время проверки.')
+        path.unlink()
+    package_dir = DB / 'local' / f'{PACKAGE}-{VERSION}'
+    if package_dir.exists():
+        package_dir.rmdir()
+    require(witnessed_lock(), 'Блокировка pacman изменилась.')
+    DB_LOCK.unlink()
+    WITNESS.unlink()
+    require(not check_guest(), 'Не удалось восстановить исходный набор пакетов.')
 
 
 def preview(operation):
     require(operation in ('install', 'remove'), 'Недопустимая операция.')
-    installed = check_guest()
+    interrupted = operation == 'install' and witnessed_lock()
+    if interrupted:
+        check_environment()
+        installed = False
+    else:
+        installed = check_guest()
     changed = (operation == 'install') != installed
-    if changed and not installed:
+    if changed and not installed and not interrupted:
         output = query(PACMAN, '-Sp', '--needed', '--noconfirm', '--print-format', '%r|%n|%v|%h|%f',
                        '--', 'extra/ristretto')
         require(output.strip() == f'extra|{PACKAGE}|{VERSION}|{SHA256}|{FILENAME}',
@@ -100,6 +184,7 @@ def preview(operation):
         require(output.strip() == f'{PACKAGE}|{VERSION}', 'Невозможно удалить только Ristretto.')
     return {'operation': operation, 'id': IDENTITY, 'source': 'arch', 'snapshot': SNAPSHOT,
             'package': PACKAGE, 'version': VERSION, 'installed': installed, 'change': changed,
+            'recovery': interrupted,
             'download_bytes': BYTES if changed and not installed else 0,
             'installed_delta_bytes': (0 if not changed else -INSTALLED_BYTES if installed else INSTALLED_BYTES),
             'extra_packages': [], 'sha256': SHA256}
@@ -157,7 +242,8 @@ def apply(operation, data):
     fd = os.open(LOCK, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     with os.fdopen(fd, 'rb') as guard:
         fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        require(preview(operation)['change'], 'Состав пакетов уже изменился. Повторите проверку.')
+        plan = preview(operation)
+        require(plan['change'], 'Состав пакетов уже изменился. Повторите проверку.')
         with tempfile.TemporaryDirectory(dir='/var/tmp', prefix='neko-app-') as name:
             folder = Path(name)
             config = folder / 'pacman.conf'
@@ -168,12 +254,32 @@ def apply(operation, data):
                 archive = folder / FILENAME
                 archive.write_bytes(data)
                 (folder / (FILENAME + '.sig')).write_bytes(SIGNATURE)
+                if plan.get('recovery'):
+                    recover_install(archive)
+                    require(preview(operation)['change'], 'Проверьте план после восстановления.')
+                require(not os.path.lexists(WITNESS), 'Проверьте оставшуюся запись прерванной установки.')
+                # Pacman runs the hook after validating package integrity and
+                # file conflicts, before extracting the first file.
+                with config.open('a') as stream:
+                    stream.write(f'HookDir = /etc/pacman.d/hooks\nHookDir = {folder}\n')
+                (folder / '00-neko-ristretto.hook').write_text(
+                    '[Trigger]\nOperation = Install\nType = Package\nTarget = ristretto\n'
+                    '[Action]\nWhen = PreTransaction\nDescription = Mark NekoOS installation\n'
+                    f'Exec = /usr/bin/ln -T {DB_LOCK} {WITNESS}\nAbortOnFail\n')
                 args += ['-U', '--', str(archive)]
             else:
                 args += ['-R', '--', PACKAGE]
             # No network repositories in this operation. pacman retains its database
             # lock, file conflict checks, dependency checks and trusted keyring.
-            subprocess.run(args, cwd='/', env=ENV, stdin=subprocess.DEVNULL, check=True)
+            try:
+                subprocess.run(args, cwd='/', env=ENV, stdin=subprocess.DEVNULL, check=True,
+                               pass_fds=(guard.fileno(),))
+            finally:
+                if operation == 'install' and not os.path.lexists(DB_LOCK) and os.path.lexists(WITNESS):
+                    proof = WITNESS.lstat()
+                    require(stat.S_ISREG(proof.st_mode) and proof.st_uid == 0 and proof.st_nlink == 1
+                            and proof.st_size == 0 and not proof.st_mode & 0o022, 'Некорректная запись установки.')
+                    WITNESS.unlink(missing_ok=True)
         require(check_guest() == (operation == 'install'), 'Проверьте журнал pacman.')
 
 

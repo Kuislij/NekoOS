@@ -61,11 +61,51 @@ LC_ALL=C pacman -Q | cmp "$HOME/before.list" -
 sudo -n /usr/bin/unlink /usr/bin/ristretto
 '''
 
+INTERRUPT = r'''
+sudo -n install -dm755 /etc/pacman.d/hooks
+sudo -n tee /etc/pacman.d/hooks/00-neko-qa-stop.hook >/dev/null <<'HOOK'
+[Trigger]
+Operation = Install
+Type = Package
+Target = ristretto
+[Action]
+Description = Test a failed Ristretto write
+When = PreTransaction
+Exec = /usr/bin/bash /run/neko-qa-write
+AbortOnFail
+HOOK
+sudo -n tee /run/neko-qa-write >/dev/null <<'LIMIT'
+set -eu
+readlink /proc/$PPID/exe
+test "$(readlink /proc/$PPID/exe)" = /usr/bin/pacman
+prlimit --pid "$PPID" --core=0 --fsize=131072
+echo NEKO_ALPM_LIMIT_APPLIED
+LIMIT
+if neko-apps install org.xfce.ristretto --confirm >"$HOME/partial.log" 2>&1; then false; fi
+grep -F NEKO_ALPM_LIMIT_APPLIED "$HOME/partial.log"
+sudo -n /usr/bin/unlink /etc/pacman.d/hooks/00-neko-qa-stop.hook
+test /var/lib/pacman/db.lck -ef /var/lib/pacman/nekoos-ristretto.installing
+test "$(stat -c %s /usr/bin/ristretto)" = 131072
+test ! -e /var/lib/pacman/local/ristretto-0.14.0-1/desc
+'''
+
 INSTALL = r'''
 sudo -k
 printf 'neko\n' | sudo -S -p '' /usr/bin/id -u
+neko-apps install org.xfce.ristretto --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["recovery"] and not d["applied"]'
+test "$(stat -c %s /usr/bin/ristretto)" = 131072
+printf keep | sudo -n /usr/bin/tee -a /usr/bin/ristretto >/dev/null
+if neko-apps install org.xfce.ristretto --confirm >"$HOME/modified.log" 2>&1; then false; fi
+grep -F '/usr/bin/ristretto изменилось' "$HOME/modified.log"
+test "$(tail -c 4 /usr/bin/ristretto)" = keep
+test /var/lib/pacman/db.lck -ef /var/lib/pacman/nekoos-ristretto.installing
+sudo -n /usr/bin/truncate -s 131072 /usr/bin/ristretto
 neko-apps install org.xfce.ristretto --confirm --json | tee "$HOME/installed.json"
-python3 -c 'import json; assert json.load(open("installed.json"))["applied"]'
+python3 -c 'import json; d=json.load(open("installed.json")); assert d["applied"] and d["recovery"]'
+test "$(stat -c %s /usr/bin/ristretto)" = 242400
+test ! -e /var/lib/pacman/nekoos-ristretto.installing
+test ! -e /var/lib/pacman/db.lck
+LC_ALL=C pacman -Qk ristretto
 test "$(pacman -Q ristretto)" = 'ristretto 0.14.0-1'
 neko-apps install org.xfce.ristretto --confirm --json | python3 -c 'import json,sys; assert not json.load(sys.stdin)["change"]'
 neko-apps list --json | python3 -c 'import json,sys; assert any(x["package"]=="ristretto" and x["version"]=="0.14.0-1" for x in json.load(sys.stdin)["installed"])'
@@ -141,7 +181,7 @@ def check(root, timeout, installed_client=False):
             subprocess.run(['mkfs.ext4', '-q', '-F', '-d', str(payload), str(media), '16M'], check=True)
         disk = work / 'system.qcow2'
         vm.create_qcow(disk, images / 'system-template.img')
-        for tag in ('bios', 'uefi'):
+        for tag in ('bios', 'retry', 'uefi'):
             qmp = work / (tag + '.sock')
             print(f'NEKO_APPS_TEST {tag}', flush=True)
             firmware = vm.uefi_firmware(work) if tag == 'uefi' else None
@@ -160,7 +200,9 @@ def check(root, timeout, installed_client=False):
                                      for path in CLIENT.values())
                     guest.check(checks + SETUP, 'NEKO_APPS_PREVIEW_READY')
                     guest.check(vm.NETWORK_CHECK + COLLISION, 'NEKO_APPS_CONFLICT_REFUSED')
-                    guest.check(INSTALL, 'NEKO_APPS_INSTALL_READY')
+                    guest.check(INTERRUPT, 'NEKO_APPS_INTERRUPTED_WRITE')
+                elif tag == 'retry':
+                    guest.check(vm.NETWORK_CHECK + INSTALL, 'NEKO_APPS_INSTALL_READY')
                 else:
                     guest.check(OPEN_AGAIN, 'NEKO_APPS_RESTART_READY')
                 guest.qmp.screenshot(previews / f'arch-apps-{tag}.png')
@@ -173,6 +215,8 @@ def check(root, timeout, installed_client=False):
                'source': 'extra', 'package': 'ristretto 0.14.0-1', 'download_bytes': 275178,
                'preview_unchanged': True, 'invalid_input_refused': True, 'busy_refused': True,
                'installed_client': installed_client, 'conflicting_file_preserved': True,
+               'partial_write_bytes': 131072, 'modified_partial_file_preserved': True,
+               'retried_after_reboot': True, 'installed_binary_bytes': 242400,
                'installed_and_opened_bios': True, 'reopened_file_offline_uefi': True,
                'removed_without_changing_explicit_packages_or_user_file': True}
     with vm.open_guarded_log(report) as stream:
