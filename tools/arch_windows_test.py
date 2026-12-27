@@ -155,6 +155,9 @@ def verify_runner(events, ref):
     typed = [e for e in events if 'terminal_sha256' in e]
     require(len(typed) == 1 and typed[0]['real_keyboard']
             and typed[0]['terminal_sha256'] == ref['samples']['x64']['document_sha256'], 'Missing terminal evidence')
+    mime = [e for e in events if 'mime' in e]
+    require(len(mime) == 1 and mime[0]['direct_denied'] and mime[0]['association_used']
+            and mime[0]['association_restored'], 'Missing optional association test')
     extra = [e for e in events if 'mapped_path' in e]
     require(len(extra) == 1 and all(extra[0][key] for key in ('mapped_path', 'redirected', 'blocked_env',
             'unavailable', 'existing_status_preserved')) and extra[0]['invalid_exe']['kind'] == 'launch-error'

@@ -9,7 +9,7 @@ pub fn windows_path(path: &Path) -> Result<String, String> {
             .split('/')
             .any(|p| p.ends_with([' ', '.']) || p.chars().any(char::is_control))
     {
-        return Err("Неоднозначный путь для диска Z:.".into());
+        return Err("Неоднозначный путь для диска Z.".into());
     }
     Ok(format!("Z:{}", path.replace('/', "\\")))
 }
@@ -43,7 +43,13 @@ pub fn request(exe: &str, args: &[String]) -> Result<Vec<u8>, String> {
     quote(exe, &mut line);
     for arg in args {
         line.push(' ');
-        quote(arg, &mut line);
+        // WinMain sees the unparsed tail. Quoting a simple switch changes
+        // that string even though a console CRT would produce the same argv.
+        if arg.is_empty() || arg.contains([' ', '\t', '\n', '\r', '"']) {
+            quote(arg, &mut line);
+        } else {
+            line.push_str(arg);
+        }
     }
     if line.encode_utf16().count() >= 32767 {
         return Err("Слишком длинная командная строка Windows.".into());
@@ -127,6 +133,18 @@ mod tests {
         assert_eq!(got, format!("Z:\\tool.exe\0{expected}\0"));
         assert!(request("file", &["😺".repeat(16500)]).is_err());
         assert!(request("file", &["a\0b".into()]).is_err());
+    }
+
+    #[test]
+    fn winmain_gets_simple_switches_without_literal_quotes() {
+        for flag in ["--save", "--verify", "/S", "-q"] {
+            let data = request("Z:\\app.exe", &[flag.into()]).unwrap();
+            let expected: Vec<u8> = format!("Z:\\app.exe\0\"Z:\\app.exe\" {flag}\0")
+                .encode_utf16()
+                .flat_map(u16::to_le_bytes)
+                .collect();
+            assert_eq!(data, expected);
+        }
     }
 
     #[test]

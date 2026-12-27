@@ -7,6 +7,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import zipfile
 
@@ -133,6 +134,60 @@ class Runner(Run):
               invalid_exe=failure)
         self.tree(interrupt=False)
         self.tree(interrupt=True)
+        self.association()
+
+    def association(self):
+        executable = self.root / 'probe.exe'
+        try:
+            subprocess.run([str(executable), '--wide-exit'], env=self.env, cwd=self.root, timeout=30)
+        except PermissionError:
+            pass
+        else:
+            raise RuntimeError('A downloaded file ran directly without execute permission')
+
+        # Scope the default handler and its registration to this one disposable
+        # XDG environment. Never change the actual user's MIME database.
+        with tempfile.TemporaryDirectory(dir=self.root) as name:
+            sandbox = Path(name)
+            apps = sandbox / 'data/applications'
+            config = sandbox / 'config'
+            apps.mkdir(parents=True)
+            config.mkdir()
+            env = dict(self.env, XDG_DATA_HOME=str(apps.parent), XDG_CONFIG_HOME=str(config),
+                       XDG_CACHE_HOME=str(sandbox / 'cache'), LC_ALL='C.UTF-8')
+            def invoke(*args):
+                return subprocess.check_output(args, cwd=self.root, env=env, encoding='utf-8', timeout=60).strip()
+
+            info = invoke('gio', 'info', '-a', 'standard::content-type', str(executable))
+            types = [line.partition('standard::content-type: ')[2] for line in info.splitlines()
+                     if line.lstrip().startswith('standard::content-type: ')]
+            require(len(types) == 1, 'No unambiguous desktop content type')
+            mime = types[0].strip()
+            require(mime in ('application/x-ms-dos-executable', 'application/vnd.microsoft.portable-executable',
+                             'application/x-dosexec'), 'Unexpected EXE type ' + mime)
+            handler = 'neko-probe-qa.desktop'
+            report = sandbox / 'association.json'
+            previous = invoke('gio', 'mime', mime).splitlines()[0]
+            (apps / handler).write_text(
+                '[Desktop Entry]\nType=Application\nName=NekoOS QA\nNoDisplay=true\n'
+                f'Exec={LAUNCHER} run --profile {self.profile} --status {report} %f --wide-exit\n'
+                f'MimeType={mime};\nTerminal=false\n', encoding='utf-8')
+            invoke('update-desktop-database', str(apps))
+            invoke('gio', 'mime', mime, handler)
+            require(invoke('gio', 'mime', mime).splitlines()[0].endswith(handler), 'Association not active')
+            # Only open our known, hash-matched QA fixture after explicit selection.
+            self.verify_file('probe.exe', 'Probe.exe')
+            subprocess.run(['gio', 'open', str(executable)], cwd=self.root, env=env, check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+            until(lambda: report.is_file() and report.stat().st_size)
+            require(json.loads(report.read_bytes()) == dict(schema=1, kind='program', win32=4660, shell=52),
+                    'GIO did not use the selected launcher')
+            (config / 'mimeapps.list').unlink()
+            (apps / handler).unlink()
+            invoke('update-desktop-database', str(apps))
+            require(invoke('gio', 'mime', mime).splitlines()[0] == previous,
+                    'Could not restore the previous association')
+            event(arch=self.arch, mime=mime, direct_denied=True, association_used=True, association_restored=True)
 
     def terminal(self):
         target = self.root / 'received'

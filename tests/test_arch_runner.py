@@ -33,6 +33,8 @@ def example(ref):
     for label, rc in (('timeout', 124), ('ctrl-c', 130)):
         events.append(dict(arch='x64', lifecycle=label, status={'shell': rc}, child_released=True))
     events.append(dict(arch='x64', terminal_sha256=ref['samples']['x64']['document_sha256'], real_keyboard=True))
+    events.append(dict(arch='x64', mime='application/x-ms-dos-executable', direct_denied=True,
+                       association_used=True, association_restored=True))
     return events
 
 
