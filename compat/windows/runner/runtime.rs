@@ -171,16 +171,6 @@ impl Profile {
             .env("WINEDEBUG", "-all")
             .env("WINEDLLOVERRIDES", "mscoree,mshtml,winemenubuilder.exe=")
             .current_dir(cwd);
-        // A headless virtio display may have no hardware render node. Avoid
-        // probing DRI3 in that case, without discarding the child's stderr.
-        if fs::read_dir("/dev/dri").is_ok_and(|mut entries| {
-            entries.all(|item| {
-                item.is_ok_and(|e| !e.file_name().as_encoded_bytes().starts_with(b"renderD"))
-            })
-        }) || !Path::new("/dev/dri").exists()
-        {
-            cmd.env("LIBGL_ALWAYS_SOFTWARE", "1");
-        }
         for key in ["DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"] {
             if let Some(value) = env::var_os(key) {
                 cmd.env(key, value);
@@ -306,6 +296,9 @@ pub fn run(mut cfg: Options) -> Result<Outcome, String> {
     }
     let mut child = profile
         .command(WINE, &cwd)
+        // Configure the host EGL logger at the source. Never inspect, filter
+        // or rewrite any of the application's three inherited streams.
+        .env("EGL_LOG_LEVEL", &cfg.egl_log)
         .arg(BRIDGE)
         .arg(windows_path(&inbox)?)
         .arg(windows_path(&reply)?)

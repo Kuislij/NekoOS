@@ -4,7 +4,8 @@ use std::time::Duration;
 
 pub const HELP: &str = "\
 neko run [--profile ИМЯ] [--runtime СРЕДА] [--cwd ПАПКА] [--timeout СЕКУНДЫ]
-         [--status НОВЫЙ_ФАЙЛ] [--path-arg НОМЕР] [--] ФАЙЛ.exe [АРГУМЕНТЫ...]
+         [--status НОВЫЙ_ФАЙЛ] [--path-arg НОМЕР] [--egl-log fatal|warning|debug]
+         [--] ФАЙЛ.exe [АРГУМЕНТЫ...]
 
 Локальный экспериментальный запуск доверенного EXE. Профиль не изолирует
 программу от ваших файлов, устройств или сеанса. Автоматической загрузки нет.
@@ -13,11 +14,13 @@ neko run [--profile ИМЯ] [--runtime СРЕДА] [--cwd ПАПКА] [--timeout
 --status сохраняет полный код Windows в новом файле JSON.
 --runtime принимает wine (установленная проверяемая сборка), wine-11.17-1
 или wine-11.18-1. Для каждой сборки отдельный реестр и диск C.
+--egl-log warning включает сообщения Mesa EGL в stderr. По умолчанию fatal.
 Статус оболочки равен младшему байту. Таймаут 124, прерывание 130,
 ошибка запуска 125. Отличайте их от кодов программы по полю kind.";
 
 #[derive(Debug)]
 pub struct Options {
+    pub egl_log: String,
     pub profile: Option<String>,
     pub runtime: String,
     pub cwd: PathBuf,
@@ -42,6 +45,7 @@ pub fn parse(input: Vec<String>) -> Result<Options, String> {
         return Err("Ожидалась команда run.".into());
     }
     let mut named = None;
+    let mut egl_log = "fatal".to_owned();
     let mut runtime = "wine".to_owned();
     let mut status = None;
     let mut cwd = PathBuf::from(".");
@@ -64,6 +68,9 @@ pub fn parse(input: Vec<String>) -> Result<Options, String> {
             .filter(|v| !v.is_empty())
             .ok_or("Нет значения параметра.")?;
         match key.as_str() {
+            "--egl-log" if matches!(value.as_str(), "fatal" | "warning" | "debug") => {
+                egl_log = value
+            }
             "--profile" if name_ok(&value) => named = Some(value),
             "--runtime" if runtime_ok(&value) => runtime = value,
             "--cwd" => cwd = value.into(),
@@ -95,6 +102,7 @@ pub fn parse(input: Vec<String>) -> Result<Options, String> {
         return Err("Не указан EXE или выбран отсутствующий аргумент.".into());
     }
     Ok(Options {
+        egl_log,
         profile: named,
         runtime,
         cwd,
@@ -138,6 +146,20 @@ mod tests {
         assert_eq!(cfg.paths, BTreeSet::from([1]));
         assert!(cfg.status.is_none());
         assert_eq!(cfg.timeout, Some(Duration::from_secs(8)));
+    }
+
+    #[test]
+    fn graphics_log_is_explicit_and_never_steals_a_child_argument() {
+        let cfg = options(&["run", "a.exe", "--egl-log", "debug"]).unwrap();
+        assert_eq!(cfg.egl_log, "fatal");
+        assert_eq!(cfg.args, ["--egl-log", "debug"]);
+        assert_eq!(
+            options(&["run", "--egl-log", "warning", "b.exe"])
+                .unwrap()
+                .egl_log,
+            "warning"
+        );
+        assert!(options(&["run", "--egl-log", "off", "a.exe"]).is_err());
     }
 
     #[test]
