@@ -67,6 +67,9 @@ def reject(token, path, *args):
 
 
 def negative_checks(facts):
+    # Package installation may register Wine's desktop file. Compare the
+    # viewer with the actual post-install default, before it inspects a file.
+    (CHECK / 'previous').write_text(selection())
     plan = read_plan(GAME)
     require(plan['can_launch'] and plan['verified_build'] and plan['runtime'] == 'wine-11.18-1'
             and plan['kind'] == 'portable' and plan['sha256'] == (CHECK / 'missing').read_text(), 'Unknown game')
@@ -173,8 +176,8 @@ def double_click():
     output('xdotool', 'key', '--clearmodifiers', 'ctrl+1')
     time.sleep(0.5)
     # The first icon is the EXE. The save folder sorts ahead of it after reboot.
-    x = 340 if (FILES / SAVE).is_file() else 245
-    output('xdotool', 'mousemove', '--window', window, str(x), '86')
+    x = 380 if (FILES / SAVE).is_file() else 245
+    output('xdotool', 'mousemove', '--window', window, str(x), '110')
     time.sleep(0.4)
     output('xdotool', 'click', '--repeat', '2', '--delay', '100', '1')
     return focus(CANCEL, 20)
