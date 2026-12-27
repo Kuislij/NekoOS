@@ -1,0 +1,149 @@
+"""Build the read-only, offline test medium. No mounted host shares or downloaded EXE files."""
+import base64
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import tarfile
+import tempfile
+import zipfile
+
+import arch_vm as vm
+
+SUITE = 'neko-win32-1'
+ARCHES = {'x86': (0x14c, 0x10b), 'x64': (0x8664, 0x20b)}
+PROGRAMS = ('Probe.exe', 'NekoPad.exe', 'NekoPad2.exe', 'Game.exe', 'Setup.exe')
+SOURCES = ('fixture.h', 'console.c', 'editor.c', 'game.c', 'setup.c')
+SNAPSHOT = '2026/09/29'
+EXTRA = '399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1'
+PACKAGES = {
+    'ntsync-autoload-1-1': ('ntsync-autoload-1-1-any.pkg.tar.zst', 3142,
+                            '415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4'),
+    'wine-11.18-1': ('wine-11.18-1-x86_64.pkg.tar.zst', 81033011,
+                     'e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53'),
+}
+
+
+def require(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def check_pe(data, arch, name):
+    """Sanity check for our pinned PE fixtures, not a general executable loader."""
+    require(len(data) >= 64 and data[:2] == b'MZ' and arch in ARCHES, 'Not a supported DOS/PE header')
+    offset, = struct.unpack_from('<I', data, 60)
+    require(64 <= offset <= len(data) - 96 and data[offset:offset+4] == b'PE\0\0', 'Invalid PE offset')
+    machine, sections = struct.unpack_from('<HH', data, offset + 4)
+    header, flags = struct.unpack_from('<HH', data, offset + 20)
+    magic, = struct.unpack_from('<H', data, offset + 24)
+    subsystem, = struct.unpack_from('<H', data, offset + 24 + 68)
+    require((machine, magic) == ARCHES[arch] and flags & 2 and not flags & 0x2000, 'Unexpected PE target')
+    require(0 < sections <= 96 and header >= 72 and offset + 24 + header + sections * 40 <= len(data),
+            'Truncated PE section table')
+    require(subsystem == (3 if name in ('Probe.exe', 'Setup.exe') else 2), 'Unexpected PE subsystem')
+
+
+def programs(kit, dest, root=vm.ROOT):
+    reference = vm.read_json(kit / 'reference.json')
+    manifest = vm.read_json(kit / 'manifest.json')
+    require(reference.get('result') == 'passed' and reference.get('environment') == 'windows-host'
+            and reference.get('schema') == 1 and reference.get('suite') == SUITE
+            and reference.get('fixture') == manifest and manifest.get('suite') == SUITE
+            and set(reference['samples']) == set(ARCHES), 'Missing matching Windows reference')
+    for src in SOURCES:
+        require(vm.sha256_file(root / 'compat/windows/probes' / src) == manifest['sources'][src],
+                'Rebuild the Windows probes after changing their source')
+    for arch in ARCHES:
+        folder = dest / arch / 'kit'
+        folder.mkdir(parents=True)
+        for name in PROGRAMS:
+            path = kit / arch / 'kit' / name
+            require(vm.safe_regular(path).st_size <= 2**20, 'Probe too large')
+            data = vm.read_regular(path)
+            require(digest(data) == manifest['binaries'][arch][name], 'Different EXE from Windows reference')
+            check_pe(data, arch, name)
+            if name == 'Game.exe':
+                with zipfile.ZipFile(folder.parent / 'Orbit.zip', 'x') as archive:
+                    archive.writestr(name, data)
+            (folder / name).write_bytes(data)
+    (dest / 'reference.json').write_text(json.dumps(reference, ensure_ascii=False), encoding='utf-8')
+    return reference
+
+
+def signatures(db):
+    data = vm.read_regular(db)
+    require(digest(data) == EXTRA, 'Expected the reviewed extra.db from ' + SNAPSHOT)
+    result = {}
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
+        for directory, (name, size, sha) in PACKAGES.items():
+            entry = archive.getmember(directory + '/desc')
+            require(entry.isfile() and entry.size < 65536, 'Invalid package entry')
+            fields = {}
+            for block in archive.extractfile(entry).read().decode('utf-8').strip().split('\n\n'):
+                field, _, value = block.partition('\n')
+                require(field not in fields, 'Repeated package field')
+                fields[field] = value
+            require((fields['%FILENAME%'], int(fields['%CSIZE%']), fields['%SHA256SUM%']) == (name, size, sha),
+                    'Incorrect wine package metadata')
+            sig = base64.b64decode(fields['%PGPSIG%'], validate=True)
+            require(sig, 'Missing package signature')
+            result[name] = sig
+    return result
+
+
+def download(cache, name, size, expected):
+    allowed = {entry[0]: entry for entry in PACKAGES.values()}
+    require(allowed.get(name) == (name, size, expected), 'Unreviewed test package')
+    target = cache / name
+    if os.path.lexists(target):
+        require(vm.safe_regular(target).st_size == size and vm.sha256_file(target) == expected,
+                'Invalid cached package: ' + name)
+        return target
+    for host in ('archive.archlinux.org', 'umea.archive.pkgbuild.com'):
+        package = name.rsplit('-', 3)[0]
+        for sub in ('repos/' + SNAPSHOT + '/extra/os/x86_64/', 'packages/' + name[0] + '/' + package + '/'):
+            url = 'https://' + host + '/' + sub + name
+            with tempfile.NamedTemporaryFile(dir=cache) as output:
+                result = subprocess.run(['curl', '-q', '--fail', '--location', '--silent', '--show-error',
+                                         '--proto', '=https', '--proto-redir', '=https', '--max-redirs', '4',
+                                         '--connect-timeout', '12', '--max-time', '150', '--max-filesize',
+                                         str(size), '--output', output.name, '--', url], stdin=subprocess.DEVNULL)
+                if (result.returncode == 0 and os.fstat(output.fileno()).st_size == size
+                        and vm.sha256_file(Path(output.name)) == expected):
+                    os.link(output.name, target)
+                    return target
+    raise RuntimeError('No verified archive for ' + name)
+
+
+def packages(root, dest):
+    sig = signatures(root / 'build/arch/rootfs/var/lib/pacman/sync/extra.db')
+    cache = vm.safe_directory(root / 'cache/arch/windows', create=True)
+    for name, size, sha in PACKAGES.values():
+        cached = download(cache, name, size, sha)
+        shutil.copyfile(cached, dest / name)
+        require(vm.sha256_file(dest / name) == sha, 'Archive changed during staging')
+        (dest / (name + '.sig')).write_bytes(sig[name])
+
+
+def medium(kit, work, root=vm.ROOT):
+    dest = work / 'files'
+    dest.mkdir()
+    reference = programs(kit, dest, root)
+    packages(root, dest)
+    shutil.copyfile(root / 'tools/arch_windows_guest.py', dest / 'exercise.py')
+    files = sorted(f for f in dest.rglob('*') if f.is_file())
+    checks = ''.join(f'{vm.sha256_file(f)}  {f.relative_to(dest)}\n' for f in files)
+    (dest / 'checksums').write_text(checks, encoding='ascii')
+    image = work / 'test.img'
+    subprocess.run(['mkfs.ext4', '-q', '-F', '-m', '0', '-d', str(dest), '-L', 'NEKOWINQA',
+                    str(image), '144M'], check=True)
+    return image, vm.sha256_file(dest / 'checksums'), reference

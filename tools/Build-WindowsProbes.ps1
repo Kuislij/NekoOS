@@ -1,0 +1,64 @@
+#requires -Version 7.3
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)] [string] $OutputDirectory,
+    [string] $SourceDirectory = "$PSScriptRoot\..\compat\windows\probes",
+    [string] $Msvc = "$env:ProgramFiles\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207",
+    [string] $Sdk = "${env:ProgramFiles(x86)}\Windows Kits\10",
+    [string] $SdkVersion = '10.0.26100.0'
+)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+if (-not $IsWindows) { throw 'Use PowerShell on Windows with MSVC and the Windows SDK' }
+$source = (Resolve-Path -LiteralPath $SourceDirectory).ProviderPath
+$base = [IO.Path]::GetFullPath($OutputDirectory)
+if (Test-Path -LiteralPath $base) { throw "Use a new output directory ($base already exists)" }
+$old = @{}
+foreach ($name in 'PATH','INCLUDE','LIB','CL','_CL_','LINK','_LINK_','TEMP','TMP') {
+    $old[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+}
+$report = [ordered]@{
+    schema = 1
+    suite = 'neko-win32-1'
+    compiler = (Get-Item -LiteralPath "$Msvc\bin\Hostx64\x64\cl.exe").VersionInfo.FileVersion
+    sdk = $SdkVersion
+    sources = [ordered]@{}
+    binaries = [ordered]@{}
+}
+foreach ($name in 'fixture.h','console.c','editor.c','game.c','setup.c') {
+    $report.sources[$name] = (Get-FileHash -LiteralPath "$source\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+try {
+    [void] (New-Item -ItemType Directory -Path $base)
+    $env:CL = $env:_CL_ = $env:LINK = $env:_LINK_ = $null
+    $env:INCLUDE = "$Msvc\include;$Sdk\Include\$SdkVersion\ucrt;$Sdk\Include\$SdkVersion\um;$Sdk\Include\$SdkVersion\shared"
+    $env:TMP = $env:TEMP = $base
+    foreach ($arch in 'x86','x64') {
+        $bin = "$Msvc\bin\Hostx64\$arch"
+        $env:PATH = "$bin;$Msvc\bin\Hostx64\x64;$($old.PATH)"
+        $env:LIB = "$Msvc\lib\$arch;$Sdk\Lib\$SdkVersion\ucrt\$arch;$Sdk\Lib\$SdkVersion\um\$arch"
+        $out = "$base\$arch"
+        [void] (New-Item -ItemType Directory -Path "$out\kit")
+        $report.binaries[$arch] = [ordered]@{}
+        $files = [ordered]@{ 'Probe'='console'; 'NekoPad'='editor'; 'NekoPad2'='editor'; 'Game'='game'; 'Setup'='setup' }
+        foreach ($name in $files.Keys) {
+            $inputFile = "$source\$($files[$name]).c"
+            $exe = "$out\kit\$name.exe"
+            $flags = @('/nologo','/std:c17','/W4','/WX','/utf-8','/O2','/MT','/GS','/guard:cf')
+            if ($name -eq 'NekoPad2') { $flags += '/DSECOND_BUILD' }
+            & "$bin\cl.exe" @flags "/Fo$out\$name.obj" "/Fe$exe" $inputFile /link /Brepro /INCREMENTAL:NO /DYNAMICBASE /NXCOMPAT /GUARD:CF user32.lib gdi32.lib shell32.lib
+            if ($LASTEXITCODE -ne 0) { throw "Compilation failed for $arch/$name" }
+            $data = [IO.File]::ReadAllBytes($exe)
+            $offset = [BitConverter]::ToInt32($data, 0x3c)
+            $machine = [BitConverter]::ToUInt16($data, $offset + 4)
+            $expected = if ($arch -eq 'x86') { 0x14c } else { 0x8664 }
+            if ($machine -ne $expected -or [BitConverter]::ToUInt32($data, $offset) -ne 0x4550) {
+                throw "Unexpected executable format for $arch/$name"
+            }
+            $report.binaries[$arch]["$name.exe"] = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
+    }
+    $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath "$base\manifest.json" -Encoding utf8NoBOM
+} finally {
+    foreach ($name in $old.Keys) { [Environment]::SetEnvironmentVariable($name, $old[$name], 'Process') }
+}
