@@ -265,12 +265,22 @@ def main(argv=None):
     sub = parser.add_subparsers(dest='operation', required=True)
     sub.add_parser('storage').add_argument('--json', action='store_true')
     sub.add_parser('peak').add_argument('job', choices=sorted(JOBS))
+    bench = sub.add_parser('desktop', allow_abbrev=False)
+    bench.add_argument('--profile', choices=('nekoos', 'arch-xfce', 'both'), default='both')
+    bench.add_argument('--pairs', type=int, default=5, help='fresh and repeat boots per profile')
+    bench.add_argument('--tag', required=True, help='unique report label, lowercase letters, digits and hyphens')
+    bench.add_argument('--delay-fixture-ms', type=int, default=0,
+                       help='QA only: controlled delay before keyboard readiness')
     args = parser.parse_args(argv)
     if os.geteuid() == 0 or sys.platform != 'linux' or str(ROOT).startswith('/mnt/'):
         parser.error('use the regular user in a native Linux workspace')
     if args.operation == 'storage':
         result = inventory(ROOT)
         print(json.dumps(result, indent=2, ensure_ascii=False) if args.json else describe(result))
+        return 0
+    if args.operation == 'desktop':
+        import arch_benchmark
+        arch_benchmark.main(args)
         return 0
     return peak(ROOT, args.job)
 

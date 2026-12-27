@@ -407,6 +407,17 @@ def uefi_firmware(directory):
     raise RuntimeError('UEFI requires host OVMF_CODE[_4M].fd and OVMF_VARS[_4M].fd')
 
 
+def unix_socket(path):
+    """Keep nested disposable VM sockets below the Linux sun_path limit."""
+    path = Path(path)
+    if path.is_absolute() and len(os.fsencode(path)) >= 108 and path.is_relative_to(Path.cwd()):
+        # QEMU and the Python client inherit the same working directory.
+        path = path.relative_to(Path.cwd())
+    if len(os.fsencode(path)) >= 108:
+        raise RuntimeError('The VM socket path is too long. Run from the Linux project root.')
+    return str(path)
+
+
 def qemu_command(disk, mode, kernel=None, initramfs=None, headless=False, qmp_path=None,
                  firmware=None, no_reboot=False, offline=False):
     command = ['qemu-system-x86_64', '-machine', 'q35', *acceleration(),
@@ -420,7 +431,7 @@ def qemu_command(disk, mode, kernel=None, initramfs=None, headless=False, qmp_pa
     if no_reboot:
         command.append('-no-reboot')
     if qmp_path is not None:
-        command += ['-qmp', f'unix:{qmp_path},server=on,wait=off']
+        command += ['-qmp', f'unix:{unix_socket(qmp_path)},server=on,wait=off']
     if firmware is not None:
         if mode != 'grub':
             raise RuntimeError('UEFI requires the GRUB image; direct boot is a recovery fallback')
@@ -443,7 +454,7 @@ class QMP:
         self.socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.socket.settimeout(10)
         try:
-            self.socket.connect(str(path))
+            self.socket.connect(unix_socket(path))
             self.stream = self.socket.makefile('rwb')
             greeting = json.loads(self.stream.readline())
             if 'QMP' not in greeting:

@@ -259,6 +259,18 @@ class ArchVMTests(unittest.TestCase):
 
 
 class ArchVMCommandTests(unittest.TestCase):
+    def test_long_qa_socket_keeps_the_same_endpoint_without_truncating_it(self):
+        project = Path('/home/neko/src/NekoOS/build/isolated-project')
+        nested = project / 'build/ma-abcdefgh/out/arch/managed/managed-boot-abcdefgh/qmp.sock'
+        with patch.object(Path, 'cwd', return_value=project):
+            name = arch_vm.unix_socket(nested)
+            self.assertLess(len(os.fsencode(name)), 108)
+            self.assertEqual(project / name, nested)
+            cmd = arch_vm.qemu_command(Path('/tmp/test.qcow2'), 'grub', qmp_path=nested)
+            self.assertIn(f'unix:{name},server=on,wait=off', cmd)
+            with self.assertRaises(RuntimeError):
+                arch_vm.unix_socket(project / ('я' * 54))
+
     def test_grub_launch_boots_guest_disk_with_usb_input_without_external_kernel(self):
         command = arch_vm.qemu_command(Path('/tmp/system.qcow2'), 'grub', headless=True)
         for option in ('-kernel', '-initrd', '-append'):
