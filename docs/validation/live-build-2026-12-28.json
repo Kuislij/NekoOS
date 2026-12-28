@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "snapshot": "2026/09/29",
+  "profile_sha256": "adda1fe091f6ff1511423d68d1e5f77aa79604e6e42b4038144e48462f486e8b",
+  "git_commit": "17e7b52e851bb9b6a8437036c612ecf436ac6aea",
+  "source_dirty": false,
+  "archiso": "90-1",
+  "source_date_epoch": 1790812800,
+  "live_persistence": false,
+  "secure_boot": false
+}
