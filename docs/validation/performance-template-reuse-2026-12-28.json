@@ -1,0 +1,230 @@
+{
+  "format": 1,
+  "started_utc": "2026-12-28T00:19:24+00:00",
+  "commit": "01fc4b91049cad9fa403696d175bef9a596052cc",
+  "source_dirty": false,
+  "result": "passed",
+  "command": [
+    "bash",
+    "os",
+    "arch",
+    "build",
+    "--reuse"
+  ],
+  "scope": "Linux filesystem containing the workspace, including concurrent writes",
+  "windows_before": {
+    "volume": "F:",
+    "free_bytes": 905674948608,
+    "vhdx_length_bytes": 86013640704,
+    "vhdx_allocated_bytes": 86013640704,
+    "power_source": "Online",
+    "power_scheme": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+  },
+  "columns": [
+    "elapsed_ms",
+    "additional_bytes",
+    "written_bytes"
+  ],
+  "returncode": 0,
+  "duration_ms": 15224,
+  "linux_start_bytes": 43944452096,
+  "peak_extra_bytes": 4096,
+  "written_bytes": 262144,
+  "samples": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1001,
+      4096,
+      77824
+    ],
+    [
+      2002,
+      4096,
+      77824
+    ],
+    [
+      3002,
+      4096,
+      77824
+    ],
+    [
+      4003,
+      4096,
+      200704
+    ],
+    [
+      5003,
+      4096,
+      208896
+    ],
+    [
+      6004,
+      4096,
+      208896
+    ],
+    [
+      7004,
+      4096,
+      208896
+    ],
+    [
+      8005,
+      4096,
+      208896
+    ],
+    [
+      9005,
+      4096,
+      208896
+    ],
+    [
+      10006,
+      4096,
+      262144
+    ],
+    [
+      11006,
+      4096,
+      262144
+    ],
+    [
+      12007,
+      4096,
+      262144
+    ],
+    [
+      13007,
+      4096,
+      262144
+    ],
+    [
+      14008,
+      4096,
+      262144
+    ],
+    [
+      15009,
+      4096,
+      262144
+    ],
+    [
+      15224,
+      4096,
+      262144
+    ]
+  ],
+  "windows_after": {
+    "volume": "F:",
+    "free_bytes": 905674948608,
+    "vhdx_length_bytes": 86013640704,
+    "vhdx_allocated_bytes": 86013640704,
+    "power_source": "Online",
+    "power_scheme": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+  },
+  "linux_end_delta_bytes": 4096,
+  "windows_delta": {
+    "free_bytes": 0,
+    "vhdx_allocated_bytes": 0
+  },
+  "network": {
+    "scope": "Linux network namespace, all non-loopback interfaces including concurrent and forwarded traffic",
+    "columns": [
+      "elapsed_ms",
+      "received_bytes",
+      "sent_bytes"
+    ],
+    "received_bytes": 0,
+    "sent_bytes": 0,
+    "samples": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1001,
+        0,
+        0
+      ],
+      [
+        2002,
+        0,
+        0
+      ],
+      [
+        3002,
+        0,
+        0
+      ],
+      [
+        4003,
+        0,
+        0
+      ],
+      [
+        5003,
+        0,
+        0
+      ],
+      [
+        6004,
+        0,
+        0
+      ],
+      [
+        7004,
+        0,
+        0
+      ],
+      [
+        8005,
+        0,
+        0
+      ],
+      [
+        9005,
+        0,
+        0
+      ],
+      [
+        10006,
+        0,
+        0
+      ],
+      [
+        11006,
+        0,
+        0
+      ],
+      [
+        12007,
+        0,
+        0
+      ],
+      [
+        13007,
+        0,
+        0
+      ],
+      [
+        14008,
+        0,
+        0
+      ],
+      [
+        15009,
+        0,
+        0
+      ],
+      [
+        15224,
+        0,
+        0
+      ]
+    ]
+  }
+}
