@@ -1,0 +1,209 @@
+/* X11 presentation for the GTK viewer. Xephyr renders into our child
+ * window. Only the rectangle containing the application's mapped windows
+ * is visible in Xfce. No pixel capture, clipboard bridge, or host X cookie
+ * is sent to the program. The controller supplies a fixed, trusted title. */
+#define _POSIX_C_SOURCE 200809L
+#include <X11/Xlib.h>
+#include <X11/Xatom.h>
+#include <X11/Xutil.h>
+#include <errno.h>
+#include <poll.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+struct frame {
+    Display *outer, *inner;
+    Window top, canvas, active;
+    Atom close;
+    int x, y, width, height, mapped;
+};
+
+/* Windows can disappear while handling the notification that mapped them. */
+static int gone;
+static int xerror(Display *d, XErrorEvent *event) {
+    (void)d;
+    if (event->error_code != BadWindow && event->error_code != BadMatch)
+        gone = 1;
+    return 0;
+}
+
+static Window last_child(Display *d, Window parent) {
+    Window root, owner, *children = NULL, last = None;
+    unsigned count = 0;
+    if (XQueryTree(d, parent, &root, &owner, &children, &count) && count)
+        last = children[count - 1];
+    if (children) XFree(children);
+    return last;
+}
+
+static void focus_canvas(struct frame *f) {
+    /* A window manager may restore focus while its keyboard grab is
+     * active (Alt+Tab or closing the previous window). Only route focus
+     * if it actually belongs to our frame now. */
+    Window current;
+    int revert;
+    XGetInputFocus(f->outer, &current, &revert);
+    if (!f->mapped || current != f->top) return;
+    Window child = last_child(f->outer, f->canvas);
+    if (child) XSetInputFocus(f->outer, child, RevertToParent, CurrentTime);
+    if (f->active) XSetInputFocus(f->inner, f->active, RevertToPointerRoot, CurrentTime);
+    XFlush(f->outer);
+    XFlush(f->inner);
+}
+
+static void request_close(struct frame *f) {
+    if (!f->active) return;
+    XEvent msg = {0};
+    msg.xclient.type = ClientMessage;
+    msg.xclient.window = f->active;
+    msg.xclient.message_type = XInternAtom(f->inner, "WM_PROTOCOLS", False);
+    msg.xclient.format = 32;
+    msg.xclient.data.l[0] = (long)XInternAtom(f->inner, "WM_DELETE_WINDOW", False);
+    msg.xclient.data.l[1] = CurrentTime;
+    XSendEvent(f->inner, f->active, False, NoEventMask, &msg);
+    XFlush(f->inner);
+}
+
+static void resize_frame(struct frame *f, int x, int y, int w, int h) {
+    if (f->mapped && f->width == w && f->height == h && f->x == x && f->y == y) return;
+    Display *d = f->outer;
+    XSizeHints hints = {0};
+    hints.flags = PMinSize | PMaxSize;
+    hints.min_width = hints.max_width = w;
+    hints.min_height = hints.max_height = h;
+    XSetWMNormalHints(d, f->top, &hints);
+    XMoveWindow(d, f->canvas, -x, -y);
+    if (f->mapped) {
+        XResizeWindow(d, f->top, (unsigned)w, (unsigned)h);
+    } else {
+        int left = (DisplayWidth(d, DefaultScreen(d)) - w) / 2;
+        int top = (DisplayHeight(d, DefaultScreen(d)) - h) / 2;
+        XMoveResizeWindow(d, f->top, left > 0 ? left : 0, top > 0 ? top : 0, (unsigned)w, (unsigned)h);
+        XMapWindow(d, f->top);
+        f->mapped = 1;
+    }
+    f->x = x;
+    f->y = y;
+    f->width = w;
+    f->height = h;
+    XFlush(d);
+}
+
+static int layout(struct frame *f) {
+    Display *d = f->inner;
+    Window root = DefaultRootWindow(d), ancestor, parent, *children = NULL;
+    unsigned count = 0;
+    if (!XQueryTree(d, root, &ancestor, &parent, &children, &count)) return 0;
+    int width = DisplayWidth(d, DefaultScreen(d)), height = DisplayHeight(d, DefaultScreen(d));
+    int left = width, top = height, right = 0, bottom = 0;
+    Window active = None;
+    for (unsigned i = 0; i < count && i < 256; ++i) {
+        XWindowAttributes attr;
+        if (!XGetWindowAttributes(d, children[i], &attr) || attr.map_state != IsViewable ||
+            attr.class != InputOutput || attr.width < 8 || attr.height < 8 ||
+            attr.x >= width || attr.y >= height || attr.x + attr.width <= 0 || attr.y + attr.height <= 0)
+            continue;
+        if (attr.x < left) left = attr.x;
+        if (attr.y < top) top = attr.y;
+        if (attr.x + attr.width > right) right = attr.x + attr.width;
+        if (attr.y + attr.height > bottom) bottom = attr.y + attr.height;
+        if (!attr.override_redirect || !active) active = children[i];
+    }
+    if (children) XFree(children);
+    if (count > 256) return 0;
+    if (!active) {
+        if (f->mapped) XUnmapWindow(f->outer, f->top);
+        f->mapped = 0;
+        f->active = None;
+        XFlush(f->outer);
+        return 1;
+    }
+    if (left < 0) left = 0;
+    if (top < 0) top = 0;
+    if (right > width) right = width;
+    if (bottom > height) bottom = height;
+    if (right <= left || bottom <= top) return 0;
+    if (active != f->active) {
+        f->active = active;
+        XSetInputFocus(d, active, RevertToPointerRoot, CurrentTime);
+        XFlush(d);
+    }
+    resize_frame(f, left, top, right - left, bottom - top);
+    return 1;
+}
+
+static int pump(struct frame *f) {
+    struct pollfd fds[] = {{STDIN_FILENO, POLLIN, 0}, {ConnectionNumber(f->outer), POLLIN, 0},
+                          {ConnectionNumber(f->inner), POLLIN, 0}};
+    while (!gone) {
+        int changed = 0;
+        XEvent ev;
+        while (XPending(f->outer)) {
+            XNextEvent(f->outer, &ev);
+            if (ev.type == FocusIn && ev.xfocus.detail != NotifyInferior && ev.xfocus.mode != NotifyGrab)
+                focus_canvas(f);
+            if (ev.type == ClientMessage && ev.xclient.format == 32 &&
+                ev.xclient.window == f->top && (Atom)ev.xclient.data.l[0] == f->close)
+                request_close(f);
+        }
+        while (XPending(f->inner)) {
+            XNextEvent(f->inner, &ev);
+            if (ev.type == MapNotify || ev.type == UnmapNotify || ev.type == ConfigureNotify ||
+                ev.type == ReparentNotify || ev.type == DestroyNotify)
+                changed = 1;
+        }
+        if (changed && !layout(f)) return 1;
+        if (XPending(f->outer) || XPending(f->inner)) continue;
+        int n = poll(fds, 3, -1);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) return 1;
+        if (fds[0].revents) return 0;
+    }
+    return 1;
+}
+
+int neko_frame(const char *display, const char *auth, const char *role) {
+    if (getuid() == 0 || geteuid() != getuid() || (strcmp(display, ":101") && strcmp(display, ":102")) ||
+        *auth != '/' || (strcmp(role, "exe") && strcmp(role, "open") && strcmp(role,"msi") && strcmp(role,"verify")))
+        return 1;
+    struct frame f = {0};
+    f.outer = XOpenDisplay(NULL);
+    if (!f.outer) return 1;
+    Display *d = f.outer;
+    XSetErrorHandler(xerror);
+    f.top = XCreateSimpleWindow(d, DefaultRootWindow(d), 0, 0, 800, 520, 0, 0, 0);
+    f.canvas = XCreateSimpleWindow(d, f.top, 0, 0, 800, 520, 0, 0, 0);
+    XSelectInput(d, f.top, FocusChangeMask | StructureNotifyMask);
+    XClassHint cls = {"neko-window", "NekoWindow"};
+    XSetClassHint(d, f.top, &cls);
+    f.close = XInternAtom(d, "WM_DELETE_WINDOW", False);
+    XSetWMProtocols(d, f.top, &f.close, 1);
+    const char *title = !strcmp(role, "open") ? "NekoPad" : "Установка NekoPad";
+    XStoreName(d, f.top, "NekoPad");
+    XChangeProperty(d, f.top, XInternAtom(d, "_NET_WM_NAME", False), XInternAtom(d, "UTF8_STRING", False),
+                    8, PropModeReplace, (const unsigned char *)title, (int)strlen(title));
+    XMapWindow(d, f.canvas);
+    XSync(d, False);
+    printf("%lu\n", f.canvas);
+    fflush(stdout);
+    char c = 0;
+    if (read(STDIN_FILENO, &c, 1) != 1 || c != 'Y' || setenv("XAUTHORITY", auth, 1)) return 1;
+    f.inner = XOpenDisplay(display);
+    if (!f.inner) return 1;
+    XSelectInput(f.inner, DefaultRootWindow(f.inner), SubstructureNotifyMask);
+    if (!layout(&f)) return 1;
+    puts("READY");
+    fflush(stdout);
+    int status = pump(&f);
+    XCloseDisplay(f.inner);
+    XCloseDisplay(f.outer);
+    return status;
+}
+
+#ifdef FRAME_TEST
+int main(int argc, char **argv) {
+    return argc == 4 ? neko_frame(argv[1], argv[2], argv[3]) : 1;
+}
+#endif

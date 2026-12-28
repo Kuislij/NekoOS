@@ -175,8 +175,21 @@ def editor_window(app, title):
                 require(len(ids.split()) == 1, 'Duplicate application window')
                 return env, ids
     env, handle = wait_for(locate, 'Missing ' + title, 80)
-    x('windowfocus', '--sync', handle, env=env)
-    return env, handle
+    outer = focus_frame()
+    return env, handle, outer
+
+
+def focus_frame():
+    outer = wait_for(lambda: x('search', '--onlyvisible', '--class', '^NekoWindow$', optional=True),
+                     'Missing Xfce application frame', 10)
+    require(len(outer.split()) == 1, 'Duplicate Xfce window')
+    x('windowactivate', '--sync', outer)
+    time.sleep(.25)
+    require(x('getactivewindow') == outer, 'Xfce did not focus the application')
+    focused = x('getwindowfocus', '-f')
+    require(focused != outer and x('getwindowname', focused, optional=True) == 'NekoOS QA Project',
+            'Focus was not delivered to the nested application')
+    return outer
 
 
 def wait_idle(app):
@@ -189,15 +202,18 @@ def wizard(file, mode, companion=None):
     with subprocess.Popen([NEKO, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
         try:
             version = '1.0' if file == V1 else '1.1'
-            env, handle = editor_window(X64, '^NekoPad ' + version + ' Setup$')
+            env, handle, outer = editor_window(X64, '^NekoPad ' + version + ' Setup$')
             require(proc.poll() is None, 'Installer terminated unexpectedly')
             if companion:
                 companion()
                 require(proc.poll() is None and x('getwindowname', handle, env=env) == 'NekoPad ' + version + ' Setup',
                         'Concurrent launch disturbed setup')
+                require(focus_frame() == outer, 'Installer frame was replaced')
             if mode != 'cancel':
                 preview(mode)
-            x('key', 'Escape' if mode == 'cancel' else 'Return', env=env)
+            x('key', '--clearmodifiers', 'Escape' if mode == 'cancel' else 'Return')
+            wait_for(lambda: not x('search', '--onlyvisible', '--name', '^NekoPad ' + version + ' Setup$',
+                                   env=env, optional=True), 'The installer did not receive the answer', 7)
             out, err = proc.communicate(timeout=300)
         finally:
             if proc.poll() is None:
@@ -207,19 +223,19 @@ def wizard(file, mode, companion=None):
     return json.loads(out)
 
 
-def launch(app, version, shot=None, save=False):
+def launch(app, version, shot=None, save=False, capture=preview):
     print('NEKO_SETUP_LAUNCH', app, version, flush=True)
     subprocess.run(['gtk-launch', entry(app).stem], check=True, timeout=12, stdout=subprocess.DEVNULL)
-    env, wid = editor_window(app, '^NekoPad ' + version + ' .*Тест 01.txt$')
+    env, wid, outer = editor_window(app, '^NekoPad ' + version + ' .*Тест 01.txt$')
     if save:
-        x('mousemove', '--window', wid, '120', '80', 'click', '1', env=env)
-        x('key', '--clearmodifiers', 'ctrl+End', 'space', '0', '2', '5', env=env)
-        x('mousemove', '--window', wid, '525', '237', 'click', '1', env=env)
+        x('mousemove', '--window', outer, '120', '80', 'click', '1')
+        x('key', '--clearmodifiers', 'ctrl+End', 'space', '0', '2', '5')
+        x('mousemove', '--window', outer, '525', '237', 'click', '1')
         wait_for(lambda: DOC.read_text() == EDITED, 'NekoPad did not save the modified document', 6)
         require('Сохранено' in x('getwindowname', wid, env=env), 'No save acknowledgement')
     if shot:
-        preview(shot)
-    x('key', 'alt+F4', env=env)
+        capture(shot)
+    x('key', 'alt+F4')
     wait_idle(app)
     if app == X64:
         require(DOC.read_text() == EDITED, 'Lost or overwritten document')

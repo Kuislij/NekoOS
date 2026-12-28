@@ -2,9 +2,11 @@
 
 [Закреплённая очередь в GitHub](https://github.com/Kuislij/NekoOS/issues/73) · [Открытые P0](https://github.com/Kuislij/NekoOS/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [Порядок работы](continue.md) · [План дистрибутива](roadmap.md)
 
-**Продолжить сейчас** — [№32](https://github.com/Kuislij/NekoOS/issues/32).
-Довести установку EXE и MSI в Thunar до возврата из меню, проверить отмену
-и фокус диалогов. В [№52](windows-installation.md) проверены дочерний MSI,
+**Продолжить сейчас** — [№74](https://github.com/Kuislij/NekoOS/issues/74).
+Проверить извлечение из архива в Thunar, запуск оригинального Game.exe
+и независимые сохранения после переезда папки. В [№32](windows-desktop.md)
+проверены выбор обработчика, установка EXE и MSI в Thunar, отмена,
+обновление и возврат из меню. В [№52](windows-installation.md) проверены дочерний MSI,
 загрузка DLL, восстановление и откат с отдельными документами.
 В [№51](windows-access.md) проверены ограничение доступа установщика
 и дочерних процессов одной папкой, обновление и отзыв после входа.
@@ -53,7 +55,6 @@
 | Задача | Приоритет | После |
 | --- | --- | --- |
 | [#61 · Собрать проверочный набор программ от Windows 3.x до Windows 11](https://github.com/Kuislij/NekoOS/issues/61) | P1 | 28 |
-| [#32 · Интегрировать EXE, MSI и установленные программы в Thunar и меню Xfce](https://github.com/Kuislij/NekoOS/issues/32) | P1 | 19, 20, 29, 30 |
 | [#74 · Распаковать игру RPG Maker и играть по двойному щелчку на Game.exe](https://github.com/Kuislij/NekoOS/issues/74) | P1 | 32, 50, 51 |
 | [#75 · Установить игру через Setup.exe и продолжить с одного сохранения из папки и меню](https://github.com/Kuislij/NekoOS/issues/75) | P1 | 32, 52 |
 | [#60 · Проверять совместимость EXE перед обновлением среды и возвращать рабочую версию](https://github.com/Kuislij/NekoOS/issues/60) | P1 | 20, 28, 52 |
@@ -186,6 +187,7 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#28 · Задать проверяемую матрицу совместимости программ Windows](https://github.com/Kuislij/NekoOS/issues/28) | P1 | — |
 | [#29 · Запускать консольное EXE из оболочки NekoOS с сохранением аргументов и потоков](https://github.com/Kuislij/NekoOS/issues/29) | P1 | 28 |
 | [#30 · Измерить совместимость Win32 и изолировать настройки программ Wine и Proton](https://github.com/Kuislij/NekoOS/issues/30) | P1 | 28 |
+| [#32 · Интегрировать EXE, MSI и установленные программы в Thunar и меню Xfce](https://github.com/Kuislij/NekoOS/issues/32) | P1 | 19, 20, 29, 30 |
 | [#35 · Отделить готовность локального рабочего стола от доступности внешнего сайта](https://github.com/Kuislij/NekoOS/issues/35) | P1 | — |
 | [#36 · Измерить загрузку, отзывчивость, память и место на диске до оптимизаций](https://github.com/Kuislij/NekoOS/issues/36) | P1 | — |
 | [#42 · Управлять обновлениями и восстановлением из понятного графического интерфейса](https://github.com/Kuislij/NekoOS/issues/42) | P2 | 6, 8, 9 |

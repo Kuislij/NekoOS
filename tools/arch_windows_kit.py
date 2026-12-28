@@ -177,7 +177,9 @@ def packages(root, dest, *, older=False, compiler=False, display=False):
 
 
 def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=False, archive=None,
-           rebuild=False, access=False, history=None, window_access=False, installers=False):
+           rebuild=False, access=False, history=None, window_access=False, installers=False, integration=False):
+    require(not integration or not installers, 'Separate graphical and fault-injection tests')
+    installers = installers or integration
     require(not installers or (runner and not any((access, rebuild, profiles, desktop, archive, history, window_access))),
             'Installation tests require a separate offline environment')
     require(not window_access or (runner and not any((access, rebuild, profiles, desktop, archive, history))),
@@ -217,6 +219,9 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
             if installers:
                 import arch_windows_packages
                 runner_info['installers'] = arch_windows_packages.prepare(root, dest)
+                if integration:
+                    import arch_windows_integration
+                    runner_info['integration'] = arch_windows_integration.prepare(root, dest)
             if rebuild:
                 import arch_windows_rebuild as rebuild_test
                 (dest / 'build-tools').mkdir()

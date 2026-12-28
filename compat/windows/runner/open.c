@@ -1,22 +1,17 @@
 /* A local viewer for the exact same plan printed by "neko plan --json".
  * GTK handles consent. Trust, path checks and execution live in the Rust tool. */
-#include <gtk/gtk.h>
-#include <jansson.h>
-#include <string.h>
-#include <unistd.h>
+#include "viewer.h"
 
-#define TOOL "/usr/local/bin/neko"
-
-static const char *field(json_t *data, const char *key) {
+const char *field(json_t *data, const char *key) {
     const char *value = json_string_value(json_object_get(data, key));
     return value ? value : "";
 }
 
-static gboolean yes(json_t *data, const char *key) {
+gboolean yes(json_t *data, const char *key) {
     return json_is_true(json_object_get(data, key));
 }
 
-static int message(const char *text) {
+int message(const char *text) {
     GtkWidget *dialog = gtk_message_dialog_new(NULL, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR,
                                                GTK_BUTTONS_CLOSE, "%s", text);
     gtk_window_set_title(GTK_WINDOW(dialog), "NekoOS");
@@ -25,7 +20,7 @@ static int message(const char *text) {
     return 1;
 }
 
-static GtkWidget *line(GtkWidget *box, const char *text, int width) {
+GtkWidget *line(GtkWidget *box, const char *text, int width) {
     GtkWidget *label = gtk_label_new(text);
     gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
     gtk_label_set_line_wrap_mode(GTK_LABEL(label), PANGO_WRAP_WORD_CHAR);
@@ -36,17 +31,17 @@ static GtkWidget *line(GtkWidget *box, const char *text, int width) {
     return label;
 }
 
-static void detail(GtkWidget *box, const char *title, const char *value) {
+void detail(GtkWidget *box, const char *title, const char *value) {
     if (!value || !*value) return;
     g_autofree char *text = g_strdup_printf("%s   %s", title, value);
     GtkWidget *label = line(box, text, 64);
     gtk_label_set_selectable(GTK_LABEL(label), TRUE);
     gtk_label_set_lines(GTK_LABEL(label), 2);
     gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_MIDDLE);
-    gtk_widget_set_tooltip_text(label, value);
+    if (g_utf8_strlen(value, -1) > 48) gtk_widget_set_tooltip_text(label, value);
 }
 
-static gboolean key(GtkWidget *window, GdkEventKey *event, gpointer unused) {
+gboolean key(GtkWidget *window, GdkEventKey *event, gpointer unused) {
     (void)unused;
     if (event->keyval == GDK_KEY_Return &&
         (event->state & gtk_accelerator_get_default_mod_mask()) == GDK_CONTROL_MASK) {
@@ -93,6 +88,8 @@ static gboolean ask(json_t *plan) {
     line(box, field(plan,"reason"), 56);
     detail(box, "Файл", field(plan,"path"));
     detail(box, "Среда", field(plan,"runtime"));
+    if (yes(plan, "verified_build") && !yes(plan, "runtime_available"))
+        line(box, "Откройте оригинал на компьютере с Windows или повторите в NekoOS с указанной сборкой Wine. Подключение к Windows отключено.", 56);
     if (enabled) {
         GtkWidget *frame = gtk_frame_new("  Доступ при запуске  ");
         GtkWidget *inside = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -126,12 +123,15 @@ static gboolean ask(json_t *plan) {
     return enabled && response == GTK_RESPONSE_ACCEPT;
 }
 
-int main(int argc, char **argv) {
-    gtk_init(NULL, NULL);
-    if (argc != 2 || !g_path_is_absolute(argv[1]) || getuid() == 0 || getuid() != geteuid())
-        return message("Откройте один локальный файл от обычного пользователя.");
+int neko_inspect(const char *path) {
+    if (!path || !g_path_is_absolute(path))
+        return message("Выберите локальный файл.");
+    if (g_file_test("/usr/local/share/nekoos/windows-qa/catalog.json", G_FILE_TEST_IS_REGULAR)) {
+        int status = neko_install(path);
+        if (status >= 0) return status;
+    }
     g_autoptr(GSubprocess) inspect = g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_SILENCE,
-                                                       NULL, TOOL, "plan", "--json", "--", argv[1], NULL);
+                                                       NULL, TOOL, "plan", "--json", "--", path, NULL);
     g_autofree char *output = NULL;
     if (!inspect || !g_subprocess_communicate_utf8(inspect, NULL, NULL, &output, NULL, NULL) ||
         !g_subprocess_get_successful(inspect)) return message("Не удалось прочитать файл. Запуск отменён.");
@@ -141,10 +141,19 @@ int main(int argc, char **argv) {
         return message("Нет подходящего плана. Файл не запускался.");
     if (!ask(plan)) return 0;
     g_autoptr(GSubprocess) process = g_subprocess_new(G_SUBPROCESS_FLAGS_STDERR_PIPE,
-            NULL, TOOL, "launch", "--accept", field(plan, "confirmation"), "--", argv[1], NULL);
+            NULL, TOOL, "launch", "--accept", field(plan, "confirmation"), "--", path, NULL);
     g_autofree char *reason = NULL;
     if (!process || !g_subprocess_communicate_utf8(process, NULL, NULL, NULL, &reason, NULL) ||
         !g_subprocess_get_successful(process))
         return message(reason && *reason ? reason : "Не удалось открыть приложение. Заново проверьте файл.");
     return 0;
+}
+
+int main(int argc, char **argv) {
+    if (argc == 5 && !strcmp(argv[1], "--present"))
+        return neko_frame(argv[2], argv[3], argv[4]);
+    gtk_init(NULL, NULL);
+    if (argc != 2 || getuid() == 0 || getuid() != geteuid())
+        return message("Откройте один локальный файл от обычного пользователя.");
+    return !strcmp(argv[1], "--manage") ? neko_manager() : neko_inspect(argv[1]);
 }

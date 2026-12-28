@@ -23,6 +23,31 @@ def checked(folder):
     return str(folder)
 
 
+def reply(proc):
+    boundary.require(select.select([proc.stdout], [], [], 10)[0], 'No reply from the application window')
+    return proc.stdout.readline(32).strip().decode('ascii')
+
+
+@contextlib.contextmanager
+def presentation(temp, phase):
+    host = ['/usr/local/bin/neko-windows-open', '--present', boundary.DISPLAY, temp / 'authority', phase]
+    with subprocess.Popen(host, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, bufsize=0) as window:
+        try:
+            with boundary.nested(temp, parent=reply(window)) as auth:
+                window.stdin.write(b'Y')
+                boundary.require(reply(window) == 'READY', 'No private application window')
+                yield auth, window
+                boundary.require(window.poll() is None, 'Application window closed early')
+        finally:
+            window.stdin.close()
+            if window.poll() is None:
+                try:
+                    window.wait(3)
+                except subprocess.TimeoutExpired:
+                    window.kill()
+
+
 def run(phase, app, version, supervisor, guard):
     boundary.require(os.getuid() == os.geteuid() != 0 and app in ('neko-pad-x86', 'neko-pad-x64')
                      and phase in ('exe', 'msi', 'verify', 'open') and version in ('1.0', '1.1')
@@ -45,7 +70,7 @@ def run(phase, app, version, supervisor, guard):
         boundary.require(os.getppid() == parent, 'Controller stopped')
         home = private / 'home'
         home.mkdir()
-        authority = stack.enter_context(boundary.nested(private))
+        authority, window = stack.enter_context(presentation(private, phase))
         flags = ['/usr/bin/bwrap', '--unshare-all', '--unshare-user', '--disable-userns',
                  '--assert-userns-disabled', '--new-session', '--die-with-parent', '--cap-drop', 'ALL',
                  '--clearenv', '--setenv', 'HOME', '/home/check', '--setenv', 'PATH', '/usr/bin',
@@ -96,6 +121,7 @@ def run(phase, app, version, supervisor, guard):
             limit = time.monotonic() + 245
             while proc.poll() is None:
                 boundary.require(not select.select([monitor], [], [], .15)[0], 'Controller stopped')
+                boundary.require(window.poll() is None, 'Private window stopped')
                 boundary.require(phase == 'open' or time.monotonic() < limit, 'Stage timed out')
             rc = proc.returncode
         receipt = home / 'status.json'

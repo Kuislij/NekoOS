@@ -126,7 +126,7 @@ def consent(kind, allow):
 
 
 @contextlib.contextmanager
-def nested(temp):
+def nested(temp, parent=None):
     if (os.environ['DISPLAY'].split('.')[0] == DISPLAY or os.path.lexists(SOCK)
             or not shutil.which('Xephyr') or not shutil.which('xauth') or not shutil.which('bwrap')):
         raise RuntimeError('Private display unavailable. Cannot grant isolated access through shared X11.')
@@ -137,7 +137,11 @@ def nested(temp):
                    input=('add ' + DISPLAY + ' . ' + secrets.token_hex(16) + '\n').encode(),
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=6)
     require(auth.stat().st_size > 0, 'Missing nested authorization')
-    args = ['Xephyr', DISPLAY, '-nolisten', 'tcp', '-auth', str(auth), '-noreset', '-no-host-grab',
+    embed = []
+    if parent is not None:
+        require(parent.isascii() and parent.isdigit() and 0 < int(parent) < 2**32, 'Invalid private window')
+        embed = ['-parent', parent]
+    args = ['Xephyr', DISPLAY, '-nolisten', 'tcp', '-auth', str(auth), '-noreset', '-no-host-grab', *embed,
             '-screen', '800x520', '-title', 'NekoOS QA Project', '-extension', 'MIT-SHM']
     probe = ['xprop', '-root', '_NET_ACTIVE_WINDOW']
     env = dict(os.environ, DISPLAY=DISPLAY, XAUTHORITY=str(auth))

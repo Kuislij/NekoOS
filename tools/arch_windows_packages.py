@@ -32,6 +32,8 @@ openssl req -x509 -newkey rsa:2048 -noenc -days 1 -subj '/CN=NekoOS Fixture' \
     -addext 'subjectAltName=IP:127.0.0.1' -keyout "$HOME/qa-tls/server.key" \
     -out "$HOME/qa-tls/server.crt" 2>/dev/null
 sudo -n install -m 0644 "$HOME/qa-tls/server.crt" "$target/qa.crt"
+'''
+SMALL_DISK = r'''
 mkdir -m 0700 "$HOME/qa-small"
 sudo -n mount -t tmpfs -o nodev,noexec,nosuid,size=32m,uid=1000,mode=0700 tmpfs "$HOME/qa-small"
 '''
