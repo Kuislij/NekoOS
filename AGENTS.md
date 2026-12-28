@@ -141,8 +141,11 @@ BIOS/UEFI-проверка перед переключением, явный о�
 из Xfce по Ctrl+3 и Ctrl+U не разрешает операции на хосте. Подготовка,
 включение копии и замена резерва требуют отдельных решений. Сверяйте планы
 через `bash os arch update test-center`, оба окна через `bash os arch update test-window`.
-Продолжайте [№25](https://github.com/Kuislij/NekoOS/issues/25) со смены
-источника через [№21](https://github.com/Kuislij/NekoOS/issues/21).
+В №25 и №21 проверены [два источника и смена поставщика](docs/validation-flatpak-2026-12-29.md).
+Команда проверки — `bash os arch update test-flatpak`. Для [поддержки Flatpak](docs/flatpak.md)
+нужно отдельное подтверждение на testing. Проверены Mousepad и Ristretto.
+Продолжайте [№61](https://github.com/Kuislij/NekoOS/issues/61) и независимую
+проверку доступа в [№51](https://github.com/Kuislij/NekoOS/issues/51).
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client` и

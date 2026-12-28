@@ -2,16 +2,12 @@
 
 [Закреплённая очередь в GitHub](https://github.com/Kuislij/NekoOS/issues/73) · [Открытые P0](https://github.com/Kuislij/NekoOS/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [Порядок работы](continue.md) · [План дистрибутива](roadmap.md)
 
-**Продолжить сейчас** — [№25](https://github.com/Kuislij/NekoOS/issues/25).
-В [центре приложений](validation-app-center-2026-12-28.md) проверены поиск,
-отмена, установка и удаление Ristretto. В управляемой VM проверены
-[подтверждение в окне, обновление LibreWolf и возврат с документами](validation-update-center-2026-12-28.md).
-Для смены поставщика в №25 нужен второй реальный источник. Следующий шаг —
-[Flatpak в №21](https://github.com/Kuislij/NekoOS/issues/21) с отдельной проверкой доступа к файлу.
-
-Для Windows продолжить [№61](https://github.com/Kuislij/NekoOS/issues/61)
-и [№51](https://github.com/Kuislij/NekoOS/issues/51),
-для видеокарт с [№67](https://github.com/Kuislij/NekoOS/issues/67).
+**Продолжить сейчас** — [№61](https://github.com/Kuislij/NekoOS/issues/61).
+Проверять полезное действие, повторный вход и удаление на
+[подлинных сборках разных лет](windows-generations.md). При отсутствии
+исторического эталона продолжать независимую проверку доступа к папке
+и окнам в [№51](https://github.com/Kuislij/NekoOS/issues/51).
+Для видеокарт доступна [№67](https://github.com/Kuislij/NekoOS/issues/67).
 [Как отличать локальный запуск от гостевой Windows и проверять GPU](windows-compatibility.md).
 
 [Производительность всей ОС](https://github.com/Kuislij/NekoOS/milestone/7)
@@ -36,11 +32,11 @@
 
 ## 1. Установка программ и исходные замеры
 
-Использовать проверенные операции с пакетами и профилями через графический интерфейс.
-
-| Задача | Приоритет | После |
-| --- | --- | --- |
-| [#25 · Открыть единый центр приложений в Xfce](https://github.com/Kuislij/NekoOS/issues/25) | P1 | 18, 19, 20 |
+В [центре приложений](validation-app-center-2026-12-28.md) проверены поиск,
+отмена, установка и удаление Ristretto. В управляемой VM проверены
+[обновление LibreWolf и откат](validation-update-center-2026-12-28.md),
+[переход Arch → Flatpak → Arch с четырьмя правками одного документа](validation-flatpak-2026-12-29.md).
+Порядок установки и границы доступа приведены в [инструкции](flatpak.md).
 
 ## 2. Локальный запуск программ Windows разных поколений
 
@@ -122,7 +118,6 @@
 
 | Задача | Приоритет | После |
 | --- | --- | --- |
-| [#21 · Устанавливать и обновлять Flatpak через общий каталог и меню Xfce](https://github.com/Kuislij/NekoOS/issues/21) | P1 | 18, 19 |
 | [#22 · Запускать приложения Ubuntu и Debian со своими версиями библиотек](https://github.com/Kuislij/NekoOS/issues/22) | P1 | 18, 19 |
 | [#23 · Подключить AUR с проверкой рецепта и сборкой в чистой среде](https://github.com/Kuislij/NekoOS/issues/23) | P1 | 10, 18, 19 |
 | [#24 · Находить несовместимые библиотеки и пересобирать зависимые приложения до переключения](https://github.com/Kuislij/NekoOS/issues/24) | P1 | 20, 23 |
@@ -161,7 +156,7 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#55 · Поддержать необходимые службы Win32 и распознавать зависимость от драйвера Windows](https://github.com/Kuislij/NekoOS/issues/55) | P2 | 28, 30 |
 | [#54 · Проверить на измерениях, нужны ли изменения ядра Linux для совместимости с Windows](https://github.com/Kuislij/NekoOS/issues/54) | P2 | 28, 30 |
 
-## Закрытые задачи на 28 декабря 2026 года
+## Закрытые задачи на 29 декабря 2026 года
 
 | Задача | Приоритет | После |
 | --- | --- | --- |
@@ -184,6 +179,8 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#18 · Довести поиск и установку официального пакета Arch до работающей команды](https://github.com/Kuislij/NekoOS/issues/18) | P1 | 2, 17 |
 | [#19 · Показывать и проверять доступ приложений к файлам, устройствам и сеансу](https://github.com/Kuislij/NekoOS/issues/19) | P1 | 16 |
 | [#20 · Согласовать установленные приложения, ярлыки и профили с откатом ОС](https://github.com/Kuislij/NekoOS/issues/20) | P1 | 6, 18 |
+| [#21 · Устанавливать и обновлять Flatpak через общий каталог и меню Xfce](https://github.com/Kuislij/NekoOS/issues/21) | P1 | 18, 19 |
+| [#25 · Открыть единый центр приложений в Xfce](https://github.com/Kuislij/NekoOS/issues/25) | P1 | 18, 19, 20 |
 | [#28 · Задать проверяемую матрицу совместимости программ Windows](https://github.com/Kuislij/NekoOS/issues/28) | P1 | — |
 | [#29 · Запускать консольное EXE из оболочки NekoOS с сохранением аргументов и потоков](https://github.com/Kuislij/NekoOS/issues/29) | P1 | 28 |
 | [#30 · Измерить совместимость Win32 и изолировать настройки программ Wine и Proton](https://github.com/Kuislij/NekoOS/issues/30) | P1 | 28 |
