@@ -1,8 +1,10 @@
 """Managed app plans are inventory-bound, reversible and never self-activating."""
 from contextlib import redirect_stderr
 from copy import deepcopy
+import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -13,6 +15,7 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_managed_apps as managed
+import neko_managed as shared
 
 client = managed.apps
 base = managed.base
@@ -33,6 +36,78 @@ def change(source, action='install', identity=BROWSER):
 
 
 class ManagedAppTests(unittest.TestCase):
+    def test_desktop_update_matches_the_cli_and_never_approves_a_release(self):
+        listing = 'firefox 156.0.1-1\nlibrewolf 156.0.1_1-1\n'
+        digest = hashlib.sha256(listing.encode()).hexdigest()
+        with tempfile.TemporaryDirectory() as work, patch.dict(os.environ, {'XDG_CONFIG_HOME': work}), \
+                patch.object(client, 'MANAGED_RELEASE', Path(work) / 'release'), \
+                patch.dict(shared.INVENTORIES[base.SNAPSHOT], {('librewolf',): digest}), \
+                patch.object(base, 'DB_LOCK', Path(work) / 'db.lck'), \
+                patch.object(base, 'query', return_value=listing) as query:
+            client.MANAGED_RELEASE.write_text('snapshot=imported\nchannel=local\n')
+            catalog = client.local_catalog()
+            expected = change(record(installed=['librewolf']), 'update')
+            result = client.overview(catalog)['updates']
+            query.assert_called_once_with(base.PACMAN, '-Q')
+            self.assertEqual(result['transaction'], expected)
+            self.assertEqual(result['status'], 'preview')
+            self.assertFalse(result['online_check'])
+            self.assertFalse(result['blocked_by'])
+            for value in (expected['installed_version'], expected['version'], *expected['extra_packages']):
+                self.assertIn(value, result['summary'])
+            for identity, label in ((BROWSER, 'LibreWolf'), ('org.mozilla.firefox', 'Firefox')):
+                self.assertFalse(client.pin_path(identity).exists())
+                client.preference(catalog, identity, 'pin', source='arch')
+                before = client.pin_path(identity).read_bytes()
+                conflict = client.overview(catalog)['updates']
+                self.assertEqual(conflict['status'], 'blocked')
+                self.assertEqual(conflict['blocked_by'], [label])
+                self.assertEqual(conflict['transaction'], expected)
+                self.assertEqual(client.pin_path(identity).read_bytes(), before)
+                client.preference(catalog, identity, 'unpin')
+            for identity in (BROWSER, 'org.mozilla.firefox'):
+                client.preference(catalog, identity, 'pin', source='arch')
+            self.assertEqual(client.overview(catalog)['updates']['blocked_by'], ['LibreWolf', 'Firefox'])
+            client.preference(catalog, BROWSER, 'unpin')
+            client.preference(catalog, 'org.mozilla.firefox', 'unpin')
+            self.assertEqual(client.overview(catalog)['updates'], result)
+            self.assertNotIn('approval_sha256', expected)
+            self.assertNotIn('prepared', expected)
+
+    def test_unknown_busy_or_corrupt_guest_state_never_shows_a_stale_upgrade(self):
+        listing = 'librewolf 156.0.1_1-1\n'
+        digest = hashlib.sha256(listing.encode()).hexdigest()
+        with tempfile.TemporaryDirectory() as work, patch.dict(os.environ, {'XDG_CONFIG_HOME': work}), \
+                patch.dict(shared.INVENTORIES[base.SNAPSHOT], {('librewolf',): digest}), \
+                patch.object(base, 'DB_LOCK', Path(work) / 'db.lck'):
+            def unavailable(text):
+                result = shared.update_preview(base.SNAPSHOT, text)
+                self.assertIsNone(result['transaction'])
+                self.assertEqual(result['status'], 'unavailable')
+                self.assertNotIn('157.0', result['summary'])
+                return result['summary']
+
+            unavailable(listing + 'changed 1.2-3\n')
+            base.DB_LOCK.touch()
+            self.assertIn('занята', unavailable(listing))
+            base.DB_LOCK.unlink()
+            pin = client.pin_path(BROWSER)
+            pin.parent.mkdir(parents=True)
+            pin.write_text('invalid private pin')
+            self.assertNotIn('private', unavailable(listing))
+            self.assertEqual(pin.read_text(), 'invalid private pin')
+
+    def test_updated_snapshot_needs_no_second_download_or_pin_change(self):
+        listing = 'librewolf 157.0.0_1-1\n'
+        digest = hashlib.sha256(listing.encode()).hexdigest()
+        with patch.dict(shared.INVENTORIES[TESTING], {('librewolf',): digest}), \
+                patch.object(base, 'DB_LOCK', Path('/nonexistent/qa-db.lock')), \
+                patch.object(client, 'preference', side_effect=AssertionError('no version change')):
+            result = shared.update_preview(TESTING, listing)
+            self.assertEqual(result['status'], 'unchanged')
+            self.assertFalse(result['transaction']['change'])
+            self.assertEqual(result['transaction']['download_bytes'], 0)
+
     def test_roundtrip_all_reviewed_inventories(self):
         for day in ('imported', TESTING):
             for installed in ((), ('librewolf',), ('ristretto',), ('librewolf', 'ristretto')):
