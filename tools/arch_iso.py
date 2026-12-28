@@ -127,6 +127,28 @@ xdotool getwindowname "$window" | grep -q '^Thunar '
 '''
 
 
+def check_live_network(guest):
+    """Recover a brief DNS/connect/timeout failure without accepting a weaker probe."""
+    earlier = []
+    while True:
+        try:
+            result = vm.check_network(guest, strict=True)
+            return {**result, 'previous_failures': earlier}
+        except vm.NetworkUnavailable as exc:
+            result = exc.result
+            if (len(earlier) >= 2 or result['network_manager'] != 'active'
+                    or result['ipv4_route'] != 'present' or result['https'] != 'unavailable'
+                    or result['http_status'] is not None or result['curl_exit'] not in (6, 7, 28)):
+                raise
+            delay = 1 + len(earlier)
+            if time.monotonic() + delay + 5 >= guest.deadline:
+                raise
+            earlier.append(result)
+            print(f"HTTPS · curl {result['curl_exit']}. Попытка {len(earlier) + 1} из 3 через {delay} с.",
+                  flush=True)
+            time.sleep(delay)
+
+
 def test_iso(iso, headless, timeout, root=ROOT, apps=False):
     build = vm.safe_directory(root / 'build/archiso', create=True)
     logs = vm.safe_directory(root / 'build/logs', create=True)
@@ -161,7 +183,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False):
                     guest.wait_for_shell()
                     guest.check(LIVE_CHECK, 'NEKO_LIVE_ROOT_READY')
                     guest.check(vm.DESKTOP_CHECK, 'NEKO_LIVE_DESKTOP_READY')
-                    network[mode] = vm.check_network(guest, strict=True)
+                    network[mode] = check_live_network(guest)
                     guest.check('test -s /usr/share/licenses/nekoos-archiso-templates/LICENSE\n'
                                 'test -s /usr/share/licenses/nekoos-archiso-templates/AUTHORS.rst\n'
                                 'attempt=0\nwhile ! test -e "$HOME/.config/nekoos/desktop-initialized"; do\n'

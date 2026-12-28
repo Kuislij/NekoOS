@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 spec = importlib.util.spec_from_file_location('arch_iso', Path(__file__).resolve().parents[1] / 'tools/arch_iso.py')
 iso = importlib.util.module_from_spec(spec)
@@ -76,6 +76,46 @@ class LiveManifestTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'missing'):
                 iso.main(['run', '--no-build'])
             run.assert_not_called()
+
+
+class LiveNetworkTests(unittest.TestCase):
+    def setUp(self):
+        self.guest = Mock(deadline=iso.time.monotonic() + 180)
+
+    def failure(self, code, **changes):
+        data = dict(network_manager='active', ipv4_route='present', https='unavailable',
+                    http_status=None, curl_exit=code)
+        data.update(changes)
+        return iso.vm.NetworkUnavailable(data, 'probe failed')
+
+    def test_strict_retry_keeps_failures_visible(self):
+        first = self.failure(28)
+        second = self.failure(6)
+        ok = dict(first.result, https='ready', http_status=200, curl_exit=0)
+        with patch.object(iso.vm, 'check_network', side_effect=[first, second, ok]) as run, \
+                patch.object(iso.time, 'sleep') as sleep:
+            result = iso.check_live_network(self.guest)
+        self.assertEqual(result, dict(ok, previous_failures=[first.result, second.result]))
+        self.assertEqual(run.call_args_list, [call(self.guest, strict=True)] * 3)
+        self.assertEqual(sleep.call_args_list, [call(1), call(2)])
+
+    def test_failures_are_bounded_by_attempts_and_remaining_time(self):
+        for remaining, expected in ((300, 3), (2, 1)):
+            self.guest.deadline = iso.time.monotonic() + remaining
+            with patch.object(iso.vm, 'check_network', side_effect=[self.failure(7)] * 3) as run, \
+                    patch.object(iso.time, 'sleep'), self.assertRaises(iso.vm.NetworkUnavailable):
+                iso.check_live_network(self.guest)
+            self.assertEqual(run.call_count, expected)
+
+    def test_tls_and_other_errors_fail_immediately(self):
+        for error in (self.failure(60), self.failure(22, http_status=503), self.failure(28, http_status=200),
+                      self.failure(6, network_manager='inactive'), self.failure(7, ipv4_route='missing'),
+                      RuntimeError('invalid probe')):
+            with patch.object(iso.vm, 'check_network', side_effect=error) as run, \
+                    patch.object(iso.time, 'sleep') as sleep, self.assertRaises(RuntimeError):
+                iso.check_live_network(self.guest)
+            run.assert_called_once_with(self.guest, strict=True)
+            sleep.assert_not_called()
 
 
 class LiveCommandTests(unittest.TestCase):

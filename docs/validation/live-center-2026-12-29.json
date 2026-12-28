@@ -1,0 +1,63 @@
+{
+  "result": "passed",
+  "iso_sha256": "827755b2818ccabe4b6c5fab5c3002cb4fdce61d14a839fbe528a23ecd135a9e",
+  "boot_modes": [
+    "bios-cd",
+    "uefi-cd",
+    "bios-usb",
+    "uefi-usb"
+  ],
+  "internal_probe_sha256": "bd0c1fbf3356e767afbac73c3aa1a27badd2cf8e38b5a6e521778b1e0fd6374c",
+  "internal_disk_unchanged": true,
+  "live_state_reset_between_boots": true,
+  "catalog_search_bios_cd": true,
+  "network": {
+    "bios-cd": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": [
+        {
+          "network_manager": "active",
+          "ipv4_route": "present",
+          "https": "unavailable",
+          "http_status": null,
+          "curl_exit": 28
+        },
+        {
+          "network_manager": "active",
+          "ipv4_route": "present",
+          "https": "unavailable",
+          "http_status": null,
+          "curl_exit": 28
+        }
+      ]
+    },
+    "uefi-cd": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    },
+    "bios-usb": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    },
+    "uefi-usb": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    }
+  }
+}
