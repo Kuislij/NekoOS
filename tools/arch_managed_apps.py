@@ -103,6 +103,16 @@ def inventory(record):
     return {'snapshot': snapshot, 'installed': rows, 'evidence': 'last_verified_generation'}
 
 
+def application_plan(manager, state, release, approval, request):
+    source = state['generations'][state['active']]
+    item = transaction(source, release, request)
+    stage = manager.staging_plan(state, release, use_cache=item['full_upgrade'], application=item)
+    item.update(prepared=False, approval_sha256=approval['sha256'], active=state['active'],
+                blockers=stage['prepare_blockers'], previous=stage['previous'],
+                storage=stage['storage'], activation_requires_replace_previous=bool(state['previous']))
+    return item
+
+
 def execute(manager, action, identity=None, confirm=False):
     state = manager.load()
     source = state['generations'][state['active']]
@@ -117,16 +127,12 @@ def execute(manager, action, identity=None, confirm=False):
                 apps.plan(catalog, identity, source='arch'))
     release, approval = manager.approved_release()
     request = {'operation': action, 'id': identity}
-    item = transaction(source, release, request)
-    stage = manager.staging_plan(state, release, use_cache=item['full_upgrade'], application=item)
-    item.update(prepared=False, approval_sha256=approval['sha256'], active=state['active'],
-                blockers=stage['prepare_blockers'], previous=stage['previous'],
-                storage=stage['storage'], activation_requires_replace_previous=bool(state['previous']))
+    item = application_plan(manager, state, release, approval, request)
     if confirm and item['change']:
         if item['blockers']:
             raise RuntimeError('Подготовка заблокирована — ' + ', '.join(item['blockers']))
         with redirect_stdout(sys.stderr):
-            manager.prepare(application=request)
+            manager.prepare(application=request, reviewed_approval=item['approval_sha256'])
         pending = manager.load()['pending']
         if pending['phase'] != 'ready' or pending.get('application') != request:
             raise RuntimeError('Кандидат не подтверждён.')

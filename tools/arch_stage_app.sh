@@ -42,17 +42,21 @@ if [[ "$operation" == install ]]; then
     if pacman -Q -- "$package" >/dev/null 2>&1; then die 'Already installed.'; fi
     file="$package-$version-x86_64.pkg.tar.zst"
     selected=$(pacman --config "$config" -Sp --needed --noconfirm \
-        --print-format '%r %n %v %h %f %s' -- "extra/$package")
+        --print-format '%r %n %v %h %f %s' -- "extra/$package") ||
+        neko_package_error dependency transaction
     [[ "$selected" == "extra $package $version $digest $file $bytes" ]] ||
         die 'Package, size, repository or dependency plan changed.'
     neko_package_plan "$config" "$snapshot" "$cache" "$work" '' "extra/$package"
     [[ "$(stat -c %s -- "$cache/$file")" == "$bytes" ]] || die 'Archive size differs.'
+    echo NEKO_UPDATE_DOWNLOAD_READY
     pacman --config "$config" -S --noconfirm --needed -- "extra/$package"
     [[ "$(pacman -Q -- "$package")" == "$package $version" ]] || die 'Installation failed.'
     pacman -Qk -- "$package"
 else
-    selected=$(pacman --config "$config" -Rp --noconfirm --print-format '%n %v' -- "$package")
-    [[ "$selected" == "$package $version" ]] || die 'Removal plan changed.'
+    selected=$(pacman --config "$config" -Rp --noconfirm --print-format '%n %v' -- "$package") ||
+        neko_package_error dependency transaction
+    [[ "$selected" == "$package $version" ]] || neko_package_error dependency transaction
+    echo NEKO_UPDATE_DOWNLOAD_READY
     pacman --config "$config" -R --noconfirm -- "$package"
     if pacman -Q -- "$package" >/dev/null 2>&1; then die 'Removal failed.'; fi
 fi

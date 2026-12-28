@@ -37,7 +37,7 @@ HELPER_INPUTS = tuple('arch/airootfs' + name for name in HELPERS)
 APP_CLIENT = ('/usr/local/bin/neko-apps', '/usr/share/applications/neko-apps.desktop',
               *('/usr/local/lib/nekoos/apps/' + name for name in
                 ('arch_app.py', 'neko_apps.py', 'neko_access.py', 'neko_session.py', 'session.desktop',
-                 'neko_managed.py', 'catalog.json', 'catalog.c', 'build.sh')))
+                 'neko_managed.py', '99-neko-update.rules', 'catalog.json', 'catalog.c', 'build.sh')))
 APP_INPUTS = tuple('arch/airootfs' + name for name in APP_CLIENT)
 
 
@@ -51,6 +51,67 @@ class BootCancelled(RuntimeError):
 
 class InvalidImage(RuntimeError):
     """Image-specific damage, distinct from unsafe paths, busy files and metadata."""
+
+
+class PackageFailure(RuntimeError):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+class PrepareCancelled(RuntimeError):
+    """Stopped between staging steps, without switching the running system."""
+
+
+def archive_probe(release, marker):
+    """Fetch only the signed release's pinned database. No redirects or TLS exceptions."""
+    release_record(release)
+    return r'''
+(
+    file=$(mktemp)
+    trap 'rm -f -- "$file"' EXIT
+    result=unavailable
+    for host in archive.archlinux.org umea.archive.pkgbuild.com; do
+        url="https://$host/repos/@SNAPSHOT@/core/os/x86_64/core.db"
+        if status=$(curl -q --silent --fail --connect-timeout 5 --max-time 25 --max-filesize 1048576 \
+                         --proto '=https' --output "$file" --write-out '%{response_code}' -- "$url"); then
+            result=invalid
+            if [[ "$status" == 200 ]] && printf '%s  %s\n' '@SHA@' "$file" | sha256sum --status -c -; then
+                result="$host"
+            fi
+            break
+        else
+            case "$?:$status" in
+                6:*|7:*|28:*|52:*|55:*|56:*|22:408|22:429|22:500|22:502|22:503|22:504) ;;
+                *) result=invalid; break ;;
+            esac
+        fi
+    done
+    printf '\n@MARKER@ %s\n' "$result"
+)
+'''.replace('@SNAPSHOT@', release['snapshot']).replace('@SHA@', release['databases']['core']).replace('@MARKER@', marker)
+
+
+def release_network(guest, release):
+    try:
+        vm.check_network(guest, strict=True)
+    except vm.NetworkUnavailable as error:
+        result = error.result
+        if result['network_manager'] != 'active' or result['ipv4_route'] != 'present':
+            raise PackageFailure('network', str(error)) from error
+        transient = (result['curl_exit'] in (6, 7, 28, 52, 55, 56) or
+                     result['curl_exit'] == 22 and result['http_status'] in (408, 429, 500, 502, 503, 504))
+        if not transient:
+            raise PackageFailure('https', str(error)) from error
+        nonce = uuid.uuid4().hex
+        marker = 'NEKO_RELEASE_PROBE_' + nonce
+        guest.check(archive_probe(release, marker), 'NEKO_RELEASE_PROBED_' + nonce)
+        matches = re.findall(r'^' + marker + r' (\S+)$', guest.content(), re.M)
+        if matches == ['unavailable']:
+            raise PackageFailure('network', 'No release archive responded over HTTPS') from error
+        if matches not in (['archive.archlinux.org'], ['umea.archive.pkgbuild.com']):
+            raise PackageFailure('https', 'Release archive did not pass TLS and database verification') from error
+        print(f'NEKO_RELEASE_HTTPS_FALLBACK host={matches[0]} core.db=verified', flush=True)
 
 
 THUNAR_PROBE = r'''
@@ -515,6 +576,9 @@ class Manager:
             release, approval = self.approved_release()
         except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as exc:
             return {**self.staging_plan(state, None, use_cache), 'release_error': str(exc)}
+        return self.review_plan(state, release, approval, use_cache)
+
+    def review_plan(self, state, release, approval, use_cache=True):
         pending = state['pending']
         app_plan = None
         if pending and 'application' in pending:
@@ -548,13 +612,17 @@ class Manager:
 
     @contextmanager
     def boot(self, disk, home, tag, uefi=False, offline=False, home_format='raw',
-             headless=True, no_reboot=True, guarded=False, timeout=None, downloads=None):
+             headless=True, no_reboot=True, guarded=False, timeout=None, downloads=None, channel=None):
         with tempfile.TemporaryDirectory(prefix='managed-boot-', dir=self.directory) as name:
             work = Path(name)
             qmp = work / 'qmp.sock'
             firmware = vm.uefi_firmware(work) if uefi else None
             command = vm.qemu_command(disk, 'grub', headless=headless, qmp_path=qmp, firmware=firmware, no_reboot=no_reboot)
             command += ['-drive', f'file={str(home).replace(",", ",,")},format={home_format},if=virtio']
+            if channel is not None:
+                if home_format != 'raw' or downloads is not None:
+                    raise RuntimeError('Update requests are only available during a normal desktop session')
+                command += channel.devices(work)
             if downloads is not None:
                 if home_format != 'qcow2' or not tag.startswith('prepare-'):
                     raise RuntimeError('The package cache is restricted to staging')
@@ -563,12 +631,14 @@ class Manager:
                 index = command.index('-nic')
                 command[index + 1] = 'none'
             log = self.logs / f'arch-update-{tag}.log'
-            with vm.Guest(command, log, timeout=timeout or self.timeout) as guest:
+            with vm.Guest(command, log, timeout=timeout or self.timeout) as guest, ExitStack() as stack:
                 while not qmp.exists():
                     if guest.process.poll() is not None or time.monotonic() >= guest.deadline:
                         raise RuntimeError(f'No update QMP socket; see {log}')
                     time.sleep(.1)
                 guest.qmp = vm.QMP(qmp)
+                if channel is not None:
+                    stack.enter_context(channel.connect(work))
                 try:
                     guest.wait_for_shell()
                 except RuntimeError as error:
@@ -576,6 +646,8 @@ class Manager:
                         self.raise_boot_error(guest, error)
                     raise
                 yield guest
+                if channel is not None:
+                    channel.collect(guest)
 
     def raise_boot_error(self, guest, error):
         if 'Kernel panic' in guest.content() or guest.process.poll() is None:
@@ -590,7 +662,8 @@ class Manager:
         raise error  # Host/display/storage startup failures do not select another OS.
 
     @contextmanager
-    def guarded_boot(self, tag='first-boot', headless=True, uefi=False, timeout=BOOT_TIMEOUT, offline=False):
+    def guarded_boot(self, tag='first-boot', headless=True, uefi=False, timeout=BOOT_TIMEOUT, offline=False,
+                     channel=None):
         state = self.boot_selection()
         if state['trial'] is not None and state['trial']['phase'] == 'booting':
             state = self.recover_boot('interrupted_boot')
@@ -599,7 +672,8 @@ class Manager:
         confirmed = False
         try:
             with self.boot(self.disk(identifier), self.home, tag, uefi, offline,
-                           headless=headless, no_reboot=False, guarded=nonce is not None, timeout=timeout) as guest:
+                           headless=headless, no_reboot=False, guarded=nonce is not None, timeout=timeout,
+                           channel=channel) as guest:
                 if nonce is not None:
                     try:
                         guest.check(HOME_CHECK + BOOT_CHECK, 'NEKO_BOOT_READY_' + nonce)
@@ -617,7 +691,7 @@ class Manager:
             # The Guest context has stopped QEMU before changing pointers or hashes.
             recovered = self.recover_boot('desktop_not_ready')
             with self.boot(self.disk(recovered['active']), self.home, tag + '-recovered', uefi, offline,
-                           headless=headless, no_reboot=False, timeout=timeout) as guest:
+                           headless=headless, no_reboot=False, timeout=timeout, channel=channel) as guest:
                 guest.check(HOME_CHECK + BOOT_CHECK, 'NEKO_RECOVERED_DESKTOP_READY')
                 yield guest  # One fallback attempt; an unhealthy fallback stops here.
         except BaseException:
@@ -635,6 +709,8 @@ class Manager:
         for source, target in zip(APP_INPUTS, APP_CLIENT):
             self.upload_script(guest, vm.read_regular(self.root / source), target)
         guest.check('sudo -n bash /usr/local/lib/nekoos/apps/build.sh\n'
+                    'sudo -n install -Dm0644 /usr/local/lib/nekoos/apps/99-neko-update.rules '
+                    '/etc/udev/rules.d/99-neko-update.rules\n'
                     'sudo -n install -Dm0644 /usr/local/lib/nekoos/apps/session.desktop '
                     '/etc/xdg/autostart/neko-session-apps.desktop', 'NEKO_MANAGED_CLIENT_READY')
 
@@ -666,7 +742,7 @@ class Manager:
         guest.check('sudo -n bash -c ' + shlex.quote(script) +
                     f'\ntest "$(sha256sum {target} | cut -d" " -f1)" = {digest}', 'NEKO_HELPER_READY_' + nonce)
 
-    def run_transaction(self, guest, command, interrupt=False):
+    def run_transaction(self, guest, command, interrupt=False, progress=None):
         # A progress line from inside sudo does not mean the interactive shell
         # owns the terminal again. Only that shell can acknowledge completion.
         completed = 'NEKO_UPDATE_SHELL_' + uuid.uuid4().hex
@@ -678,13 +754,24 @@ class Manager:
             guest.process.wait(timeout=10)
             raise RuntimeError('QA interrupted a real ALPM transaction')
         try:
-            guest.wait(completed)
+            if progress is None:
+                guest.wait(completed)
+            else:
+                guest.wait(completed, observe=lambda text: progress(
+                    'install' if 'NEKO_UPDATE_DOWNLOAD_READY' in text.splitlines() else 'download'))
         except RuntimeError as error:
             # Only the helper's machine-readable status is interpreted. Never
             # display arbitrary lines from an untrusted remote response here.
             failed = re.findall(r'^NEKO_PACKAGE_ERROR code=([a-z_-]+) package=([a-zA-Z0-9@_+.-]+)$',
                                 guest.content(), re.M)
             if not failed:
+                for marker, category in (
+                    ('No network route', 'network'), ('Cannot synchronize the pinned', 'network'),
+                    ('Archive database checksum', 'download-checksum'), ('Unsupported foreign package', 'dependency'),
+                    ('Target is older than installed', 'dependency'), ('Package, size, repository', 'dependency'),
+                ):
+                    if re.search(r'^NEKO_(?:UPDATE|STAGE_APP)_ERROR: ' + re.escape(marker), guest.content(), re.M):
+                        raise PackageFailure(category, str(error)) from error
                 raise
             code, package = failed[-1]
             reasons = {'network': 'нет связи с архивами', 'not_found': 'файл не найден в архивах',
@@ -694,7 +781,7 @@ class Manager:
                        'shared-checksum': 'повреждён кэш загрузок. После discard проверьте cache-plan',
                        'signature_invalid': 'подпись не прошла проверку', 'signature_missing': 'нет подписи'}
             reason = reasons.get(code, 'проверка пакета не пройдена')
-            raise RuntimeError(f'{package} — {reason} ({code}). {error}') from error
+            raise PackageFailure(code, f'{package} — {reason} ({code}). {error}') from error
         if 'NEKO_UPDATE_PREPARED' not in guest.content().splitlines():
             raise RuntimeError('Update command exited without confirming preparation')
 
@@ -705,6 +792,16 @@ class Manager:
         if set(facts) != {'KERNEL', 'PACKAGES'} or SHA.fullmatch(facts['PACKAGES']) is None:
             raise RuntimeError('Missing guest release facts')
         return facts
+
+    def import_vm(self):
+        with vm.file_lock(self.root / 'out/arch/disks/.run-lock'):
+            verified = vm.verify_images(self.root)
+            original = self.root / 'out/arch/disks/system.qcow2'
+            source = vm.prepare_persistent(self.root, verified)[0] if os.path.lexists(original) else None
+            before = vm.sha256_file(source) if source is not None else None
+            self.initialize(verified, source)
+            if source is not None and vm.sha256_file(source) != before:
+                raise RuntimeError('Original VM changed during import')
 
     def initialize(self, verified, source=None):
         if os.path.lexists(self.state_path) or os.path.lexists(self.home) or any(self.directory.glob('gen-*.qcow2')):
@@ -734,22 +831,34 @@ class Manager:
                    'generations': {identifier: {'snapshot': 'imported', 'seal': None, 'facts': facts}}})
         print('NEKO_MANAGED_INIT_PASSED: copied system, separate home; original VM retained', flush=True)
 
-    def health(self, identifier, home, tag, uefi=False, extra='', home_format='raw', *, release_check=False):
-        with self.boot(self.disk(identifier), home, tag, uefi, offline=not release_check, home_format=home_format) as guest:
+    def health(self, identifier, home, tag, uefi=False, extra='', home_format='raw', *, release=None):
+        with self.boot(self.disk(identifier), home, tag, uefi, offline=not release, home_format=home_format) as guest:
             guest.check(HOME_CHECK + vm.SYSTEM_CHECK + BOOT_CHECK + '\n' + extra,
                         'NEKO_MANAGED_HEALTH_READY')
-            vm.check_network(guest, strict=release_check)
+            if release:
+                release_network(guest, release)
+            else:
+                vm.check_network(guest)
             guest.qmp.screenshot(self.previews / f'arch-update-{tag}.png')
             facts = self.facts(guest)
             guest.poweroff()
         return facts
 
-    def prepare(self, fault=None, use_cache=True, application=None):
+    def prepare(self, fault=None, use_cache=True, application=None, *, progress=None, reviewed_approval=None):
+        def checkpoint(phase):
+            # Never interrupt an in-flight ALPM operation or kill a running
+            # guest on cancellation. Stop only with the staging VM powered off.
+            if progress and progress(phase):
+                raise PrepareCancelled('Подготовка остановлена. Активная система не менялась.')
+
+        checkpoint('review')
         state = self.load()
         self.ensure_confirmed(state)
         if state['pending'] is not None:
             raise RuntimeError('A candidate already exists; activate it or discard it before preparing another')
         release, approval = self.approved_release()
+        if reviewed_approval is not None and reviewed_approval != approval['sha256']:
+            raise RuntimeError('Release changed after review')
         change = None
         if application is not None:
             import arch_managed_apps as applications
@@ -769,8 +878,10 @@ class Manager:
         if (identifier in state['generations'] or os.path.lexists(self.disk(identifier))
                 or os.path.lexists(self.private_home(identifier))):
             raise RuntimeError('Unexpected existing generation or temporary disk')
+        checkpoint('source')
         original_root = vm.sha256_file(self.disk(state['active']))
         original_home = vm.sha256_file(self.home)
+        checkpoint('copy')
         self.remember_release(approval)
         state['generations'][identifier] = {'snapshot': plan['target_snapshot'], 'seal': None, 'facts': {}}
         state['pending'] = {'id': identifier, 'phase': 'preparing', 'release': release, 'private_home': True,
@@ -783,6 +894,7 @@ class Manager:
             downloads, cache_id = self.downloads.prepare() if use_cache else (None, None)
             clone(self.disk(state['active']), self.disk(identifier))
             with self.staging_home(identifier) as private_home:
+                checkpoint('startup')
                 with self.boot(self.disk(identifier), private_home, 'prepare-' + (fault or 'normal'),
                                offline=fault == 'offline', home_format='qcow2', downloads=downloads) as guest:
                     guest.check(HOME_CHECK, 'NEKO_STAGE_HOME_READY')
@@ -790,7 +902,12 @@ class Manager:
                     self.mark_generation(guest, identifier)
                     if change:
                         self.install_app_client(guest)
-                        guest.check(applications.check_before(change), 'NEKO_APP_BEFORE_READY')
+                        try:
+                            guest.check(applications.check_before(change), 'NEKO_APP_BEFORE_READY')
+                        except RuntimeError as error:
+                            if re.search(r'^NEKO_APP_PIN_CONFLICT ', guest.content(), re.M):
+                                raise PackageFailure('pin', str(error)) from error
+                            raise PackageFailure('inventory', str(error)) from error
                     token = uuid.uuid4().hex
                     guest.check(f'printf %s {token} | sudo -n tee /run/neko-update-staging >/dev/null', 'NEKO_STAGING_READY')
                     command = ['sudo', '-n', '/usr/local/bin/neko-update', 'prepare', token, release['snapshot'],
@@ -823,30 +940,41 @@ class Manager:
                                     "    test \"$attempt\" -lt 30; sleep 1\n"
                                     "  done\n"
                                     "done", 'NEKO_QA_HOSTS_READY')
-                    self.run_transaction(guest, command, interrupt=fault == 'interrupt')
+                    if progress and progress('download'):
+                        guest.poweroff(timeout=150)
+                        raise PrepareCancelled('Подготовка остановлена до установки пакетов.')
+                    self.run_transaction(guest, command, interrupt=fault == 'interrupt', progress=progress)
                     if change:
                         guest.check(applications.check_after(change), 'NEKO_APP_AFTER_READY')
                     if fault == 'primary-down':
                         guest.check("sudo -k\nprintf 'neko\\n' | sudo -S -p '' cp -p /run/neko-qa-hosts /etc/hosts\n"
                                     'cmp /run/neko-qa-hosts /etc/hosts', 'NEKO_QA_HOSTS_RESTORED')
-                    guest.poweroff()
+                    if progress:
+                        progress('shutdown')
+                    # Permit one normal systemd stop timeout after package hooks.
+                    # The guest still has to acknowledge a clean power-off.
+                    guest.poweroff(timeout=150)
                 extra = applications.health_check(change) if change else ''
-                release_check = not change or change['full_upgrade']
+                release_check = release if not change or change['full_upgrade'] else None
+                checkpoint('bios')
                 facts = self.health(identifier, private_home, 'candidate', extra=extra, home_format='qcow2',
-                                    release_check=release_check)
+                                    release=release_check)
                 # Second firmware gate uses the same isolated home, never real user data.
+                checkpoint('uefi')
                 uefi_facts = self.health(identifier, private_home, 'candidate-uefi', uefi=True, extra=extra,
-                                         home_format='qcow2', release_check=release_check)
+                                         home_format='qcow2', release=release_check)
                 if uefi_facts != facts:
                     raise RuntimeError('BIOS and UEFI disagree on package or kernel versions')
                 if change and facts['PACKAGES'] != change['after_sha256']:
                     raise RuntimeError('Unexpected packages after application transaction')
             del state['pending']['private_home']
+            checkpoint('seal')
             if vm.sha256_file(self.disk(state['active'])) != original_root or vm.sha256_file(self.home) != original_home:
                 raise RuntimeError('Staging unexpectedly changed active system or home')
             subprocess.run(['qemu-img', 'check', '-q', '-f', 'qcow2', str(self.disk(identifier))], check=True)
             state['generations'][identifier]['seal'] = vm.sha256_file(self.disk(identifier))
             state['generations'][identifier]['facts'] = facts
+            checkpoint('finish')
             state['pending']['phase'] = 'ready'
             self.save(state)
             action = 'application candidate' if change else 'signed full upgrade'
@@ -1077,8 +1205,8 @@ wmctrl -xa Thunar
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('action', choices=('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard',
-                                        'forget-previous', 'run', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain',
-                                        'test-packages', 'test-apps', 'test-center', 'cache-plan', 'clean-cache', 'test-cache'))
+                                        'forget-previous', 'run', 'verify', 'center', 'test', 'test-boot', 'test-disks', 'test-chain',
+                                        'test-packages', 'test-apps', 'test-center', 'test-window', 'cache-plan', 'clean-cache', 'test-cache'))
     parser.add_argument('--no-cache', action='store_true', help='skip the separate download image for this preparation')
     parser.add_argument('--replace-previous', action='store_true',
                         help='retire the oldest recovery disk only after committing activation')
@@ -1108,6 +1236,10 @@ def main(argv=None):
     for tool in ('qemu-img', 'qemu-system-x86_64', 'mkfs.ext4'):
         if shutil.which(tool) is None:
             raise RuntimeError(f'Missing host tool: {tool}')
+    if args.action == 'center':
+        import arch_update_window
+        arch_update_window.run(ROOT, args.timeout)
+        return
     with vm.file_lock(ROOT / 'build/arch/.build.lock', shared=True), vm.file_lock(ROOT / 'out/arch/.managed.lock'):
         if args.action == 'test':
             test_updates(ROOT, args.timeout)
@@ -1132,20 +1264,17 @@ def main(argv=None):
             from arch_managed_apps_test import test_managed_apps
             test_managed_apps(ROOT, args.timeout, center=args.action == 'test-center')
             return
+        if args.action == 'test-window':
+            from arch_update_window_test import test_window
+            test_window(ROOT, args.timeout)
+            return
         if args.action == 'test-cache':
             from arch_cache_test import test_cache
             test_cache(ROOT, args.timeout)
             return
         manager = Manager(timeout=args.timeout)
         if args.action == 'init':
-            with vm.file_lock(ROOT / 'out/arch/disks/.run-lock'):
-                verified = vm.verify_images(ROOT)
-                original = ROOT / 'out/arch/disks/system.qcow2'
-                source = vm.prepare_persistent(ROOT, verified)[0] if os.path.lexists(original) else None
-                before = vm.sha256_file(source) if source is not None else None
-                manager.initialize(verified, source)
-                if source is not None and vm.sha256_file(source) != before:
-                    raise RuntimeError('Original VM changed during import')
+            manager.import_vm()
         elif args.action == 'status':
             print(json.dumps(manager.status(), indent=2, ensure_ascii=False))
         elif args.action == 'plan':

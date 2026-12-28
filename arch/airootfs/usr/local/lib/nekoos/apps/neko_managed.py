@@ -1,9 +1,14 @@
-"""Shared, read-only package calculations. Only the host can approve or stage a release."""
+"""Shared package calculations. Only the host can approve or stage a release."""
 import hashlib
+import json
 import os
+from pathlib import Path
+import re
+import stat
 
 import arch_app as base
 import neko_apps as apps
+import neko_session
 
 BROWSER = apps.LIBREWOLF
 VIEWER = base.IDENTITY
@@ -35,6 +40,52 @@ SYSTEM_UPDATES = ['firefox', 'firefox-i18n-ru', 'gdb', 'gdb-common', 'libpng', '
                   'mesa', 'openssl', 'pam', 'pcre2', 'tzdata']
 SYSTEM_DOWNLOAD = 165021147
 OPERATIONS = ('install', 'remove', 'update')
+PORT = 'org.nekoos.update.1'
+SENT = Path(f'/run/user/{os.getuid()}/nekoos-update-sent')
+
+
+def ticket(generation, plan):
+    """A fixed-size hint for one specific plan, never authorization or a command."""
+    if not neko_session.ID.fullmatch(generation) or not plan['full_upgrade'] or plan['id'] != BROWSER:
+        raise ValueError('Нет полного плана обновления LibreWolf.')
+    data = json.dumps([PORT, generation, plan], sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(data.encode('ascii')).hexdigest()
+
+
+def update_port():
+    try:
+        path = (Path('/dev/virtio-ports') / PORT).resolve(strict=True)
+        if (path.parent == Path('/dev') and re.fullmatch(r'vport[0-9]+p[0-9]+', path.name)
+                and path.is_char_device() and os.access(path, os.W_OK)):
+            return path
+    except OSError:
+        pass
+    return None
+
+
+def send_request(reviewed):
+    # Re-read pacman and both pins after the dialog. No update, sudo or shutdown in the guest.
+    updates = apps.overview(apps.local_catalog())['updates']
+    port = update_port()
+    if not reviewed or reviewed != updates.get('ticket') or port is None:
+        raise RuntimeError('План изменился или менеджер недоступен. Обновите сведения клавишей F5.')
+    fd = os.open(port, os.O_WRONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_NOCTTY)
+    try:
+        if not stat.S_ISCHR(os.fstat(fd).st_mode):
+            raise RuntimeError('Канал менеджера недоступен.')
+        # A second click or a second window must not send a second frame.
+        with SENT.open('xb') as marker:
+            try:
+                marker.write(reviewed.encode('ascii'))
+                marker.flush()
+                if os.write(fd, reviewed.encode('ascii')) != 64:
+                    raise RuntimeError('Запрос передан не полностью. Запустите VM заново.')
+            except BaseException:
+                SENT.unlink(missing_ok=True)
+                raise
+    finally:
+        os.close(fd)
+    return {'operation': 'request-update', 'sent': True}
 
 
 def current(record):
@@ -131,11 +182,19 @@ def update_preview(snapshot, listing):
         'Также обновятся — ' + ', '.join(plan['extra_packages']) + '.',
         '',
     ]
+    result = {'status': 'blocked' if blocked else 'preview', 'transaction': plan, 'blocked_by': blocked}
     if blocked:
         summary.append('Мешает закрепление — ' + ', '.join(blocked) + '. Проверьте карточку программы.')
+    elif update_port() is not None and (generation := neko_session.active()):
+        if os.path.lexists(SENT):
+            summary.append('Запрос уже отправлен. Сохраните работу и выключите NekoOS через меню Xfce. '
+                           'В окне менеджера на хосте проверьте план и подтвердите подготовку.')
+        else:
+            result['ticket'] = ticket(generation, plan)
+            summary.append('Передайте план менеджеру. Подготовку копии нужно подтвердить на хосте '
+                           'после выключения NekoOS через меню Xfce.')
     else:
         summary.append('Предварительный расчёт. Выключите VM и откройте менеджер NekoOS на хосте.')
     summary.append('Хост проверит подпись выпуска, место для копии и возможность возврата. '
                    'Документы останутся в общей домашней папке.')
-    return {'status': 'blocked' if blocked else 'preview', 'transaction': plan,
-            'blocked_by': blocked, 'summary': '\n'.join(summary)}
+    return {**result, 'summary': '\n'.join(summary)}

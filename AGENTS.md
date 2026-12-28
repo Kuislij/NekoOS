@@ -135,12 +135,15 @@ BIOS/UEFI-проверка перед переключением, явный о�
 Подтверждение готовит отдельную копию. Согласие на замену старого резерва
 требуется отдельно. Прогон всей цепочки — `bash os arch update test-apps`.
 В [центре приложений](docs/validation-app-center-2026-12-28.md) проверены
-поиск, установка и удаление Ristretto через polkit в обычной VM. Продолжайте
-[№25](https://github.com/Kuislij/NekoOS/issues/25) с подтверждения подготовки
-управляемого обновления из окна с [сохранением профиля](docs/app-profiles.md).
-План LibreWolf в Xfce доступен по Ctrl+3. Сверяйте его с менеджером через
-`bash os arch update test-center`. Подпись, место и состояние дисков
-проверяются на хосте. Очередь можно сверить через `python3 tools/check_tasks.py`.
+поиск, установка и удаление Ristretto через polkit в обычной VM.
+В [окне управления](docs/update-center.md) проверены [переход LibreWolf
+156 → 157 и возврат](docs/validation-update-center-2026-12-28.md). Запрос
+из Xfce по Ctrl+3 и Ctrl+U не разрешает операции на хосте. Подготовка,
+включение копии и замена резерва требуют отдельных решений. Сверяйте планы
+через `bash os arch update test-center`, оба окна через `bash os arch update test-window`.
+Продолжайте [№25](https://github.com/Kuislij/NekoOS/issues/25) со смены
+источника через [№21](https://github.com/Kuislij/NekoOS/issues/21).
+Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client` и
 `bash os arch iso test --no-build --headless --timeout 900 --apps`.

@@ -1,0 +1,2 @@
+# Only installed in managed guests. One write-only device, no access to the console.
+SUBSYSTEM=="virtio-ports", KERNEL=="vport*", ATTR{name}=="org.nekoos.update.1", OWNER="neko", MODE="0200"

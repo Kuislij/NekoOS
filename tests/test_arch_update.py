@@ -262,6 +262,75 @@ class ManagedUpdateTests(unittest.TestCase):
         self.state['pending']['application'] = {'id': apps.BROWSER, 'operation': 'install'}
         self.manager.save(self.state)
 
+    def test_graphical_and_console_plan_and_stale_release(self):
+        import arch_update_center as center
+        self.facts['PACKAGES'] = center.apps.INVENTORIES[center.apps.base.SNAPSHOT][('librewolf',)]
+        self.manager.save(self.state)
+        with center.locked(self.manager):
+            view = center.inspect(self.manager)
+            self.assertEqual(view.applications['update'], center.apps.execute(
+                self.manager, 'update', center.apps.BROWSER))
+            self.assertEqual(view.plan, self.manager.plan())
+            self.assertEqual(view.actions, {'run', 'update', 'remove'})
+            self.sign_release(2)
+            with self.assertRaisesRegex(RuntimeError, 'Release changed'):
+                center.perform(self.manager, view, 'update')
+        self.assertEqual(self.manager.load()['active'], self.old)
+        self.assertIsNone(self.manager.load()['pending'])
+
+    def test_graphical_cancel_keeps_source_home_and_failed_copy_separate(self):
+        import arch_update_center as center
+        self.facts['PACKAGES'] = center.apps.base.BASE
+        self.manager.save(self.state)
+        before = update.vm.sha256_file(self.manager.disk(self.old))
+        with center.locked(self.manager):
+            view = center.inspect(self.manager)
+            self.assertEqual(view.actions, {'run', 'system', 'install'})
+            with self.assertRaises(update.PrepareCancelled):
+                center.perform(self.manager, view, 'install', progress=lambda step: step == 'copy')
+            self.assertIsNone(self.manager.load()['pending'])
+            with self.assertRaises(update.PrepareCancelled):
+                center.perform(self.manager, view, 'install', progress=lambda step: step == 'startup')
+            failed = center.inspect(self.manager)
+            self.assertEqual(failed.state['pending']['phase'], 'failed')
+            self.assertEqual(failed.actions, {'discard'})
+            with self.assertRaises(center.Changed):
+                center.perform(self.manager, failed, 'activate')
+            center.perform(self.manager, failed, 'discard')
+            self.assertEqual(center.inspect(self.manager).actions, view.actions)
+        self.assertEqual(self.manager.home.read_bytes(), b'current user files')
+        self.assertEqual(before, update.vm.sha256_file(self.manager.disk(self.old)))
+
+    def test_graphical_trust_failure_never_enables_activation_and_does_not_remove_reserve(self):
+        import arch_update_center as center
+        self.app_candidate()
+        with center.locked(self.manager):
+            review = center.inspect(self.manager)
+            self.assertEqual(review.actions, {'discard', 'activate'})
+            (self.root / update.catalog.APPROVAL).unlink()
+            without_trust = center.inspect(self.manager)
+            self.assertEqual(without_trust.warning, 'trust')
+            self.assertEqual(without_trust.actions, {'discard'})
+            with self.assertRaises((RuntimeError, OSError)):
+                center.perform(self.manager, review, 'activate')
+            self.assertEqual(self.manager.load()['active'], self.old)
+            center.perform(self.manager, without_trust, 'discard')
+            self.assertEqual(center.inspect(self.manager).actions, {'run'})
+
+    def test_graphical_disk_busy_and_space_failures_prevent_preparation(self):
+        import arch_update_center as center
+        self.facts['PACKAGES'] = center.apps.base.BASE
+        self.manager.save(self.state)
+        with center.locked(self.manager):
+            with update.vm.exclusive_image(self.manager.home):
+                review = center.inspect(self.manager)
+                self.assertEqual(review.warning, 'busy')
+                self.assertEqual(review.actions, set())
+            with patch.object(update.storage, 'windows_volume', return_value={'volume': 'F:', 'free_bytes': 1}):
+                review = center.inspect(self.manager)
+                self.assertEqual(review.actions, {'run'})
+                self.assertIn('insufficient_space', review.applications['install']['blockers'])
+
     def test_same_snapshot_application_keeps_approval_and_needs_an_explicit_activation(self):
         import arch_managed_apps as apps
         self.app_candidate()

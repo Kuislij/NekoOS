@@ -639,9 +639,11 @@ class Guest:
     def content(self):
         return terminal_text(self.log.read_text(errors='replace'))
 
-    def wait(self, marker):
+    def wait(self, marker, *, observe=None):
         while time.monotonic() < self.deadline:
             content = self.content()
+            if observe is not None:
+                observe(content)
             lines = content.splitlines()
             if 'ARCH_GUEST_FAILED' in lines or 'Kernel panic' in content:
                 raise RuntimeError(f'Arch guest assertion failed while waiting for {marker}; see {self.log}')
@@ -672,13 +674,13 @@ class Guest:
         self.send(f'bash -c {shlex.quote(script)} || ' + marker_command('ARCH_GUEST_FAILED'))
         self.wait(marker)
 
-    def poweroff(self):
+    def poweroff(self, timeout=40):
         self.send("printf 'neko\\n' | sudo -S -p '' /usr/bin/systemctl poweroff")
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
             raise RuntimeError(f'Arch test deadline expired; see {self.log}')
         try:
-            self.process.wait(timeout=min(40, remaining))
+            self.process.wait(timeout=min(timeout, remaining))
         except subprocess.TimeoutExpired:
             raise RuntimeError(f'Arch guest did not power off; see {self.log}') from None
         if self.process.returncode != 0 or 'Power down' not in self.content():
@@ -774,14 +776,20 @@ def network_result(content, marker):
             'http_status': int(status) or None, 'curl_exit': int(code) if https != 'skipped' else None}
 
 
+class NetworkUnavailable(RuntimeError):
+    def __init__(self, result, message):
+        super().__init__(message)
+        self.result = result
+
+
 def require_network(result):
     if result['ipv4_route'] != 'present':
-        raise RuntimeError('Нет маршрута IPv4. Проверьте подключение виртуального адаптера.')
+        raise NetworkUnavailable(result, 'Нет маршрута IPv4. Проверьте подключение виртуального адаптера.')
     if result['network_manager'] != 'active':
-        raise RuntimeError('Служба NetworkManager не запущена.')
+        raise NetworkUnavailable(result, 'Служба NetworkManager не запущена.')
     if result['https'] != 'ready':
-        raise RuntimeError('Маршрут есть, но проверка HTTPS archlinux.org не пройдена. '
-                           f"Код curl {result['curl_exit']}, HTTP {result['http_status'] or 'нет ответа'}.")
+        raise NetworkUnavailable(result, 'Маршрут есть, но проверка HTTPS archlinux.org не пройдена. '
+                                 f"Код curl {result['curl_exit']}, HTTP {result['http_status'] or 'нет ответа'}.")
 
 
 def check_network(guest, *, strict=False, blocked=False):

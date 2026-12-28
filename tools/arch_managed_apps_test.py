@@ -117,8 +117,57 @@ grep -F "$profile" "$current"
     return script
 
 
+def check_small_window(guest, manager):
+    """Make sure keyboard success does not mask controls outside the screen."""
+    from arch_center_test import UI
+    bounds = r'''
+check_bounds() {
+    local X Y WIDTH HEIGHT name value
+    while IFS='=' read -r name value; do
+        case "$name" in
+            X|Y|WIDTH|HEIGHT)
+                [[ $value =~ ^-?[0-9]+$ ]] || return 1
+                printf -v "$name" %s "$value" ;;
+        esac
+    done < <(xdotool getwindowgeometry --shell "$(xdotool getactivewindow)")
+    printf 'NEKO_SMALL_WINDOW %d %d %d %d\n' "$X" "$Y" "$WIDTH" "$HEIGHT"
+    (( X >= 0 && Y >= 0 && WIDTH > 0 && HEIGHT > 0 && X + WIDTH <= 640 && Y + HEIGHT <= 480 ))
+}
+'''
+    guest.check(UI + bounds + r'''
+xdotool getdisplaygeometry > "$XDG_RUNTIME_DIR/neko-screen"
+xrandr -s 640x480
+sleep 2
+test "$(xdotool getdisplaygeometry)" = '640 480'
+gtk-launch neko-apps </dev/null >/dev/null 2>&1
+focus_class Neko-apps-gtk
+sleep 1
+check_bounds
+''', 'NEKO_SMALL_CARD_READY')
+    guest.qmp.screenshot(manager.previews / 'app-center-small-card.png')
+    guest.check(UI + bounds + r'''
+key ctrl+3
+focus_title 'Обновления — Приложения NekoOS'
+sleep 1
+check_bounds
+''', 'NEKO_SMALL_PREVIEW_READY')
+    guest.qmp.screenshot(manager.previews / 'app-center-small-updates.png')
+    guest.check(UI + bounds + r'''
+key ctrl+u
+focus_title 'Передача плана — Приложения NekoOS'
+check_bounds
+key Escape
+focus_title 'Обновления — Приложения NekoOS'
+key alt+F4
+read -r width height < "$XDG_RUNTIME_DIR/neko-screen"
+xrandr -s "$width"x"$height"
+sleep 2
+test "$(xdotool getdisplaygeometry)" = "$width $height"
+''', 'NEKO_SMALL_RESTORED')
+
+
 def check_center(guest, manager, source, tag):
-    """Compare the guest read-only calculation against the independently approved host plan."""
+    """Compare the guest calculation against the independently approved host plan."""
     from arch_center_test import UI
     release, _ = manager.approved_release()
     plan = apps.transaction(source, release, {'operation': 'update', 'id': apps.BROWSER})
@@ -132,6 +181,7 @@ u = data["updates"]
 assert data["mode"] == "managed" and u["status"] == "{status}" and u["online_check"] is False
 assert hashlib.sha256(json.dumps(u["transaction"], sort_keys=True).encode()).hexdigest() == "{digest}"
 assert u["blocked_by"] == {['Firefox'] if status == 'blocked' else []!r}
+assert bool(u.get('ticket')) == {status == 'preview'}
 '''
         guest.check(UI + keys + """
 focus_title 'Обновления — Приложения NekoOS'
@@ -141,6 +191,8 @@ neko-apps overview --json | python3 -IB -c """ + shlex.quote(test),
         guest.qmp.screenshot(manager.previews / ('app-center-' + status + '.png'))
         print('NEKO_UPDATE_CENTER', status, digest, flush=True)
 
+    if tag == 'install':
+        check_small_window(guest, manager)
     observe('preview' if tag == 'install' else 'unchanged', r'''
 gtk-launch neko-apps </dev/null >/dev/null 2>&1
 focus_class Neko-apps-gtk
@@ -148,16 +200,39 @@ sleep 1
 key ctrl+3
 ''')
     if tag == 'install':
+        guest.check(UI + r'''
+key ctrl+u
+focus_title 'Передача плана — Приложения NekoOS'
+key Return
+focus_title 'Обновления — Приложения NekoOS'
+test ! -e "$XDG_RUNTIME_DIR/nekoos-update-sent"
+''', 'NEKO_UPDATE_CENTER_CANCELLED')
         observe('blocked', r'''
 neko-apps pin org.mozilla.firefox --source arch --json
 key F5
 ''')
         guest.check(UI + r'''
+key ctrl+u
+if wmctrl -l | grep -F 'Передача плана'; then exit 1; fi
 neko-apps unpin org.mozilla.firefox --json
 key F5
 sleep 1
 neko-apps overview --json | python3 -IB -c 'import json,sys; assert json.load(sys.stdin)["updates"]["status"] == "preview"'
+key ctrl+u
+focus_title 'Передача плана — Приложения NekoOS'
 ''', 'NEKO_UPDATE_CENTER_UNPINNED')
+        guest.qmp.screenshot(manager.previews / 'app-center-confirm.png')
+        guest.check(UI + r'''
+accept_plan
+focus_title 'Обновления — Приложения NekoOS'
+attempt=0
+until test -s "$XDG_RUNTIME_DIR/nekoos-update-sent"; do
+    attempt=$((attempt+1)); test "$attempt" -le 40; sleep .25
+done
+sleep 1
+neko-apps overview --json | python3 -IB -c 'import json,sys; assert "ticket" not in json.load(sys.stdin)["updates"]'
+''', 'NEKO_UPDATE_CENTER_SENT')
+        guest.qmp.screenshot(manager.previews / 'app-center-sent.png')
     guest.check(UI + """
 focus_title 'Обновления — Приложения NekoOS'
 key alt+F4
@@ -168,7 +243,12 @@ if wmctrl -lx | grep -i neko-apps-gtk; then exit 1; fi
 
 def boot(manager, identifier, tag, version, uefi=False, recovery=None, center=None):
     print('NEKO_MANAGED_APPS_BOOT', tag, flush=True)
-    with manager.guarded_boot(tag='app-' + tag, uefi=uefi, timeout=manager.timeout, offline=True) as guest:
+    channel = None
+    if center is not None:
+        from arch_update_center import RequestPort
+        channel = RequestPort()
+    with manager.guarded_boot(tag='app-' + tag, uefi=uefi, timeout=manager.timeout, offline=True,
+                              channel=channel) as guest:
         if recovery is not None:
             recovery['to_desktop_ms'] = round((time.monotonic() - recovery['start']) * 1000)
         state = manager.load(check_disks=False)
@@ -215,7 +295,13 @@ done
             center[tag] = check_center(guest, manager, state['generations'][identifier], tag)
         facts = manager.facts(guest)
         require(state['generations'][identifier]['facts'] == facts, 'Version set changed at boot')
-        guest.poweroff()
+        guest.poweroff(timeout=150)
+    if channel:
+        require(channel.clean, 'The VM did not send a guest shutdown event')
+        if tag == 'install':
+            require(channel.matches(identifier, center[tag]), 'Guest request differs from the verified transaction')
+        else:
+            require(channel.payload is None, 'An unchanged generation sent a request')
     listed(manager, version)
     return facts
 
@@ -245,7 +331,8 @@ def scenario(manager, verified, center=False):
                 'observed_plans': previews, 'offline_desktop': ['bios', 'uefi'],
                 'firefox_pin_blocked': True, 'host_cli_matched': True,
                 'document_reopened': True, 'default_browser_preserved': True,
-                'scope': 'GTK preview only, staging and activation via host CLI'}
+                'guest_request_verified': True, 'cancelled_request': True,
+                'scope': 'GTK confirmation and host comparison, staging and activation via host CLI'}
     recovery = {'start': time.monotonic(), 'scope': 'manual rollback, BIOS, offline'}
     command(manager, 'rollback')
     restored = boot(manager, old, 'rollback', first, recovery=recovery)
@@ -267,21 +354,25 @@ def scenario(manager, verified, center=False):
             'bios_uefi_staging': True, 'busy_candidate_refused': True, 'explicit_packages_preserved': True}
 
 
-def test_managed_apps(root, timeout, center=False):
-    name = 'center' if center else 'apps'
+def test_managed_apps(root, timeout, center=False, window=False):
+    name = 'window' if window else 'center' if center else 'apps'
     report = root / f'build/logs/arch-managed-{name}-summary.json'
     update.atomic_json(report, {'result': 'running'})
-    sources = (*INPUTS, 'tools/arch_center_test.py', 'tools/arch_apps_test.py') if center else INPUTS
+    sources = (*INPUTS, 'tools/arch_center_test.py', 'tools/arch_apps_test.py',
+               'tools/arch_update_center.py') if center else INPUTS
+    if window:
+        import arch_update_window_test as graphical
+        sources = tuple(dict.fromkeys((*sources, *graphical.INPUTS)))
     inputs = {path: sha256_file(root / path) for path in sources}
     verified = verify_images(root)
     with tempfile.TemporaryDirectory(prefix='ma-', dir=root / 'build') as temporary:
         work = Path(temporary)
-        for path in INPUTS:
+        for path in sources:
             (work / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / path, work / path)
         manager = update.Manager(work, timeout=timeout)
         try:
-            result = scenario(manager, verified, center=center)
+            result = graphical.scenario(manager, verified) if window else scenario(manager, verified, center=center)
         finally:
             for path in manager.logs.glob('arch-update-*.log'):
                 with open_guarded_log(report.parent / (name + '-' + path.name)) as output:
@@ -292,4 +383,4 @@ def test_managed_apps(root, timeout, center=False):
     require(inputs == {path: sha256_file(root / path) for path in sources}, 'Application test inputs changed')
     update.atomic_json(report, {'result': 'passed', 'inputs_sha256': inputs,
                                'base_sha256': verified[1]['system-template.img'], **result})
-    print('NEKO_MANAGED_CENTER_PASSED' if center else 'NEKO_MANAGED_APPS_PASSED', flush=True)
+    print(f'NEKO_MANAGED_{name.upper()}_PASSED', flush=True)

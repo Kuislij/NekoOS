@@ -650,6 +650,9 @@ def main(argv=None):
     access.add_argument('--json', action='store_true')
     commands.add_parser('list').add_argument('--json', action='store_true')
     commands.add_parser('overview').add_argument('--json', action='store_true')
+    transfer = commands.add_parser('request-update', allow_abbrev=False)
+    transfer.add_argument('--ticket', required=True)
+    transfer.add_argument('--json', action='store_true')
     for action in ('install', 'remove'):
         transaction = commands.add_parser(action, allow_abbrev=False)
         transaction.add_argument('identity')
@@ -682,6 +685,18 @@ def main(argv=None):
     operation = args.pop('operation')
     machine = args.pop('json', False)
     desktop = args.pop('desktop', False)
+    if operation == 'request-update':
+        import neko_managed
+        try:
+            result = neko_managed.send_request(args['ticket'])
+        except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as exc:
+            if not machine:
+                raise
+            message = str(exc) if isinstance(exc, RuntimeError) else 'Не удалось передать план. Нажмите F5.'
+            print(json.dumps({'operation': operation, 'sent': False, 'error': message}, ensure_ascii=False))
+            return 1
+        print(json.dumps(result) if machine else 'План отправлен. Сохраните работу и выключите NekoOS через меню Xfce.')
+        return 0
     if operation == 'preview':
         print(neko_access.preview(args['file']))
         return 0
