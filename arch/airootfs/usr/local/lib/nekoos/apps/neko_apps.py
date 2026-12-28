@@ -127,7 +127,12 @@ def local_snapshot():
 
 
 def local_catalog():
-    return catalog_for_snapshot(local_snapshot())
+    snapshot = local_snapshot()
+    catalog = catalog_for_snapshot(snapshot)
+    if snapshot == TESTING_SNAPSHOT and Path('/usr/bin/flatpak').is_file():
+        import neko_flatpak
+        return neko_flatpak.enrich(sys.modules[__name__], catalog)
+    return catalog
 
 
 def version_compare(provider, left, right):
@@ -162,6 +167,7 @@ def search(catalog, query):
     rows = []
     for app in catalog['applications']:
         labels = [app[field] for field in ('id', 'name', 'publisher', 'summary')]
+        labels.extend(source_aliases(catalog, app['id']))
         labels.extend(ALIASES.get(app['id'], ()))
         labels.extend(item['package'] for item in app['variants'])
         if all(any(term in label.casefold() for label in labels) for term in terms):
@@ -169,6 +175,14 @@ def search(catalog, query):
             row['packages'] = sorted({item['package'] for item in app['variants']})
             rows.append(row)
     return sorted(rows, key=lambda row: row['id'])
+
+
+def source_aliases(catalog, identity):
+    if 'neko-flatpak' in catalog['interfaces']:
+        import neko_flatpak
+        if neko_flatpak.available(catalog, identity):
+            return ['Flatpak', 'Flathub', 'Флатпак']
+    return []
 
 
 def lookup(catalog, identity):
@@ -411,7 +425,11 @@ def plan(catalog, identity, pin=None, order=SOURCES, source=None, allow_aur=Fals
 def preference(catalog, identity, operation, **options):
     path = pin_path(identity)
     if operation == 'plan':
-        return plan(catalog, identity, read_pin(path, identity), **options)
+        current = read_pin(path, identity)
+        if not current and not options.get('source') and 'neko-flatpak' in catalog['interfaces']:
+            import neko_flatpak
+            options['source'] = neko_flatpak.default_provider(sys.modules[__name__], catalog, identity)
+        return plan(catalog, identity, current, **options)
     with pin_lock(path.with_suffix('.lock')):
         current = read_pin(path, identity)
         if operation == 'unpin':
@@ -456,16 +474,31 @@ def installed_launcher(record):
     return path
 
 
+def can_open(record):
+    item = record.get('selected') or {}
+    if item.get('provider') == 'flatpak' and 'neko-flatpak' in item.get('requires', ()):
+        return not item['reasons'] and not record.get('migration') and os.geteuid() != 0
+    return installed_launcher(record) is not None
+
+
 def launch(catalog, identity, urls=()):
     record = preference(catalog, identity, 'plan')
+    item = record.get('selected') or {}
+    if item.get('provider') == 'flatpak' and can_open(record):
+        import neko_flatpak
+        return neko_flatpak.open_app(sys.modules[__name__], identity, urls, item['revision'])
     path = installed_launcher(record)
     if not path:
         raise RuntimeError('Подходящая установленная сборка не найдена. Проверьте версию и источник.')
     if identity in neko_session.BROWSERS and neko_session.active():
         return neko_session.open_browser(sys.modules[__name__], identity, record['selected']['package_version'], urls)
+    files = []
     if urls:
-        raise RuntimeError('Адреса поддержаны только для управляемого профиля браузера.')
-    subprocess.run(['/usr/bin/gio', 'launch', str(path)], check=True, timeout=15, cwd=Path.home(),
+        if len(urls) != 1 or not source_aliases(catalog, identity):
+            raise RuntimeError('Для этой программы открытие выбранного документа не поддерживается.')
+        import neko_flatpak
+        files.append(str(neko_flatpak.document_path(urls[0])))
+    subprocess.run(['/usr/bin/gio', 'launch', str(path), *files], check=True, timeout=15, cwd=Path.home(),
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -491,6 +524,7 @@ MESSAGES = {
 
 PROVIDER_NAMES = {'arch': 'Arch', 'aur': 'AUR', 'ubuntu': 'Ubuntu', 'debian': 'Debian', 'flatpak': 'Flatpak'}
 DISPLAY_NAMES = {
+    'neko-flatpak': 'Flatpak и порталы', 'selected-file': 'выбранный документ', 'clipboard': 'буфер X11',
     'x11': 'X11', 'gtk3': 'GTK 3', 'dbus': 'D-Bus', 'network': 'сеть', 'session-bus': 'шина сеанса',
     'user-files': 'файлы пользователя', 'browse-home': 'домашняя папка', 'create-folder': 'создание папок',
     'version-query': 'определение версии', 'open-file': 'открытие файла', 'open-window': 'открытие окна'
@@ -550,9 +584,15 @@ def installed_apps(catalog, listing=None):
     if listing is None:
         listing = arch_app.query('/usr/bin/pacman', '-Q')
     packages = dict(line.split(' ', 1) for line in listing.splitlines())
-    return [{'id': app['id'], 'name': app['name'], 'package': package, 'version': packages[package]}
+    rows = [{'id': app['id'], 'name': app['name'], 'package': package, 'version': packages[package]}
             for app in catalog['applications'] if app['id'] in LAUNCHERS
             for package, _ in [LAUNCHERS[app['id']]] if package in packages]
+    for app in catalog['applications']:
+        for item in app['variants']:
+            if item['provider'] == 'flatpak' and 'neko-flatpak' in item['requires']:
+                rows.append({'id': app['id'], 'name': app['name'] + ' (Flatpak)', 'provider': 'flatpak',
+                             'package': app['id'], 'version': item['package_version'], 'commit': item['revision']})
+    return rows
 
 
 def desktop_mode():
@@ -566,21 +606,25 @@ def desktop_mode():
 def overview(catalog):
     mode = desktop_mode()
     listing = arch_app.query(arch_app.PACMAN, '-Q') if mode == 'managed' else None
-    installed = {row['id']: row for row in installed_apps(catalog, listing)}
+    versions = installed_apps(catalog, listing)
+    installed = {}
+    for app in versions:
+        installed.setdefault(app['id'], app)
     rows = []
     for row in search(catalog, ''):
         identity = row['id']
         present = installed.get(identity)
-        if not present and not (identity == arch_app.IDENTITY and mode == 'disk'):
+        aliases = source_aliases(catalog, identity)
+        if not present and not aliases and not (identity == arch_app.IDENTITY and mode == 'disk'):
             continue
-        rows.append({**row, 'aliases': ALIASES.get(identity, []), 'installed': bool(present),
+        rows.append({**row, 'aliases': ALIASES.get(identity, []) + aliases, 'installed': bool(present),
                      'version': present['version'] if present else None})
     notes = {'live': 'Сеанс Live работает в памяти. Чтобы обновить его, загрузите новый проверенный образ.',
              'managed': 'Обновление всей системы подготовьте в менеджере NekoOS после выключения этой VM. '
                         'Предыдущее поколение можно вернуть вместе с текущими документами.',
              'disk': 'Отдельное обновление системных библиотек отключено. Для обновления всего снимка '
                      'и возврата к предыдущей версии используйте управляемую VM.'}
-    updates = {'online_check': False, 'summary': notes[mode], 'installed': list(installed.values())}
+    updates = {'online_check': False, 'summary': notes[mode], 'installed': versions}
     if mode == 'managed' and LIBREWOLF in installed:
         import neko_managed
         updates.update(neko_managed.update_preview(local_snapshot(), listing))
@@ -588,10 +632,16 @@ def overview(catalog):
             'updates': updates}
 
 
-def desktop_card(record):
+def desktop_card(record, catalog=None):
     mode = desktop_mode()
     selected = record.get('selected')
     result = {'mode': mode, 'free_bytes': shutil.disk_usage('/').free, 'transaction': None}
+    if catalog and source_aliases(catalog, record.get('id')):
+        result['sources'] = True
+        result['free_bytes'] = shutil.disk_usage(Path.home()).free
+        if selected and selected['provider'] == 'flatpak':
+            return {**result, 'note': 'Запуск через Flatpak. Для выбора документа откройте «Источники».'}
+        return {**result, 'note': 'Открыть, установить или сменить сборку можно в разделе «Источники».'}
     if not selected or record.get('migration') or selected['provider'] != 'arch':
         return {**result, 'note': 'Проверьте источник, доступы, версию и доверие к сборке.'}
     if mode == 'live':
@@ -653,6 +703,12 @@ def main(argv=None):
     transfer = commands.add_parser('request-update', allow_abbrev=False)
     transfer.add_argument('--ticket', required=True)
     transfer.add_argument('--json', action='store_true')
+    adapter = commands.add_parser('flatpak', allow_abbrev=False)
+    adapter.add_argument('action')
+    adapter.add_argument('identity')
+    adapter.add_argument('document', nargs='?')
+    adapter.add_argument('--confirm', metavar='TICKET')
+    adapter.add_argument('--json', action='store_true')
     for action in ('install', 'remove'):
         transaction = commands.add_parser(action, allow_abbrev=False)
         transaction.add_argument('identity')
@@ -685,6 +741,11 @@ def main(argv=None):
     operation = args.pop('operation')
     machine = args.pop('json', False)
     desktop = args.pop('desktop', False)
+    if operation == 'flatpak':
+        if local_snapshot() != TESTING_SNAPSHOT or not Path('/usr/bin/flatpak').is_file():
+            raise RuntimeError('Включите поддержку Flatpak в менеджере управляемой VM.')
+        import neko_flatpak
+        return neko_flatpak.command(sys.modules[__name__], machine=machine, **args)
     if operation == 'request-update':
         import neko_managed
         try:
@@ -751,9 +812,9 @@ def main(argv=None):
     rendered = describe(record)
     if machine:
         if operation in ('plan', 'pin'):
-            record['can_open'] = installed_launcher(record) is not None
+            record['can_open'] = can_open(record)
         if desktop:
-            record['desktop'] = desktop_card(record)
+            record['desktop'] = desktop_card(record, catalog)
         heading, details = ('', '') if 'results' in record else decision(record)
         print(json.dumps({**record, 'explanation': rendered, 'heading': heading, 'details': details},
                          ensure_ascii=False, indent=2))

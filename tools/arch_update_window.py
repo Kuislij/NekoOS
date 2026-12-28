@@ -7,10 +7,11 @@ import arch_update_center as center
 from arch_update_center import shared
 
 TITLE = 'Управление NekoOS'
-PREPARE = ('update', 'install', 'remove', 'system')
+PREPARE = ('update', 'install', 'remove', 'system', 'flatpak')
 BUTTONS = {
     'init': ('Создать VM', 'n'), 'run': ('Запустить NekoOS', 'r'),
     'install': ('Установить LibreWolf', 'i'), 'remove': ('Удалить LibreWolf', 'd'),
+    'flatpak': ('Включить Flatpak', 'f'),
     'system': ('Обновить систему', 's'), 'update': ('Подготовить обновление', 'u'),
     'activate': ('Включить копию', 'a'), 'discard': ('Удалить копию', 'x'),
     'rollback': ('Вернуться к резерву', 'b'),
@@ -84,9 +85,14 @@ def generation(state, key):
     try:
         version, packages = shared.current(record)
         browser = 'LibreWolf ' + shared.WOLF[version][0] if 'librewolf' in packages else 'Без LibreWolf'
+        if 'flatpak' in packages:
+            browser += '  ·  Flatpak'
     except RuntimeError:
         version, browser = 'Локальная версия', 'Состав не подтверждён'
-    return f'{version}  ·  {value[4:12]}\n{browser}'
+    message = f'{version}  ·  {value[4:12]}\n{browser}'
+    if key == 'previous' and (state.get('last_recovery') or {}).get('failed') == value:
+        message += '\nПоследняя проверка этой копии прервалась' if state['last_recovery']['cause'] == 'interrupted_boot' else '\nС этой копией был сбой запуска'
+    return message
 
 
 def capacity(storage):
@@ -104,7 +110,13 @@ def description(item):
     version = item['version']
     if item['full_upgrade']:
         version = f"{item['installed_version']} → {version}"
-    lines = [f'{text} LibreWolf {version}  ·  Arch / extra']
+    title = 'поддержки Flatpak' if item['id'] == shared.SUPPORT else 'LibreWolf'
+    lines = [f'{text} {title} {version}  ·  Arch / extra']
+    if item['id'] == shared.SUPPORT:
+        count = len(item['extra_packages'])
+        size = item['installed_bytes_including_dependencies'] / 2**20
+        lines += [f'Системные пакеты и порталы доступа к файлам. Всего {count + 1} пакетов, {size:.1f} МиБ.',
+                  'Приложения из Flathub устанавливаются отдельно в домашнюю папку.']
     if item['full_upgrade']:
         lines.append(f"Вся система   {item['current_snapshot']} → {item['target_snapshot']}")
         lines.append('Также обновятся ' + ', '.join(item['extra_packages']) + '.')
@@ -119,7 +131,9 @@ def confirmation(view, action):
         return ('Создать отдельную управляемую VM из обычной VM или проверенного шаблона? '
                 'Понадобятся место для копии и отдельный диск для домашней папки.')
     if action == 'rollback':
-        return ('Вернуться к системе\n' + generation(state, 'previous') +
+        retry = (state.get('last_recovery') or {}).get('failed') == state['previous']
+        question = 'Повторно проверить запуск этой копии?' if retry else 'Вернуться к системе?'
+        return (question + '\n' + generation(state, 'previous') +
                 '\n\nТекущая версия станет резервной. Документы останутся в общей домашней папке.')
     if action == 'discard':
         return ('Удалить только копию ' + state['pending']['id'] +
@@ -174,6 +188,10 @@ def overview(view):
         return ('Доступен новый снимок', 'Можно обновить всю систему до ' + view.release['snapshot'] +
                 ' или отдельно установить LibreWolf из текущего снимка.')
     if 'already_active' in view.plan['prepare_blockers']:
+        if 'flatpak' in view.actions:
+            return ('Доступен дополнительный источник приложений',
+                    description(view.applications['flatpak']) + '\n\nЗависимости\n' +
+                    ', '.join(view.applications['flatpak']['extra_packages']))
         return 'Установлен текущий выпуск', 'В подписанном каталоге testing нет более нового снимка.'
     return 'Подготовка недоступна', 'Проверьте свободное место и состав системных дисков.'
 
@@ -238,7 +256,8 @@ class Window:
         root.pack_start(Gtk.Separator(), False, False, 0)
         self.buttons = {}
         row = Gtk.Box(spacing=10)
-        for action in ('init', 'run', 'rollback', 'discard', 'remove', 'install', 'system', 'update', 'activate'):
+        for action in ('init', 'run', 'rollback', 'discard', 'remove', 'install', 'flatpak',
+                       'system', 'update', 'activate'):
             title, key = BUTTONS[action]
             button = Gtk.Button.new_with_label(title)
             button.set_no_show_all(True)

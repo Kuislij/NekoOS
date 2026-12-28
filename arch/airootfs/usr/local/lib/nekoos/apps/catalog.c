@@ -9,7 +9,7 @@
 typedef struct {
     GtkWidget *window, *layout, *list, *search, *target;
     GtkWidget *title, *subtitle, *icon, *version, *note, *spinner;
-    GtkWidget *tabs[3], *updates, *install, *side, *transfer;
+    GtkWidget *tabs[3], *updates, *install, *side, *transfer, *sources;
     char *ticket;
     GtkWidget *status, *details, *action, *stack, *open;
     json_t *record;
@@ -70,6 +70,7 @@ static void clear_record(void) {
     gtk_widget_set_sensitive(ui.action, FALSE);
     gtk_widget_hide(ui.open);
     gtk_widget_hide(ui.install);
+    gtk_widget_hide(ui.sources);
     gtk_label_set_text(GTK_LABEL(ui.note), "");
     gtk_label_set_text(GTK_LABEL(ui.version), "");
     gtk_button_set_label(GTK_BUTTON(ui.action), "Закрепить сборку");
@@ -246,8 +247,10 @@ static void display(json_t *response) {
     json_t *plan = json_object_get(desktop, "transaction");
     gboolean present = json_is_true(json_object_get(response, "can_open"));
     g_autofree char *free_space = g_format_size(json_integer_value(json_object_get(desktop, "free_bytes")));
+    gboolean sources = json_is_true(json_object_get(desktop, "sources"));
+    gtk_widget_set_visible(ui.sources, sources);
     g_autofree char *version = g_strdup_printf("%s   ·   %s   ·   Свободно %s",
-        present ? "Установлено" : json_is_object(plan) ? "Можно установить" : "Запуск недоступен",
+        present ? "Установлено" : (sources || json_is_object(plan)) ? "Можно установить" : "Запуск недоступен",
         json_is_object(choice) ? field(choice, "package_version") : "Сборка не выбрана", free_space);
     gtk_label_set_text(GTK_LABEL(ui.version), version);
     gtk_label_set_text(GTK_LABEL(ui.note), field(desktop, "note"));
@@ -287,6 +290,30 @@ static void open_app(void) {
     }
     gtk_widget_set_sensitive(ui.open, FALSE);
     g_subprocess_wait_check_async(child, NULL, opened, GUINT_TO_POINTER(ui.serial));
+}
+
+static void sources_closed(GObject *child, GAsyncResult *result, gpointer unused) {
+    (void)unused;
+    g_autoptr(GError) error = NULL;
+    gboolean ok = g_subprocess_wait_check_finish(G_SUBPROCESS(child), result, &error);
+    ui.changing = FALSE;
+    gtk_widget_set_sensitive(ui.window, TRUE);
+    if (ok) request("overview");
+    else show_error("Не удалось открыть источники. Проверьте поддержку Flatpak в этом поколении.");
+}
+
+static void sources_dialog(void) {
+    if (ui.changing || !ui.record || !ui.identity || !gtk_widget_get_visible(ui.sources)) return;
+    g_autoptr(GError) error = NULL;
+    g_autoptr(GSubprocess) child = g_subprocess_new(G_SUBPROCESS_FLAGS_NONE, &error, CLI,
+                                                   "flatpak", "window", ui.identity, NULL);
+    if (!child) {
+        show_error(error->message);
+        return;
+    }
+    ui.changing = TRUE;
+    gtk_widget_set_sensitive(ui.window, FALSE);
+    g_subprocess_wait_check_async(child, NULL, sources_closed, NULL);
 }
 
 static void finished(GObject *child, GAsyncResult *result, gpointer token) {
@@ -514,12 +541,17 @@ static GtkWidget *detail(void) {
     gtk_widget_set_sensitive(ui.action, FALSE);
     pack(actions, ui.action, FALSE);
     pack(actions, label("", NULL), TRUE);
+    ui.sources = gtk_button_new_with_label("Источники");
+    gtk_widget_set_tooltip_text(ui.sources, "Arch и Flatpak   Ctrl+S");
+    gtk_widget_set_no_show_all(ui.sources, TRUE);
+    pack(actions, ui.sources, FALSE);
     ui.install = gtk_button_new_with_label("Установить");
     gtk_widget_set_tooltip_text(ui.install, "Показать план операции   Ctrl+I");
     gtk_widget_set_no_show_all(ui.install, TRUE);
     pack(actions, ui.install, FALSE);
     pack(view, actions, FALSE);
     g_signal_connect(ui.install, "clicked", G_CALLBACK(package_dialog), NULL);
+    g_signal_connect(ui.sources, "clicked", G_CALLBACK(sources_dialog), NULL);
     g_signal_connect(ui.action, "clicked", G_CALLBACK(confirm), NULL);
     g_signal_connect(ui.open, "clicked", G_CALLBACK(open_app), NULL);
     return view;
@@ -566,6 +598,10 @@ static gboolean key_pressed(GtkWidget *widget, GdkEventKey *event, gpointer unus
     }
     if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_i) {
         package_dialog();
+        return TRUE;
+    }
+    if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_s) {
+        sources_dialog();
         return TRUE;
     }
     if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_u) {

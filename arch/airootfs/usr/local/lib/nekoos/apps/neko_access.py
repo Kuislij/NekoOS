@@ -31,6 +31,16 @@ ADAPTERS = {
 def disclosure(identity, variant):
     source = variant['provider']
     native = source == 'arch'
+    if source == 'flatpak' and 'neko-flatpak' in variant.get('requires', ()):
+        from flatpak_store import permissions
+        access = permissions(identity)
+        allowed = dict.fromkeys(RESOURCES, 'unknown')
+        allowed.update({'selected-file': access['selected_file'], 'user-files': 'portal-only',
+                        'network': 'blocked', 'x11': 'shared', 'clipboard': 'shared',
+                        'session-bus': 'filtered', 'gpu': 'blocked', 'audio': 'blocked'})
+        return {'mode': 'neko-flatpak', 'requested': list(variant['access']), 'requested_by': 'neko-launcher',
+                'profile': [access['profile']], 'allowed': allowed, 'verified': None,
+                'note': 'Запуск через NekoOS ограничивает доступ к файлам. X11 и буфер обмена остаются общими.'}
     return {'mode': 'native-user' if native else 'adapter-unavailable',
             'profile': OWNERS.get(identity, []) if native else [],
             'requested': list(variant['access']), 'requested_by': 'catalog',
@@ -44,6 +54,10 @@ def denied(policy, deny):
 
 
 def describe(policy):
+    if policy['mode'] == 'neko-flatpak':
+        permission = 'чтение и запись' if policy['allowed']['selected-file'] == 'read-write' else 'только чтение'
+        return '\n'.join([policy['note'], 'Профиль — ' + policy['profile'][0],
+                          'Портал документа — ' + permission + '. Внешняя сеть отключена, D-Bus фильтруется.'])
     if policy['mode'] == 'native-user':
         return '\n'.join([policy['note'], 'Данные — ' + (', '.join(policy['profile']) or 'профиль не уточнён'),
                           'Возможны доступ к файлам, сети, X11, D-Bus, звуку, GPU, буферу обмена '

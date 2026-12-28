@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / 'arch/airootfs/usr/local/lib/nekoos/apps'))
 import arch_app as base
 import neko_apps as apps
 
-from neko_managed import (BROWSER, VIEWER, TESTING, WOLF, INVENTORIES, SYSTEM_UPDATES, SYSTEM_DOWNLOAD,
+from neko_managed import (BROWSER, VIEWER, SUPPORT, TESTING, WOLF, INVENTORIES, SYSTEM_UPDATES, SYSTEM_DOWNLOAD,
                           OPERATIONS, current, build, transaction, validate_request)
 
 
@@ -43,12 +43,14 @@ def command(token, plan, release):
 def explicit(plan):
     # Upgrades must preserve the reason even for the application itself.
     omit = '' if plan['full_upgrade'] else f'grep -Fxv -- {plan["package"]} | '
+    if plan['id'] == SUPPORT:
+        omit = 'grep -Fxv -e flatpak -e xdg-desktop-portal-gtk -e python-gobject | '
     return 'LC_ALL=C pacman -Qqe | ' + omit + 'LC_ALL=C sort'
 
 
 def check_before(plan):
     """Run as the VM user, including preference reads from the private HOME."""
-    ids = [plan['id']]
+    ids = [] if plan['id'] == SUPPORT else [plan['id']]
     if plan['full_upgrade']:
         ids.append('org.mozilla.firefox')
     check_pin = f'''
@@ -80,6 +82,14 @@ def check_after(plan):
 
 def health_check(plan):
     identity = plan['id']
+    if identity == SUPPORT:
+        return (f'test "$(pacman -Q -- flatpak)" = "flatpak {plan["version"]}"\n'
+                'pacman -Qk -- flatpak xdg-desktop-portal xdg-desktop-portal-gtk python-gobject\n'
+                'flatpak --version\n'
+                'python3 -IB -c \'import gi; gi.require_version("Flatpak", "1.0"); '
+                'from gi.repository import Flatpak; assert Flatpak.Transaction\'\n'
+                'test -x /usr/lib/xdg-document-portal\n'
+                'test -x /usr/lib/xdg-desktop-portal-gtk\n')
     package, launcher = apps.LAUNCHERS[identity]
     if plan['operation'] == 'remove':
         return (f'if pacman -Q -- {package} >/dev/null 2>&1; then false; fi\n'
@@ -100,6 +110,9 @@ def inventory(record):
         if selected and (identity not in (VIEWER, BROWSER) or selected['package'] in installed):
             rows.append({'id': identity, 'name': app['name'], 'package': selected['package'],
                          'version': selected['package_version']})
+    if 'flatpak' in installed:
+        rows.append({'id': SUPPORT, 'name': 'Поддержка Flatpak', 'package': 'flatpak',
+                     'version': build(snapshot, SUPPORT)[1]})
     return {'snapshot': snapshot, 'installed': rows, 'evidence': 'last_verified_generation'}
 
 
@@ -152,7 +165,10 @@ def describe(item):
         return '\n'.join(result + ['Изменения не нужны.'])
     if item['full_upgrade']:
         result.append(f"Сейчас установлена версия {item['installed_version']}. Вместе с ней обновится система.")
+    if item['extra_packages']:
         result.append('Другие пакеты — ' + ', '.join(item['extra_packages']))
+    if item['id'] == SUPPORT:
+        result.append(f"Вместе с зависимостями потребуется {item['installed_bytes_including_dependencies']} байт.")
     result.extend([f"Архивы пакетов до учёта кэша — {item['download_bytes']} байт.",
                    f"Размер приложения изменится на {item['application_delta_bytes']:+d} байт.",
                    f"Для подготовки нужно {item['storage']['required_free_bytes'] / 1024**3:g} ГиБ свободного места."])

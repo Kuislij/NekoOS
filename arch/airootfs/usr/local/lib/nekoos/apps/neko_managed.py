@@ -12,6 +12,7 @@ import neko_session
 
 BROWSER = apps.LIBREWOLF
 VIEWER = base.IDENTITY
+SUPPORT = 'org.nekoos.FlatpakSupport'
 TESTING = apps.TESTING_SNAPSHOT
 # sha256sum of LC_ALL=C pacman -Q, indexed by optional packages only.
 # An unrecognised inventory needs a fresh review before we predict a change.
@@ -27,6 +28,10 @@ INVENTORIES = {
         ('ristretto',): '4f6bf831827d6b57de295cb2d7a99aa4c5e3acc9b56f6e938b9ecc05a9cc1cdf',
         ('librewolf',): '88b9217e407219d0e5a5b25da9737bd67647f387f4de55caa0bb8a13daff4446',
         ('librewolf', 'ristretto'): 'a43167cfb965417d4e8a380135ea493a7e41a9b066620c08eb502ac2332e8a4d',
+        ('flatpak',): 'e26e963c995f699af4de0b5ca8e84724c823467bdf8ba3eed40ddc2ab287a48a',
+        ('flatpak', 'ristretto'): '8aad69784034465498c88b2959bf5cc57146c0d61a7e8c954e4013c257281407',
+        ('flatpak', 'librewolf'): 'c626742155813e13c26610768ed4a28e069d520f0cbf8ca992114c75c4c15c84',
+        ('flatpak', 'librewolf', 'ristretto'): 'f3a22308ffc60576f05dde44276d69486e214314e411f677e63683032fa37726',
     },
 }
 # (pacman version, archive bytes, installed bytes, archive SHA-256)
@@ -39,6 +44,16 @@ WOLF = {
 SYSTEM_UPDATES = ['firefox', 'firefox-i18n-ru', 'gdb', 'gdb-common', 'libpng', 'llvm-libs',
                   'mesa', 'openssl', 'pam', 'pcre2', 'tzdata']
 SYSTEM_DOWNLOAD = 165021147
+# All dependencies in the signed 2026/10/01 databases. The staging helper
+# checks pacman's exact ordered plan, including filenames, versions and hashes.
+SUPPORT_DEPS = (
+    'accountsservice appstream cfitsio composefs gobject-introspection-runtime graphene '
+    'gst-plugins-base-libs gstreamer hdf5 hwloc imath libaec libblake3 libcgif libfyaml '
+    'libgirepository libimagequant libmalcontent libmatio libpipewire libraw libvips libxmlb '
+    'onetbb openexr openjph orc ostree pipewire python-gobject xdg-dbus-proxy '
+    'xdg-desktop-portal xdg-desktop-portal-gtk xdg-utils').split()
+SUPPORT_DOWNLOAD = 29247539
+SUPPORT_SIZE = 143989387
 OPERATIONS = ('install', 'remove', 'update')
 PORT = 'org.nekoos.update.1'
 SENT = Path(f'/run/user/{os.getuid()}/nekoos-update-sent')
@@ -97,6 +112,11 @@ def current(record):
 
 
 def build(snapshot, identity):
+    if identity == SUPPORT:
+        if snapshot != TESTING:
+            raise RuntimeError('Для Flatpak сначала обновите систему до проверенного выпуска testing.')
+        return ('flatpak', '1:1.18.4-1', 2050038, 8468006,
+                '63729404b9364110bae7248eb3e5e03f3775ab6973f9c695e1f4f16a70ee076c')
     version, size, installed, digest = (WOLF[snapshot] if identity == BROWSER else
                                          (base.VERSION, base.BYTES, base.INSTALLED_BYTES, base.SHA256))
     catalog = apps.catalog_for_snapshot(snapshot)
@@ -109,7 +129,8 @@ def build(snapshot, identity):
 
 def validate_request(request):
     if (not isinstance(request, dict) or set(request) != {'operation', 'id'}
-            or request['operation'] not in OPERATIONS or request['id'] not in (BROWSER, VIEWER)):
+            or request['operation'] not in OPERATIONS or request['id'] not in (BROWSER, VIEWER, SUPPORT)
+            or request['id'] == SUPPORT and request['operation'] != 'install'):
         raise RuntimeError('Недопустимая операция с приложением управляемой VM.')
 
 
@@ -136,16 +157,18 @@ def transaction(source, release, request):
     if not upgrade:
         target = snapshot
     download = size if changed and operation != 'remove' else 0
+    enable = identity == SUPPORT and changed
     return {'operation': operation, 'id': identity, 'package': package, 'source': 'arch',
             'channel': 'extra', 'current_snapshot': snapshot, 'target_snapshot': target,
             'generation_snapshot': target if upgrade else source['snapshot'],
             'installed_version': previous[1] if present else None, 'version': version,
             'change': changed, 'full_upgrade': upgrade, 'sha256': digest,
             'application_download_bytes': download, 'archive_bytes': size,
-            'download_bytes': download + (SYSTEM_DOWNLOAD if upgrade else 0),
+            'download_bytes': SUPPORT_DOWNLOAD if enable else download + (SYSTEM_DOWNLOAD if upgrade else 0),
             'application_delta_bytes': (0 if operation == 'remove' else footprint) -
                                        (previous[3] if present else 0),
-            'extra_packages': SYSTEM_UPDATES if upgrade else [],
+            'extra_packages': SUPPORT_DEPS if enable else SYSTEM_UPDATES if upgrade else [],
+            **({'installed_bytes_including_dependencies': SUPPORT_SIZE} if enable else {}),
             'before_sha256': source['facts']['PACKAGES'],
             'after_sha256': INVENTORIES[target][tuple(sorted(installed))]}
 

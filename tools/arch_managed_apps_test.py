@@ -354,8 +354,8 @@ def scenario(manager, verified, center=False):
             'bios_uefi_staging': True, 'busy_candidate_refused': True, 'explicit_packages_preserved': True}
 
 
-def test_managed_apps(root, timeout, center=False, window=False):
-    name = 'window' if window else 'center' if center else 'apps'
+def test_managed_apps(root, timeout, center=False, window=False, flatpak=False):
+    name = 'flatpak' if flatpak else 'window' if window else 'center' if center else 'apps'
     report = root / f'build/logs/arch-managed-{name}-summary.json'
     update.atomic_json(report, {'result': 'running'})
     sources = (*INPUTS, 'tools/arch_center_test.py', 'tools/arch_apps_test.py',
@@ -363,6 +363,9 @@ def test_managed_apps(root, timeout, center=False, window=False):
     if window:
         import arch_update_window_test as graphical
         sources = tuple(dict.fromkeys((*sources, *graphical.INPUTS)))
+    if flatpak:
+        import arch_flatpak_test as provider
+        sources = (*sources, 'tools/arch_flatpak_test.py')
     inputs = {path: sha256_file(root / path) for path in sources}
     verified = verify_images(root)
     with tempfile.TemporaryDirectory(prefix='ma-', dir=root / 'build') as temporary:
@@ -372,7 +375,12 @@ def test_managed_apps(root, timeout, center=False, window=False):
             shutil.copyfile(root / path, work / path)
         manager = update.Manager(work, timeout=timeout)
         try:
-            result = graphical.scenario(manager, verified) if window else scenario(manager, verified, center=center)
+            if flatpak:
+                result = provider.scenario(manager, verified)
+            elif window:
+                result = graphical.scenario(manager, verified)
+            else:
+                result = scenario(manager, verified, center=center)
         finally:
             for path in manager.logs.glob('arch-update-*.log'):
                 with open_guarded_log(report.parent / (name + '-' + path.name)) as output:

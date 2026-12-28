@@ -16,7 +16,7 @@ from arch_vm import open_guarded_log
 INPUTS = ('tools/arch_update_center.py', 'tools/arch_update_window.py', 'tools/arch_update_window_test.py')
 
 
-def test_window(root, timeout):
+def test_window(root, timeout, *, flatpak=False):
     for tool in ('xvfb-run', 'Xvfb', 'xauth', 'xdotool'):
         if not shutil.which(tool):
             raise RuntimeError(f'Missing window test dependency: {tool}')
@@ -24,7 +24,8 @@ def test_window(root, timeout):
     for variable in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
         env.pop(variable, None)
     subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 1366x850x24 -nolisten tcp',
-                    sys.executable, '-B', str(root / 'tools/arch_update_window_test.py'), str(timeout)],
+                    sys.executable, '-B', str(root / 'tools/arch_update_window_test.py'), str(timeout),
+                    'flatpak' if flatpak else 'window'],
                    cwd=root, env=env, check=True)
 
 
@@ -100,7 +101,8 @@ class Driver:
 
     def stage(self, operation):
         before = self.manager.load(check_disks=False)
-        plan = qa.client(self.manager, operation, qa.apps.BROWSER)
+        name, identity = ('install', qa.apps.SUPPORT) if operation == 'flatpak' else (operation, qa.apps.BROWSER)
+        plan = qa.client(self.manager, name, identity)
         qa.require(plan['change'] and not plan['blockers'], 'Expected an available verified application plan')
         self.action(operation)
         if operation == 'update':
@@ -110,13 +112,17 @@ class Driver:
         pending = state['pending']
         qa.require(state['active'] == before['active'] and state['previous'] == before['previous'] and
                    pending and pending['phase'] == 'ready' and
-                   pending['application'] == {'operation': operation, 'id': plan['id']} and
+                   pending['application'] == {'operation': name, 'id': plan['id']} and
                    pending['approval_sha256'] == plan['approval_sha256'] and
                    state['generations'][pending['id']]['facts']['PACKAGES'] == plan['after_sha256'],
                    'GUI staging differs from the signed CLI plan')
         if operation != 'remove':
             log = (self.manager.logs / 'arch-update-prepare-normal.log').read_text(errors='replace')
-            qa.require(f"sha256={plan['sha256']} signature=ok" in log, 'No signed browser package')
+            qa.require(f"sha256={plan['sha256']} signature=ok" in log, 'No signed application package')
+            if operation == 'flatpak':
+                checked = re.findall(r'^NEKO_PACKAGE_VERIFIED package=([^ ]+) .* signature=ok$', log, re.M)
+                expected = ['flatpak', *plan['extra_packages']]
+                qa.require(sorted(checked) == sorted(expected), 'Missing evidence for a Flatpak dependency')
         self.capture(operation + '-ready')
         print('NEKO_WINDOW_STAGED', operation, flush=True)
         return self.activate(state)
@@ -263,4 +269,4 @@ if __name__ == '__main__':
     gi.require_version('Gdk', '3.0')
     from gi.repository import Gdk
     Gdk.init([])
-    qa.test_managed_apps(update.ROOT, int(sys.argv[1]), center=True, window=True)
+    qa.test_managed_apps(update.ROOT, int(sys.argv[1]), center=True, window=True, flatpak=sys.argv[2:] == ['flatpak'])

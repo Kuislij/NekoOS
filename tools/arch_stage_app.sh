@@ -8,7 +8,8 @@ token=$1 operation=$2 snapshot=$3 core=$4 extra=$5 package=$6 version=$7 digest=
 [[ "$token" =~ ^[0-9a-f]{32}$ && "$snapshot" =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2}$ &&
    "$core" =~ ^[0-9a-f]{64}$ && "$extra" =~ ^[0-9a-f]{64}$ &&
    "$digest" =~ ^[0-9a-f]{64}$ && "$bytes" =~ ^[1-9][0-9]{0,9}$ &&
-   "$version" =~ ^[0-9._-]+$ && ( "$package" == ristretto || "$package" == librewolf ) &&
+   ( ( "$version" =~ ^[0-9._-]+$ && ( "$package" == ristretto || "$package" == librewolf ) ) ||
+     ( "$package" == flatpak && "$version" == 1:1.18.4-1 && "$snapshot" == 2026/10/01 && "$operation" == install ) ) &&
    ( "$operation" == install || "$operation" == remove ) ]] || die 'Invalid package request.'
 [[ -f /run/neko-update-staging && ! -L /run/neko-update-staging &&
    "$(cat /run/neko-update-staging)" == "$token" &&
@@ -22,7 +23,7 @@ printf '%s  /var/lib/pacman/sync/core.db\n%s  /var/lib/pacman/sync/extra.db\n' \
 cache=/var/cache/pacman/pkg
 work=$(mktemp -d "$cache/.neko-app.XXXXXXXX")
 cleanup() {
-    rm -f -- "$work"/{local.conf,plan,package,signature}
+    rm -f -- "$work"/{local.conf,plan,package,signature,selection}
     rmdir "$work"
 }
 trap cleanup EXIT
@@ -41,15 +42,25 @@ EOF
 if [[ "$operation" == install ]]; then
     if pacman -Q -- "$package" >/dev/null 2>&1; then die 'Already installed.'; fi
     file="$package-$version-x86_64.pkg.tar.zst"
-    selected=$(pacman --config "$config" -Sp --needed --noconfirm \
-        --print-format '%r %n %v %h %f %s' -- "extra/$package") ||
+    targets=("extra/$package")
+    if [[ "$package" == flatpak ]]; then
+        targets+=(extra/xdg-desktop-portal-gtk extra/python-gobject)
+    fi
+    pacman --config "$config" -Sp --needed --noconfirm \
+        --print-format '%r %n %v %f %s %h' -- "${targets[@]}" | sort > "$work/selection" ||
         neko_package_error dependency transaction
-    [[ "$selected" == "extra $package $version $digest $file $bytes" ]] ||
-        die 'Package, size, repository or dependency plan changed.'
-    neko_package_plan "$config" "$snapshot" "$cache" "$work" '' "extra/$package"
+    grep -Fxq -- "extra $package $version $file $bytes $digest" "$work/selection" ||
+        neko_package_error dependency transaction
+    if [[ "$package" == flatpak ]]; then
+        printf '%s  %s\n' cd44e26de01044c5004cae4c4c9a00c7917ba2a743c9ff041cf3b6ea945de3fa "$work/selection" |
+            sha256sum --status -c - || neko_package_error dependency transaction
+    else
+        [[ $(wc -l < "$work/selection") == 1 ]] || neko_package_error dependency transaction
+    fi
+    neko_package_plan "$config" "$snapshot" "$cache" "$work" '' "${targets[@]}"
     [[ "$(stat -c %s -- "$cache/$file")" == "$bytes" ]] || die 'Archive size differs.'
     echo NEKO_UPDATE_DOWNLOAD_READY
-    pacman --config "$config" -S --noconfirm --needed -- "extra/$package"
+    pacman --config "$config" -S --noconfirm --needed -- "${targets[@]}"
     [[ "$(pacman -Q -- "$package")" == "$package $version" ]] || die 'Installation failed.'
     pacman -Qk -- "$package"
 else

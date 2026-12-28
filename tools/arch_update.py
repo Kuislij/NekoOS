@@ -37,7 +37,8 @@ HELPER_INPUTS = tuple('arch/airootfs' + name for name in HELPERS)
 APP_CLIENT = ('/usr/local/bin/neko-apps', '/usr/share/applications/neko-apps.desktop',
               *('/usr/local/lib/nekoos/apps/' + name for name in
                 ('arch_app.py', 'neko_apps.py', 'neko_access.py', 'neko_session.py', 'session.desktop',
-                 'neko_managed.py', '99-neko-update.rules', 'catalog.json', 'catalog.c', 'build.sh')))
+                 'neko_managed.py', '99-neko-update.rules', 'flatpak_store.py', 'neko_flatpak.py',
+                 'flatpak_window.py', 'catalog.json', 'catalog.c', 'build.sh')))
 APP_INPUTS = tuple('arch/airootfs' + name for name in APP_CLIENT)
 
 
@@ -1206,7 +1207,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('action', choices=('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard',
                                         'forget-previous', 'run', 'verify', 'center', 'test', 'test-boot', 'test-disks', 'test-chain',
-                                        'test-packages', 'test-apps', 'test-center', 'test-window', 'cache-plan', 'clean-cache', 'test-cache'))
+                                        'test-packages', 'test-apps', 'test-center', 'test-window', 'test-flatpak',
+                                        'cache-plan', 'clean-cache', 'test-cache'))
     parser.add_argument('--no-cache', action='store_true', help='skip the separate download image for this preparation')
     parser.add_argument('--replace-previous', action='store_true',
                         help='retire the oldest recovery disk only after committing activation')
@@ -1264,9 +1266,9 @@ def main(argv=None):
             from arch_managed_apps_test import test_managed_apps
             test_managed_apps(ROOT, args.timeout, center=args.action == 'test-center')
             return
-        if args.action == 'test-window':
+        if args.action in ('test-window', 'test-flatpak'):
             from arch_update_window_test import test_window
-            test_window(ROOT, args.timeout)
+            test_window(ROOT, args.timeout, flatpak=args.action == 'test-flatpak')
             return
         if args.action == 'test-cache':
             from arch_cache_test import test_cache

@@ -69,9 +69,14 @@ neko_package_plan() {
     local -A seen=()
     local -a selection=(-Sup)
     if (( $# > 5 )); then
-        [[ $# == 6 && ( $6 == extra/ristretto || $6 == extra/librewolf ) ]] ||
+        if [[ $# == 6 && ( $6 == extra/ristretto || $6 == extra/librewolf ) ]]; then
+            selection=(-Sp --needed --noconfirm "$6")
+        elif [[ $# == 8 && $6 == extra/flatpak && $7 == extra/xdg-desktop-portal-gtk &&
+                $8 == extra/python-gobject && $snapshot == 2026/10/01 ]]; then
+            selection=(-Sp --needed --noconfirm "$6" "$7" "$8")
+        else
             neko_package_error invalid_plan transaction
-        selection=(-Sp --needed --noconfirm "$6")
+        fi
     fi
     pacman --config "$config" "${selection[@]}" --print-format '%n %f %h %r %g' > "$work/plan" ||
         neko_package_error plan_failed transaction

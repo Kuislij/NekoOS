@@ -123,6 +123,10 @@ def reconcile(client, catalog):
             ident = app['id']
             decision = client.preference(catalog, ident, 'plan')
             selected = decision.get('selected') or {}
+            if app.get('provider') == 'flatpak':
+                app['can_open'] = selected.get('revision') == app['commit'] and client.can_open(decision)
+                app['profile'] = str(Path.home() / '.var/app' / ident)
+                continue
             app['provider'] = 'arch'
             app['can_open'] = (selected.get('package_version') == app['version']
                                and client.installed_launcher(decision) is not None)
@@ -136,6 +140,9 @@ def reconcile(client, catalog):
         for ident, (package, _) in BROWSERS.items():
             entry = entries / (package + '.desktop')
             status[ident] = update_entry(client, entry, launcher(ident), ident in ready)
+        if 'neko-flatpak' in catalog['interfaces']:
+            import neko_flatpak
+            status.update(neko_flatpak.reconcile(client, catalog, entries))
         # Rebuild the MIME cache even after a crash between file publication and
         # state commit. Never rewrite a user's mimeapps.list or desktop override.
         if regular(entries / 'mimeinfo.cache') is False:

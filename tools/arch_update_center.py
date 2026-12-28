@@ -127,16 +127,17 @@ def inspect(manager):
         return result
     source = status['generations'][status['active']]
     try:
-        _, installed = shared.current(source)
+        snapshot, installed = shared.current(source)
     except RuntimeError:
         result.warning = 'inventory'
         return result
     # Keep the application upgrade and the OS change in the same full transaction.
     present = 'librewolf' in installed
     operations = ('update', 'remove') if present else ('install',)
+    if snapshot == shared.TESTING and 'flatpak' not in installed:
+        operations += ('flatpak',)
     for operation in operations:
-        item = apps.application_plan(manager, status, result.release, result.approval,
-                                     {'operation': operation, 'id': shared.BROWSER})
+        item = apps.application_plan(manager, status, result.release, result.approval, request_for(operation))
         if item['change']:
             result.applications[operation] = item
             if not item['blockers']:
@@ -144,6 +145,12 @@ def inspect(manager):
     if not present and result.plan['can_prepare']:
         result.actions.add('system')
     return result
+
+
+def request_for(action):
+    if action == 'flatpak':
+        return {'operation': 'install', 'id': shared.SUPPORT}
+    return {'operation': action, 'id': shared.BROWSER}
 
 
 @contextmanager
@@ -165,10 +172,10 @@ def perform(manager, review, action, *, retire=None, progress=None):
     state = manager.load(check_disks=False)
     if vm.sha256_file(manager.state_path) != review.state_sha256:
         raise Changed('Поколение изменилось.')
-    if action in ('install', 'update', 'remove', 'system'):
+    if action in ('install', 'update', 'remove', 'flatpak', 'system'):
         request = None
         if action != 'system':
-            request = {'operation': action, 'id': shared.BROWSER}
+            request = request_for(action)
             # Do not let an old view authorize a changed application transaction.
             current = shared.transaction(state['generations'][state['active']], review.release, request)
             if any(review.applications[action].get(k) != v for k, v in current.items()):

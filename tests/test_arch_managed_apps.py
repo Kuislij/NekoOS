@@ -110,7 +110,7 @@ class ManagedAppTests(unittest.TestCase):
 
     def test_roundtrip_all_reviewed_inventories(self):
         for day in ('imported', TESTING):
-            for installed in ((), ('librewolf',), ('ristretto',), ('librewolf', 'ristretto')):
+            for installed in managed.INVENTORIES[base.SNAPSHOT if day == 'imported' else day]:
                 source = record(day, installed)
                 for identity, package in ((BROWSER, 'librewolf'), (VIEWER, 'ristretto')):
                     present = package in installed
@@ -128,6 +128,29 @@ class ManagedAppTests(unittest.TestCase):
                         reverse = change(target, opposite, identity)
                         self.assertEqual(step['application_delta_bytes'], -reverse['application_delta_bytes'])
                         self.assertEqual(step['before_sha256'], reverse['after_sha256'])
+
+    def test_support_is_optional_and_bound_to_the_complete_testing_generation(self):
+        support = shared.SUPPORT
+        with self.assertRaises(RuntimeError):
+            change(record(), 'install', support)
+        for installed in ((), ('librewolf',), ('ristretto',), ('librewolf', 'ristretto')):
+            before = record(TESTING, installed)
+            step = change(before, 'install', support)
+            self.assertEqual(step['package'], 'flatpak')
+            self.assertFalse(step['full_upgrade'])
+            self.assertEqual(len(set(step['extra_packages'])), 34)
+            self.assertIn('xdg-desktop-portal-gtk', step['extra_packages'])
+            self.assertEqual(step['download_bytes'], 29247539)
+            self.assertEqual(step['installed_bytes_including_dependencies'], 143989387)
+            after = record(TESTING, set(installed) | {'flatpak'})
+            self.assertEqual(step['after_sha256'], after['facts']['PACKAGES'])
+            self.assertIn(support, {r['id'] for r in managed.inventory(after)['installed']})
+            again = change(after, 'install', support)
+            self.assertFalse(again['change'])
+            self.assertEqual(again['download_bytes'], 0)
+            for op in ('remove', 'update'):
+                with self.assertRaises(RuntimeError):
+                    change(after, op, support)
 
     def test_upgrade_is_the_supported_complete_release_or_noop(self):
         self.assertEqual(TESTING, APPROVED['snapshot'])
