@@ -14,7 +14,7 @@ typedef struct {
     json_t *record;
     const char *identity;
     guint serial, page;
-    gboolean changing, rebuilding;
+    gboolean changing, rebuilding, managed;
 } Catalog;
 
 static Catalog ui;
@@ -186,6 +186,7 @@ static void display_overview(json_t *response) {
             wanted = gtk_list_box_get_row_at_index(GTK_LIST_BOX(ui.list), (gint)index);
     }
     json_t *updates = json_object_get(response, "updates");
+    ui.managed = g_str_equal(field(response, "mode"), "managed");
     GString *text = g_string_new(field(updates, "summary"));
     g_string_append(text, "\n\nВерсии в этом сеансе\n");
     json_array_foreach(json_object_get(updates, "installed"), index, entry) {
@@ -414,6 +415,11 @@ static void switch_page(GtkToggleButton *button, gpointer data) {
         ui.identity = NULL;
         gtk_window_set_title(GTK_WINDOW(ui.window), "Обновления — " WINDOW_TITLE);
         gtk_stack_set_visible_child_name(GTK_STACK(ui.stack), "updates");
+        /* Newly pinned versions can block the managed upgrade. */
+        if (ui.managed) {
+            gtk_label_set_text(GTK_LABEL(ui.updates), "Проверяю установленные и закреплённые версии…");
+            request("overview");
+        }
     } else search_changed();
 }
 

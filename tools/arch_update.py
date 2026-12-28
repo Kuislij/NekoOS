@@ -37,7 +37,7 @@ HELPER_INPUTS = tuple('arch/airootfs' + name for name in HELPERS)
 APP_CLIENT = ('/usr/local/bin/neko-apps', '/usr/share/applications/neko-apps.desktop',
               *('/usr/local/lib/nekoos/apps/' + name for name in
                 ('arch_app.py', 'neko_apps.py', 'neko_access.py', 'neko_session.py', 'session.desktop',
-                 'catalog.json', 'catalog.c', 'build.sh')))
+                 'neko_managed.py', 'catalog.json', 'catalog.c', 'build.sh')))
 APP_INPUTS = tuple('arch/airootfs' + name for name in APP_CLIENT)
 
 
@@ -1078,7 +1078,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('action', choices=('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard',
                                         'forget-previous', 'run', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain',
-                                        'test-packages', 'test-apps', 'cache-plan', 'clean-cache', 'test-cache'))
+                                        'test-packages', 'test-apps', 'test-center', 'cache-plan', 'clean-cache', 'test-cache'))
     parser.add_argument('--no-cache', action='store_true', help='skip the separate download image for this preparation')
     parser.add_argument('--replace-previous', action='store_true',
                         help='retire the oldest recovery disk only after committing activation')
@@ -1128,9 +1128,9 @@ def main(argv=None):
             from arch_package_test import test_packages
             test_packages(ROOT, args.timeout)
             return
-        if args.action == 'test-apps':
+        if args.action in ('test-apps', 'test-center'):
             from arch_managed_apps_test import test_managed_apps
-            test_managed_apps(ROOT, args.timeout)
+            test_managed_apps(ROOT, args.timeout, center=args.action == 'test-center')
             return
         if args.action == 'test-cache':
             from arch_cache_test import test_cache

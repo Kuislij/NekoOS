@@ -27,7 +27,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_only_installed_and_supported_packages_are_visible(self):
         rows = [dict(id='org.xfce.Thunar', name='Thunar', version='4.20.10-1')]
-        with patch.object(apps, 'installed_apps', return_value=rows), \
+        with patch.object(apps, 'installed_apps', return_value=rows), patch.object(helper, 'query', return_value=''), \
                 patch.object(apps, 'desktop_mode') as scope:
             for mode in ('disk', 'managed', 'live'):
                 scope.return_value = mode

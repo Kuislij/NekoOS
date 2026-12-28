@@ -117,13 +117,17 @@ def catalog_for_snapshot(snapshot):
     return validate(catalog)
 
 
-def local_catalog():
+def local_snapshot():
     if MANAGED_RELEASE.exists():
         lines = MANAGED_RELEASE.read_text().splitlines()
         snapshots = [line[9:] for line in lines if line.startswith('snapshot=')]
         check(len(snapshots) == 1, 'Невозможно определить снимок управляемой системы.')
-        return catalog_for_snapshot(arch_app.SNAPSHOT if snapshots[0] == 'imported' else snapshots[0])
-    return catalog_for_snapshot(arch_app.SNAPSHOT)
+        return arch_app.SNAPSHOT if snapshots[0] == 'imported' else snapshots[0]
+    return arch_app.SNAPSHOT
+
+
+def local_catalog():
+    return catalog_for_snapshot(local_snapshot())
 
 
 def version_compare(provider, left, right):
@@ -542,8 +546,10 @@ def describe(record):
                       record['target'], heading, details])
 
 
-def installed_apps(catalog):
-    packages = dict(line.split(' ', 1) for line in arch_app.query('/usr/bin/pacman', '-Q').splitlines())
+def installed_apps(catalog, listing=None):
+    if listing is None:
+        listing = arch_app.query('/usr/bin/pacman', '-Q')
+    packages = dict(line.split(' ', 1) for line in listing.splitlines())
     return [{'id': app['id'], 'name': app['name'], 'package': package, 'version': packages[package]}
             for app in catalog['applications'] if app['id'] in LAUNCHERS
             for package, _ in [LAUNCHERS[app['id']]] if package in packages]
@@ -558,8 +564,9 @@ def desktop_mode():
 
 
 def overview(catalog):
-    installed = {row['id']: row for row in installed_apps(catalog)}
     mode = desktop_mode()
+    listing = arch_app.query(arch_app.PACMAN, '-Q') if mode == 'managed' else None
+    installed = {row['id']: row for row in installed_apps(catalog, listing)}
     rows = []
     for row in search(catalog, ''):
         identity = row['id']
@@ -573,8 +580,12 @@ def overview(catalog):
                         'Предыдущее поколение можно вернуть вместе с текущими документами.',
              'disk': 'Отдельное обновление системных библиотек отключено. Для обновления всего снимка '
                      'и возврата к предыдущей версии используйте управляемую VM.'}
+    updates = {'online_check': False, 'summary': notes[mode], 'installed': list(installed.values())}
+    if mode == 'managed' and LIBREWOLF in installed:
+        import neko_managed
+        updates.update(neko_managed.update_preview(local_snapshot(), listing))
     return {'target': catalog['target'], 'mode': mode, 'results': rows, 'free_bytes': shutil.disk_usage('/').free,
-            'updates': {'online_check': False, 'summary': notes[mode], 'installed': list(installed.values())}}
+            'updates': updates}
 
 
 def desktop_card(record):
