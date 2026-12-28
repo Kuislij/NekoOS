@@ -52,6 +52,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Сценарий | Команда в Linux-копии |
 | --- | --- |
 | Проверка инструментов | `python3 -m unittest discover -s tests -v` |
+| [Сборка или полная проверка собственного актуального шаблона GRUB](performance.md#повторная-сборка-без-перезаписи-шаблона) | `bash os arch build --reuse` |
 | Синтаксис команд и пускателей | `bash scripts/check-shell.sh` в Linux и `.\scripts\check-launchers.ps1` в PowerShell |
 | Выбор приложения без загрузки пакетов | `bash os arch apps plan org.xfce.Thunar --json` |
 | Установка, запуск, повторная загрузка и удаление в одноразовой VM | `bash os arch test-apps --installed-client` |
