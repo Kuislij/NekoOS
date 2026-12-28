@@ -3,7 +3,8 @@
 set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-[[ $# == 0 || ($# == 1 && "$1" == --bootstrap-only) ]] || die 'Usage: bash os arch build'
+[[ $# == 0 || ($# == 1 && ("$1" == --bootstrap-only || "$1" == --reuse)) ]] ||
+    die 'Usage: bash os arch build [--reuse]'
 [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 && "$root" != /mnt/* ]] ||
     die 'Use the Linux filesystem of x86_64 Linux / WSL2.'
 (( EUID != 0 )) || die 'Run the frontend as a regular user; it elevates only its root helper.'
@@ -49,6 +50,18 @@ gid="$(id -g)"
 if [[ "${1:-}" == --bootstrap-only ]]; then
     echo 'ARCH_BOOTSTRAP_READY'
     exit 0
+fi
+if [[ "${1:-}" == --reuse ]]; then
+    # Never turn a busy lock, unreadable directory or checksum failure into a rebuild.
+    reuse="$(python3 -IB "$root/tools/arch_reuse.py")"
+    case "$reuse" in
+        verified)
+            echo 'ARCH_TEMPLATE_REUSED: verified current GRUB image and all companion files'
+            echo 'ARCH_BUILD_READY: out/arch/images/system-template.img'
+            exit 0 ;;
+        missing|stale|direct) echo "ARCH_TEMPLATE_REBUILD: $reuse" ;;
+        *) die 'Unexpected template check result.' ;;
+    esac
 fi
 echo 'Собираю отдельный диск NekoOS с готовыми пакетами Arch и рабочим столом Xfce.'
 if [[ -n "${WSL_DISTRO_NAME:-}" ]] && command -v wsl.exe >/dev/null; then

@@ -45,13 +45,9 @@ bootstrap="$cache/bootstrap-$ARCH_BOOTSTRAP_VERSION.tar.zst"
 [[ -f "$bootstrap" && ! -L "$bootstrap" ]] || die 'Missing or unsafe verified Arch bootstrap.'
 printf '%s  %s\n' "$ARCH_BOOTSTRAP_SHA256" "$bootstrap" | sha256sum -c -
 [[ -f "$root/arch/packages.x86_64" && ! -L "$root/arch/packages.x86_64" ]] || die 'Missing Arch package list.'
-profile_hash="$(
-    cd "$root"
-    { printf '%s\n%s\n' "$ARCH_BOOTSTRAP_SHA256" "$ARCH_REPOSITORY_SNAPSHOT";
-      sha256sum scripts/arch-build-root.sh tools/arch_snapshot.py;
-      find arch -type f -print0 | sort -z | xargs -0 sha256sum;
-      find arch -type l -printf '%P -> %l\n' | sort; } | sha256sum | cut -d' ' -f1
-)"
+snapshot="$(bash "$root/scripts/arch-profile.sh")"
+profile_hash="$(sed -n 's/^profile_sha256=//p' <<< "$snapshot")"
+[[ "$profile_hash" =~ ^[0-9a-f]{64}$ ]] || die 'Invalid build profile fingerprint.'
 cached_root="$build/rootfs"
 stamp="$build/rootfs.stamp"
 safe_path "$cached_root"
@@ -216,9 +212,7 @@ if [[ ! -f "$temp_images/packages.lock" ]]; then
 fi
 install -m 644 "$stage/boot/vmlinuz-linux" "$temp_images/vmlinuz-linux"
 install -m 644 "$stage/boot/initramfs-linux.img" "$temp_images/initramfs-linux.img"
-printf 'bootstrap=%s\nrepository_snapshot=%s\nprofile_sha256=%s\nruntime_mirror=%s\n' \
-    "$ARCH_BOOTSTRAP_VERSION" "$ARCH_REPOSITORY_SNAPSHOT" "$profile_hash" "$ARCH_RUNTIME_MIRROR" \
-    > "$temp_images/snapshot.txt"
+printf '%s\n' "$snapshot" > "$temp_images/snapshot.txt"
 truncate -s 12G "$image"
 # Partition only the generated regular file, never a host block device.
 [[ -f "$image" && ! -L "$image" ]] || die 'Unsafe generated disk image.'
@@ -292,6 +286,7 @@ has_mounts "$stage" && die 'Rootfs API mounts remain active; refusing to publish
 has_mounts "$mount_dir" && die 'Disk mounts remain active; refusing to publish.'
 (cd "$temp_images" && sha256sum vmlinuz-linux initramfs-linux.img system-template.img \
     packages.lock snapshot.txt boot-mode.txt > SHA256SUMS)
+[[ "$(bash "$root/scripts/arch-profile.sh")" == "$snapshot" ]] || die 'Arch profile changed during build.'
 chmod 755 "$temp_images"
 chmod 644 "$temp_images"/*
 chown "$owner_uid:$owner_gid" "$temp_images" "$temp_images"/*

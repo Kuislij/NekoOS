@@ -18,6 +18,7 @@ import arch_vm as vm
 ROOT = Path(__file__).resolve().parents[1]
 JOBS = {
     'build': ['build'],
+    'reuse': ['build', '--reuse'],
     'iso-build': ['iso', 'build'],
     'test-apps': ['test-apps', '--installed-client'],
     'test-center': ['test-center'],
