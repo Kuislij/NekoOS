@@ -42,15 +42,24 @@ def actors(granted):
 
 
 def verify(events, sha):
+    require(isinstance(events, list) and all(isinstance(e, dict) and set(e) == {
+        'stage', 'uid', 'fixture_sha256', 'graphical_allowed', 'increases_denied', 'unchanged',
+        'outside_controls', 'rows'} for e in events), 'Unexpected access event fields')
     require([e['stage'] for e in events] == ['install', 'menu'], 'Expected both desktop sessions')
     for event in events:
-        require(event['uid'] == 1000 and event['fixture_sha256'] == sha and event['graphical_allowed'] is False
+        require(type(event['uid']) is int and event['uid'] == 1000 and event['fixture_sha256'] == sha
+                and event['graphical_allowed'] is False
                 and all(event[k] is True for k in ('increases_denied', 'unchanged', 'outside_controls')),
                 'Invalid access, display or association evidence')
         rows = event['rows']
+        require(isinstance(rows, list) and all(isinstance(r, dict) and set(r) == {
+            *CHECKS, 'client', 'grant', 'actors'} for r in rows), 'Unexpected access result fields')
         require([r['grant'] for r in rows] == ([['document-read'], []] if event['stage'] == 'install' else [[]]),
                 'Grant or revocation missing')
         for row in rows:
             require(all(row[k] is True for k in CHECKS) and row['client'] == event['stage'],
                     'Missing isolation evidence')
-            require(row['actors'] == actors(bool(row['grant'])), 'Incorrect parent or child permissions')
+            # JSON numbers 0 and 1 compare equal to False and True in Python.
+            require(row['actors'] == actors(bool(row['grant'])) and all(
+                type(value) is bool for actor in row['actors'] for key, value in actor.items() if key != 'actor'),
+                'Incorrect parent or child permissions')

@@ -1,0 +1,307 @@
+{
+  "schema": 1,
+  "result": "passed",
+  "suite": "neko-win32-1",
+  "system_sha256": "3739def21c49e904d498816b76053c435ec67b292d828a9eb59274aa05d9c7c5",
+  "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+  "snapshot": "2026/09/29",
+  "extra_sha256": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1",
+  "execution": "NekoOS on QEMU, local Wine, network disabled",
+  "acceleration": "kvm",
+  "windows_guest": "not-tested",
+  "remote": false,
+  "boots": [
+    "bios",
+    "uefi"
+  ],
+  "events": [
+    {
+      "rows": [
+        {
+          "loopback_private": true,
+          "control_socket_hidden": true,
+          "only_loopback": true,
+          "no_session_env": true,
+          "no_devices": true,
+          "no_desktop": true,
+          "link_dangling": true,
+          "private_home": true,
+          "windows_blocked": true,
+          "pointer_blocked": true,
+          "clipboard_x11_blocked": true,
+          "actors": [
+            {
+              "actor": "parent",
+              "read": true,
+              "exists": true,
+              "write": false,
+              "sibling": false,
+              "link": false,
+              "session": false,
+              "devices": false,
+              "environment": false,
+              "private_c": true,
+              "private_z": true
+            },
+            {
+              "actor": "child",
+              "read": true,
+              "exists": true,
+              "write": false,
+              "sibling": false,
+              "link": false,
+              "session": false,
+              "devices": false,
+              "environment": false,
+              "private_c": true,
+              "private_z": true
+            }
+          ],
+          "drive_c": true,
+          "drive_z": true,
+          "netns_distinct": true,
+          "client": "install",
+          "grant": [
+            "document-read"
+          ],
+          "profile_removed": true
+        },
+        {
+          "loopback_private": true,
+          "control_socket_hidden": true,
+          "only_loopback": true,
+          "no_session_env": true,
+          "no_devices": true,
+          "no_desktop": true,
+          "link_dangling": true,
+          "private_home": true,
+          "windows_blocked": true,
+          "pointer_blocked": true,
+          "clipboard_x11_blocked": true,
+          "actors": [
+            {
+              "actor": "parent",
+              "read": false,
+              "exists": false,
+              "write": false,
+              "sibling": false,
+              "link": false,
+              "session": false,
+              "devices": false,
+              "environment": false,
+              "private_c": true,
+              "private_z": true
+            },
+            {
+              "actor": "child",
+              "read": false,
+              "exists": false,
+              "write": false,
+              "sibling": false,
+              "link": false,
+              "session": false,
+              "devices": false,
+              "environment": false,
+              "private_c": true,
+              "private_z": true
+            }
+          ],
+          "drive_c": true,
+          "drive_z": true,
+          "netns_distinct": true,
+          "client": "install",
+          "grant": [],
+          "profile_removed": true
+        }
+      ],
+      "stage": "install",
+      "increases_denied": true,
+      "unchanged": true,
+      "outside_controls": true,
+      "fixture_sha256": "01fd270dddbfd80b1d068f0e3c46d206f5b31ae8a2510861395d4069b726266b",
+      "uid": 1000,
+      "graphical_allowed": false
+    },
+    {
+      "rows": [
+        {
+          "loopback_private": true,
+          "control_socket_hidden": true,
+          "only_loopback": true,
+          "no_session_env": true,
+          "no_devices": true,
+          "no_desktop": true,
+          "link_dangling": true,
+          "private_home": true,
+          "windows_blocked": true,
+          "pointer_blocked": true,
+          "clipboard_x11_blocked": true,
+          "actors": [
+            {
+              "actor": "parent",
+              "read": false,
+              "exists": false,
+              "write": false,
+              "sibling": false,
+              "link": false,
+              "session": false,
+              "devices": false,
+              "environment": false,
+              "private_c": true,
+              "private_z": true
+            },
+            {
+              "actor": "child",
+              "read": false,
+              "exists": false,
+              "write": false,
+              "sibling": false,
+              "link": false,
+              "session": false,
+              "devices": false,
+              "environment": false,
+              "private_c": true,
+              "private_z": true
+            }
+          ],
+          "drive_c": true,
+          "drive_z": true,
+          "netns_distinct": true,
+          "client": "menu",
+          "grant": [],
+          "profile_removed": true
+        }
+      ],
+      "stage": "menu",
+      "increases_denied": true,
+      "unchanged": true,
+      "outside_controls": true,
+      "fixture_sha256": "01fd270dddbfd80b1d068f0e3c46d206f5b31ae8a2510861395d4069b726266b",
+      "uid": 1000,
+      "graphical_allowed": false
+    }
+  ],
+  "qa_packages": {
+    "ntsync-autoload-1-1-any.pkg.tar.zst": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+    "wine-11.18-1-x86_64.pkg.tar.zst": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53"
+  },
+  "inputs": {
+    "arch_windows_test.py": "adaf0471339d0021a673fd710a2e6d5eef6fa0885adcea92dee488df5812e0ec",
+    "arch_windows_kit.py": "2b65316ce9f7d0b0b3be2bfea85471f07d7aaf517fc271fa84ae505a1fec8d2e",
+    "arch_windows_guest.py": "e34d3eaedd23334fbc12531e7b5228b46fb586fcc6f905d6ac8122133e2f19d5",
+    "arch_windows_runner.py": "cc6b8c3c65916329327fb759ee2d1090387cf81de727b86a07dc18e05fb1a384",
+    "arch_runner_guest.py": "dcf98f278f1686e5239e14e530971f4822a72d36bc0e992fc005d3f723318bf1",
+    "arch_windows_access.py": "110a5b34b52457fe8832b759fac65d43af795eb699c12aaace2a571e24705b24",
+    "arch_access_guest.py": "e1a1acf2a5955dbfc6df727224f66a490c37c9520ffa8384aff6fa243c63a6c4"
+  },
+  "runner": {
+    "sources": {
+      "main.rs": "ecf7bb90ea66ddf0a837443d68f1208b0ac01352fcd8f6cd6586421bd7b4b933",
+      "cli.rs": "8873c8626055cd399f35835a16e41b7f84a4fd397f9f8a602349bf88f91dbb72",
+      "protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+      "runtime.rs": "c8a330d4a5b2a80649da17b8d0227145c3b14b0d5b310cc19a66db4f04cf5a4b",
+      "bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+      "lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6"
+    },
+    "build_ms": 2352,
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+    "mingw": "13-win32",
+    "outputs": {
+      "neko": {
+        "size": 504664,
+        "sha256": "ac6d6a0f86ea44884a67cc9f1de919a560289720529bc20766f21be23400fbd3"
+      },
+      "neko-win32.exe": {
+        "size": 16384,
+        "sha256": "b9159937582da8f05161a69edfac7fe8fb39b8ca6b0759becd1bc1c2e60a67e9"
+      },
+      "Lifecycle.exe": {
+        "size": 16896,
+        "sha256": "5e6fd66516d8e03e0154f4ace94086cf3d29865a61ed8ca0555e847ccd936f3a"
+      }
+    },
+    "permissions": {
+      "probe_sha256": "bc894ad61204c2bc92bc719c0e716b40f8d24b60704a4ca09ea51dad1760cf8d",
+      "exe_sha256": "01fd270dddbfd80b1d068f0e3c46d206f5b31ae8a2510861395d4069b726266b",
+      "access_sha256": "02998191f802b8990d5dd4d0e3e7aac1d083e989dc87a30aa1efaa59b2709f4e",
+      "clipboard_sha256": "3f8161a4045dfac2a6811a0bc4d6261c68084f24d5c2403eb316120ade30ce3a"
+    }
+  },
+  "scope": "own x64 console fixture only, no graphical isolation",
+  "expected": {
+    "granted": [
+      {
+        "actor": "parent",
+        "read": true,
+        "exists": true,
+        "write": false,
+        "sibling": false,
+        "link": false,
+        "session": false,
+        "devices": false,
+        "environment": false,
+        "private_c": true,
+        "private_z": true
+      },
+      {
+        "actor": "child",
+        "read": true,
+        "exists": true,
+        "write": false,
+        "sibling": false,
+        "link": false,
+        "session": false,
+        "devices": false,
+        "environment": false,
+        "private_c": true,
+        "private_z": true
+      }
+    ],
+    "revoked": [
+      {
+        "actor": "parent",
+        "read": false,
+        "exists": false,
+        "write": false,
+        "sibling": false,
+        "link": false,
+        "session": false,
+        "devices": false,
+        "environment": false,
+        "private_c": true,
+        "private_z": true
+      },
+      {
+        "actor": "child",
+        "read": false,
+        "exists": false,
+        "write": false,
+        "sibling": false,
+        "link": false,
+        "session": false,
+        "devices": false,
+        "environment": false,
+        "private_c": true,
+        "private_z": true
+      }
+    ]
+  },
+  "reference_build": "10.0.26300.0",
+  "binaries": {
+    "x86": {
+      "Probe.exe": "ad59986eb553bd3d1ca2399d185ee728828c11e394915df13fdf8de6fd5c1213",
+      "NekoPad.exe": "23501454adf4a4ee74b31f0b3a7961d11af9e72e9c878cb20c093f58820365e8",
+      "NekoPad2.exe": "888b1cfb67d042b38410cb27fe20e5df9e5edaeddc9f2f032b302e0bae675221",
+      "Game.exe": "b853df5bb4597033081bed4499c745cb0a69dbd0575e52842e50157e15051957",
+      "Setup.exe": "b61af4d8ad076891a843c88256d3ace3b74058a69ddb65a1503b1cec1748f07a"
+    },
+    "x64": {
+      "Probe.exe": "d44c19d0646ce4455538ba9a18ff1555184377702b8f8a5692169c3a1549269f",
+      "NekoPad.exe": "3500d19a731c77dfd88fced51bf984afbc804338922203225da52b469fb61820",
+      "NekoPad2.exe": "c4869942cb177b717cf71ab39d3671fa0266887a68f5483195fbbc94d3df337b",
+      "Game.exe": "cc0c2b8169a03ae34ee6370f50dab6e56a4f7285274facf52097d0c977aa477a",
+      "Setup.exe": "34bf3e6c3f7abf29b0d899f1cd1503549fd2306064f186a51944f9c881e7ac16"
+    }
+  },
+  "reference_sha256": "321c5c753f15da927e1d0ef57fa9997b54f749af7d52557eb9def2a1a138b525"
+}
