@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "candidate": "Total Commander",
+  "edition": "6.58 for Windows 3.1",
+  "target": "Windows 3.x",
+  "archive_date": "2008-04-24",
+  "terms": "Shareware, see README.TXT in the original ZIP. Identification only.",
+  "publisher": "https://www.ghisler.com/wcmd16.htm",
+  "source": "https://plugins.ghisler.com/tcmd16/tc16v658.zip",
+  "material": "tc16v658.zip",
+  "size": 1718422,
+  "sha256": "11b6d1a70d12403804f5c5771637b0eaeeeb803b15e7193a04a0250daf2fdffd",
+  "members": {
+    "INSTALL.EXE": {
+      "size": 56398,
+      "sha256": "9a1d62c35fbf7f4c8ef1d5e119ab896f322fa6f80cc1b1604e8055f3b41d1f0e",
+      "role": "installer"
+    },
+    "INSTALL.BIN": {
+      "size": 1302540,
+      "sha256": "ca6fb7f5c9775c8e5a55aa7b46dca9d3be23690a18eb6a26bcc6331c5a712e58",
+      "role": "zip"
+    },
+    "TCMD16.EXE": {
+      "size": 2240276,
+      "sha256": "7e84ec512aac5ac9823edeb1ebf7fde56903ef867783708ec51ddea975b0e327",
+      "role": "program"
+    }
+  }
+}

@@ -166,7 +166,9 @@ def packages(root, dest, *, older=False, compiler=False):
 
 
 def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=False, archive=None,
-           rebuild=False, access=False):
+           rebuild=False, access=False, history=None):
+    require(not history or (runner and not any((access, rebuild, profiles, desktop, archive))),
+            'Historical media require a separate offline test')
     require(not access or (runner and not desktop and not profiles), 'Separate access suite required')
     require(not rebuild or (runner and desktop and not profiles), 'Rebuilding needs the desktop suite')
     dest = work / 'files'
@@ -183,6 +185,9 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
     if runner:
         import arch_windows_runner
         runner_info = arch_windows_runner.build(root, dest / 'runner', work)
+        if history:
+            import arch_windows_history
+            runner_info['history'] = arch_windows_history.prepare(root, history, dest, reference)
         if access:
             import arch_windows_access
             runner_info['permissions'] = arch_windows_access.prepare(root, dest)
@@ -201,5 +206,5 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
     (dest / 'checksums').write_text(checks, encoding='ascii')
     image = work / 'test.img'
     subprocess.run(['mkfs.ext4', '-q', '-F', '-m', '0', '-d', str(dest), '-L', 'NEKOWINQA',
-                    str(image), '320M' if rebuild else ('224M' if profiles else '144M')], check=True)
+                    str(image), '320M' if rebuild else ('224M' if profiles or history else '144M')], check=True)
     return image, vm.sha256_file(dest / 'checksums'), reference, runner_info

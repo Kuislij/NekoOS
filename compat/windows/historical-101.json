@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "candidate": "Python",
+  "edition": "1.0.1",
+  "build_date_string": "Feb 11 1994",
+  "terms": "CWI terms for Python 0.9.0 through 1.2 and included runtime notices. No redistribution here.",
+  "license": "https://docs.python.org/3/license.html",
+  "publisher": "https://www.python.org/ftp/python/pc/",
+  "entries": [
+    {
+      "target": "Windows 3.x",
+      "source": "https://www.python.org/ftp/python/pc/qwpython.exe.gz",
+      "material": "qwpython.exe.gz",
+      "size": 137039,
+      "sha256": "867dce2a1e1f820324d35e286e7737d20e581c60578a71e60e73e38c07244897",
+      "program": "qwpython.exe",
+      "program_size": 270720,
+      "program_sha256": "6f2c87a63b45e6f0eb9b722d79d3406599a7fe97ee111c4bbb0db238b6720b77",
+      "architecture": "x86-16",
+      "format": "win16-ne",
+      "installer": "none"
+    },
+    {
+      "target": "DOS",
+      "source": "https://www.python.org/ftp/python/pc/16python.exe.gz",
+      "material": "16python.exe.gz",
+      "size": 120602,
+      "sha256": "6e8bcffdadb86deafc1910c22ab5eae8a111e2ac429695d2426d8e9ca20870a0",
+      "program": "16python.exe",
+      "program_size": 253509,
+      "program_sha256": "3de739e2246791f94200ca7a061cbfc4bb0f6bf1be8aaf6e3d2b37ed66387c40",
+      "architecture": "x86-16",
+      "format": "dos-mz",
+      "installer": "none"
+    }
+  ]
+}

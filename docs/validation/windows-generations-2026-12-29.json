@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "result": "passed",
+  "scope": "media identification and replay of specified evidence",
+  "catalog_sha256": "8a4919a5e92a5166b2474932a00306fe6c6c156982590107d02fa74d5c54f499",
+  "planner_sha256": "6c3118ef14f1aa73022676e38a20586a8754c251f44fa66fe1103129bbe7be72",
+  "evidence": {
+    "reference": "321c5c753f15da927e1d0ef57fa9997b54f749af7d52557eb9def2a1a138b525",
+    "runner": "ff6658c212ab5852f18dd39f69a89cf02069c8219a72738e77791c3e417f531c",
+    "desktop": "73bc15ede242f117d53f8faca4f6cdc176728c6e9efcb8979d4d868d5d035b68",
+    "history": "b1997d336c08e102ff23449c1c42e007dde9ca6d44de6f58fbe461f6648609fa",
+    "win16_catalog": "145cf7d5b6979a19992610a9882c7c04e6e553383752f4f240b687bcae0a3f22",
+    "python101_catalog": "635645727810542bae890a4ce3ada0d1f1f971f8998ee2c21ac9aed077bc4030"
+  },
+  "results": [
+    {
+      "target": "Windows 3.x",
+      "material": "qwpython.exe.gz",
+      "version": "1.0.1",
+      "status": "partial",
+      "observed": {
+        "format": "win16-ne",
+        "machine": "x86-16",
+        "kind": "unknown",
+        "size": 270720,
+        "sha256": "6f2c87a63b45e6f0eb9b722d79d3406599a7fe97ee111c4bbb0db238b6720b77",
+        "can_launch": false
+      },
+      "local": "partial",
+      "windows_reference": "missing",
+      "cpu_emulation": "not-tested",
+      "windows_guest": "not-tested",
+      "runtime": "wine-11.18-1",
+      "window": "winevdm.exe",
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": false,
+      "uninstalled": true,
+      "removal": "portable-exe"
+    },
+    {
+      "target": "Windows 95/98/NT 4",
+      "material": "py152.exe",
+      "local": "partial",
+      "windows_reference": "missing",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "observed": {
+        "format": "pe-gui",
+        "machine": "x86",
+        "kind": "unknown",
+        "size": 5028339,
+        "sha256": "67ae0a9e1187292d5d341a3bbfd0bf10c1483105ae244b8aeb38bd98aca35c75",
+        "can_launch": false
+      },
+      "program_sha256": "f7d326612b00ef6d6ddbefcadfaf5306fdd94749ef046cb537d95f4769d516b4",
+      "interpreter_sha256": "b7a1313029df9b50f1b27c587f03b8ba86059bf83dae2ac76be44483b6c8db0f",
+      "runtime": "wine-11.18-1",
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": false,
+      "uninstalled": false,
+      "removal": "executable-only",
+      "retained": [
+        "python15.dll",
+        "UNWISE.EXE",
+        "INSTALL.LOG"
+      ],
+      "status": "partial"
+    },
+    {
+      "target": "Windows 2000/XP",
+      "material": "python-2.5.msi",
+      "local": "passed",
+      "windows_reference": "missing",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "observed": {
+        "format": "msi",
+        "machine": "x86",
+        "kind": "installer",
+        "size": 10695680,
+        "sha256": "a229aad91b0db396222d255f07312483d904aa3155c249a39152489d29158084",
+        "can_launch": false
+      },
+      "program_sha256": "da6282e2ed82150c3891cd3b2d0cd6cce7211df4e4ead9dc28ab187659f463a8",
+      "interpreter_sha256": "109e0a699a455f819b296cf17bfa89a55c92be9b61978b49a3c9b21c7595e5bc",
+      "runtime": "wine-11.18-1",
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": true,
+      "uninstalled": true,
+      "removal": "exe-and-dll",
+      "retained": [],
+      "status": "local-only"
+    },
+    {
+      "target": "Windows Vista/7",
+      "material": "7za920.zip",
+      "local": "passed",
+      "windows_reference": "missing",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "observed": {
+        "format": "pe-console",
+        "machine": "x86",
+        "kind": "unknown",
+        "size": 587776,
+        "sha256": "c136b1467d669a725478a6110ebaaab3cb88a3d389dfa688e06173c066b76fcf",
+        "can_launch": false
+      },
+      "status": "local-only"
+    },
+    {
+      "target": "Windows 8/8.1",
+      "material": "python-3.4.2.amd64.msi",
+      "local": "passed",
+      "windows_reference": "missing",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "observed": {
+        "format": "msi",
+        "machine": "x64",
+        "kind": "installer",
+        "size": 25235456,
+        "sha256": "f9a4af20401d2cc0d65bc85d2ae39a17aabe0b076cde3944130f8f670f5bff69",
+        "can_launch": false
+      },
+      "program_sha256": "64af356c25833d2689bd83613b9dbc5dabb3026307645106d04f4dcec574e001",
+      "interpreter_sha256": "6a19dc34b8811edb985b4ac9ee90027028ef5ddcaefeda15afe578bfa7b82ef2",
+      "runtime": "wine-11.18-1",
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": true,
+      "uninstalled": true,
+      "removal": "exe-and-dll",
+      "retained": [],
+      "status": "local-only"
+    },
+    {
+      "target": "Windows 10/11",
+      "material": "neko-win32-1",
+      "local": "passed",
+      "windows_reference": "10.0.26300.0",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "status": "compared"
+    }
+  ],
+  "supplementary": [
+    {
+      "material": "tc16v658.zip",
+      "target": "Windows 3.x",
+      "edition": "6.58 for Windows 3.1",
+      "archive_date": "2008-04-24",
+      "status": "identified-only",
+      "observed": {
+        "INSTALL.EXE": {
+          "format": "win16-ne",
+          "machine": "x86-16",
+          "kind": "unknown",
+          "size": 56398,
+          "sha256": "9a1d62c35fbf7f4c8ef1d5e119ab896f322fa6f80cc1b1604e8055f3b41d1f0e",
+          "can_launch": false
+        },
+        "TCMD16.EXE": {
+          "format": "win16-ne",
+          "machine": "x86-16",
+          "kind": "unknown",
+          "size": 2240276,
+          "sha256": "7e84ec512aac5ac9823edeb1ebf7fde56903ef867783708ec51ddea975b0e327",
+          "can_launch": false
+        }
+      },
+      "supplementary": true,
+      "local": "not-tested",
+      "windows_reference": "missing"
+    },
+    {
+      "target": "Windows 3.x",
+      "material": "original-media-required",
+      "local": "not-tested",
+      "windows_reference": "missing",
+      "windows_guest": "not-tested",
+      "cpu_emulation": "not-tested",
+      "status": "original-media-required"
+    },
+    {
+      "target": "DOS",
+      "material": "16python.exe.gz",
+      "version": "1.0.1",
+      "status": "identified-only",
+      "observed": {
+        "format": "dos-mz",
+        "machine": "x86-16",
+        "kind": "unknown",
+        "size": 253509,
+        "sha256": "3de739e2246791f94200ca7a061cbfc4bb0f6bf1be8aaf6e3d2b37ed66387c40",
+        "can_launch": false
+      },
+      "local": "not-tested",
+      "windows_reference": "missing",
+      "cpu_emulation": "not-tested",
+      "windows_guest": "not-tested"
+    }
+  ],
+  "counts": {
+    "compared": 1,
+    "local-only": 3,
+    "identified-only": 0,
+    "original-media-required": 0,
+    "partial": 2
+  }
+}

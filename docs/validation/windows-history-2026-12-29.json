@@ -1,0 +1,250 @@
+{
+  "schema": 1,
+  "result": "passed",
+  "suite": "neko-win32-1",
+  "system_sha256": "b39c12d4cfb60cedf391cfd1fe3d8dae7661202527d40946b14908b11d0dff7d",
+  "packages_sha256": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+  "snapshot": "2026/09/29",
+  "extra_sha256": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1",
+  "execution": "NekoOS on QEMU, local Wine, network disabled",
+  "acceleration": "kvm",
+  "windows_guest": "not-tested",
+  "remote": false,
+  "boots": [
+    "bios",
+    "uefi"
+  ],
+  "events": [
+    {
+      "material": "python-2.5.msi",
+      "version": "2.5",
+      "runtime": "wine-11.18-1",
+      "executable": "da6282e2ed82150c3891cd3b2d0cd6cce7211df4e4ead9dc28ab187659f463a8",
+      "library": "109e0a699a455f819b296cf17bfa89a55c92be9b61978b49a3c9b21c7595e5bc",
+      "installer": "a229aad91b0db396222d255f07312483d904aa3155c249a39152489d29158084",
+      "architecture": "x86",
+      "codes": {
+        "create": 0,
+        "setup": 0,
+        "edit": 0
+      },
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": true,
+      "launch": "neko run",
+      "uninstalled": false,
+      "removal": "pending",
+      "retained": [],
+      "stage": "install"
+    },
+    {
+      "material": "python-3.4.2.amd64.msi",
+      "version": "3.4.2",
+      "runtime": "wine-11.18-1",
+      "executable": "64af356c25833d2689bd83613b9dbc5dabb3026307645106d04f4dcec574e001",
+      "library": "6a19dc34b8811edb985b4ac9ee90027028ef5ddcaefeda15afe578bfa7b82ef2",
+      "installer": "f9a4af20401d2cc0d65bc85d2ae39a17aabe0b076cde3944130f8f670f5bff69",
+      "architecture": "x64",
+      "codes": {
+        "create": 0,
+        "setup": 0,
+        "edit": 0
+      },
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": true,
+      "launch": "neko run",
+      "uninstalled": false,
+      "removal": "pending",
+      "retained": [],
+      "stage": "install"
+    },
+    {
+      "material": "py152.exe",
+      "version": "1.5.2",
+      "runtime": "wine-11.18-1",
+      "executable": "f7d326612b00ef6d6ddbefcadfaf5306fdd94749ef046cb537d95f4769d516b4",
+      "library": "b7a1313029df9b50f1b27c587f03b8ba86059bf83dae2ac76be44483b6c8db0f",
+      "installer": "67ae0a9e1187292d5d341a3bbfd0bf10c1483105ae244b8aeb38bd98aca35c75",
+      "architecture": "x86",
+      "codes": {
+        "create": 0,
+        "setup": 0,
+        "edit": 0
+      },
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": false,
+      "launch": "neko run",
+      "uninstalled": false,
+      "removal": "pending",
+      "retained": [],
+      "stage": "install"
+    },
+    {
+      "material": "qwpython.exe.gz",
+      "version": "1.0.1",
+      "runtime": "wine-11.18-1",
+      "executable": "6f2c87a63b45e6f0eb9b722d79d3406599a7fe97ee111c4bbb0db238b6720b77",
+      "architecture": "x86-16",
+      "codes": {
+        "edit": 0
+      },
+      "archive": "867dce2a1e1f820324d35e286e7737d20e581c60578a71e60e73e38c07244897",
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": false,
+      "launch": "neko run",
+      "window": "winevdm.exe",
+      "uninstalled": false,
+      "removal": "pending",
+      "stage": "install"
+    },
+    {
+      "material": "python-2.5.msi",
+      "version": "2.5",
+      "runtime": "wine-11.18-1",
+      "executable": "da6282e2ed82150c3891cd3b2d0cd6cce7211df4e4ead9dc28ab187659f463a8",
+      "library": "109e0a699a455f819b296cf17bfa89a55c92be9b61978b49a3c9b21c7595e5bc",
+      "installer": "a229aad91b0db396222d255f07312483d904aa3155c249a39152489d29158084",
+      "architecture": "x86",
+      "codes": {
+        "reopen": 0,
+        "uninstall": 0,
+        "after": 0
+      },
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": true,
+      "launch": "neko run",
+      "uninstalled": true,
+      "removal": "exe-and-dll",
+      "retained": [],
+      "stage": "reopen"
+    },
+    {
+      "material": "python-3.4.2.amd64.msi",
+      "version": "3.4.2",
+      "runtime": "wine-11.18-1",
+      "executable": "64af356c25833d2689bd83613b9dbc5dabb3026307645106d04f4dcec574e001",
+      "library": "6a19dc34b8811edb985b4ac9ee90027028ef5ddcaefeda15afe578bfa7b82ef2",
+      "installer": "f9a4af20401d2cc0d65bc85d2ae39a17aabe0b076cde3944130f8f670f5bff69",
+      "architecture": "x64",
+      "codes": {
+        "reopen": 0,
+        "uninstall": 0,
+        "after": 0
+      },
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": true,
+      "launch": "neko run",
+      "uninstalled": true,
+      "removal": "exe-and-dll",
+      "retained": [],
+      "stage": "reopen"
+    },
+    {
+      "material": "py152.exe",
+      "version": "1.5.2",
+      "runtime": "wine-11.18-1",
+      "executable": "f7d326612b00ef6d6ddbefcadfaf5306fdd94749ef046cb537d95f4769d516b4",
+      "library": "b7a1313029df9b50f1b27c587f03b8ba86059bf83dae2ac76be44483b6c8db0f",
+      "installer": "67ae0a9e1187292d5d341a3bbfd0bf10c1483105ae244b8aeb38bd98aca35c75",
+      "architecture": "x86",
+      "codes": {
+        "reopen": 0,
+        "uninstall": 0,
+        "after": 0
+      },
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": false,
+      "launch": "neko run",
+      "uninstalled": false,
+      "removal": "executable-only",
+      "retained": [
+        "python15.dll",
+        "UNWISE.EXE",
+        "INSTALL.LOG"
+      ],
+      "stage": "reopen"
+    },
+    {
+      "material": "qwpython.exe.gz",
+      "version": "1.0.1",
+      "runtime": "wine-11.18-1",
+      "executable": "6f2c87a63b45e6f0eb9b722d79d3406599a7fe97ee111c4bbb0db238b6720b77",
+      "architecture": "x86-16",
+      "codes": {
+        "reopen": 0
+      },
+      "archive": "867dce2a1e1f820324d35e286e7737d20e581c60578a71e60e73e38c07244897",
+      "document_sha256": "a32d3b309a269576cc12b6bd42d6b86f4a1805397629d96a771e7df4438102e6",
+      "unicode_path": false,
+      "launch": "neko run",
+      "window": "winevdm.exe",
+      "uninstalled": true,
+      "removal": "portable-exe",
+      "stage": "reopen"
+    }
+  ],
+  "qa_packages": {
+    "ntsync-autoload-1-1-any.pkg.tar.zst": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+    "wine-11.18-1-x86_64.pkg.tar.zst": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53"
+  },
+  "inputs": {
+    "arch_windows_test.py": "5dd79904b1bd034e7e93bc0493789a21df225b1f70ce086d462fc4e97150dd2c",
+    "arch_windows_kit.py": "a6eda48472f603deab978c8c0c4a6e049df8acbf11ddae036912bf0e16fe7aa9",
+    "arch_windows_guest.py": "e34d3eaedd23334fbc12531e7b5228b46fb586fcc6f905d6ac8122133e2f19d5",
+    "arch_windows_runner.py": "cc6b8c3c65916329327fb759ee2d1090387cf81de727b86a07dc18e05fb1a384",
+    "arch_runner_guest.py": "dcf98f278f1686e5239e14e530971f4822a72d36bc0e992fc005d3f723318bf1"
+  },
+  "runner": {
+    "sources": {
+      "main.rs": "ecf7bb90ea66ddf0a837443d68f1208b0ac01352fcd8f6cd6586421bd7b4b933",
+      "cli.rs": "8873c8626055cd399f35835a16e41b7f84a4fd397f9f8a602349bf88f91dbb72",
+      "protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+      "runtime.rs": "c8a330d4a5b2a80649da17b8d0227145c3b14b0d5b310cc19a66db4f04cf5a4b",
+      "bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+      "lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6"
+    },
+    "build_ms": 3307,
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+    "mingw": "13-posix",
+    "outputs": {
+      "neko": {
+        "size": 504664,
+        "sha256": "ac6d6a0f86ea44884a67cc9f1de919a560289720529bc20766f21be23400fbd3"
+      },
+      "neko-win32.exe": {
+        "size": 16384,
+        "sha256": "d4d582cc27011062d216ad40df353059e8cd42ca22bf62ec4573129a4a25d0b6"
+      },
+      "Lifecycle.exe": {
+        "size": 16896,
+        "sha256": "63a9ed901698fe2f6b961c0d5aa83fd24357727006fdecf7a4cba49aac60248a"
+      }
+    },
+    "history": {
+      "compat/windows/generations.json": "8a4919a5e92a5166b2474932a00306fe6c6c156982590107d02fa74d5c54f499",
+      "compat/windows/historical-python.json": "fa059f34df1418fc65a0c486554ac21cd41dc9326a4c5489fc6f247dfb17a1fd",
+      "compat/windows/historical-101.json": "635645727810542bae890a4ce3ada0d1f1f971f8998ee2c21ac9aed077bc4030",
+      "tools/arch_windows_history.py": "8e25f575f20eb34ae18fa871d7b43187f7e48a65fa07f430bf9e086a872d27b4",
+      "tools/arch_history_guest.py": "7c7d92e23c058e696b9afd16ae2f0a8e59d3d6488763f08c301cf82ef04c0cdc"
+    }
+  },
+  "history_suite": "neko-python-history-1",
+  "scope": "offline historical Python, local runs only",
+  "reference_build": "10.0.26300.0",
+  "binaries": {
+    "x86": {
+      "Probe.exe": "ad59986eb553bd3d1ca2399d185ee728828c11e394915df13fdf8de6fd5c1213",
+      "NekoPad.exe": "23501454adf4a4ee74b31f0b3a7961d11af9e72e9c878cb20c093f58820365e8",
+      "NekoPad2.exe": "888b1cfb67d042b38410cb27fe20e5df9e5edaeddc9f2f032b302e0bae675221",
+      "Game.exe": "b853df5bb4597033081bed4499c745cb0a69dbd0575e52842e50157e15051957",
+      "Setup.exe": "b61af4d8ad076891a843c88256d3ace3b74058a69ddb65a1503b1cec1748f07a"
+    },
+    "x64": {
+      "Probe.exe": "d44c19d0646ce4455538ba9a18ff1555184377702b8f8a5692169c3a1549269f",
+      "NekoPad.exe": "3500d19a731c77dfd88fced51bf984afbc804338922203225da52b469fb61820",
+      "NekoPad2.exe": "c4869942cb177b717cf71ab39d3671fa0266887a68f5483195fbbc94d3df337b",
+      "Game.exe": "cc0c2b8169a03ae34ee6370f50dab6e56a4f7285274facf52097d0c977aa477a",
+      "Setup.exe": "34bf3e6c3f7abf29b0d899f1cd1503549fd2306064f186a51944f9c881e7ac16"
+    }
+  },
+  "reference_sha256": "321c5c753f15da927e1d0ef57fa9997b54f749af7d52557eb9def2a1a138b525"
+}

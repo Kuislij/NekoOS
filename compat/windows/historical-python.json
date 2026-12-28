@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "suite": "neko-python-history-1",
+  "catalog": "generations.json",
+  "release_history": "https://docs.python.org/3/license.html",
+  "programs": [
+    {
+      "material": "python-2.5.msi",
+      "version": "2.5",
+      "product": "{0A2C5854-557E-48C8-835A-3B9F074BDCAA}",
+      "folder": "Python25",
+      "architecture": "x86",
+      "exe_sha256": "da6282e2ed82150c3891cd3b2d0cd6cce7211df4e4ead9dc28ab187659f463a8",
+      "library": "python25.dll",
+      "library_sha256": "109e0a699a455f819b296cf17bfa89a55c92be9b61978b49a3c9b21c7595e5bc"
+    },
+    {
+      "material": "python-3.4.2.amd64.msi",
+      "version": "3.4.2",
+      "product": "{CD723946-09C1-38D3-8542-732BA931E9EF}",
+      "folder": "Python34",
+      "architecture": "x64",
+      "exe_sha256": "64af356c25833d2689bd83613b9dbc5dabb3026307645106d04f4dcec574e001",
+      "library": "python34.dll",
+      "library_sha256": "6a19dc34b8811edb985b4ac9ee90027028ef5ddcaefeda15afe578bfa7b82ef2"
+    },
+    {
+      "material": "py152.exe",
+      "version": "1.5.2",
+      "terms": "Python 1.5.2 released at CNRI. Retain the original distribution notices including CWI. Executables are not redistributed here.",
+      "folder": "Program Files (x86)/Python",
+      "architecture": "x86",
+      "exe_sha256": "f7d326612b00ef6d6ddbefcadfaf5306fdd94749ef046cb537d95f4769d516b4",
+      "library": "python15.dll",
+      "library_sha256": "b7a1313029df9b50f1b27c587f03b8ba86059bf83dae2ac76be44483b6c8db0f",
+      "uninstall_sha256": "d9c6d64026af54800847bd2f84d2b6edbe1adc12cb7b498167e1404afc3e5e90"
+    }
+  ]
+}
