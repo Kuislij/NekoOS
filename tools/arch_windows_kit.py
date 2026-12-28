@@ -26,6 +26,13 @@ PACKAGES = {
     'wine-11.18-1': ('wine-11.18-1-x86_64.pkg.tar.zst', 81033011,
                      'e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53'),
 }
+DISPLAY_PACKAGES = {
+    'xorg-server-xephyr-21.1.24-1': ('xorg-server-xephyr-21.1.24-1-x86_64.pkg.tar.zst', 1037836, '7df2a07fd8722b72e1bc0cb1ef957819289fc612d7a09c9e974e7f3c954b5828'),
+    'xcb-util-image-0.4.1-3': ('xcb-util-image-0.4.1-3-x86_64.pkg.tar.zst', 17724, 'c77aec71c7fc172a8b6cf8af98ff9886fc290f7fc5715ec4cc9591842491e075'),
+    'xcb-util-renderutil-0.3.10-2': ('xcb-util-renderutil-0.3.10-2-x86_64.pkg.tar.zst', 9522, '4855eaf033ec72f27cce311ebf4b7c9bd8518c73ee3a372bd9b1cf7baaafa4dd'),
+    'xcb-util-wm-0.4.2-2': ('xcb-util-wm-0.4.2-2-x86_64.pkg.tar.zst', 33792, 'aa4becb215290dc33fcf2938b4e5604fceaf1189e4d2d5688861001413fc888c'),
+    'xcb-util-keysyms-0.4.1-5': ('xcb-util-keysyms-0.4.1-5-x86_64.pkg.tar.zst', 7729, '312213911881c0742e2a825432feac761e863945b74bb3a6daca97a99778d35e'),
+}
 OLDER = '2026/09/19'
 BUILD_PACKAGES = {
     'compiler-rt-22.1.8-1': ('compiler-rt-22.1.8-1-x86_64.pkg.tar.zst', 4824931,
@@ -97,12 +104,14 @@ def programs(kit, dest, root=vm.ROOT):
     return reference
 
 
-def signatures(db, *, older=False, compiler=False):
-    require(not (older and compiler), 'Build tools are only pinned for the current snapshot')
+def signatures(db, *, older=False, compiler=False, display=False):
+    require(sum((older, compiler, display)) <= 1, 'Expected one pinned package set')
     data = vm.read_regular(db)
     expected, snapshot, versions = (OLDER_DB[2], OLDER, OLDER_PACKAGES) if older else (EXTRA, SNAPSHOT, PACKAGES)
     if compiler:
         versions = BUILD_PACKAGES
+    elif display:
+        versions = DISPLAY_PACKAGES
     require(digest(data) == expected, 'Expected the reviewed extra.db from ' + snapshot)
     result = {}
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
@@ -128,7 +137,7 @@ def download(cache, name, size, expected):
         paths = ('repos/' + OLDER + '/extra/os/x86_64/extra.db',)
     else:
         require(entry in PACKAGES.values() or entry in OLDER_PACKAGES.values()
-                or entry in BUILD_PACKAGES.values(), 'Unreviewed test package')
+                or entry in BUILD_PACKAGES.values() or entry in DISPLAY_PACKAGES.values(), 'Unreviewed test package')
         snapshot = OLDER if entry in OLDER_PACKAGES.values() else SNAPSHOT
         package = name.rsplit('-', 3)[0]
         paths = ('repos/' + snapshot + '/extra/os/x86_64/' + name,
@@ -153,11 +162,13 @@ def download(cache, name, size, expected):
     raise RuntimeError('No verified archive for ' + name)
 
 
-def packages(root, dest, *, older=False, compiler=False):
+def packages(root, dest, *, older=False, compiler=False, display=False):
     cache = vm.safe_directory(root / 'cache/arch/windows', create=True)
     db = download(cache, *OLDER_DB) if older else root / 'build/arch/rootfs/var/lib/pacman/sync/extra.db'
-    sig = signatures(db, older=older, compiler=compiler)
+    sig = signatures(db, older=older, compiler=compiler, display=display)
     versions = BUILD_PACKAGES if compiler else (OLDER_PACKAGES if older else PACKAGES)
+    if display:
+        versions = DISPLAY_PACKAGES
     for name, size, sha in versions.values():
         cached = download(cache, name, size, sha)
         shutil.copyfile(cached, dest / name)
@@ -166,7 +177,9 @@ def packages(root, dest, *, older=False, compiler=False):
 
 
 def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=False, archive=None,
-           rebuild=False, access=False, history=None):
+           rebuild=False, access=False, history=None, window_access=False):
+    require(not window_access or (runner and not any((access, rebuild, profiles, desktop, archive, history))),
+            'Window access tests require a separate offline environment')
     require(not history or (runner and not any((access, rebuild, profiles, desktop, archive))),
             'Historical media require a separate offline test')
     require(not access or (runner and not desktop and not profiles), 'Separate access suite required')
@@ -191,6 +204,9 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
         if access:
             import arch_windows_access
             runner_info['permissions'] = arch_windows_access.prepare(root, dest)
+        if window_access:
+            import arch_windows_x11
+            runner_info['window_access'] = arch_windows_x11.prepare(root, dest)
         shutil.copyfile(root / 'tools/arch_runner_guest.py', dest / 'run_tests.py')
         if desktop:
             import arch_windows_desktop
