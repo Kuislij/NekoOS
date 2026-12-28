@@ -148,8 +148,10 @@ BIOS/UEFI-проверка перед переключением, явный о�
 запуски четырёх версий Python и 7-Zip. Нужны исторические эталоны.
 В [№51](https://github.com/Kuislij/NekoOS/issues/51) проверены права консольной
 и оконной программ в одноразовой VM (`--access` и `--window-access`).
-Продолжайте [№52](https://github.com/Kuislij/NekoOS/issues/52) с реальным
-дочерним MSI, зависимостями и восстановлением после прерываний.
+В [№52](docs/windows-installation.md) проверены установка NekoPad, дочерний
+MSI, дополнительная DLL, прерывания, ремонт и откат (`--packages`).
+Продолжайте [№32](https://github.com/Kuislij/NekoOS/issues/32) с двойным
+щелчком по установщику в Thunar, выбором обработчика и управлением из меню.
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client` и

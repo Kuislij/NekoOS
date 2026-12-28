@@ -2,8 +2,10 @@
 
 [Закреплённая очередь в GitHub](https://github.com/Kuislij/NekoOS/issues/73) · [Открытые P0](https://github.com/Kuislij/NekoOS/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [Порядок работы](continue.md) · [План дистрибутива](roadmap.md)
 
-**Продолжить сейчас** — [№52](https://github.com/Kuislij/NekoOS/issues/52).
-Проверять установку и восстановление EXE с дочерним MSI и зависимостями.
+**Продолжить сейчас** — [№32](https://github.com/Kuislij/NekoOS/issues/32).
+Довести установку EXE и MSI в Thunar до возврата из меню, проверить отмену
+и фокус диалогов. В [№52](windows-installation.md) проверены дочерний MSI,
+загрузка DLL, восстановление и откат с отдельными документами.
 В [№51](windows-access.md) проверены ограничение доступа установщика
 и дочерних процессов одной папкой, обновление и отзыв после входа.
 Для [№61](https://github.com/Kuislij/NekoOS/issues/61) уже проверены
@@ -51,7 +53,6 @@
 | Задача | Приоритет | После |
 | --- | --- | --- |
 | [#61 · Собрать проверочный набор программ от Windows 3.x до Windows 11](https://github.com/Kuislij/NekoOS/issues/61) | P1 | 28 |
-| [#52 · Автоматически готовить зависимости и восстанавливать прерванную установку EXE и MSI](https://github.com/Kuislij/NekoOS/issues/52) | P1 | 20, 50, 51 |
 | [#32 · Интегрировать EXE, MSI и установленные программы в Thunar и меню Xfce](https://github.com/Kuislij/NekoOS/issues/32) | P1 | 19, 20, 29, 30 |
 | [#74 · Распаковать игру RPG Maker и играть по двойному щелчку на Game.exe](https://github.com/Kuislij/NekoOS/issues/74) | P1 | 32, 50, 51 |
 | [#75 · Установить игру через Setup.exe и продолжить с одного сохранения из папки и меню](https://github.com/Kuislij/NekoOS/issues/75) | P1 | 32, 52 |
@@ -190,6 +191,7 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#42 · Управлять обновлениями и восстановлением из понятного графического интерфейса](https://github.com/Kuislij/NekoOS/issues/42) | P2 | 6, 8, 9 |
 | [#50 · Подбирать локальную среду для скачанного EXE или MSI без ручной настройки](https://github.com/Kuislij/NekoOS/issues/50) | P1 | 28, 30 |
 | [#51 · Ограничить доступ скачанного установщика и его дочерних процессов](https://github.com/Kuislij/NekoOS/issues/51) | P1 | 19, 30 |
+| [#52 · Автоматически готовить зависимости и восстанавливать прерванную установку EXE и MSI](https://github.com/Kuislij/NekoOS/issues/52) | P1 | 20, 50, 51 |
 | [#77 · Сравнивать производительность сборок NekoOS и обнаруживать регрессии перед выпуском](https://github.com/Kuislij/NekoOS/issues/77) | P1 | 36 |
 
 ## Результаты и ограничения

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <!-- Files only. No custom actions, links or changes to file associations. -->
+  <Product Id="@PRODUCT@" Name="NekoPad" Manufacturer="NekoOS QA" Language="1033"
+           Version="@VERSION@.0" UpgradeCode="F902C78A-2357-479A-B5E8-E4AE6DCA9897">
+    <Package InstallerVersion="200" Compressed="yes" InstallScope="perUser"/>
+    <Media Id="1" Cabinet="pad.cab" EmbedCab="yes"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="APP" Name="NekoPad">
+          <Component Id="Editor" Guid="*">
+            <File Id="Application" Source="NekoPad.exe" KeyPath="yes"/>
+          </Component>
+          @COMPONENT@
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="EditorFiles" Title="NekoPad" Level="1">
+      <ComponentRef Id="Editor"/>
+      @REFERENCE@
+    </Feature>
+  </Product>
+</Wix>

@@ -10,21 +10,43 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import arch_windows_desktop as desktop
 import arch_windows_kit as kit
 import arch_windows_rebuild as native
+import arch_setup_compare as paired
 
 REPORT = ROOT / 'docs/validation/windows-native-viewer-2026-12-28.json'
 DATA = json.loads(REPORT.read_bytes())
+SETUP = json.loads((REPORT.parent / 'windows-native-setup-2026-12-29.json').read_bytes())
 REFERENCE = json.loads((REPORT.parent / 'windows-reference-2026-12-28.json').read_bytes())
 
 
 class NativeBuild(unittest.TestCase):
+    def test_paired_runs_use_the_two_reviewed_executables(self):
+        bench = json.loads((REPORT.parent / 'windows-setup-comparison-2026-12-29.json').read_bytes())
+        self.assertEqual(bench['result'], 'passed')
+        self.assertEqual(bench['binaries'], [report['native'][0]['planner'] for report in (DATA, SETUP)])
+        self.assertEqual(bench['system_sha256'], SETUP['system_sha256'])
+        self.assertEqual(bench['pairs_per_case'], paired.PAIRS)
+        self.assertIs(bench['network'], False)
+        self.assertEqual(paired.summarize(bench['samples']), bench['medians'])
+        for invalid in ([], [[1, 2]], [[True, 20], [3, 5]], [[10, 0], [3, 5]]):
+            samples = deepcopy(bench['samples'])
+            samples[0]['pairs'][0] = invalid
+            with self.subTest(invalid=invalid), self.assertRaises(RuntimeError):
+                paired.summarize(samples)
+
     def test_artifacts_match_signed_package_pins_and_desktop(self):
-        native.verify(DATA['native'])
-        desktop.verify(DATA['events'], REFERENCE, True)
-        before = DATA['runner']['native_source']
-        self.assertEqual(before['packages'], {name: sha for name, _, sha in kit.BUILD_PACKAGES.values()})
-        self.assertEqual(set(before['inputs']), set(native.FILES))
-        self.assertEqual(DATA['boots'], ['bios', 'uefi'])
-        self.assertEqual(DATA['result'], 'passed')
+        added = {'runner/packages.rs', 'runner/setup.rs', 'runner/store.rs'}
+        for report, modules in ((DATA, set(native.FILES) - added), (SETUP, set(native.FILES))):
+            native.verify(report['native'])
+            desktop.verify(report['events'], REFERENCE, True)
+            before = report['runner']['native_source']
+            self.assertEqual(before['packages'], {name: sha for name, _, sha in kit.BUILD_PACKAGES.values()})
+            self.assertEqual(set(before['inputs']), modules)
+            self.assertEqual(report['boots'], ['bios', 'uefi'])
+            self.assertEqual(report['result'], 'passed')
+        current = SETUP['runner']['native_source']['inputs']
+        self.assertTrue(added <= current.keys())
+        for name in added:
+            self.assertEqual(current[name], SETUP['runner']['with_planner']['sources'][name])
 
     def test_incomplete_pairs_unremoved_compiler_or_floor_rss_is_invalid(self):
         samples = DATA['native']

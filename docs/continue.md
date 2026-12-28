@@ -117,7 +117,11 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 ## Если выбраны Windows, игры или видеокарты
 
 Начните с [критериев проверки](windows-compatibility.md). Для Windows
-продолжайте [№52](https://github.com/Kuislij/NekoOS/issues/52). В [№51](https://github.com/Kuislij/NekoOS/issues/51)
+продолжайте [№32](https://github.com/Kuislij/NekoOS/issues/32) с Thunar.
+Для [№52](windows-installation.md) проверены установка и восстановление
+NekoPad через реальный дочерний MSI, дополнительная библиотека и меню Xfce.
+Повторите через `bash os arch test-windows --kit build/probes-01 --packages --timeout 1500`.
+В [№51](https://github.com/Kuislij/NekoOS/issues/51)
 проверены [доступ и отзыв](windows-access.md) в двух сценариях `--access`
 и `--window-access`. Они применимы только к тестовым программам.
 В [№61](https://github.com/Kuislij/NekoOS/issues/61) пройдены локальные

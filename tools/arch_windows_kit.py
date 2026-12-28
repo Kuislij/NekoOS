@@ -177,7 +177,9 @@ def packages(root, dest, *, older=False, compiler=False, display=False):
 
 
 def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=False, archive=None,
-           rebuild=False, access=False, history=None, window_access=False):
+           rebuild=False, access=False, history=None, window_access=False, installers=False):
+    require(not installers or (runner and not any((access, rebuild, profiles, desktop, archive, history, window_access))),
+            'Installation tests require a separate offline environment')
     require(not window_access or (runner and not any((access, rebuild, profiles, desktop, archive, history))),
             'Window access tests require a separate offline environment')
     require(not history or (runner and not any((access, rebuild, profiles, desktop, archive))),
@@ -208,10 +210,13 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
             import arch_windows_x11
             runner_info['window_access'] = arch_windows_x11.prepare(root, dest)
         shutil.copyfile(root / 'tools/arch_runner_guest.py', dest / 'run_tests.py')
-        if desktop:
+        if desktop or installers:
             import arch_windows_desktop
             runner_info = {'base': runner_info,
                            'with_planner': arch_windows_desktop.build(root, dest / 'runner', work, archive)}
+            if installers:
+                import arch_windows_packages
+                runner_info['installers'] = arch_windows_packages.prepare(root, dest)
             if rebuild:
                 import arch_windows_rebuild as rebuild_test
                 (dest / 'build-tools').mkdir()
@@ -222,5 +227,5 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
     (dest / 'checksums').write_text(checks, encoding='ascii')
     image = work / 'test.img'
     subprocess.run(['mkfs.ext4', '-q', '-F', '-m', '0', '-d', str(dest), '-L', 'NEKOWINQA',
-                    str(image), '320M' if rebuild else ('224M' if profiles or history else '144M')], check=True)
+                    str(image), '320M' if rebuild else ('224M' if profiles or history or installers else '144M')], check=True)
     return image, vm.sha256_file(dest / 'checksums'), reference, runner_info

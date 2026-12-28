@@ -11,6 +11,7 @@ import arch_vm as vm
 from arch_windows_kit import require, digest
 
 SOURCES = ('runner/formats.rs', 'runner/planner.rs', 'runner/qa-rules.tsv', 'runner/open.c',
+           'runner/packages.rs', 'runner/setup.rs', 'runner/store.rs',
            'runner/neko-windows-open.desktop', 'Cargo.toml', 'Cargo.lock', 'probes/notice.wxs', 'probes/notice.txt')
 TARGET = 'x86_64-unknown-linux-gnu'
 ZIP = '2a3afe19c180f8373fa02ff00254d5394fec0349f5804e0ad2f6067854ff28ac'
