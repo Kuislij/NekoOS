@@ -2,11 +2,11 @@
 
 [Закреплённая очередь в GitHub](https://github.com/Kuislij/NekoOS/issues/73) · [Открытые P0](https://github.com/Kuislij/NekoOS/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [Порядок работы](continue.md) · [План дистрибутива](roadmap.md)
 
-**Продолжить сейчас** — [№61](https://github.com/Kuislij/NekoOS/issues/61).
-Проверять полезное действие, повторный вход и удаление на
-[подлинных сборках разных лет](windows-generations.md). При отсутствии
-исторического эталона продолжать независимую проверку доступа к папке
-и окнам в [№51](https://github.com/Kuislij/NekoOS/issues/51).
+**Продолжить сейчас** — [№51](https://github.com/Kuislij/NekoOS/issues/51).
+Проверять доступ графического установщика и дочерних процессов к одной папке.
+Для [№61](https://github.com/Kuislij/NekoOS/issues/61) уже проверены
+[подлинные сборки разных лет](windows-generations.md) в NekoOS.
+Остаются сравнения с лицензированными историческими системами.
 Для видеокарт доступна [№67](https://github.com/Kuislij/NekoOS/issues/67).
 [Как отличать локальный запуск от гостевой Windows и проверять GPU](windows-compatibility.md).
 

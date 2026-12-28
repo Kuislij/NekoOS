@@ -117,8 +117,11 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 ## Если выбраны Windows, игры или видеокарты
 
 Начните с [критериев проверки](windows-compatibility.md). Для Windows
-открыты [исторические эталоны](windows-generations.md) в [№61](https://github.com/Kuislij/NekoOS/issues/61)
-и права программ в [№51](https://github.com/Kuislij/NekoOS/issues/51).
+продолжайте проверку [доступа](windows-access.md) в [№51](https://github.com/Kuislij/NekoOS/issues/51).
+В [№61](https://github.com/Kuislij/NekoOS/issues/61) пройдены локальные
+проверки четырёх версий Python и 7-Zip, [исторические эталоны](windows-generations.md)
+ещё нужны. Для повтора с подготовленными файлами используйте
+`bash os arch test-windows --kit build/probes-01 --history build/historical --timeout 1500`.
 Собственные EXE проверялись по [эталону Windows 11](windows-probes.md)
 через [командную строку](windows-terminal.md) и [Thunar](windows-plan.md).
 Обработчик доступен только на одноразовых тестовых дисках.
