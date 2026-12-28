@@ -20,7 +20,9 @@ JOBS = {
     'build': ['build'],
     'iso-build': ['iso', 'build'],
     'test-apps': ['test-apps', '--installed-client'],
+    'test-center': ['test-center'],
     'test-managed-apps': ['update', 'test-apps'],
+    'test-managed-center': ['update', 'test-center'],
     'test-update': ['update', 'test'],
     'test-boot': ['update', 'test-boot'],
     'test-cache': ['update', 'test-cache'],
@@ -198,6 +200,51 @@ def counters(root):
     return shutil.disk_usage(root).used, writes
 
 
+def network_sample(path=Path('/proc/net/dev')):
+    """Keep interface names in memory only, so a reset cannot look like a small transfer."""
+    devices = {}
+    try:
+        for line in path.read_text().splitlines()[2:]:
+            name, sep, values = line.rpartition(':')
+            name = name.strip()
+            if name == 'lo':
+                continue
+            fields = values.split()
+            if not name or not sep or len(fields) != 16 or name in devices:
+                return None
+            rx, tx = int(fields[0]), int(fields[8])
+            if min(rx, tx) < 0:
+                return None
+            devices[name] = (rx, tx)
+    except (OSError, ValueError):
+        return None
+    return devices or None
+
+
+def network_delta(previous, current):
+    if not previous or not current or previous.keys() != current.keys():
+        return None
+    rx = tx = 0
+    for name, (received, sent) in current.items():
+        old_rx, old_tx = previous[name]
+        if received < old_rx or sent < old_tx:
+            return None
+        rx += received - old_rx
+        tx += sent - old_tx
+    return rx, tx
+
+
+def host_delta(before, after):
+    """Volume free space and VHDX allocation measure different things."""
+    if not before or not after or not before.get('volume') or before['volume'] != after.get('volume'):
+        return None
+    def diff(key):
+        if type(before.get(key)) is int and type(after.get(key)) is int:
+            return after[key] - before[key]
+        return None
+    return {'free_bytes': diff('free_bytes'), 'vhdx_allocated_bytes': diff('vhdx_allocated_bytes')}
+
+
 def peak(root, job):
     if job not in JOBS:
         raise ValueError('Unknown QA command')
@@ -210,6 +257,9 @@ def peak(root, job):
     with vm.open_guarded_log(target) as out:
         out.write((json.dumps(result) + '\n').encode())
     before = counters(root)
+    previous = network_sample()
+    totals = (0, 0) if previous else None
+    traffic = [[0, *(totals or (None, None))]]
     start = time.monotonic()
     samples = [[0, 0, 0 if before[1] is not None else None]]
     with subprocess.Popen(cmd, cwd=root) as process:
@@ -221,11 +271,24 @@ def peak(root, job):
             used, writes = counters(root)
             delta = None if writes is None or before[1] is None or writes < before[1] else writes - before[1]
             samples.append([round((time.monotonic() - start) * 1000), used - before[0], delta])
+            current = network_sample()
+            change = network_delta(previous, current)
+            # One gap invalidates totals through the end, even if an interface reappears.
+            totals = tuple(a + b for a, b in zip(totals, change)) if totals and change else None
+            traffic.append([samples[-1][0], *(totals or (None, None))])
+            previous = current
             if process.returncode is not None:
                 break
     result.update(result='passed' if process.returncode == 0 else 'failed', returncode=process.returncode,
                   duration_ms=samples[-1][0], linux_start_bytes=before[0], peak_extra_bytes=max(s[1] for s in samples),
                   written_bytes=samples[-1][2], samples=samples, windows_after=windows_host())
+    result['linux_end_delta_bytes'] = samples[-1][1]
+    result['windows_delta'] = host_delta(result['windows_before'], result['windows_after'])
+    result['network'] = {
+        'scope': 'Linux network namespace, all non-loopback interfaces including concurrent and forwarded traffic',
+        'columns': ['elapsed_ms', 'received_bytes', 'sent_bytes'],
+        'received_bytes': traffic[-1][1], 'sent_bytes': traffic[-1][2], 'samples': traffic,
+    }
     with vm.open_guarded_log(target) as out:
         out.write((json.dumps(result, ensure_ascii=False) + '\n').encode())
     print(f"Отчёт {target.name} · время {result['duration_ms'] / 1000:g} с · "

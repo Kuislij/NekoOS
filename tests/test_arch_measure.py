@@ -77,8 +77,54 @@ class MeasurementTests(unittest.TestCase):
         self.assertFalse(report['groups']['logs']['review_files'])
         self.assertEqual(outside.read_bytes(), b'KEEP')
 
+    def test_interface_changes_and_counter_resets_are_not_zero_transfers(self):
+        source = self.root / 'dev'
+        self.assertIsNone(measure.network_sample(source))
+        line = '{}: {} 0 0 0 0 0 0 0 {} 0 0 0 0 0 0 0\n'
+        source.write_text('header\nheader\n' + line.format('lo', 100, 100) +
+                          line.format('input', 10, 7) + line.format('output', 4, 9))
+        start = measure.network_sample(source)
+        self.assertEqual(start, {'input': (10, 7), 'output': (4, 9)})
+        self.assertEqual(measure.network_delta(start, start), (0, 0))
+        self.assertEqual(measure.network_delta(start, {'output': (14, 17), 'input': (12, 8)}), (12, 9))
+        for invalid in [None, {}, {'input': (12, 8)}, dict(start, output=(3, 10)), dict(start, input=(11, 0))]:
+            self.assertIsNone(measure.network_delta(start, invalid))
+        source.write_text('header\nheader\nprivate: malformed\n')
+        self.assertIsNone(measure.network_sample(source))
+
+    def test_host_volume_is_separate_from_vhdx_and_missing_values_stay_unknown(self):
+        first = dict(volume='F:', free_bytes=500, vhdx_allocated_bytes=100)
+        self.assertEqual(measure.host_delta(first, dict(first, free_bytes=400)),
+                         dict(free_bytes=-100, vhdx_allocated_bytes=0))
+        self.assertEqual(measure.host_delta(first, dict(first, free_bytes=900, vhdx_allocated_bytes=None)),
+                         dict(free_bytes=400, vhdx_allocated_bytes=None))
+        for missing in (None, {}, dict(first, volume='D:')):
+            self.assertIsNone(measure.host_delta(first, missing))
+
+    def test_peak_does_not_restore_lost_traffic_or_expose_interface_names(self):
+        samples = [{'secret': (7, 3)}, None, {'secret': (11, 8)}, {'secret': (17, 18)}]
+        with patch.object(measure, 'network_sample', side_effect=samples), \
+                patch.object(measure.subprocess, 'Popen') as launch:
+            proc = launch.return_value.__enter__.return_value
+            proc.returncode = None
+
+            def finish(timeout):
+                if proc.wait.call_count < 3:
+                    raise measure.subprocess.TimeoutExpired('center', timeout)
+                proc.returncode = 0
+            proc.wait.side_effect = finish
+            self.assertEqual(measure.peak(self.root, 'test-managed-center'), 0)
+            launch.assert_called_once_with(['bash', 'os', 'arch', 'update', 'test-center'], cwd=self.root)
+        data = (self.root / 'build/logs/arch-peak-test-managed-center.json').read_text()
+        self.assertNotIn('secret', data)
+        traffic = json.loads(data)['network']
+        self.assertIsNone(traffic['received_bytes'])
+        self.assertIsNone(traffic['sent_bytes'])
+        self.assertEqual([row[1:] for row in traffic['samples'][1:]], [[None, None]] * 3)
+
     def test_peak_records_transient_growth_and_keeps_failure_visible(self):
         with patch.object(measure, 'counters', side_effect=[(100, 10), (310, 260), (140, 280)]), \
+                patch.object(measure, 'network_sample', side_effect=[{'e': (n, 9)} for n in (1, 21, 29)]), \
                 patch.object(measure.subprocess, 'Popen') as launch:
             proc = launch.return_value.__enter__.return_value
             proc.returncode = None
@@ -95,5 +141,8 @@ class MeasurementTests(unittest.TestCase):
         self.assertEqual(report['written_bytes'], 270)
         self.assertEqual(report['result'], 'failed')
         self.assertEqual(report['samples'][-1][1], 40)
+        self.assertEqual(report['linux_end_delta_bytes'], 40)
+        self.assertEqual(report['network']['received_bytes'], 28)
+        self.assertEqual(report['network']['sent_bytes'], 0)
         with self.assertRaises(ValueError):
             measure.peak(self.root, 'clean-cache')
