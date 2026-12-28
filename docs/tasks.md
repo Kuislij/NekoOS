@@ -2,17 +2,21 @@
 
 [Закреплённая очередь в GitHub](https://github.com/Kuislij/NekoOS/issues/73) · [Открытые P0](https://github.com/Kuislij/NekoOS/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [Порядок работы](continue.md) · [План дистрибутива](roadmap.md)
 
-**Продолжить сейчас** — [№36](https://github.com/Kuislij/NekoOS/issues/36).
-Готовность [рабочего стола и сети](validation-network-2026-12-28.md) проверяется отдельно.
-Проверены [повтор установки Ristretto](validation-app-retry-2026-12-27.md)
-и [обновление и откат LibreWolf](validation-managed-apps-2026-12-27.md).
+**Продолжить сейчас** — [№25](https://github.com/Kuislij/NekoOS/issues/25).
+В [центре приложений](validation-app-center-2026-12-28.md) проверены поиск,
+отмена, установка и удаление Ristretto. В управляемой VM добавлен локальный
+расчёт обновления LibreWolf. Следующий шаг — подтверждение подготовки
+из окна, ход операции и возврат с [профилем и документами](app-profiles.md).
+Смену поставщика проверять после подключения второго реального источника.
 
-Если выбрано отдельное направление, для Windows начать с [№28](https://github.com/Kuislij/NekoOS/issues/28),
+Для Windows продолжить [№61](https://github.com/Kuislij/NekoOS/issues/61)
+и [№51](https://github.com/Kuislij/NekoOS/issues/51),
 для видеокарт с [№67](https://github.com/Kuislij/NekoOS/issues/67).
 [Как отличать локальный запуск от гостевой Windows и проверять GPU](windows-compatibility.md).
 
 [Производительность всей ОС](https://github.com/Kuislij/NekoOS/milestone/7)
-начинается с [№36](https://github.com/Kuislij/NekoOS/issues/36). Для каждой
+опирается на [первые измерения](validation-performance-2026-12-28.md) и
+[инструменты сравнения](performance.md). Для каждой
 подсистемы сравниваем исходный и изменённый вариант. [Как выбираем язык
 и проверяем результат](adr/0029-windows-and-performance.md).
 
@@ -32,27 +36,23 @@
 
 ## 1. Установка программ и исходные замеры
 
-Снять исходные показатели и настроить сравнение сборок. Затем проверить права, сохранность документов, восстановление профиля и ярлыков.
+Использовать проверенные операции с пакетами и профилями через графический интерфейс.
 
 | Задача | Приоритет | После |
 | --- | --- | --- |
-| [#36 · Измерить загрузку, отзывчивость, память и место на диске до оптимизаций](https://github.com/Kuislij/NekoOS/issues/36) | P1 | — |
-| [#77 · Сравнивать производительность сборок NekoOS и обнаруживать регрессии перед выпуском](https://github.com/Kuislij/NekoOS/issues/77) | P1 | 36 |
-| [#19 · Показывать и проверять доступ приложений к файлам, устройствам и сеансу](https://github.com/Kuislij/NekoOS/issues/19) | P1 | 16 |
-| [#20 · Согласовать установленные приложения, ярлыки и профили с откатом ОС](https://github.com/Kuislij/NekoOS/issues/20) | P1 | 6, 18 |
 | [#25 · Открыть единый центр приложений в Xfce](https://github.com/Kuislij/NekoOS/issues/25) | P1 | 18, 19, 20 |
 
 ## 2. Локальный запуск программ Windows разных поколений
 
-Начать с собственного EXE и эталона Windows. Проверить подбор среды, права и двойной щелчок. Пройти оба пути — распаковать архив и открыть Game.exe или пройти Setup.exe и запустить установленную игру.
+Сопоставить [поколения программ](windows-generations.md), проверить права,
+подготовку окружения и запуск из Xfce. Пройти оба пути — распаковать архив
+и открыть Game.exe или пройти Setup.exe и запустить установленную игру.
+Для [собственной игры](windows-plan.md) проверен двойной щелчок в тестовом
+профиле с локальным Wine. В обычный образ этот компонент ещё не включён.
 
 | Задача | Приоритет | После |
 | --- | --- | --- |
-| [#28 · Задать проверяемую матрицу совместимости программ Windows](https://github.com/Kuislij/NekoOS/issues/28) | P1 | — |
-| [#29 · Запускать консольное EXE из оболочки NekoOS с сохранением аргументов и потоков](https://github.com/Kuislij/NekoOS/issues/29) | P1 | 28 |
-| [#30 · Измерить совместимость Win32 и изолировать настройки программ Wine и Proton](https://github.com/Kuislij/NekoOS/issues/30) | P1 | 28 |
 | [#61 · Собрать проверочный набор программ от Windows 3.x до Windows 11](https://github.com/Kuislij/NekoOS/issues/61) | P1 | 28 |
-| [#50 · Подбирать локальную среду для скачанного EXE или MSI без ручной настройки](https://github.com/Kuislij/NekoOS/issues/50) | P1 | 28, 30 |
 | [#51 · Ограничить доступ скачанного установщика и его дочерних процессов](https://github.com/Kuislij/NekoOS/issues/51) | P1 | 19, 30 |
 | [#52 · Автоматически готовить зависимости и восстанавливать прерванную установку EXE и MSI](https://github.com/Kuislij/NekoOS/issues/52) | P1 | 20, 50, 51 |
 | [#32 · Интегрировать EXE, MSI и установленные программы в Thunar и меню Xfce](https://github.com/Kuislij/NekoOS/issues/32) | P1 | 19, 20, 29, 30 |
@@ -162,7 +162,7 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#55 · Поддержать необходимые службы Win32 и распознавать зависимость от драйвера Windows](https://github.com/Kuislij/NekoOS/issues/55) | P2 | 28, 30 |
 | [#54 · Проверить на измерениях, нужны ли изменения ядра Linux для совместимости с Windows](https://github.com/Kuislij/NekoOS/issues/54) | P2 | 28, 30 |
 
-## Закрытые задачи на 27 декабря 2026 года
+## Закрытые задачи на 28 декабря 2026 года
 
 | Задача | Приоритет | После |
 | --- | --- | --- |
@@ -182,9 +182,25 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#14 · Обновить закреплённые GitHub Actions и отделить быстрые проверки от тяжёлых](https://github.com/Kuislij/NekoOS/issues/14) | P1 | — |
 | [#16 · Связать одно приложение с разными именами пакетов и правилами версий](https://github.com/Kuislij/NekoOS/issues/16) | P1 | — |
 | [#17 · Объяснять выбор источника и закреплять его при установке и обновлении](https://github.com/Kuislij/NekoOS/issues/17) | P1 | 16 |
+| [#18 · Довести поиск и установку официального пакета Arch до работающей команды](https://github.com/Kuislij/NekoOS/issues/18) | P1 | 2, 17 |
+| [#19 · Показывать и проверять доступ приложений к файлам, устройствам и сеансу](https://github.com/Kuislij/NekoOS/issues/19) | P1 | 16 |
+| [#20 · Согласовать установленные приложения, ярлыки и профили с откатом ОС](https://github.com/Kuislij/NekoOS/issues/20) | P1 | 6, 18 |
+| [#28 · Задать проверяемую матрицу совместимости программ Windows](https://github.com/Kuislij/NekoOS/issues/28) | P1 | — |
+| [#29 · Запускать консольное EXE из оболочки NekoOS с сохранением аргументов и потоков](https://github.com/Kuislij/NekoOS/issues/29) | P1 | 28 |
+| [#30 · Измерить совместимость Win32 и изолировать настройки программ Wine и Proton](https://github.com/Kuislij/NekoOS/issues/30) | P1 | 28 |
+| [#35 · Отделить готовность локального рабочего стола от доступности внешнего сайта](https://github.com/Kuislij/NekoOS/issues/35) | P1 | — |
+| [#36 · Измерить загрузку, отзывчивость, память и место на диске до оптимизаций](https://github.com/Kuislij/NekoOS/issues/36) | P1 | — |
+| [#50 · Подбирать локальную среду для скачанного EXE или MSI без ручной настройки](https://github.com/Kuislij/NekoOS/issues/50) | P1 | 28, 30 |
+| [#77 · Сравнивать производительность сборок NekoOS и обнаруживать регрессии перед выпуском](https://github.com/Kuislij/NekoOS/issues/77) | P1 | 36 |
 
 ## Результаты и ограничения
 
+- [Локальный вход без сети](validation-network-2026-12-28.md),
+  [восстановление установки](validation-app-retry-2026-12-27.md),
+  [проверка доступа](app-access.md) и [смена версии LibreWolf](validation-managed-apps-2026-12-27.md).
+- [Эталон Windows 11](windows-probes.md), [терминал и две версии Wine](windows-terminal.md),
+  [чтение одного документа в двух процессах](windows-access.md).
+  Steam, Proton, ускорение GPU и отдельная гостевая Windows в этих опытах не проверялись.
 - [Перенос VM](vm-storage.md), [откат с сохранением данных](validation-updates-2026-12-26.md)
   и [смена ядра с сохранением резерва](validation-kernel-chain-2026-12-26.md).
 - Для testing проверены [повтор старого каталога](release-trust.md),

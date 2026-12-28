@@ -26,8 +26,19 @@ git status --short --branch
 git log -5 --oneline
 gh issue list --repo Kuislij/NekoOS --state open --limit 100 --json number,title,labels,milestone
 gh issue view 73 --repo Kuislij/NekoOS
-gh issue view 36 --repo Kuislij/NekoOS --comments
+gh issue view 25 --repo Kuislij/NekoOS --comments
 wsl -d Ubuntu -u neko --cd /home/neko/src/NekoOS -- git status --short --branch
+```
+
+Для проверки порядка, ссылок, зависимостей и текущей задачи в Linux
+выполните `python3 -B tools/check_tasks.py`. С установленным GitHub CLI
+второй вариант сверит все открытые номера, заголовки, приоритеты, галочки
+и порядок в №73. Команда не изменяет задачи. Сами связи Blocked by
+сверяйте отдельно при изменении зависимостей.
+
+```bash
+gh issue list --repo Kuislij/NekoOS --state open --limit 500 --json number,title,labels,body |
+  python3 -B tools/check_tasks.py --github-stdin
 ```
 
 ## Где проверять изменения
@@ -46,12 +57,16 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Установка, запуск, повторная загрузка и удаление в одноразовой VM | `bash os arch test-apps --installed-client` |
 | Центр приложений с клавиатуры, поломка сети, отмена и повторная загрузка | `bash os arch test-center` |
 | Эталонные EXE из [собственного набора](windows-probes.md) и локальный исполнитель | `bash os arch test-windows --kit build/probes-01`, затем с `--runner` |
+| Переход на другую версию Wine и возврат | `bash os arch test-windows --kit build/probes-01 --profiles` |
+| [Файловый менеджер](windows-plan.md), игра и отмена | `bash os arch test-windows --kit build/probes-01 --desktop`, с компиляцией в госте добавить `--rebuild` |
+| [Доступ тестового Win32-процесса и его потомка к одному файлу](windows-access.md) | `bash os arch test-windows --kit build/probes-01 --access` |
 | Обычная VM с готовым проверенным шаблоном | `bash os arch test --no-build --headless --uefi` |
 | Локальная работа, отсутствие маршрута, недоступность сайта, отказ входа | `bash os arch test --no-build --network-cases` |
 | Прерванное создание, резервирование и перенос обычной VM, GRUB и direct | `bash os arch test-persistence` |
 | Подпись и срок действия локального каталога без обращения к сети | `bash os arch update check-release` |
 | Полный цикл обновления на временных дисках | `bash os arch update test` |
 | Установка, обновление, возврат и удаление LibreWolf | `bash os arch update test-apps` |
+| План обновления в Xfce, конфликт закрепления, установка через менеджер и повторное открытие документа | `bash os arch update test-center` |
 | Два обновления, замена резерва и откат ядра | `bash os arch update test-chain` |
 | Отказы зеркал и проверка пакетов в одноразовых VM | `bash os arch update test-packages` |
 | Обрыв передачи, повторная проверка и очистка кэша | `bash os arch update test-cache` |
@@ -70,9 +85,17 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 управляемую VM. Для P0 сначала прочитайте
 [известные ограничения](managed-updates.md#известные-ограничения).
 
-## Точка продолжения после проверок 27 декабря 2026
+## Точка продолжения после проверок 28 декабря 2026
 
-Начните с [№36](https://github.com/Kuislij/NekoOS/issues/36). Пройдены
+Начните с [№25](https://github.com/Kuislij/NekoOS/issues/25). Воспроизведите
+[работу центра приложений](validation-app-center-2026-12-28.md).
+План управляемого обновления LibreWolf доступен в Xfce через Ctrl+3.
+Следующий шаг — подтвердить подготовку из графического интерфейса,
+показать ход операции и проверить возврат с тем же HOME. Сверяйте
+запрос с проверенным планом менеджера после выключения VM. Подготовка
+копии, её активация и замена резерва требуют отдельных решений.
+Смена поставщика требует второго работающего адаптера.
+Уже пройдены
 [сценарии с сетью и без неё](validation-network-2026-12-28.md),
 [восстановление Ristretto](validation-app-retry-2026-12-27.md) и
 [обновление LibreWolf](validation-managed-apps-2026-12-27.md). Для теста
@@ -89,8 +112,12 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 
 ## Если выбраны Windows, игры или видеокарты
 
-Начните с [критериев проверки](windows-compatibility.md). Для программ
-Windows первая задача — [№28](https://github.com/Kuislij/NekoOS/issues/28).
+Начните с [критериев проверки](windows-compatibility.md). Для Windows
+открыты [исторические эталоны](windows-generations.md) в [№61](https://github.com/Kuislij/NekoOS/issues/61)
+и права программ в [№51](https://github.com/Kuislij/NekoOS/issues/51).
+Собственные EXE проверялись по [эталону Windows 11](windows-probes.md)
+через [командную строку](windows-terminal.md) и [Thunar](windows-plan.md).
+Обработчик доступен только на одноразовых тестовых дисках.
 Для графики независимо доступна [№67](https://github.com/Kuislij/NekoOS/issues/67).
 У Steam две проверки — клиент Linux в [№65](https://github.com/Kuislij/NekoOS/issues/65)
 и запуск Windows-сборки из библиотеки в [№66](https://github.com/Kuislij/NekoOS/issues/66).
@@ -105,7 +132,7 @@ Windows, программным рендерером и физическим GPU
 
 ## Если выбрана оптимизация
 
-Начните с [№36](https://github.com/Kuislij/NekoOS/issues/36).
+Сверьтесь с [базовыми замерами](validation-performance-2026-12-28.md).
 Запишите исходную конфигурацию и серию измерений затронутого сценария.
 Дальше выберите задачу из [раздела производительности](https://github.com/Kuislij/NekoOS/milestone/7).
 В отчёте приведите результат до и после изменения, разброс, проверку функций
