@@ -117,7 +117,9 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 ## Если выбраны Windows, игры или видеокарты
 
 Начните с [критериев проверки](windows-compatibility.md). Для Windows
-продолжайте проверку [доступа](windows-access.md) в [№51](https://github.com/Kuislij/NekoOS/issues/51).
+продолжайте [№52](https://github.com/Kuislij/NekoOS/issues/52). В [№51](https://github.com/Kuislij/NekoOS/issues/51)
+проверены [доступ и отзыв](windows-access.md) в двух сценариях `--access`
+и `--window-access`. Они применимы только к тестовым программам.
 В [№61](https://github.com/Kuislij/NekoOS/issues/61) пройдены локальные
 проверки четырёх версий Python и 7-Zip, [исторические эталоны](windows-generations.md)
 ещё нужны. Для повтора с подготовленными файлами используйте

@@ -146,7 +146,10 @@ BIOS/UEFI-проверка перед переключением, явный о�
 нужно отдельное подтверждение на testing. Проверены Mousepad и Ristretto.
 В [№61](https://github.com/Kuislij/NekoOS/issues/61) проверены локальные
 запуски четырёх версий Python и 7-Zip. Нужны исторические эталоны.
-Продолжайте проверку доступа в [№51](https://github.com/Kuislij/NekoOS/issues/51).
+В [№51](https://github.com/Kuislij/NekoOS/issues/51) проверены права консольной
+и оконной программ в одноразовой VM (`--access` и `--window-access`).
+Продолжайте [№52](https://github.com/Kuislij/NekoOS/issues/52) с реальным
+дочерним MSI, зависимостями и восстановлением после прерываний.
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client` и
