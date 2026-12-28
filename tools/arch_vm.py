@@ -733,6 +733,9 @@ rm -r "$c_work"
 '''
 
 
+STRICT_CONNECT_TIMEOUT = 15
+
+
 def network_probe(marker, *, strict=False, blocked=False):
     """Report each layer. Only the QA fixture redirects this one HTTPS request."""
     endpoint = '--noproxy "*" --resolve archlinux.org:443:127.0.0.1' if blocked else ''
@@ -747,7 +750,7 @@ for (( attempt=1; ; attempt++ )); do
 done
 if [[ "$route" == present ]]; then
     https=unavailable
-    if http=$(curl -q --silent --fail --connect-timeout 5 --max-time @TIMEOUT@ \
+    if http=$(curl -q --silent --fail --connect-timeout @CONNECT@ --max-time @TIMEOUT@ \
                    --proto '=https' @ENDPOINT@ --output /dev/null --write-out '%{response_code}' \
                    -- https://archlinux.org/); then
         if [[ "$http" == 2[0-9][0-9] ]]; then https=ready; fi
@@ -758,6 +761,7 @@ if [[ "$route" == present ]]; then
 fi
 printf '\n@MARKER@ %s %s %s %s %s\n' "$manager" "$route" "$https" "$http" "$rc"
 '''.replace('@ATTEMPTS@', '90' if strict else '5').replace('@TIMEOUT@', '30' if strict else '8').replace(
+        '@CONNECT@', str(STRICT_CONNECT_TIMEOUT) if strict else '5').replace(
         '@ENDPOINT@', endpoint).replace('@MARKER@', marker)
 
 

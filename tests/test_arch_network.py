@@ -39,6 +39,14 @@ curl() {
             for fragment in ('curl ', 'ip -4 route', 'NetworkManager.service', 'https://'):
                 self.assertNotIn(fragment, script)
 
+    def test_strict_tls_handshake_allowance_does_not_slow_the_desktop_probe(self):
+        for strict, connection, total in ((True, 15, 30), (False, 5, 8)):
+            probe = vm.network_probe('STAMP', strict=strict)
+            self.assertIn(f'--connect-timeout {connection} --max-time {total}', probe)
+            self.assertIn("--proto '=https'", probe)
+            self.assertNotIn('--insecure', probe)
+            self.assertNotIn('--resolve', probe)
+
     def test_no_route_skips_https_and_still_blocks_release(self):
         result, calls = self.probe(route=False)
         self.assertEqual(calls, '')

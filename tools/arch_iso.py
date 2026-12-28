@@ -141,7 +141,7 @@ def check_live_network(guest):
                     or result['http_status'] is not None or result['curl_exit'] not in (6, 7, 28)):
                 raise
             delay = 1 + len(earlier)
-            if time.monotonic() + delay + 5 >= guest.deadline:
+            if time.monotonic() + delay + vm.STRICT_CONNECT_TIMEOUT >= guest.deadline:
                 raise
             earlier.append(result)
             print(f"HTTPS · curl {result['curl_exit']}. Попытка {len(earlier) + 1} из 3 через {delay} с.",
