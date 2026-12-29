@@ -25,7 +25,7 @@ def guest_boots(job):
                 ('uefi-desktop', 'uefi-used', 'uefi-removed', 'uefi-reinstalled', 'uefi-final')]
     if job == 'test-cache':
         return [('cold-before',), ('cut-before',), ('retry-before', 'retry-after')]
-    if job == 'test-update':
+    if job in ('test-update', 'test-update-compact'):
         return [(stage,) for stage in ('data-before', 'activated', 'rollback', 'rollback-repeat')]
     if job == 'test-apps':
         return [('bios-before', 'bios-after'), ('retry-before', 'retry-after'),
@@ -82,7 +82,7 @@ def guest_points(data, host):
                 require(shared is (job != 'test-windows-preview-upgrade' or stage.startswith('baseline-')),
                         'Неверное расположение профилей Windows')
             require(type(shared) is bool and (not shared or row['root_bytes'] == row['home_bytes'])
-                    and not (shared and job == 'test-update') and all(row[name + '_bytes'] > 0 and
+                    and not (shared and job in ('test-update', 'test-update-compact')) and all(row[name + '_bytes'] > 0 and
                     row[name + '_bytes'] >= row[name + '_free_bytes'] for name in ('root', 'home')),
                     'Неверная ёмкость или расположение HOME')
             for key in ('read_bytes', 'written_bytes'):
@@ -142,7 +142,15 @@ def managed_guest(job, data):
                 and all(digest(data['unchanged_sha256'][name]) for name in ('home', 'active')),
                 'Очистка или повтор обновления не соответствуют плану')
         return source_set(data['inputs_sha256'], 'tools/arch_cache_test.py')
-    require(job == 'test-update', 'Неизвестный сценарий обновления')
+    require(job in ('test-update', 'test-update-compact'), 'Неизвестный сценарий обновления')
+    compact = job == 'test-update-compact'
+    if compact or 'system_copy' in data:
+        disk = data['system_copy']
+        require(disk['method'] == ('zstd' if compact else 'plain')
+                and all(integer(disk[k]) for k in ('virtual_bytes', 'allocated_bytes', 'compressed_logical_bytes'))
+                and disk['allocated_bytes'] > 0 and disk['allocated_bytes'] % 512 == 0
+                and disk['virtual_bytes'] >= disk['compressed_logical_bytes'] and disk['virtual_bytes'] > 0
+                and bool(disk['compressed_logical_bytes']) == compact, 'Неверные данные о сжатии копии')
     flags = ('offline_preserved_active', 'both_archives_down_preserved_active', 'primary_archive_outage_updated',
              'interrupted_alpm_preserved_active', 'wrong_database_pin_preserved_active', 'candidate_bios_uefi',
              'home_survived_update_and_rollback', 'post_update_gui_file_survived_rollback')
@@ -245,7 +253,7 @@ def attach_guest(host, path):
     require(digest, 'Укажите один замер с сохранённой суммой гостевого отчёта')
     def validate_summary(data):
         points = guest_points(data, host)
-        if host['job'] in ('test-cache', 'test-update'):
+        if host['job'] in ('test-cache', 'test-update', 'test-update-compact'):
             inputs = managed_guest(host['job'], data)
             if host['checked_git']:
                 for name, value in inputs.items():

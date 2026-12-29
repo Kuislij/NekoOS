@@ -32,6 +32,7 @@ JOBS = {
     'test-managed-center': ['update', 'test-center'],
     'test-managed-window': ['update', 'test-window'],
     'test-update': ['update', 'test'],
+    'test-update-compact': ['update', 'test', '--compact'],
     'test-boot': ['update', 'test-boot'],
     'test-cache': ['update', 'test-cache'],
     'test-packages': ['update', 'test-packages'],
@@ -49,6 +50,7 @@ GUEST_SUMMARIES = {
     'test-apps': 'arch-apps-test-summary.json',
     'test-cache': 'arch-cache-summary.json',
     'test-update': 'arch-update-test-summary.json',
+    'test-update-compact': 'arch-update-compact-summary.json',
     'test-windows-update': 'arch-windows-update-summary.json',
     'test-windows-preview': 'arch-windows-preview-summary.json',
     'test-windows-preview-local': 'arch-windows-preview-summary.json',
@@ -311,7 +313,7 @@ def peak_command(job, timeout=None):
     cmd = ['bash', 'os', 'arch', *JOBS[job]]
     if timeout is not None:
         if job not in ('test-managed-apps', 'test-managed-center', 'test-managed-window',
-                       'test-cache', 'test-packages', 'test-update'):
+                       'test-cache', 'test-packages', 'test-update', 'test-update-compact'):
             raise ValueError('--timeout only applies to update and package staging tests')
         if type(timeout) is not int or timeout < 1:
             raise ValueError('--timeout must be positive')

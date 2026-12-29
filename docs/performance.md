@@ -228,7 +228,7 @@ bash os arch measure peak test-managed-window
 Команды запускают штатные сценарии с их обычными проверками и возвращают
 код завершения процесса. Варианты доступны через `bash os arch measure peak -h`.
 При медленной загрузке пакетов для `test-managed-apps`, `test-managed-center`,
-`test-managed-window`, `test-update`, `test-cache` и `test-packages` можно добавить `--timeout 3600`.
+`test-managed-window`, `test-update`, `test-update-compact`, `test-cache` и `test-packages` можно добавить `--timeout 3600`.
 Это лимит каждой загрузки гостя в секундах. Измеритель запишет его
 в `guest_timeout_seconds` и команду запуска. Повторная сверка проверит
 их совпадение. Измерения со штатным лимитом сохраняют прежний формат.
@@ -264,6 +264,27 @@ bash os arch measure peak test-disks --timeline guards
 bash os arch measure peak test-packages --timeline signatures
 bash os arch measure peak test-space --timeline nospace
 ```
+
+Для сравнения независимых системных копий есть отдельный эксперимент.
+Первые две команды проверяют восемь копий одного шаблона, попарно с обычной
+записью и со сжатием Zstandard. Затем сравните `test-update` с тем же
+циклом отказов, обновления, правки документа и возврата на сжатой копии.
+При подготовке каждого кандидата сжимается только новый системный диск.
+HOME, исходный шаблон и файл VHDX хоста не сжимаются.
+
+```bash
+python3 -IB tests/measure_generation_copy.py --run
+python3 -IB tests/measure_generation_copy.py --verify build/logs/arch-generation-copy-summary.json
+bash os arch measure peak test-update-compact --timeline smaller --timeout 3600
+bash os arch measure peak-report --check-sources build/logs/arch-peak-test-update-compact-smaller.json \
+  --guest build/logs/arch-update-compact-summary.json
+```
+
+В отчёте `system_copy` поле `compressed_logical_bytes` показывает, сколько
+байтов гостевого диска покрыто сжатыми участками после проверки кандидата.
+Поле `allocated_bytes` показывает занятые блоки файла в Linux. Чтобы узнать
+пик места за время подготовки, используйте весь временной ряд. Ключ
+`--compact` доступен только на одноразовых дисках команды `update test`.
 
 Для [проверки дополнительных дисков Live](live-iso.md) используйте
 `iso-test-disks` вместо `iso-test`. Для пересчёта по готовым журналам

@@ -183,10 +183,11 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 `python3 -IB tools/windows_components_report.py`. WinForms пока не проверены.
 В [№88](windows-preview.md) на копии прошли установка, пять запусков,
 смена обработчиков и удаление. Повторите `bash os arch test-windows-preview`
-с `--package build/windows-preview-01` и по очереди `--games build/lantern-01`
+с `--package build/windows-preview-02` и по очереди `--games build/lantern-01`
 и `--local build/local-01`. Между прогонами сохраните предыдущий отчёт.
 Проверяйте повторное включение, отказ удаления занятой программы, потерю
-места и отдельное обновление на копии. Личные диски не подключайте.
+места и отдельное обновление на копии с `--games build/lantern-01` и
+`--upgrade-from build/windows-preview-01`. Личные диски не подключайте.
 В [№85](windows-documents.md) прошли три загрузки с двумя редакторами,
 конфликт, сохранение копии и возврат старого Wine со свежим файлом.
 См. `bash os arch test-windows --documents --kit build/documents-01`.

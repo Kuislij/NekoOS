@@ -42,7 +42,7 @@ def paired(job='test-apps'):
             rows.append(dict(stage=stage, observed_unix_ms=start + 110 + len(rows) * 100,
                              collection_ms=10, uptime_ms=1000 + i * 100, root_bytes=3000,
                              home_bytes=3000, root_free_bytes=2000, home_free_bytes=2000,
-                             shared_volume=job != 'test-update', block_devices=2,
+                             shared_volume=job not in ('test-update', 'test-update-compact'), block_devices=2,
                              read_bytes=1024, written_bytes=(i+1)*512))
     if job.startswith('iso-test'):
         summary.update(boot_modes=list(report.LIVE))
@@ -110,10 +110,23 @@ class GuestReplay(unittest.TestCase):
                 if job == 'test-windows-preview-upgrade':
                     self.assertEqual([r['home_free_bytes'] for r in rows], [None] * 2 + [2000] * 8)
                 else:
-                    self.assertTrue(all((r['home_free_bytes'] is None) == (job != 'test-update') for r in rows))
+                    shared = job not in ('test-update', 'test-update-compact')
+                    self.assertTrue(all((r['home_free_bytes'] is None) == shared for r in rows))
                 if job == 'test-apps':
                     self.assertEqual([x['written_since_first_bytes'] for x in rows],
                                      [None, 512, None, 512, None, 512, 1024])
+
+    def test_compression_must_have_actual_compressed_data(self):
+        data = json.loads((ROOT / 'docs/validation/space-test-update-rollback-2026-12-29-guest.json').read_bytes())
+        data['system_copy'] = dict(method='zstd', virtual_bytes=65536, allocated_bytes=4096,
+                                   compressed_logical_bytes=65536)
+        self.assertIn('tools/arch_update.py', report.managed_guest('test-update-compact', data))
+        with self.assertRaises(ValueError):
+            report.managed_guest('test-update', data)
+        for value in (0, 131072, True):
+            data['system_copy']['compressed_logical_bytes'] = value
+            with self.assertRaises(ValueError):
+                report.managed_guest('test-update-compact', data)
 
     def test_preview_requires_the_recorded_entry_and_real_home_boundary(self):
         host, data = paired('test-windows-preview-local')

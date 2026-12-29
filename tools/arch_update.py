@@ -965,7 +965,8 @@ class Manager:
                 self.save(state)
             raise
 
-    def prepare(self, fault=None, use_cache=True, application=None, *, progress=None, reviewed_approval=None):
+    def prepare(self, fault=None, use_cache=True, application=None, *, progress=None, reviewed_approval=None,
+                compact=False):
         def checkpoint(phase):
             # Never interrupt an in-flight ALPM operation or kill a running
             # guest on cancellation. Stop only with the staging VM powered off.
@@ -1012,7 +1013,7 @@ class Manager:
             state['pending']['application'] = dict(application)
         with self.staging_transaction(state):
             downloads, cache_id = self.downloads.prepare() if use_cache else (None, None)
-            clone(self.disk(state['active']), self.disk(identifier))
+            clone(self.disk(state['active']), self.disk(identifier), compact=compact)
             with self.staging_home(identifier) as private_home:
                 facts = self.stage_guest(identifier, private_home, release, checkpoint, downloads=downloads,
                                          cache_id=cache_id, change=change, fault=fault, progress=progress)
@@ -1166,11 +1167,29 @@ def check_rollback(manager, before, checks, *, samples=None):
     return evidence
 
 
-def test_updates(root=ROOT, timeout=1200):
+def copy_evidence(disk, compact):
+    """Distinguish a compressed image from a header that merely allows zstd."""
+    meta = vm.safe_regular(disk)
+    info = standalone(disk)
+    algorithm = info['format-specific']['data']['compression-type']
+    regions = json.loads(subprocess.check_output(
+        ['qemu-img', 'map', '-f', 'qcow2', '--output=json', disk], timeout=120))
+    compressed = sum(row['length'] for row in regions if row.get('compressed') is True)
+    if (algorithm != ('zstd' if compact else 'zlib') or bool(compressed) != compact
+            or sum(row['length'] for row in regions) != info['virtual-size']
+            or any(row['depth'] != 0 for row in regions)):
+        raise RuntimeError('Unexpected independent system copy format')
+    return dict(method='zstd' if compact else 'plain', virtual_bytes=info['virtual-size'],
+                compressed_logical_bytes=compressed, allocated_bytes=meta.st_blocks * 512)
+
+
+def test_updates(root=ROOT, timeout=1200, *, compact=False):
     inputs = {name: vm.sha256_file(root / name) for name in (
         'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_cache.py', 'tools/arch_vm.py', *HELPER_INPUTS,
         *APP_INPUTS, *catalog.INPUTS)}
-    atomic_json(root / 'build/logs/arch-update-test-summary.json', {'result': 'running'})
+    label = 'arch-update-compact-summary.json' if compact else 'arch-update-test-summary.json'
+    report = root / 'build/logs' / label
+    atomic_json(report, {'result': 'running'})
     verified = vm.verify_images(root)
     work_parent = vm.safe_directory(root / 'build/arch-update', create=True)
     with tempfile.TemporaryDirectory(prefix='qa-', dir=work_parent) as name:
@@ -1191,7 +1210,7 @@ def test_updates(root=ROOT, timeout=1200):
         }
         for fault in (*expected_errors, 'interrupt'):
             try:
-                manager.prepare(fault=fault, use_cache=False)
+                manager.prepare(fault=fault, use_cache=False, compact=compact)
             except RuntimeError as error:
                 if manager.load()['pending']['phase'] != 'failed':
                     raise
@@ -1207,7 +1226,7 @@ def test_updates(root=ROOT, timeout=1200):
             if manager.load()['active'] != old or vm.sha256_file(manager.disk(old)) != root_hash or vm.sha256_file(manager.home) != home_hash:
                 raise RuntimeError('A failed transaction modified active system or user data')
             manager.discard()
-        manager.prepare(fault='primary-down')
+        manager.prepare(fault='primary-down', compact=compact)
         serial = (manager.logs / 'arch-update-prepare-primary-down.log').read_text(errors='replace')
         if not re.search(r"failed retrieving file '[^']+\.db' from archive\.archlinux\.org", serial):
             raise RuntimeError('Expected a real primary archive download failure')
@@ -1215,6 +1234,7 @@ def test_updates(root=ROOT, timeout=1200):
         candidate = staged['pending']['id']
         if staged['generations'][candidate]['facts']['PACKAGES'] == staged['generations'][old]['facts']['PACKAGES']:
             raise RuntimeError('QA release did not actually update packages')
+        details = copy_evidence(manager.disk(candidate), compact)
         manager.activate()
         create_after = r'''desktop_environment
 wmctrl -xa Thunar
@@ -1238,7 +1258,7 @@ wmctrl -xa Thunar
                                   samples=samples)
         if any(s['shared_volume'] for s in samples):
             raise RuntimeError('Expected an independent HOME during update and rollback')
-        summary = {'result': 'passed', 'source_packages': staged['generations'][old]['facts'],
+        summary = {'result': 'passed', 'system_copy': details, 'source_packages': staged['generations'][old]['facts'],
                    'updated_packages': staged['generations'][candidate]['facts'],
                    'snapshot': manager.release()['snapshot'], 'offline_preserved_active': True,
                    'interrupted_alpm_preserved_active': True, 'home_survived_update_and_rollback': True,
@@ -1251,7 +1271,7 @@ wmctrl -xa Thunar
                    'persistent_test_file_sha256': digest, 'validation_inputs_sha256': inputs}
         if inputs != {name: vm.sha256_file(root / name) for name in inputs}:
             raise RuntimeError('Update sources changed while QA was running; rerun the test')
-        atomic_json(root / 'build/logs/arch-update-test-summary.json', summary)
+        atomic_json(report, summary)
     print('NEKO_MANAGED_UPDATE_TEST_PASSED', flush=True)
 
 
@@ -1262,6 +1282,7 @@ def main(argv=None):
                                         'test-packages', 'test-apps', 'test-center', 'test-window', 'test-flatpak',
                                         'cache-plan', 'clean-cache', 'test-cache', 'test-space', 'test-cache-window'))
     parser.add_argument('--no-cache', action='store_true', help='skip the separate download image for this preparation')
+    parser.add_argument('--compact', action='store_true', help='test a new zstd-compressed system copy')
     parser.add_argument('--confirm-cache', metavar='CONFIRMATION',
                         help='confirm exactly the download image shown by cache-plan')
     parser.add_argument('--replace-previous', action='store_true',
@@ -1279,6 +1300,8 @@ def main(argv=None):
         parser.error('--timeout must be positive')
     if args.no_cache and args.action not in ('prepare', 'plan'):
         parser.error('--no-cache is valid only with prepare or plan')
+    if args.compact and args.action != 'test':
+        parser.error('--compact is experimental and only available in the disposable test')
     if args.confirm_cache is not None and (args.action != 'clean-cache' or
                                            not re.fullmatch('[a-f0-9]{64}', args.confirm_cache)):
         parser.error('pass the confirmation from cache-plan only with clean-cache')
@@ -1305,7 +1328,7 @@ def main(argv=None):
         return
     with vm.file_lock(ROOT / 'build/arch/.build.lock', shared=True), vm.file_lock(ROOT / 'out/arch/.managed.lock'):
         if args.action == 'test':
-            test_updates(ROOT, args.timeout)
+            test_updates(ROOT, args.timeout, compact=args.compact)
             return
         if args.action == 'test-boot':
             from arch_boot_test import test_boot_guard

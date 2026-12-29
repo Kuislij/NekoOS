@@ -26,6 +26,12 @@ class Copies(unittest.TestCase):
             self.assertEqual(data['format-specific']['data']['compression-type'], 'zstd')
             self.assertEqual(data['virtual-size'], raw.stat().st_size)
             self.assertFalse(data.get('backing-filename'))
+            self.assertEqual(copy.update.copy_evidence(plain, False)['compressed_logical_bytes'], 0)
+            self.assertEqual(copy.update.copy_evidence(compact, True)['compressed_logical_bytes'], 32 * 65536)
+            with self.assertRaisesRegex(RuntimeError, 'format'):
+                copy.update.copy_evidence(plain, True)
+            with self.assertRaisesRegex(RuntimeError, 'format'):
+                copy.update.copy_evidence(compact, False)
             self.assertLess(copy.disk_stats(compact)[0], copy.disk_stats(plain)[0])
             self.assertEqual(compact.stat().st_mode & 0o777, 0o600)
             latest = copy.vm.sha256_file(compact)
