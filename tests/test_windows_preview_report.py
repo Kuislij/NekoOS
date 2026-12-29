@@ -1,0 +1,73 @@
+"""Recheck the signed test catalog, Xfce screens and two independent game saves."""
+import base64
+import copy
+import hashlib
+from pathlib import Path
+import shutil
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import windows_preview_report as report
+
+EVIDENCE = ROOT / 'docs/validation/preview-guest-2026-12-29.json'
+
+
+class PreviewReport(unittest.TestCase):
+    def setUp(self):
+        self.data = report.read(EVIDENCE)
+
+    def test_published_run_and_captures(self):
+        self.assertEqual(report.summary(self.data), dict(
+            packages=8, installed=622843045, bytes=82868719, signed_catalog_checked=False,
+            boots=['bios', 'uefi'], checked=18, plays=5))
+        for shot in ('install', 'review', 'wizard', 'play-menu'):
+            picture = EVIDENCE.with_name(f'preview-{shot}-2026-12-29.png')
+            self.assertEqual(hashlib.sha256(picture.read_bytes()).hexdigest(), self.data['captures'][shot])
+
+    @unittest.skipUnless(shutil.which('gpgv'), 'gpgv needed to verify the archived release statement')
+    def test_signed_statement_requires_the_right_issuer_and_signature(self):
+        self.assertTrue(report.summary(self.data, verify_signature=True)['signed_catalog_checked'])
+        altered = copy.deepcopy(self.data)
+        altered['component']['signer'] = 'A' * 40
+        with self.assertRaisesRegex(RuntimeError, 'signature'):
+            report.summary(altered, verify_signature=True)
+        changed = self.data['component']
+        signature = 'release.tsv.sig'
+        raw = bytearray(base64.b64decode(changed['public'][signature]))
+        raw[-1] ^= 0x10
+        changed['public'][signature] = base64.b64encode(raw).decode('ascii')
+        changed['trust'][signature] = hashlib.sha256(raw).hexdigest()
+        with self.assertRaisesRegex(RuntimeError, 'signature'):
+            report.summary(self.data, verify_signature=True)
+
+    def test_reject_incomplete_or_inconsistent_release_and_session(self):
+        for path, replacement in (
+            (('offline',), False),
+            (('checks',), [s for s in self.data['checks'] if s != 'user-restored']),
+            (('media', 'anchor'), self.data['media']['packages']),
+            (('component', 'packages', 'wine', 'version'), '11.17-1'),
+            (('component', 'packages', 'neko-windows', 'sha256'), '0' * 64),
+            (('component', 'sources'), '0' * 64),
+            (('component', 'trust', 'release.tsv'), '0' * 64),
+            (('captures', 'menu'), self.data['captures']['install']),
+            (('games', 'play', 'events', 0, 'active_lock'), False),
+            (('games', 'resume', 'events', 1, 'private_session'), False),
+            (('games', 'resume', 'events', 1, 'before'), '1.0'),
+            (('games', 'resume', 'events', 2, 'profile'), self.data['games']['play']['events'][1]['profile']),
+            (('games', 'after-removal', 'saves'), self.data['games']['play']['saves']),
+            (('games', 'after-removal', 'document'), '0' * 64),
+        ):
+            with self.subTest(path=path):
+                data = copy.deepcopy(self.data)
+                target = data
+                for field in path[:-1]:
+                    target = target[field]
+                target[path[-1]] = replacement
+                with self.assertRaises(RuntimeError):
+                    report.summary(data)
+
+
+if __name__ == '__main__':
+    unittest.main()
