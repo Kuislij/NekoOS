@@ -79,6 +79,24 @@ def shortcut(qmp, chord):
     time.sleep(.25)
 
 
+def switch_focus(guest, target):
+    """Send exactly one Alt+Tab. Observe Xfwm's asynchronous focus change."""
+    require(target in ('thunar', 'mousepad'), 'Unexpected focus target')
+    start = time.monotonic()
+    shortcut(guest.qmp, 'alt-tab')
+    samples = []
+    while True:
+        current = read(guest, 'view')
+        samples.append(current['active'])
+        elapsed = time.monotonic() - start
+        if current['active'] == target:
+            # Includes the serial round trip and observer startup. This is
+            # diagnostic context, not a measurement of keyboard latency.
+            return dict(current, focus_samples=samples, host_observation_ms=round(elapsed * 1000))
+        require(elapsed < 4, f'Alt+Tab expected {target}, observed {samples}')
+        time.sleep(.12)
+
+
 def edit_at(guest, screen, x, y, letter):
     pointer(guest.qmp, screen, x, y)
     click(guest.qmp)
@@ -156,10 +174,7 @@ def drive(guest, capture):
     capture('saved')
     shortcut(qmp, 'alt-shift')
     for kind in ('thunar', 'mousepad'):
-        shortcut(qmp, 'alt-tab')
-        current = read(guest, 'view')
-        require(current['active'] == kind, 'Alt+Tab focus mismatch')
-        points['returned' if kind == 'mousepad' else kind] = current
+        points['returned' if kind == 'mousepad' else kind] = switch_focus(guest, kind)
     fit(guest, 800, 600)
     points['small'] = read(guest, 'saved')
     capture('small')

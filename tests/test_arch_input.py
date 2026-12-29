@@ -77,6 +77,25 @@ class InputEvidence(unittest.TestCase):
         probe.pointer(qmp, [800, 600], 799, 599)
         qmp.move.assert_called_once_with(32767, 32767)
 
+    def test_wait_for_a_delayed_focus_change_without_resending_the_chord(self):
+        guest = mock.Mock()
+        with mock.patch.object(probe, 'read', side_effect=[dict(active='mousepad'), dict(active='thunar')]), \
+                mock.patch.object(probe.time, 'sleep'), \
+                mock.patch.object(probe.time, 'monotonic', side_effect=[100, 100.5, 102]):
+            result = probe.switch_focus(guest, 'thunar')
+        self.assertEqual(result['focus_samples'], ['mousepad', 'thunar'])
+        self.assertEqual(result['host_observation_ms'], 2000)
+        guest.qmp.key.assert_called_once_with('alt-tab')
+
+    def test_stuck_focus_is_still_a_failure(self):
+        guest = mock.Mock()
+        with mock.patch.object(probe, 'read', return_value=dict(active='mousepad')), \
+                mock.patch.object(probe.time, 'sleep'), \
+                mock.patch.object(probe.time, 'monotonic', side_effect=[100, 100.5, 104]):
+            with self.assertRaisesRegex(RuntimeError, 'expected thunar'):
+                probe.switch_focus(guest, 'thunar')
+        guest.qmp.key.assert_called_once_with('alt-tab')
+
     @unittest.skipUnless(shutil.which('pwsh'), 'Requires PowerShell')
     def test_live_launcher_and_test_share_the_same_virtual_devices(self):
         script = ROOT / 'tests/Test-NekoLive.ps1'
