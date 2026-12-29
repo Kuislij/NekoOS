@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from threading import Barrier, Event, Lock
 import unittest
 from unittest.mock import patch
 
@@ -38,6 +39,63 @@ class ArchiveTests(unittest.TestCase):
             Path(command[command.index('--output') + 1]).write_bytes(payload)
             return subprocess.CompletedProcess(command, code, status)
         return patch.object(subprocess, 'run', side_effect=result)
+
+    def test_slow_package_does_not_block_the_next_group(self):
+        reached = Event()
+        gate = Lock()
+        first = Barrier(4, timeout=8)
+        active, peak, seen = 0, 0, []
+
+        def stage(number):
+            nonlocal active, peak
+            with gate:
+                active += 1
+                peak = max(peak, active)
+                seen.append(number)
+            if number < 4:
+                first.wait()
+            if number == 0:
+                self.assertTrue(reached.wait(8), 'The following group waited for package zero')
+            elif number == 16:
+                reached.set()
+            with gate:
+                active -= 1
+
+        snapshot.stage_packages(iter(range(37)), stage)
+        self.assertEqual((peak, active), (4, 0))
+        self.assertEqual(sorted(seen), list(range(37)))
+
+    def test_bad_first_package_stops_the_queue_and_waits_for_inflight_cleanup(self):
+        first = Barrier(4, timeout=8)
+        stop, lock = Event(), Lock()
+        started, finished = [], []
+
+        def stage(number):
+            with lock:
+                started.append(number)
+            self.assertLess(number, 4)
+            first.wait()
+            if not number:
+                raise RuntimeError('Invalid package')
+            self.assertTrue(stop.wait(8))
+            with lock:
+                finished.append(number)
+
+        with patch.object(snapshot, 'Event', return_value=stop), self.assertRaisesRegex(RuntimeError, 'Invalid package'):
+            snapshot.stage_packages(range(64), stage)
+        self.assertEqual(sorted(started), list(range(4)))
+        self.assertEqual(sorted(finished), [1, 2, 3])
+
+    def test_interrupted_and_empty_package_plans(self):
+        def source():
+            yield 'first'
+            raise RuntimeError('Interrupted package plan')
+        seen = []
+        with self.assertRaisesRegex(RuntimeError, 'Interrupted package plan'):
+            snapshot.stage_packages(source(), seen.append)
+        self.assertEqual(seen, ['first'])
+        snapshot.stage_packages((), seen.append)
+        self.assertEqual(seen, ['first'])
 
     def test_partial_or_missing_first_file_does_not_poison_cache(self):
         with self.transport([('200', 18, b'partial'), ('200', 0, b'correct')]):

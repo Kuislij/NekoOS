@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from threading import Event, Lock
 from urllib.parse import urlsplit
 
 
@@ -89,6 +90,41 @@ def package_plan(output):
     return result
 
 
+def stage_packages(items, stage):
+    """Keep up to four transfers in flight, with no pending download queue."""
+    cursor = iter(items)
+    limit = 4
+    stopped = Event()
+    gate = Lock()
+
+    def consume():
+        try:
+            while True:
+                # Only choosing the next item requires serialization. One big
+                # download should not idle the other three workers.
+                with gate:
+                    if stopped.is_set():
+                        return
+                    try:
+                        item = next(cursor)
+                    except StopIteration:
+                        return
+                stage(item)
+        except BaseException:
+            stopped.set()
+            raise
+
+    with ThreadPoolExecutor(max_workers=limit) as pool:
+        try:
+            workers = [pool.submit(consume) for _ in range(limit)]
+            for worker in workers:
+                worker.result()
+        finally:
+            # Also stop on Ctrl+C in the calling thread. Already claimed
+            # items finish their normal verification and temporary cleanup.
+            stopped.set()
+
+
 def prepare(stage, mirrors, snapshot, pins, profile, names):
     require(stage.is_absolute() and stage.resolve() == stage and stage != Path('/'), 'Invalid chroot')
     require(re.fullmatch('[0-9]{4}/[0-9]{2}/[0-9]{2}', snapshot), 'Invalid snapshot date')
@@ -151,11 +187,7 @@ def prepare(stage, mirrors, snapshot, pins, profile, names):
             (archive / repo / path.name).symlink_to(CACHE / path.name)
 
     print(f'NEKO_ARCHIVE_PLAN {profile} packages={len(wanted)} snapshot={snapshot}', flush=True)
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        # Limit outstanding work. On failure stop submitting further transfers.
-        items = list(wanted.items())
-        for start in range(0, len(items), 16):
-            list(pool.map(stage_package, items[start:start + 16]))
+    stage_packages(wanted.items(), stage_package)
     print(f'NEKO_ARCHIVE_READY {profile} packages={len(wanted)}', flush=True)
 
 
