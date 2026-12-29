@@ -140,7 +140,7 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), b'bigpkg')
 
     def test_unsupported_range_restarts_only_once_on_that_mirror(self):
-        for reply, rc in (('200', 33), ('416', 22)):
+        for reply, rc in (('200', 33), ('200', 63), ('416', 22)):
             self.exercise_resume([(0, 0, '200', 18, b'big'), (1, 3, reply, rc, b''),
                                   (1, 0, '200', 0, b'bigpkg')], digest(b'bigpkg'))
             self.assertEqual(self.target.read_bytes(), b'bigpkg')
@@ -155,10 +155,16 @@ class ArchiveTests(unittest.TestCase):
 
     def test_reject_broken_continuation_without_further_downloads(self):
         for code, rc, payload in [('206', 0, b'bad'), ('206', 0, b''), ('206', 0, b'a'*33),
-                                  ('200', 0, b'pkg'), ('206', 60, b'pkg'), ('000', 63, b'')]:
+                                  ('200', 0, b'pkg'), ('206', 60, b'pkg'), ('000', 63, b''), ('206', 63, b'')]:
             with self.subTest(code=code, rc=rc), self.assertRaises(RuntimeError):
                 self.exercise_resume([(0, 0, '200', 28, b'big'), (1, 3, code, rc, payload)], digest(b'bigpkg'))
             self.assertFalse(self.target.exists())
+
+    def test_limit_on_the_restarted_whole_response_is_final(self):
+        with self.assertRaisesRegex(RuntimeError, 'Archive request rejected'):
+            self.exercise_resume([(0, 0, '200', 28, b'big'), (1, 3, '200', 63, b''),
+                                  (1, 0, '200', 63, b'')], digest(b'bigpkg'))
+        self.assertFalse(self.target.exists())
 
     def test_retry_ignores_truncated_prefix_and_rejects_bad_local_file(self):
         work = self.root / 'private'

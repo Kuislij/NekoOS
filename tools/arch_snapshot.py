@@ -100,10 +100,12 @@ def fetch(path, urls, digest, limit):
                     print(f'NEKO_ARCHIVE_FILE {path.name} {target.netloc} attempts={len(failures)+1} '
                           f'resumed_bytes={offset}', flush=True)
                     return
-                if offset and ((result.returncode == 33 and code == '200') or
+                if offset and ((result.returncode in (33, 63) and code == '200') or
                                (result.returncode == 22 and code == '416')):
-                    # This mirror has the file but cannot serve our range.
-                    # One fresh attempt here, still subject to the same pin.
+                    # Ubuntu 24.04's curl can reject a full 200 body against
+                    # the suffix size limit (63) before reporting no range
+                    # support (33). Retry once with the original whole-file
+                    # cap and hash. A 206 over the suffix cap stays fatal.
                     failures.append(remote)
                     offset = 0
                     continue
