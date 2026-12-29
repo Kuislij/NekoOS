@@ -85,6 +85,62 @@ fn direct_and_atomic_editor_saves_with_reopen() {
 }
 
 #[test]
+fn wine_replacement_metadata_is_only_accepted_on_private_drafts() {
+    let c = Case::new();
+    let mut s = c.edit();
+    let tmp = c.work.join("new.tmp");
+    fs::write(&tmp, "replacement").unwrap();
+    let mark = |path: &Path, name: &std::ffi::CStr| {
+        let file = File::open(path).unwrap();
+        let value = b"0x20";
+        // SAFETY: Both strings are live and value.len() bounds the read.
+        assert_eq!(
+            unsafe {
+                libc::fsetxattr(
+                    file.as_raw_fd(),
+                    name.as_ptr(),
+                    value.as_ptr().cast(),
+                    value.len(),
+                    0,
+                )
+            },
+            0
+        );
+    };
+    mark(&tmp, c"user.DOSATTRIB");
+    fs::rename(&tmp, &c.draft).unwrap();
+    // The complete replacement must remain recoverable after a Linux edit.
+    fs::write(&c.original, "Linux").unwrap();
+    assert!(matches!(s.request("save"), Err(Error::Changed)));
+    assert_eq!(s.request("copy safe.txt").unwrap(), "copied");
+    c.expect("Linux");
+    let copied = c.src.join("safe.txt");
+    assert_eq!(fs::read_to_string(&copied).unwrap(), "replacement");
+    let saved = File::open(copied).unwrap();
+    // SAFETY: A zero-length query does not write to the pointer.
+    assert_eq!(
+        unsafe { libc::flistxattr(saved.as_raw_fd(), std::ptr::null_mut(), 0) },
+        0
+    );
+
+    let c = Case::new();
+    let mut s = c.edit();
+    mark(&c.draft, c"user.DOSATTRIB");
+    assert_eq!(s.request("save").unwrap(), "saved");
+    c.expect("new");
+    mark(&c.draft, c"user.other");
+    assert!(s.request("save").is_err());
+    assert!(s.request("copy another.txt").is_err());
+    assert!(!c.src.join("another.txt").exists());
+    c.expect("new");
+
+    let c = Case::new();
+    mark(&c.original, c"user.DOSATTRIB");
+    assert!(Selection::new(&c.original, &c.work).is_err());
+    c.expect("start");
+}
+
+#[test]
 fn read_only_and_explicit_project_do_not_publish_changes() {
     for mode in ["read", "project"] {
         let c = Case::new();

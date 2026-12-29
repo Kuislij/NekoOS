@@ -104,12 +104,6 @@ struct Session {
     pending: Option<Vec<u8>>,
 }
 impl Session {
-    fn draft(&self) -> Result<Vec<u8>> {
-        let s = &self.selection;
-        s.work.check()?;
-        ensure(s.work.entries()? == [s.name.as_str()])?;
-        Ok(s.work.read(&s.name, true)?.bytes)
-    }
     fn request(&mut self, command: &str) -> Result<&'static str> {
         if command == "revoke" {
             self.revoked = true;
@@ -130,7 +124,7 @@ impl Session {
             }
         }
         if self.pending.is_none() {
-            self.pending = Some(self.draft()?);
+            self.pending = Some(self.selection.work.draft(&self.selection.name)?);
         }
         let bytes = self.pending.as_deref().ok_or(Error::Denied)?;
         let s = &mut self.selection;

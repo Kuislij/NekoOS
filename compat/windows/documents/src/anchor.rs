@@ -69,6 +69,13 @@ pub struct Folder {
     dir: File,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReadMode {
+    Original,
+    LockedOriginal,
+    PrivateDraft,
+}
+
 impl Folder {
     pub fn new(path: &Path) -> Result<Self> {
         Ok(Self {
@@ -134,10 +141,25 @@ impl Folder {
 
     pub fn read(&self, name: &str, lock: bool) -> Result<Snapshot> {
         ensure(name_ok(name))?;
-        self.inspect(name, lock)
+        self.inspect(
+            name,
+            if lock {
+                ReadMode::LockedOriginal
+            } else {
+                ReadMode::Original
+            },
+        )
     }
 
-    fn inspect(&self, name: &str, lock: bool) -> Result<Snapshot> {
+    pub fn draft(&self, name: &str) -> Result<Vec<u8>> {
+        self.check()?;
+        ensure(name_ok(name) && self.dir.metadata()?.mode() & 0o777 == 0o700)?;
+        ensure(self.entries()? == [name])?;
+        Ok(self.inspect(name, ReadMode::PrivateDraft)?.bytes)
+    }
+
+    fn inspect(&self, name: &str, mode: ReadMode) -> Result<Snapshot> {
+        let lock = mode != ReadMode::Original;
         // Check the inode before opening it for I/O (FIFO, device, link).
         let anchor = OpenOptions::new()
             .read(true)
@@ -163,8 +185,18 @@ impl Folder {
         if lock {
             exclusive(&file)?;
         }
-        // This restricted text workflow must not silently drop ACLs or xattrs.
-        ensure(unsafe { libc::flistxattr(file.as_raw_fd(), std::ptr::null_mut(), 0) } == 0)?;
+        // Wine sets this marker on ReplaceFileW in the private workspace.
+        // Import UTF-8 bytes only. Never copy attributes from the editor,
+        // or silently discard any metadata on an original or published file.
+        const DOS: &[u8] = b"user.DOSATTRIB\0";
+        let mut names = [0u8; DOS.len()];
+        // SAFETY: The descriptor is live and names is writable for exactly names.len() bytes.
+        let n =
+            unsafe { libc::flistxattr(file.as_raw_fd(), names.as_mut_ptr().cast(), names.len()) };
+        // A longer list (including an ACL) fails with ERANGE. Fail closed.
+        ensure(
+            n == 0 || (mode == ReadMode::PrivateDraft && n == DOS.len() as isize && names == DOS),
+        )?;
         let mut bytes = Vec::new();
         (&file).take((LIMIT + 1) as u64).read_to_end(&mut bytes)?;
         ensure(
@@ -260,7 +292,7 @@ impl Folder {
         let fresh = self.create(&tmp, bytes, mode)?;
         let id = key(&fresh.metadata()?);
         let result = (|| -> Result<Snapshot> {
-            let staged = self.inspect(&tmp, false)?;
+            let staged = self.inspect(&tmp, ReadMode::Original)?;
             ensure(staged.stamp.id == id && staged.bytes == bytes)?;
             self.check()?;
             if let Some(old) = &current {
@@ -272,7 +304,7 @@ impl Folder {
                 self.rename(&tmp, name, libc::RENAME_EXCHANGE)?;
                 let displaced = key(&fs::symlink_metadata(self.at(&tmp))?);
                 if !self
-                    .inspect(&tmp, false)
+                    .inspect(&tmp, ReadMode::Original)
                     .as_ref()
                     .is_ok_and(|v| old.same_after_rename(v))
                 {
@@ -293,7 +325,7 @@ impl Folder {
                 return Err(Error::Changed);
             }
             if let Some(old) = &current {
-                if !old.same_after_rename(&self.inspect(&tmp, false)?) {
+                if !old.same_after_rename(&self.inspect(&tmp, ReadMode::Original)?) {
                     return Err(Error::Changed);
                 }
                 fs::remove_file(self.at(&tmp))?;
