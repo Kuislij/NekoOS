@@ -104,6 +104,11 @@ impl Table {
         n
     }
 
+    pub(crate) fn release_events(&mut self) {
+        self.map
+            .retain(|_, entry| !matches!(entry.object, Object::Event(_)));
+    }
+
     pub(crate) fn close(&mut self, id: Handle, registry: bool) -> bool {
         if self
             .map
@@ -263,6 +268,35 @@ impl Table {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn exit_releases_only_this_process_named_events_before_closing_pipes() {
+        use neko_pair_qa::{Directory, SYNCHRONIZE};
+        use std::fs;
+        use std::os::unix::fs::DirBuilderExt;
+        let path = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("neko-handle-exit-{}", std::process::id()));
+        fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
+        let dir = Directory::private(&path).unwrap();
+        let key = "Local\\Exit";
+        let (first, _) = dir.event(key, Some(false), SYNCHRONIZE).unwrap();
+        let (second, _) = dir.event(key, None, SYNCHRONIZE).unwrap();
+        let mut table = Table::new();
+        let id = table.add(Object::Event(first), false);
+        let (read, write) = table.pipe().unwrap();
+        table.release_events();
+        assert!(table.get(id).is_err());
+        assert!(table.get(read).is_ok() && table.get(write).is_ok());
+        assert!(dir.event(key, None, SYNCHRONIZE).is_ok());
+        drop(second);
+        let (last, _) = dir.event(key, Some(false), SYNCHRONIZE).unwrap();
+        table.add(Object::Event(last), false);
+        table.release_events();
+        fs::remove_file(path.join("gate")).unwrap();
+        fs::remove_dir(path).unwrap();
+    }
+
     #[test]
     fn only_a_selected_reader_and_writer_may_cross_into_relay() {
         let mut h = Table::new();

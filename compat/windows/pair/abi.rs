@@ -407,9 +407,11 @@ extern "win64" fn GetExitCodeProcess(h: Handle, code: *mut u32) -> i32 {
 extern "win64" fn ExitProcess(value: u32) -> ! {
     call("ExitProcess", |s| {
         s.record(serde_json::json!({"kind":"exit","role":s.role,"exit":value,"calls":s.calls}));
-        // Do not run teardown code on behalf of the abruptly exiting parent.
-        // PID 1's namespace dies with it. Shared file locks must be reclaimed
-        // by the kernel for the very next invocation.
+        // _exit skips Rust destructors. Drop our named references now,
+        // even on an early error, leaving other processes' live events alone.
+        // Keep pipes open until the namespace exits with its parent. After
+        // an uncatchable kill, Directory::event still recovers stale names.
+        s.table.release_events();
         unsafe { libc::_exit(if value <= 255 { value as i32 } else { 125 }) }
     })
 }
