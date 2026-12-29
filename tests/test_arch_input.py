@@ -38,6 +38,29 @@ class InputEvidence(unittest.TestCase):
             self.assertEqual(points['reopened']['sha256'], self.live['points']['saved']['sha256'])
         self.assertNotIn('reopened', self.live['points'])
 
+    def test_virtualbox_live_input_with_the_audio_profile_and_optional_serial_log(self):
+        baseline = None
+        for suffix, serial in (('', False), ('-serial', True)):
+            report = json.loads((REPORTS / f'virtualbox-audio{suffix}-2026-12-29.json').read_bytes())
+            self.assertEqual(report['result'], 'passed')
+            self.assertEqual(report['phase'], 'done')
+            self.assertIs(report['serial_diagnostics'], serial)
+            self.assertIs(report['physical'], False)
+            self.assertIs(report['unregistered'], True)
+            self.assertEqual(report['network'], 'offline-then-nat-https-200')
+            self.assertLess(0, report['additions_ms'])
+            self.assertLess(report['additions_ms'], report['ready_ms'])
+            self.assertEqual(report['points']['saved']['sha256'], self.live['points']['saved']['sha256'])
+            probe.verify_points(report['points'], live=True)
+            for setting, value in (('audio-enabled', 'on'), ('audio-in', 'off'),
+                                   ('audio-out', 'on'), ('audio-controller', 'hda')):
+                profile = report['profile']
+                self.assertEqual(profile[profile.index('--' + setting) + 1], value)
+            build = tuple(report[k] for k in ('iso', 'commit', 'observer', 'driver', 'profile'))
+            if baseline:
+                self.assertEqual(build, baseline)
+            baseline = build
+
     def test_drag_scroll_focus_and_resize_are_required(self):
         for key, name, wrong in (
                 ('initial', 'layout', 'us'), ('moved', 'pointer', [100, 100]),

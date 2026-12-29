@@ -5,7 +5,8 @@
 param(
     [Parameter(Mandatory)][string]$IsoDirectory,
     [ValidateRange(60,1800)][int]$BootTimeout = 360,
-    [switch]$Network
+    [switch]$Network,
+    [switch]$SerialDiagnostics
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -214,6 +215,14 @@ try {
     [void](Get-InputMachine)
     $options = Get-NekoLiveSettings -Offline
     Invoke-InputManager modifyvm $id @options | Out-Null
+    # Optional serial output only for this new diskless test. Never enable
+    # the UART, a named pipe or a host serial port on the user's own VM.
+    $report.serial_diagnostics = [bool]$SerialDiagnostics
+    if ($SerialDiagnostics) {
+        $serial = Join-Path $work 'serial.log'
+        if (Test-Path -LiteralPath $serial) { throw 'Diagnostic log already exists' }
+        Invoke-InputManager modifyvm $id --uart1 0x3F8 4 --uart-mode1 file $serial | Out-Null
+    }
     Invoke-InputManager storagectl $id --name NekoLive --add sata --controller IntelAhci --portcount 1 --bootable on | Out-Null
     Invoke-InputManager storageattach $id --storagectl NekoLive --port 0 --device 0 --type dvddrive --medium $bundle.Path | Out-Null
     $config = Get-InputMachine
@@ -230,6 +239,8 @@ try {
     $watch = [Diagnostics.Stopwatch]::StartNew()
     Invoke-InputManager startvm $id --type headless | Out-Null
     $started = $true
+    $report.phase = 'boot'
+    Write-Host "NEKO_VBOX_STARTED $id"
     $reason = 'Guest Additions not ready'
     $copied = $false
     do {
@@ -237,16 +248,28 @@ try {
         try {
             $additions = Invoke-InputManager guestproperty get $id '/VirtualBox/GuestAdd/Version'
             if ($additions -notmatch '^Value: ([0-9.]+)$') { continue }
-            $report.guest_additions = $Matches[1]
+            if (!$report.guest_additions) {
+                $report.guest_additions = $Matches[1]
+                $report.additions_ms = $watch.ElapsedMilliseconds
+                Write-Host "NEKO_VBOX_ADDITIONS $($report.guest_additions)"
+            }
             if (!$copied) {
                 Invoke-InputManager guestcontrol $id copyto @account $source $guestFile | Out-Null
                 $copied = $true
+                $report.phase = 'desktop'
+                Write-Host 'NEKO_VBOX_OBSERVER_READY'
             }
             $desktop = Read-InputGuest ready
             break
         } catch { $reason = $_.Exception.Message }
     } while ($watch.Elapsed.TotalSeconds -lt $BootTimeout)
-    if (!$desktop) { throw "Live desktop did not start. $reason" }
+    if (!$desktop) {
+        # A failed cleanup must not hide the original error.
+        Write-Warning "Live desktop did not start. $reason"
+        throw "Live desktop did not start. $reason"
+    }
+    $report.phase = 'input'
+    Write-Host 'NEKO_VBOX_DESKTOP'
     $report.ready_ms = $watch.ElapsedMilliseconds
     Set-InputPoint ready $desktop
     $vbox = New-Object -ComObject 'VirtualBox.VirtualBox'
@@ -259,6 +282,7 @@ try {
         Test-InputTrace
     } finally { $session.UnlockMachine() }
     if ($Network) {
+        $report.phase = 'network'
         Invoke-InputManager controlvm $id setlinkstate1 on | Out-Null
         $until = [DateTime]::UtcNow.AddSeconds(55)
         $report.network = 'failed'
@@ -273,6 +297,7 @@ try {
         if ($report.network -eq 'failed') { throw "NAT did not recover. $reason" }
     }
     $report.result = 'passed'
+    $report.phase = 'done'
 } catch {
     if ($started) { try { Save-InputScreen failed } catch { Write-Warning 'No failure screenshot' } }
     throw

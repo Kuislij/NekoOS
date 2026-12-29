@@ -1,0 +1,380 @@
+{
+  "schema": 1,
+  "result": "passed",
+  "iso": "d31b6fa3139684d84d1256a981c88bb0d1e9d437bf73c9a7c75881c591e3c897",
+  "commit": "e12a6ae3d8e0adfcce604982b45ddbdec59e0881",
+  "windows": "10.0.26300.0",
+  "observer": "ae0766e6a8f361fb7e3a0f5b89467e64571da4755f0e735e44df05179f022692",
+  "driver": "50a17ffc0f396fa8b1c755774d20689b2dba4439ba5891aae3c9560bb1ad4886",
+  "input": "VirtualBox API, USB tablet and PS/2 keyboard",
+  "physical": false,
+  "fullscreen": "not-tested",
+  "host_scaling": "not-tested",
+  "network": "offline-then-nat-https-200",
+  "points": {
+    "ready": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "thunar",
+      "pointer": [
+        640,
+        400
+      ],
+      "windows": {
+        "thunar": [
+          5,
+          56,
+          640,
+          480
+        ]
+      }
+    },
+    "initial": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "thunar",
+      "pointer": [
+        640,
+        400
+      ],
+      "windows": {
+        "thunar": [
+          47,
+          94,
+          600,
+          410
+        ]
+      },
+      "layout": "us,ru",
+      "toggle": "Alt+Shift",
+      "kernel": "7.2.7-arch1-1",
+      "apps": [
+        "thunar 4.20.10-1",
+        "mousepad 0.7.0-1",
+        "xfce4-session 4.20.4-1"
+      ],
+      "boot": "a5488dd3-8dca-43f3-8175-6151f2fe80a1"
+    },
+    "moved": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "thunar",
+      "pointer": [
+        222,
+        82
+      ],
+      "windows": {
+        "thunar": [
+          47,
+          94,
+          600,
+          410
+        ]
+      }
+    },
+    "dragged": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "thunar",
+      "pointer": [
+        350,
+        162
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ]
+      }
+    },
+    "editor": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        350,
+        162
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      }
+    },
+    "first": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      },
+      "marks": {
+        "q": 8
+      },
+      "sha256": "c190186b0a6bc7efeb67eb9e55e15982efa81ddedfda2bd523260212bb69ca89",
+      "mixed": false,
+      "boot": "a5488dd3-8dca-43f3-8175-6151f2fe80a1"
+    },
+    "second": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      },
+      "marks": {
+        "q": 8,
+        "w": 24
+      },
+      "sha256": "d25c244b502bed820241432c416f52eb7f2a664253fb4b16a02189df549d5a0f",
+      "mixed": false,
+      "boot": "a5488dd3-8dca-43f3-8175-6151f2fe80a1"
+    },
+    "saved": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      },
+      "marks": {
+        "q": 8,
+        "w": 24
+      },
+      "sha256": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+      "mixed": true,
+      "boot": "a5488dd3-8dca-43f3-8175-6151f2fe80a1"
+    },
+    "thunar": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "thunar",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      }
+    },
+    "returned": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      }
+    },
+    "small": {
+      "screen": [
+        800,
+        600
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          115,
+          85,
+          680,
+          510
+        ]
+      }
+    },
+    "expanded": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          115,
+          85,
+          680,
+          510
+        ]
+      }
+    }
+  },
+  "virtualbox": "7.2.24r175303",
+  "serial_diagnostics": false,
+  "profile": [
+    "--memory",
+    "4096",
+    "--cpus",
+    "2",
+    "--ioapic",
+    "on",
+    "--vram",
+    "128",
+    "--graphicscontroller",
+    "vmsvga",
+    "--accelerate-3d",
+    "off",
+    "--boot1",
+    "dvd",
+    "--boot2",
+    "none",
+    "--boot3",
+    "none",
+    "--boot4",
+    "none",
+    "--firmware",
+    "bios",
+    "--rtc-use-utc",
+    "on",
+    "--usb-ohci",
+    "on",
+    "--mouse",
+    "usbtablet",
+    "--keyboard",
+    "ps2",
+    "--nic1",
+    "nat",
+    "--nic-type1",
+    "82540EM",
+    "--cable-connected1",
+    "off",
+    "--nat-localhostreachable1",
+    "off",
+    "--clipboard-mode",
+    "disabled",
+    "--drag-and-drop",
+    "disabled",
+    "--audio-enabled",
+    "on",
+    "--audio-in",
+    "off",
+    "--audio-out",
+    "on",
+    "--audio-controller",
+    "hda"
+  ],
+  "phase": "done",
+  "guest_additions": "7.2.20",
+  "additions_ms": 26284,
+  "ready_ms": 51720,
+  "unregistered": true
+}
