@@ -246,8 +246,8 @@ class Window:
             name = {'arch': 'Arch', 'flatpak': 'Flatpak', None: 'не выбран'}[selected]
             self.choice.set_text('Источник запуска  ·  ' + name if selected else 'Источник не выбран')
             self.versions.set_text('Arch    ' + (current['arch'] or 'не установлен') +
-                                   '         Flatpak    ' + (current['flatpak'] or 'не установлен'))
-            self.details.set_text('Проверено в NekoOS   ·   Flathub ' + current['latest'] +
+                                   '         Flatpak    ' + (adapter.build_label(current) or 'не установлен'))
+            self.details.set_text('Проверено в NekoOS   ·   Flathub ' + adapter.build_label(current, latest=True) +
                                   '   ·   Freedesktop 26.08   ·   x86_64\n' +
                                   store.ORIGIN + '\n\n' + adapter.access_text(self.identity) + '\n\n'
                                   'Профиль Flatpak   ' + current['permissions']['profile'] + '\n'

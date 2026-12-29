@@ -6,13 +6,16 @@ import arch_managed_apps_test as qa
 import arch_update as update
 from arch_center_test import UI
 from arch_update_window_test import Driver
-from flatpak_store import BUILDS, MOUSEPAD, VIEWER, RUNTIME
+from flatpak_store import BUILDS, LANGUAGES, MOUSEPAD, PREVIOUS_RU, RUNTIME, RUSSIAN, VIEWER
 from neko_flatpak import RESTRICT
 
 # A real earlier, signed Mousepad release, confined to this fixture. There
 # is no downgrade path and no test-only option in the production interface.
 NEW, OLD = (next(digest for digest, v in BUILDS[MOUSEPAD].items() if v == version)
             for version in ('0.7.1', '0.7.0'))
+VIEWER_NEW, VIEWER_BEFORE = tuple(BUILDS[VIEWER])[:2]
+LOCALE_BEFORE = PREVIOUS_RU[LANGUAGES[VIEWER]]
+LOCALE_NEW = RUSSIAN[LANGUAGES[VIEWER]][0]
 
 COMMON = r'''
 editor=org.xfce.mousepad
@@ -308,6 +311,33 @@ accept Ristretto
 neko-apps flatpak status "$viewer" --json | python3 -c 'import json,sys;p=json.load(sys.stdin)
 assert p["selected"]=="flatpak" and p["flatpak"]=="0.14.1" and len(p["installed"])==6 and not p["cleanup"],p'
 finish Ristretto
+''')
+    # Simulate the home directory of a user who reviewed the preceding
+    # build. Both releases use the very same upstream version number.
+    ui.step('SAME_VERSION_PLAN', r'''
+export FLATPAK_USER_DIR="$HOME/.local/share/nekoos/flatpak"
+flatpak update --user --app --noninteractive --assumeyes --no-related --commit=@PREV@ "$viewer"
+flatpak update --user --runtime --subpath=/ru --noninteractive --assumeyes --no-related --commit=@LANG@ "$viewer.Locale"
+neko-apps flatpak update "$viewer" --json | python3 -c 'import json,sys
+p=json.load(sys.stdin)
+app="app/org.xfce.ristretto/x86_64/stable"
+lang="runtime/org.xfce.ristretto.Locale/x86_64/stable"
+assert p["before"][app]=="@PREV@" and p["before"][lang]=="@LANG@" and not p["applied"]
+assert {o["ref"]:o["commit"] for o in p["operations"]}=={app:"@NEW@",lang:"@NEXT@"},p
+assert all(o["action"]=="update" and o.get("subpaths",[])==(["/ru"] if o["ref"]==lang else []) for o in p["operations"])'
+begin Ristretto
+review ctrl+u Обновление Ristretto
+'''.replace('@PREV@', VIEWER_BEFORE).replace('@LANG@', LOCALE_BEFORE)
+   .replace('@NEW@', VIEWER_NEW).replace('@NEXT@', LOCALE_NEW), 'same-version')
+    ui.step('SAME_VERSION_UPDATE', r'''
+accept Ristretto
+neko-apps flatpak status "$viewer" --json | python3 -c 'import json,sys;p=json.load(sys.stdin)
+assert p["selected"]=="flatpak" and p["flatpak"]=="0.14.1" and len(p["installed"])==6,p
+assert p["installed"]["app/org.xfce.ristretto/x86_64/stable"]=="@NEW@"
+assert p["installed"]["runtime/org.xfce.ristretto.Locale/x86_64/stable"]=="@NEXT@"'
+finish Ristretto
+'''.replace('@NEW@', VIEWER_NEW).replace('@NEXT@', LOCALE_NEW))
+    ui.step('REMOVE_EDITOR', r'''
 cp /usr/share/icons/hicolor/64x64/apps/org.xfce.mousepad.png "$photo"
 mkdir -p "$HOME/.var/app/$viewer/config"
 printf 'Viewer profile\n' > "$HOME/.var/app/$viewer/config/neko-profile"
@@ -412,7 +442,9 @@ if gtk-launch org.nekoos.Flatpak.Ristretto; then exit 1; fi
                        'writes': ['arch', 'flatpak-0.7.0', 'flatpak-0.7.1', 'arch'],
                        'portal': {'file': 'read-write', 'neighbour': 'denied', 'revoked': 'denied',
                                   'network_interfaces': ['lo']}},
-            'viewer': {'id': VIEWER, 'version': '0.14.1', 'menu_after_rollback_and_return': True},
+            'viewer': {'id': VIEWER, 'version': '0.14.1', 'menu_after_rollback_and_return': True,
+                       'before': VIEWER_BEFORE, 'after': VIEWER_NEW,
+                       'russian_before': LOCALE_BEFORE, 'russian_after': LOCALE_NEW},
             'platform': {'ref': RUNTIME, 'language': '/ru', 'retained_while_used': True, 'cleanup': True},
             'offline_first_attempt': True, 'cancelled_before_install': True,
             'profiles_preserved': True, 'files_preserved': True}

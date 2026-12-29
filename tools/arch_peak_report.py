@@ -129,10 +129,17 @@ def scenario(job, data):
                 and data['updated'] == data['return'], 'Не подтверждено восстановление через окно')
     elif job == 'test-flatpak':
         editor = data['editor']
+        viewer = data['viewer']
         require(editor['writes'] == ['arch', 'flatpak-0.7.0', 'flatpak-0.7.1', 'arch']
                 and editor['portal'] == dict(file='read-write', neighbour='denied', revoked='denied',
                                              network_interfaces=['lo'])
-                and data['viewer']['menu_after_rollback_and_return'] is True, 'Не подтверждена смена источника')
+                and viewer['menu_after_rollback_and_return'] is True, 'Не подтверждена смена источника')
+        revisions = [editor['before'], editor['after'], viewer['before'], viewer['after'],
+                     viewer['russian_before'], viewer['russian_after']]
+        require(viewer['version'] == '0.14.1' and viewer['id'] == 'org.xfce.ristretto'
+                and editor['id'] == 'org.xfce.mousepad' and len(set(revisions)) == len(revisions)
+                and all(re.fullmatch('[a-f0-9]{64}', value) for value in revisions),
+                'Не подтверждена смена сборки Flatpak и русского перевода')
     elif job == 'test-space':
         require(data['errno'] == 'ENOSPC' and data['phase'] == 'failed' and data['filesystem'] == 'tmpfs'
                 and all(integer(data[key]) and data[key] > 0 for key in ('partial_bytes', 'discard_free_change_bytes')),

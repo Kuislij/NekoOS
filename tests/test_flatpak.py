@@ -19,7 +19,7 @@ import flatpak_store as store
 
 APP = store.MOUSEPAD
 REF = store.ref(APP)
-LATEST, OLD = store.BUILDS[APP]
+LATEST, PREVIOUS, OLD = store.BUILDS[APP]
 PLATFORM = 'f' * 64
 METADATA = f'''[Application]
 name={APP}
@@ -152,7 +152,7 @@ class Transaction:
         assert paths == (['/ru'] if ref in store.RUSSIAN else None)
 
     def add_update(self, ref, paths, commit):
-        assert commit is paths is None
+        assert commit is None and paths == (['/ru'] if ref in store.RUSSIAN else None)
 
     def add_uninstall(self, ref):
         pass
@@ -222,6 +222,35 @@ class TransactionTests(unittest.TestCase):
         self.backend.installed.return_value = {store.RUNTIME: 'a' * 64, REF: OLD}
         with self.assertRaisesRegex(RuntimeError, 'План изменился'):
             self.request(plan['ticket'], action='update')
+        self.assertFalse(self.trans.commits)
+
+    def test_rebuild_updates_its_installed_locale_but_never_installs_the_old_pair(self):
+        language = store.LANGUAGES[APP]
+        old_translation = store.PREVIOUS_RU[language]
+        translation = store.RUSSIAN[language][0]
+        self.assertEqual(store.BUILDS[APP][PREVIOUS], store.BUILDS[APP][LATEST])
+        before = {store.RUNTIME: PLATFORM, REF: PREVIOUS, language: old_translation}
+        self.backend.installed.return_value = before
+        item = operation(language, translation, kind='update')
+        item.get_subpaths.return_value = ['/ru']
+        self.trans.ops = [operation(REF, LATEST, kind='update'), item]
+        plan = self.request(action='update')
+        self.assertEqual([o['commit'] for o in plan['operations']], [LATEST, translation])
+        current = dict(id=APP, installed=before)
+        self.assertIn(PREVIOUS[:12], adapter.build_label(current))
+        self.assertIn(LATEST[:12], adapter.build_label(current, latest=True))
+        self.assertIn(PREVIOUS[:12] + ' → ' + LATEST[:12], adapter.describe(plan))
+        self.assertIn(translation[:12], adapter.describe(plan))
+        item.get_commit.return_value = old_translation
+        with self.assertRaisesRegex(RuntimeError, old_translation[:12]):
+            self.request(action='update')
+        self.trans.ops = [operation(REF, LATEST, kind='update')]
+        with self.assertRaises(RuntimeError):
+            self.request(action='update')
+        self.backend.installed.return_value = {}
+        self.trans.ops = [self.runtime, operation(REF, PREVIOUS)]
+        with self.assertRaisesRegex(RuntimeError, PREVIOUS[:12]):
+            self.request()
         self.assertFalse(self.trans.commits)
 
     def test_only_reviewed_russian_subsets_are_added_and_space_covers_the_upper_bound(self):

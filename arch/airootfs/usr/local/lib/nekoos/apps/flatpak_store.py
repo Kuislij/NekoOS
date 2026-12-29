@@ -32,18 +32,28 @@ LANGUAGES = {app: f'runtime/{app}.Locale/x86_64/stable' for app in APPS}
 # a subpath. Sizes below are the measured deployments of the reviewed /ru.
 RUSSIAN = {
     PLATFORM_RU: ('557338797c901f501857b534e7b6433289e1183535e2280726acf4557693098c', 17478656),
-    LANGUAGES[MOUSEPAD]: ('3808c4e0e714c3002d85da3592f1e8fa6dcb6e3753217fcaff7325cbf646346f', 112128),
-    LANGUAGES[VIEWER]: ('08d28365603737b97766f697f43e7b4660f25ac11defbf02d9c22a50fd7d54de', 85504),
+    LANGUAGES[MOUSEPAD]: ('27930c1f01b1f88a304bc06f1ffa4bd8c9c2bc200db237ca7b248bef4aff2b5c', 112128),
+    LANGUAGES[VIEWER]: ('b634cbb887a6baa156621476d3e3a2cf3524139ed1410f810b1bbc6274884e3b', 85504),
+}
+# Previous /ru deployments remain readable. They can never be the target
+# of a new download, even if an old commit still has a valid signature.
+PREVIOUS_RU = {
+    LANGUAGES[MOUSEPAD]: '3808c4e0e714c3002d85da3592f1e8fa6dcb6e3753217fcaff7325cbf646346f',
+    LANGUAGES[VIEWER]: '08d28365603737b97766f697f43e7b4660f25ac11defbf02d9c22a50fd7d54de',
 }
 # An upstream release and a signed OSTree commit are distinct version axes.
 # The first entry may be installed or selected as an update. Older, explicitly
 # reviewed commits are recognised on existing installations only.
 BUILDS = {
     MOUSEPAD: {
+        'b8acef40af8747d3f107f7cbb301f8c4e8a1269544183e2ba58b3c7068873bd3': '0.7.1',
         'b97765084ffe28366e126533ebae38fc2420f5997c863c45548e5019df60964b': '0.7.1',
         '450dd6e10260e53bdb373cdea688771861de824f5a78539f59809c0165d9b46b': '0.7.0',
     },
-    VIEWER: {'4e3876b81b024de5d9a0837ef1d92f6b004f5d36fadf622fa5dd6a4fd58ab4b6': '0.14.1'},
+    VIEWER: {
+        'd802101658103969d8aa180c01df7014f7176c0881114d0cdaeff2c58f4126f9': '0.14.1',
+        '4e3876b81b024de5d9a0837ef1d92f6b004f5d36fadf622fa5dd6a4fd58ab4b6': '0.14.1',
+    },
 }
 CHECKSUM = re.compile(r'[a-f0-9]{64}')
 SPACE_RESERVE = 512 * 1024 * 1024
@@ -57,6 +67,11 @@ CHANGED = 'План изменился. Откройте его заново и 
 def require(condition, reason=REVIEW):
     if not condition:
         raise RuntimeError(reason)
+
+
+def require_current(key, digest, expected):
+    require(isinstance(digest, str) and CHECKSUM.fullmatch(digest))
+    require(digest == expected, f'{REVIEW} {key} · {digest[:12]}, ожидалась {expected[:12]}.')
 
 
 def ref(identity):
@@ -90,7 +105,8 @@ def parse_key(payload):
 
 def fetch_key():
     result = subprocess.run(['/usr/bin/curl', '-q', '--proto', '=https', '--fail', '--silent',
-                             '--connect-timeout', '8', '--max-time', '35', '--max-filesize', '32768',
+                             '--retry', '2', '--retry-delay', '1', '--connect-timeout', '8',
+                             '--max-time', '12', '--max-filesize', '32768',
                              '--', ORIGIN + 'flathub.flatpakrepo'], capture_output=True, timeout=40)
     require(result.returncode == 0, NETWORK if result.returncode in (6, 7, 22, 28, 52, 55, 56) else TRUST)
     return parse_key(result.stdout)
@@ -249,7 +265,7 @@ class Store:
                 digest = item.get_commit()
                 require(isinstance(digest, str) and CHECKSUM.fullmatch(digest))
                 if key in RUSSIAN:
-                    require(item.get_subpaths() == ['/ru'] and digest == RUSSIAN[key][0])
+                    require(item.get_subpaths() == ['/ru'] and digest in (RUSSIAN[key][0], PREVIOUS_RU.get(key)))
                 elif key != RUNTIME:
                     identity = item.get_name()
                     require(key == ref(identity) and digest in BUILDS[identity])
@@ -276,9 +292,11 @@ class Store:
             return set(before).intersection(RUSSIAN)
         if operation == 'remove':
             return {LANGUAGES[identity]}.intersection(before)
-        if self.russian:
-            return {PLATFORM_RU, LANGUAGES[identity]}.difference(before)
-        return set()
+        locales = {PLATFORM_RU, LANGUAGES[identity]}
+        wanted = locales.difference(before) if self.russian else set()
+        if operation == 'update':
+            wanted.update(key for key in locales & before.keys() if before[key] != RUSSIAN[key][0])
+        return wanted
 
     def issue(self, error):
         fp, gio = self.fp, self.gio
@@ -321,11 +339,12 @@ class Store:
                 digest = item.get_commit()
                 require(isinstance(digest, str) and CHECKSUM.fullmatch(digest))
                 if key in extra:
-                    require(item.get_subpaths() == ['/ru'] and digest == RUSSIAN[key][0])
+                    require(item.get_subpaths() == ['/ru'])
+                    require_current(key, digest, RUSSIAN[key][0])
                 else:
                     require(not item.get_subpaths())
                 if key == ref(identity):
-                    require(digest == next(iter(BUILDS[identity])))
+                    require_current(key, digest, next(iter(BUILDS[identity])))
                     require(item.get_metadata() is not None)
                     parse_metadata(identity, item.get_metadata().to_data()[0])
                 size, footprint = item.get_download_size(), item.get_installed_size()
@@ -407,7 +426,9 @@ class Store:
             elif RUNTIME in before:
                 t.add_uninstall(RUNTIME)
             for key in sorted(self.languages(operation, identity, before)):
-                if operation in ('install', 'update'):
+                if operation == 'update' and key in before:
+                    t.add_update(key, ['/ru'], None)
+                elif operation in ('install', 'update'):
                     t.add_install(SOURCE, key, ['/ru'])
                 else:
                     t.add_uninstall(key)

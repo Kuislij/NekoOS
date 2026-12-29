@@ -100,7 +100,7 @@ def enrich(client, catalog):
             'revision': commit, 'package_version': version + '-' + commit[:12], 'requires': ['neko-flatpak', 'x11'],
             'features': ['open-file'], 'access': ['selected-file', 'session-bus', 'x11', 'clipboard'],
             'availability': 'present', 'trust': 'verified', 'compatibility': 'verified',
-            'checked_on': '2026-12-28', 'evidence': 'docs/flatpak.md'})
+            'checked_on': '2026-12-29', 'evidence': 'docs/flatpak.md'})
     return client.validate(catalog)
 
 
@@ -128,6 +128,19 @@ def native(client, catalog, identity):
 
 def version(identity, rows):
     return store.BUILDS[identity].get(rows.get(store.ref(identity)))
+
+
+def build_label(current, *, latest=False):
+    """Keep the upstream version and the signed revision visible together."""
+    identity = current['id']
+    if latest:
+        commit = next(iter(store.BUILDS[identity]))
+    else:
+        commit = current['installed'].get(store.ref(identity))
+        if not commit:
+            return None
+    store.require(commit in store.BUILDS[identity])
+    return store.BUILDS[identity][commit] + ' · ' + commit[:12]
 
 
 def state(client, identity):
@@ -330,13 +343,13 @@ def describe(plan):
     name = store.APPS[identity][0]
     operation = plan.get('operation')
     if not operation:
-        lines = [f"{name}   ·   Arch {plan['arch'] or '—'}   ·   Flatpak {plan['flatpak'] or '—'}",
+        lines = [f"{name}   ·   Arch {plan['arch'] or '—'}   ·   Flatpak {build_label(plan) or '—'}",
                  'Источник запуска — ' + (plan['selected'] or 'не выбран'),
-                 'Flathub   ·   ' + plan['latest'] + '   ·   Freedesktop 26.08   ·   x86_64',
+                 'Flathub   ·   ' + build_label(plan, latest=True) + '   ·   Freedesktop 26.08   ·   x86_64',
                  'Профиль — ' + plan['permissions']['profile'], access_text(identity)]
     elif operation in ('use-arch', 'use-flatpak'):
         lines = [TITLE[operation] + '   ·   ' + name,
-                 f"Arch {plan['arch']}   ·   Flatpak {plan['flatpak']}",
+                 f"Arch {plan['arch']}   ·   Flatpak {build_label(plan)}",
                  '', 'Кнопка «Открыть» в центре приложений будет запускать выбранную сборку.',
                  'Обе сборки останутся установленными. У каждой свои настройки. '
                  'Чтобы продолжить работу, откройте тот же документ.', '',
@@ -355,10 +368,14 @@ def describe(plan):
                  'Источник — ' + store.ORIGIN, 'Среда — Freedesktop 26.08, x86_64']
         for item in plan['operations']:
             if item.get('subpaths'):
+                if item['action'] == 'update':
+                    lines.append('Русский перевод   ·   ' + item['commit'][:12])
                 continue
             title = ('Платформа' if item['ref'] == store.RUNTIME else
                      name + ' ' + store.BUILDS[identity][item['commit']])
-            lines.append(f"{title}   ·   {item['commit'][:12]}   ·   {size(item['download_bytes'])}")
+            old = plan['before'].get(item['ref'])
+            revision = (old[:12] + ' → ' if old else '') + item['commit'][:12]
+            lines.append(f"{title}   ·   {revision}   ·   {size(item['download_bytes'])}")
         if plan['language_download_max_bytes']:
             lines.append('Дополнительно загрузятся только русские переводы. '
                          'Сервер указывает размер всех языков вместе, точный объём загрузки переводов неизвестен.')
