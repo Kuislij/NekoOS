@@ -1,0 +1,31 @@
+# Package only the deterministic payload assembled by windows_desktop_build.py.
+# Runtime dependencies are checked by pacman on the target, never installed
+# into the read-only compiler tree.
+pkgname=neko-windows
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Local EXE and MSI review for Xfce'
+url='https://github.com/Kuislij/NekoOS'
+arch=('x86_64')
+license=('LicenseRef-NekoOS-Local')
+depends=('wine=11.18-1' 'ntsync-autoload=1-1' 'xorg-server-xephyr=21.1.24-1'
+         'bubblewrap' 'xorg-xprop' 'xorg-xauth' 'gtk3' 'jansson' 'libx11'
+         'pacman' 'python' 'glib2' 'util-linux')
+options=('!strip' '!debug' '!lto')
+source=('application.tar')
+sha256sums=('@PAYLOAD_SHA256@')
+
+package() {
+    install -Dm755 neko-windows-open "$pkgdir/usr/local/bin/neko-windows-open"
+    for helper in neko neko-win32.exe neko-windows-defaults; do
+        install -Dm755 "$helper" "$pkgdir/usr/local/lib/nekoos/windows/$helper"
+    done
+    for helper in session.py boundary.py local-enabled; do
+        install -Dm644 "$helper" "$pkgdir/usr/local/share/nekoos/windows/$helper"
+    done
+    install -Dm644 org.nekoos.Windows.desktop \
+        "$pkgdir/usr/local/share/applications/org.nekoos.Windows.desktop"
+    install -Dm644 sources.json "$pkgdir/usr/share/doc/$pkgname/sources.json"
+    install -dm755 "$pkgdir/usr/share/licenses/$pkgname"
+    cp -R --no-preserve=ownership licenses/. "$pkgdir/usr/share/licenses/$pkgname/"
+}

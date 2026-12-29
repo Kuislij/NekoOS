@@ -51,6 +51,7 @@ gboolean key(GtkWidget *window, GdkEventKey *event, gpointer unused) {
     return FALSE;
 }
 
+#ifndef NEKO_DESKTOP
 static gboolean ask(json_t *plan) {
     const char *name = field(plan, "name");
     const char *kind = field(plan, "kind");
@@ -149,10 +150,19 @@ int neko_inspect(const char *path) {
     return 0;
 }
 
+#endif
+
 int main(int argc, char **argv) {
     if (argc == 5 && !strcmp(argv[1], "--present"))
         return neko_frame(argv[2], argv[3], argv[4]);
     gtk_init(NULL, NULL);
+#ifdef NEKO_DESKTOP
+    if (getuid() == 0 || getuid() != geteuid())
+        return message("Откройте программу от обычного пользователя.");
+    if (argc == 3 && !strcmp(argv[1], "--local")) return neko_folder(NULL, argv[2], TRUE);
+    if (argc == 2 && g_path_is_absolute(argv[1])) return neko_folder(argv[1], NULL, TRUE);
+    return message("Откройте один локальный файл или ярлык программы.");
+#else
     if (getuid() != 0 && getuid() == geteuid() &&
         g_file_test("/usr/local/share/nekoos/windows-qa/local-enabled", G_FILE_TEST_IS_REGULAR)) {
         if (argc == 3 && !strcmp(argv[1], "--local")) return neko_folder(NULL, argv[2], TRUE);
@@ -167,4 +177,5 @@ int main(int argc, char **argv) {
     if (argc != 2 || getuid() == 0 || getuid() != geteuid())
         return message("Откройте один локальный файл от обычного пользователя.");
     return !strcmp(argv[1], "--manage") ? neko_manager() : neko_inspect(argv[1]);
+#endif
 }

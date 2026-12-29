@@ -8,15 +8,16 @@ mod game_tree;
 mod games;
 #[cfg(feature = "planner")]
 mod local;
-#[cfg(feature = "planner")]
+#[cfg(all(feature = "planner", not(feature = "desktop")))]
 mod packages;
-#[cfg(feature = "planner")]
+#[cfg(all(feature = "planner", not(feature = "desktop")))]
 mod planner;
 mod protocol;
 mod runtime;
-#[cfg(feature = "planner")]
+#[cfg(all(feature = "planner", not(feature = "desktop")))]
 mod setup;
 #[cfg(feature = "planner")]
+#[cfg_attr(feature = "desktop", allow(dead_code))]
 mod store;
 
 use protocol::Outcome;
@@ -31,21 +32,29 @@ fn execute() -> Result<u8, String> {
                 .map_err(|_| "Аргументы должны быть в UTF-8.")
         })
         .collect::<Result<Vec<_>, _>>()?;
+    #[cfg(feature = "desktop")]
+    match args.first().map(String::as_str) {
+        Some("local") => {
+            return games::dispatch(&args[1..], true).map_err(|error| error.to_string());
+        }
+        Some("run") if local::in_session() => {}
+        _ => return Err("Откройте программу через файловый менеджер NekoOS.".into()),
+    }
     if args.is_empty() || args == ["--help"] || args == ["run", "--help"] {
         println!("{}", cli::HELP);
-        #[cfg(feature = "planner")]
+        #[cfg(all(feature = "planner", not(feature = "desktop")))]
         println!("\n{}\n\n{}", planner::HELP, setup::HELP);
         return Ok(0);
     }
-    #[cfg(feature = "planner")]
+    #[cfg(all(feature = "planner", not(feature = "desktop")))]
     if matches!(args[0].as_str(), "play" | "local") {
         return games::dispatch(&args[1..], args[0] == "local").map_err(|error| error.to_string());
     }
-    #[cfg(feature = "planner")]
+    #[cfg(all(feature = "planner", not(feature = "desktop")))]
     if matches!(args[0].as_str(), "plan" | "launch") {
         return planner::dispatch(&args);
     }
-    #[cfg(feature = "planner")]
+    #[cfg(all(feature = "planner", not(feature = "desktop")))]
     if matches!(args[0].as_str(), "setup" | "app") {
         return setup::dispatch(&args).map_err(|error| error.to_string());
     }

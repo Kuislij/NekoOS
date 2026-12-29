@@ -23,6 +23,8 @@ required-features = ["native-qa"]
 [features]
 default = ["planner"]
 planner = ["dep:cab", "dep:libc", "dep:msi", "dep:serde_json", "dep:sha2"]
+# Build the private Xfce worker without test catalogs or the QA installer.
+desktop = ["planner"]
 native-qa = ["dep:libc", "dep:serde_json", "dep:sha2"]
 
 [dependencies]

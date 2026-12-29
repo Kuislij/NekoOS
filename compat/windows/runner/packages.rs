@@ -3,14 +3,11 @@
 use crate::{formats, runtime, store::*};
 use serde_json::{Value, json};
 use std::fs;
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::MetadataExt;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-pub const RESERVE: u64 = 1400 * 1024 * 1024;
-pub const RUNTIME: &str = "wine-11.18-1";
+pub use crate::local::{RESERVE, RUNTIME, supervise};
 const FILES: [&str; 3] = ["NekoPad.exe", "Start.exe", "NekoSupport.dll"];
 pub const EDITED: &str = "NekoOS • Привет, мир! — изменено в NekoPad";
 pub const ORIGINAL: &str = "NekoOS • Привет, мир!";
@@ -376,58 +373,6 @@ pub fn run(store: &Store, guard: &fs::File, version: &str, phase: &str) -> Resul
         rc == 0 || (matches!(phase, "exe" | "msi") && matches!(rc, 1223 | 3010)),
         "Неожиданный код завершения.",
     )?;
-    Ok(rc)
-}
-
-pub fn supervise(
-    home: &Path,
-    guard: &fs::File,
-    phase: &str,
-    id: &str,
-    version: &str,
-) -> Result<u32> {
-    ensure(
-        runtime::available(RUNTIME),
-        "Проверенная версия Wine недоступна.",
-    )?;
-    let helper = trusted("session.py")?;
-    trusted("boundary.py")?;
-    let mut cmd = Command::new("/usr/bin/python3");
-    cmd.env_clear()
-        .env("PATH", "/usr/bin")
-        .env("LC_ALL", "C.UTF-8")
-        .env("HOME", home);
-    for name in ["DISPLAY", "XAUTHORITY"] {
-        if let Some(value) = std::env::var_os(name) {
-            cmd.env(name, value);
-        }
-    }
-    let fd = guard.as_raw_fd();
-    // Keep the lock in the trusted supervisor until the nested display and
-    // temporary Wine prefix are gone, even if the caller is interrupted.
-    // SAFETY: fcntl is async-signal-safe. Only the child changes its FD flags.
-    unsafe {
-        cmd.pre_exec(move || {
-            if libc::fcntl(fd, libc::F_SETFD, 0) == -1 {
-                return Err(std::io::Error::last_os_error());
-            }
-            Ok(())
-        });
-    }
-    let out = cmd
-        .args(["-IBS"])
-        .arg(helper)
-        .args([phase, id, version])
-        .arg(std::process::id().to_string())
-        .arg(fd.to_string())
-        .stdin(Stdio::null())
-        .stderr(Stdio::inherit())
-        .output()?;
-    ensure(
-        out.status.success(),
-        "Операция в отдельном сеансе не завершена.",
-    )?;
-    let rc = std::str::from_utf8(&out.stdout)?.trim().parse::<u32>()?;
     Ok(rc)
 }
 

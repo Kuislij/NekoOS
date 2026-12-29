@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Windows applications
+Name[ru]=Программы Windows
+Comment=Review local files and permissions before opening
+Comment[ru]=Проверить файлы и разрешения перед запуском
+TryExec=/usr/local/bin/neko-windows-open
+Exec=/usr/local/bin/neko-windows-open %f
+Icon=application-x-executable
+NoDisplay=true
+Terminal=false
+StartupNotify=false
+Categories=Utility;

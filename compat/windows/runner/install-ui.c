@@ -4,6 +4,7 @@
 #include <gdk/gdkx.h>
 #include <X11/Xutil.h>
 
+#ifndef NEKO_DESKTOP
 static gboolean digest(const char *text) {
     return strlen(text) == 64 && strspn(text, "0123456789abcdef") == 64;
 }
@@ -13,6 +14,8 @@ static const char *architecture(const char *id) {
     if (!strcmp(id, "neko-pad-x86")) return "x86";
     return NULL;
 }
+
+#endif
 
 char *amount(json_t *data, const char *name) {
     json_int_t bytes = json_integer_value(json_object_get(data, name));
@@ -165,6 +168,7 @@ json_t *run(const char *const *cmd, const char *progress, gboolean silent) {
     return record;
 }
 
+#ifndef NEKO_DESKTOP
 static int launch(const char *id) {
     if (!architecture(id)) return message("Неизвестный профиль.");
     const char *cmd[] = {TOOL, "app", "open", id, NULL};
@@ -464,3 +468,4 @@ int neko_manager(void) {
         manage_action(id, action);
     }
 }
+#endif

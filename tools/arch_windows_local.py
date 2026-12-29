@@ -26,6 +26,21 @@ REPLAYS = {
         'compat/windows/runner/cli.rs': 'ff1a9617a08b882e42e10b23d0a596236dbec1e724b3fc5d89d58eac980f40ed',
         'compat/windows/runner/runtime.rs': '906dc4ba33777f3ee85fa0df82d5945f55745f1d80a5d709c95eac1ae71f4b63',
     },
+    'replay-desktop-1': {
+        'compat/windows/Cargo.toml': '816a23c06f8addcf0464f770abfb26206ec3b4caf2ba4889c4eaac8c917d2790',
+        'compat/windows/runner/cli.rs': 'ff1a9617a08b882e42e10b23d0a596236dbec1e724b3fc5d89d58eac980f40ed',
+        'compat/windows/runner/frame.c': 'ff5731cfef55069c29f47915886ec7d93a4dcb861de84586d5eab4c1d2d6ec8a',
+        'compat/windows/runner/games-ui.c': 'cf285feeeabc79514be43741697e61ad5c21c561a3268b5de18079efcb752f39',
+        'compat/windows/runner/games.rs': 'c09265222a04e89f68f5b0bfa61c848911e89297a6d01f11b4e3e959e7df72db',
+        'compat/windows/runner/install-ui.c': 'ac267c2a3f0eb92ceaa4908edecc50a3d8b4415afdc1889114c6e8dcfbe7b3a3',
+        'compat/windows/runner/local.rs': '5b54cd30b9dcdc9f94eea9f84b17c9905306ee0569c779613a820b7cca55750a',
+        'compat/windows/runner/main.rs': 'd8da0aa722c590638d720dcb7696e702fb0a161fbf88e6827bbac7742c5d6cbc',
+        'compat/windows/runner/open.c': '1bd5dd54f903f6803e0684efdfa956a246e6b3ab563ecc9d147a66a649e824f1',
+        'compat/windows/runner/packages.rs': '974550510e3a6d7cb0d587d9738bfbc3bf3527f5205d6a54c6c40dce26224158',
+        'compat/windows/runner/runtime.rs': '906dc4ba33777f3ee85fa0df82d5945f55745f1d80a5d709c95eac1ae71f4b63',
+        'compat/windows/runner/store.rs': '34c8ea1fa4d3f9fce33abd95750bf2185aa72474f73326261513d36b6492a8fe',
+        'compat/windows/runner/viewer.h': '76bfba64d933e87e5c54cdccf6de1257cffea6c90c95fc58e4f8833730ccdfab',
+    },
 }
 ROOT = '/usr/local/share/nekoos/windows-qa'
 HELPERS = {'session.py': 'compat/windows/runner/session.py',

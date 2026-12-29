@@ -2,7 +2,7 @@
 //! The reviewed games are used by the tests. This controller has no game IDs,
 //! fixture hashes, installer names or per-engine rules.
 use crate::game_tree::{CAP, Tree, title};
-use crate::{local, packages, runtime, store::*};
+use crate::{local, runtime, store::*};
 use serde_json::{Value, json};
 use std::fs::{self, File};
 use std::os::unix::fs::MetadataExt;
@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 const BASE: &str = ".local/share/nekoos/qa-games";
 const APPS: &str = ".local/share/applications";
+#[cfg(not(feature = "desktop"))]
 const MARKER: &[u8] = b"NekoOS offline game test 1\n";
 
 fn valid_id(id: &str) -> bool {
@@ -264,7 +265,7 @@ impl Library {
         let required = if action == "remove" {
             0
         } else {
-            packages::RESERVE + content.size + progress.size + CAP * 2
+            local::RESERVE + content.size + progress.size + CAP * 2
         };
         let available = free(&self.home)?;
         let mut summary = json!({
@@ -273,7 +274,7 @@ impl Library {
             "sha256":sha256,"tree":tree,"folder_id":content.identity,"bytes":content.size,
             "entries":content.count(),"profile":profile,"save":progress.digest(),
             "saved_bytes":progress.size,"identity":progress.identity,
-            "required":required,"runtime":packages::RUNTIME
+            "required":required,"runtime":local::RUNTIME
         });
         if let Some(review) = review {
             summary["unverified"] = json!(true);
@@ -421,7 +422,7 @@ impl Library {
             (false, true) => "installer",
             (false, false) => "game",
         };
-        let rc = packages::supervise(&self.home, guard, phase, exe, "1")?;
+        let rc = local::supervise(&self.home, guard, phase, exe, "1")?;
         match rc {
             0 => (),
             1223 if installing => return Ok(json!({"result":"cancelled","win32":rc})),
@@ -511,10 +512,13 @@ pub fn dispatch(args: &[String], local: bool) -> Result<u8> {
     )?;
     if local {
         ensure(
-            read(&trusted("local-enabled")?, 64)? == local::MARKER,
-            "Просмотр новых программ доступен только на тестовом диске.",
+            read(&local::trusted("local-enabled")?, 64)? == local::MARKER,
+            "Компонент Windows выключен или повреждён.",
         )?;
     } else {
+        #[cfg(feature = "desktop")]
+        return Err("Неизвестный режим открытия программы.".into());
+        #[cfg(not(feature = "desktop"))]
         ensure(
             read(&trusted("games-enabled")?, 64)? == MARKER,
             "Раздел игр доступен только на тестовом диске.",
@@ -543,8 +547,8 @@ pub fn dispatch(args: &[String], local: bool) -> Result<u8> {
             local::require_isolation()?;
         }
         ensure(
-            runtime::available(packages::RUNTIME),
-            "Нужная сборка Wine недоступна на тестовом диске.",
+            runtime::available(local::RUNTIME),
+            "Нужная сборка Wine недоступна.",
         )?;
     }
     println!("{result}");

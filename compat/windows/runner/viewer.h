@@ -5,7 +5,11 @@
 #include <string.h>
 #include <unistd.h>
 
+#ifdef NEKO_DESKTOP
+#define TOOL "/usr/local/lib/nekoos/windows/neko"
+#else
 #define TOOL "/usr/local/bin/neko"
+#endif
 int neko_frame(const char *display, const char *auth, const char *role);
 int neko_manager(void);
 int neko_install(const char *path);

@@ -73,10 +73,14 @@ pub fn read(path: &Path, max: u64) -> Result<Vec<u8>> {
 }
 
 pub fn trusted(name: &str) -> Result<PathBuf> {
-    let p = Path::new(TRUST).join(name);
+    trusted_file(TRUST, name)
+}
+
+pub fn trusted_file(base: &str, name: &str) -> Result<PathBuf> {
+    let p = Path::new(base).join(name);
     ensure(
-        p.parent() == Some(Path::new(TRUST)) && p.canonicalize()? == p,
-        "Неверный путь к комплекту QA.",
+        p.parent() == Some(Path::new(base)) && p.canonicalize()? == p,
+        "Неверный путь к системному компоненту.",
     )?;
     for (i, path) in p.ancestors().enumerate() {
         let meta = path.symlink_metadata()?;
@@ -88,7 +92,7 @@ pub fn trusted(name: &str) -> Result<PathBuf> {
                 } else {
                     meta.is_dir()
                 }),
-            "Проверьте владельца и права системного комплекта QA.",
+            "Проверьте владельца и права системного компонента.",
         )?;
     }
     Ok(p)

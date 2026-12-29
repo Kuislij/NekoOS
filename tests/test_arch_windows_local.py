@@ -59,9 +59,14 @@ class LocalFiles(unittest.TestCase):
         baseline = self.example()['reference_build']
         self.assertEqual(local.pinned_inputs(ROOT, baseline['controller'])['pinned_at'], local.FROZEN)
         current = local.approved(ROOT)
-        self.assertEqual(current['pinned_at'], 'replay-wine-mono-1')
+        mono = baseline['controller'] | local.REPLAYS['replay-wine-mono-1']
+        self.assertEqual(local.pinned_inputs(ROOT, mono)['pinned_at'], 'replay-wine-mono-1')
+        self.assertEqual(current['pinned_at'], 'replay-desktop-1')
         changed = {p for p, sha in current['controller'].items() if baseline['controller'][p] != sha}
-        self.assertEqual(changed, {'compat/windows/runner/runtime.rs', 'compat/windows/runner/cli.rs'})
+        changed_files = ('cli.rs', 'runtime.rs', 'frame.c', 'games-ui.c', 'games.rs', 'install-ui.c',
+                         'local.rs', 'main.rs', 'open.c', 'packages.rs', 'store.rs', 'viewer.h')
+        self.assertEqual(changed, {'compat/windows/Cargo.toml'} |
+                         {'compat/windows/runner/' + name for name in changed_files})
         invalid = dict(current['controller'])
         invalid['compat/windows/runner/main.rs'] = '0' * 64
         with self.assertRaises(RuntimeError):

@@ -192,6 +192,10 @@ int neko_frame(const char *display, const char *auth, const char *role) {
     int play = !strcmp(role, "game") || !strcmp(role, "installer");
     int local = !strcmp(role, "local-app") || !strcmp(role, "local-setup") || !strcmp(role, "local-msi");
     if (getuid() == 0 || geteuid() != getuid() || *auth != '/') return 1;
+#ifdef NEKO_DESKTOP
+    if (!local || strlen(display) != 4 || display[0] != ':' || display[1] != '2' ||
+        strspn(display + 2, "0123456789") != 2) return 1;
+#else
     if (local) {
         if (strcmp(display, ":104")) return 1;
     } else if (play) {
@@ -199,6 +203,7 @@ int neko_frame(const char *display, const char *auth, const char *role) {
     } else if ((strcmp(display, ":101") && strcmp(display, ":102")) ||
                (strcmp(role, "exe") && strcmp(role, "open") && strcmp(role,"msi") && strcmp(role,"verify")))
         return 1;
+#endif
     struct frame f = {0};
     f.game = !strcmp(role, "game");
     f.outer = XOpenDisplay(NULL);

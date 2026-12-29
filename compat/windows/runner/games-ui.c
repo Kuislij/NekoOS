@@ -219,8 +219,14 @@ static int change(json_t *original, gboolean remove) {
 
 int neko_folder(const char *path, const char *id, gboolean local) {
     const char *command = local ? "local" : "play";
+#ifdef NEKO_DESKTOP
+    if (!local) return message("Неизвестный режим открытия программы.");
+    g_autofree char *pending = g_build_filename(g_get_home_dir(),
+            ".local/share/nekoos/windows/pending.json", NULL);
+#else
     g_autofree char *pending = g_build_filename(g_get_home_dir(), local ?
             ".local/share/nekoos/qa-local/pending.json" : ".local/share/nekoos/qa-games/pending.json", NULL);
+#endif
     if (g_file_test(pending, G_FILE_TEST_EXISTS)) {
         GtkWidget *box;
         GtkWidget *dialog = dialog_new(local ? "Восстановление программы" : "Восстановление игры", &box);

@@ -2,16 +2,99 @@
 //! or accepted hashes here. Classification never grants execution.
 use crate::formats;
 use crate::game_tree::Tree;
-use crate::store::{MAX, Result, ensure, hash, trusted};
+use crate::store::{MAX, Result, ensure, hash, trusted_file};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::io::{Cursor, Read, Seek, SeekFrom};
 use std::os::unix::fs::MetadataExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+#[cfg(not(feature = "desktop"))]
 pub const MARKER: &[u8] = b"NekoOS offline local application test 1\n";
+#[cfg(not(feature = "desktop"))]
 pub const BASE: &str = ".local/share/nekoos/qa-local";
+#[cfg(feature = "desktop")]
+pub const MARKER: &[u8] = b"NekoOS Windows desktop 1\n";
+#[cfg(feature = "desktop")]
+pub const BASE: &str = ".local/share/nekoos/windows";
 pub const FOLDER: &str = "Windows Apps";
+pub const RESERVE: u64 = 1400 * 1024 * 1024;
+pub const RUNTIME: &str = "wine-11.18-1";
+
+pub fn trusted(name: &str) -> Result<PathBuf> {
+    #[cfg(feature = "desktop")]
+    let base = "/usr/local/share/nekoos/windows";
+    #[cfg(not(feature = "desktop"))]
+    let base = crate::store::TRUST;
+    trusted_file(base, name)
+}
+
+#[cfg(feature = "desktop")]
+pub fn in_session() -> bool {
+    // Keep an ordinary invocation of the internal worker from accidentally
+    // taking the direct Wine path. The sandbox is enforced by the parent.
+    std::env::var_os("HOME").as_deref() == Some(std::ffi::OsStr::new("/home/check"))
+        && std::fs::read("/run/neko-windows-session").as_deref().ok() == Some(MARKER)
+        && std::fs::read_to_string("/proc/self/status")
+            .is_ok_and(|s| s.lines().any(|v| v == "NoNewPrivs:\t1"))
+}
+
+pub fn supervise(
+    home: &Path,
+    guard: &std::fs::File,
+    phase: &str,
+    id: &str,
+    version: &str,
+) -> Result<u32> {
+    use crate::runtime;
+    use std::os::fd::AsRawFd;
+    use std::os::unix::process::CommandExt;
+    use std::process::{Command, Stdio};
+
+    ensure(
+        runtime::available(RUNTIME),
+        "Проверенная версия Wine недоступна.",
+    )?;
+    let helper = trusted("session.py")?;
+    trusted("boundary.py")?;
+    let mut cmd = Command::new("/usr/bin/python3");
+    cmd.env_clear()
+        .env("PATH", "/usr/bin")
+        .env("LC_ALL", "C.UTF-8")
+        .env("HOME", home);
+    for name in ["DISPLAY", "XAUTHORITY"] {
+        if let Some(value) = std::env::var_os(name) {
+            cmd.env(name, value);
+        }
+    }
+    let fd = guard.as_raw_fd();
+    // Keep the lock in the trusted supervisor until the nested display and
+    // temporary Wine prefix are gone, even if the caller is interrupted.
+    // SAFETY: fcntl is async-signal-safe. Only the child changes its FD flags.
+    unsafe {
+        cmd.pre_exec(move || {
+            if libc::fcntl(fd, libc::F_SETFD, 0) == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let out = cmd
+        .args(["-IBS"])
+        .arg(helper)
+        .args([phase, id, version])
+        .arg(std::process::id().to_string())
+        .arg(fd.to_string())
+        .stdin(Stdio::null())
+        .stderr(Stdio::inherit())
+        .output()?;
+    ensure(
+        out.status.success(),
+        "Операция в отдельном сеансе не завершена.",
+    )?;
+    let rc = std::str::from_utf8(&out.stdout)?.trim().parse::<u32>()?;
+    Ok(rc)
+}
 
 pub struct Review {
     pub kind: &'static str,
