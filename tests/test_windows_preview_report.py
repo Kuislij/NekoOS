@@ -11,16 +11,52 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import windows_preview_report as report
+import windows_preview_upgrade_report as upgrade
 import arch_peak_report as peak
 
 EVIDENCE = ROOT / 'docs/validation/preview-guest-2026-12-29.json'
 CYCLE = EVIDENCE.with_name('space-test-windows-preview-games-2026-12-29-guest.json')
 LOCAL = EVIDENCE.with_name('space-test-windows-preview-local-files2-2026-12-29-guest.json')
+UPGRADE = EVIDENCE.with_name('space-test-windows-preview-upgrade-pair4-2026-12-29-guest.json')
 
 
 class PreviewReport(unittest.TestCase):
     def setUp(self):
         self.data = report.read(EVIDENCE)
+
+    def test_return_preserves_the_newest_progress_on_the_separate_volume(self):
+        data = report.read(UPGRADE)
+        self.assertEqual(upgrade.summary(data), dict(
+            boots=5, launches=8, final='neko-windows 0.1.0-1', signatures_checked=False,
+            decisions=('baseline', 'reject-interruption', 'reject-save', 'activate', 'rollback')))
+        records = data['records']
+        self.assertEqual(sum(len(row['checks']) for row in records.values()), 44)
+        for stage, shot in [('interrupted', 'busy-upgrade'), ('candidate', 'candidate-confirm'),
+                            ('restored', 'play-again')]:
+            image = UPGRADE.with_name(f'preview-upgrade-{shot}-2026-12-29.png')
+            self.assertEqual(hashlib.sha256(image.read_bytes()).hexdigest(), records[stage]['captures'][shot])
+        host = peak.validate(report.read(UPGRADE.with_name(UPGRADE.name.replace('-guest', ''))))
+        host['checked_git'] = True
+        with patch.object(peak, 'verify_blob') as verify:
+            peak.attach_guest(host, UPGRADE)
+        for block in (data, *data['components'].values()):
+            for name, digest in block['inputs'].items():
+                verify.assert_any_call(host['commit'], name, digest)
+        for label in ('predecessor', 'rollback', 'damage', 'interruption', 'permission'):
+            changed = copy.deepcopy(data)
+            items = changed['records']
+            if label == 'predecessor':
+                changed['components']['new']['predecessor'] = '0' * 64
+            elif label == 'rollback':
+                items['restored']['parent']['data'] = items['baseline']['files']['data']
+            elif label == 'damage':
+                items['damaged']['observations']['after'] = items['candidate']['observations']['after']
+            elif label == 'interruption':
+                items['interrupted']['checks'].remove('interrupted')
+            else:
+                items['restored']['observations']['again']['after']['profiles']['x86']['denied'].remove('network')
+            with self.subTest(label=label), self.assertRaises(RuntimeError):
+                upgrade.summary(changed)
 
     def test_published_run_and_captures(self):
         self.assertEqual(report.summary(self.data), dict(
