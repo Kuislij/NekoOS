@@ -1,0 +1,405 @@
+{
+  "schema": 1,
+  "suite": "neko-providers-1",
+  "result": "passed",
+  "network": "none",
+  "system_sha256": "bb8047ca668f11aa395a11a512a408ea3983dfc0a7dfc8b061137fb49a59c000",
+  "packages_sha256": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+  "inputs": {
+    "tools/arch_windows_components.py": "3d80addd5ba467c643a1d1c753498667512f8cd026acb35d216f8dbcee3d8108",
+    "tools/arch_components_guest.py": "d0873afe212cd5a7c93d2116ba36f960e86c0989a67a9abf30231e1532fdda27",
+    "tools/check_windows_components.py": "cd4b47ce257ad6c943039c07a15d3d166abb0da2f499226466b6d0b5b2f82816",
+    "compat/windows/runner/store.rs": "140b35422295cdd200ff92a696f6e93e0da25e5fd6b9a8711020b2c6f39e0d53",
+    "tools/Build-ComponentSamples.ps1": "040f627771711d414ce365e204323d194e832825f945d6095f8b1408d7f66480",
+    "compat/windows/components/Cargo.toml": "ae315e67a181fd044f04a220cf234b3b32c4177164a9dcfddb126e45f31f8a09",
+    "compat/windows/components/Cargo.lock": "ba9da7bcc2d98b7fd09e226e979719657f3c11002cedb49ef7fb9e8cfea03311",
+    "compat/windows/components/src/main.rs": "0cb3e358a71771e5a78ff2b8ef74f094253750fca05742a995476937b55418f4",
+    "compat/windows/components/src/provider.rs": "f9da6928fcd9daf09b3c0d437c24fd61e15c9c516237b6f6117a0eea1b66b79a",
+    "compat/windows/components/src/image.rs": "e49b82c2522c643c6481c1e9f8c6c419fdf2166ae93a94dfb13d229817ca45c6",
+    "compat/windows/components/src/declarations.rs": "eb46cd7d9809fa71b390ad5090d50d4b3b5211c97b91978a4c363ebd91088453",
+    "compat/windows/components/fixtures/approved.json": "68f9e3dde0e9ce74dbcf2646b815de6e501912848a3fdca705f806fd05e21c01",
+    "compat/windows/components/src/catalog.rs": "9193b503a6e8fc00485f7bbc6c94ee287c31ff3567cf86f45a20505918c2a10e",
+    "compat/windows/components/src/explain.rs": "40e111dd9bfd42175adda894b4428293c90ce5085b23ee3fbb71b9bf30299f44",
+    "compat/windows/components/runtime-sources.json": "df773c7089f5a4cabf9662c4be9ef118fb84a35d2af73ee6d7ac896d811bb5fe",
+    "tools/arch_windows_providers.py": "c007ec60ba22aa85397336db96d73c18854ec0b4fd521631e6d49936a2d92842",
+    "tools/check_windows_providers.py": "10088ffeee3d140c9de66e434f995e2d87ce987d3a82072e5363e25103b55f28",
+    "tools/arch_windows_test.py": "06683293c31c4f51f12e050fe41d37708007fdbe5252f0e06723166466936581",
+    "tools/arch_windows_runner.py": "cc6b8c3c65916329327fb759ee2d1090387cf81de727b86a07dc18e05fb1a384",
+    "tools/arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a",
+    "tools/arch_windows_kit.py": "d76586f3a987b46ef71adcec8453801626db7f40bf6299d6ca754f08f3e61da5",
+    "tools/arch_snapshot.py": "a237813520a98abd3e3d58a1826707569d7049a17c01f9386479b57cbfafabcd",
+    "tools/arch_window_packages.py": "347bc83c96dc57d6c2d71aa98c14b14df603442c36623e242a7ee3dc80fe50c0"
+  },
+  "catalog": "68f9e3dde0e9ce74dbcf2646b815de6e501912848a3fdca705f806fd05e21c01",
+  "events": [
+    {
+      "kind": "provider",
+      "case": "absent",
+      "runtime": "wine-mono",
+      "exe": "d4744863472239b167c7fa149a5e95af0035854058e440861e26b94005011fcf",
+      "status": {
+        "schema": 1,
+        "kind": "unavailable",
+        "win32": null,
+        "shell": 125
+      },
+      "output": []
+    },
+    {
+      "kind": "provider",
+      "case": "x86",
+      "runtime": "wine-11.18-1",
+      "exe": "65dd26402054174e0c2f9af82f5123bc0663ca1e71c00f5dbbf065b8d1aefa53",
+      "status": {
+        "schema": 1,
+        "kind": "program",
+        "win32": 0,
+        "shell": 0
+      },
+      "output": [
+        "OPENED",
+        "WORDS 4 COMPONENT 1 BITS 32"
+      ]
+    },
+    {
+      "kind": "provider",
+      "case": "x64",
+      "runtime": "wine-11.18-1",
+      "exe": "544ddd950a8170644a11e47ca2848f76b6c2dc4108f1f52307627a87eb5f3419",
+      "status": {
+        "schema": 1,
+        "kind": "program",
+        "win32": 0,
+        "shell": 0
+      },
+      "output": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 64"
+      ]
+    },
+    {
+      "kind": "provider",
+      "case": "plain",
+      "runtime": "wine-11.18-1",
+      "exe": "d4744863472239b167c7fa149a5e95af0035854058e440861e26b94005011fcf",
+      "status": {
+        "schema": 1,
+        "kind": "program",
+        "win32": 3221225781,
+        "shell": 53
+      },
+      "output": []
+    },
+    {
+      "kind": "phase",
+      "name": "baseline",
+      "boot": "4bf96f21-9f21-43c0-9798-4ab77ebc562e",
+      "uid": 1000,
+      "runtime": "wine 11.18-1"
+    },
+    {
+      "kind": "provider",
+      "case": "managed",
+      "runtime": "wine-mono",
+      "exe": "d4744863472239b167c7fa149a5e95af0035854058e440861e26b94005011fcf",
+      "status": {
+        "schema": 1,
+        "kind": "program",
+        "win32": 0,
+        "shell": 0
+      },
+      "output": [
+        "3"
+      ]
+    },
+    {
+      "kind": "provider",
+      "case": "empty",
+      "runtime": "wine-mono",
+      "exe": "d4744863472239b167c7fa149a5e95af0035854058e440861e26b94005011fcf",
+      "status": {
+        "schema": 1,
+        "kind": "program",
+        "win32": 0,
+        "shell": 0
+      },
+      "output": [
+        "0"
+      ]
+    },
+    {
+      "kind": "provider",
+      "case": "plain-again",
+      "runtime": "wine-11.18-1",
+      "exe": "d4744863472239b167c7fa149a5e95af0035854058e440861e26b94005011fcf",
+      "status": {
+        "schema": 1,
+        "kind": "program",
+        "win32": 3221225781,
+        "shell": 53
+      },
+      "output": []
+    },
+    {
+      "kind": "phase",
+      "name": "enabled",
+      "boot": "4bf96f21-9f21-43c0-9798-4ab77ebc562e",
+      "uid": 1000,
+      "runtime": "wine 11.18-1"
+    },
+    {
+      "kind": "provider",
+      "case": "reopen",
+      "runtime": "wine-mono",
+      "exe": "d4744863472239b167c7fa149a5e95af0035854058e440861e26b94005011fcf",
+      "status": {
+        "schema": 1,
+        "kind": "program",
+        "win32": 0,
+        "shell": 0
+      },
+      "output": [
+        "2"
+      ]
+    },
+    {
+      "kind": "phase",
+      "name": "restart",
+      "boot": "0758b5cc-f334-44bc-bf5f-e29792e8fcf6",
+      "uid": 1000,
+      "runtime": "wine 11.18-1"
+    },
+    {
+      "kind": "provider",
+      "case": "unavailable",
+      "runtime": "wine-mono",
+      "exe": "d4744863472239b167c7fa149a5e95af0035854058e440861e26b94005011fcf",
+      "status": {
+        "schema": 1,
+        "kind": "unavailable",
+        "win32": null,
+        "shell": 125
+      },
+      "output": []
+    },
+    {
+      "kind": "provider",
+      "case": "after",
+      "runtime": "wine-11.18-1",
+      "exe": "544ddd950a8170644a11e47ca2848f76b6c2dc4108f1f52307627a87eb5f3419",
+      "status": {
+        "schema": 1,
+        "kind": "program",
+        "win32": 0,
+        "shell": 0
+      },
+      "output": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 64"
+      ]
+    },
+    {
+      "kind": "phase",
+      "name": "removed",
+      "boot": "0758b5cc-f334-44bc-bf5f-e29792e8fcf6",
+      "uid": 1000,
+      "runtime": "wine 11.18-1"
+    }
+  ],
+  "boots": [
+    "bios",
+    "uefi"
+  ],
+  "media": [
+    true,
+    false
+  ],
+  "samples": {
+    "x86/Shared.exe": "65dd26402054174e0c2f9af82f5123bc0663ca1e71c00f5dbbf065b8d1aefa53",
+    "x64/Shared.exe": "544ddd950a8170644a11e47ca2848f76b6c2dc4108f1f52307627a87eb5f3419",
+    "x86/v1/NoteMath.dll": "9aa23f466f3c23d1e7931c08d7c723db5c7b8df5f06a7b4601cd4e7cd3f4b775",
+    "x64/v2/NoteMath.dll": "af139cd7e36bfff4b4d677dc4cf08f619e20c00ee14d38e972eca923aca9b975",
+    "managed/Classic.exe": "d4744863472239b167c7fa149a5e95af0035854058e440861e26b94005011fcf",
+    "managed/Classic.exe.config": "60438c2442e09b949d94e934fa3bc9a7b4adb3768f4d28d7fe6dab17ce0bd2e6",
+    "managed/Modern.dll": "bdc3fca122b9442ee7db4891d2bf33d29a5bd533a94f675148be8b5f9aae5bf5",
+    "managed/Modern.runtimeconfig.json": "4369cee75d40e8257b2be4dd1da2e854ca8b42a35f3bb34d4ee6aaecfbf6924a"
+  },
+  "decisions": [
+    "wrong-signature-refused",
+    "signed-mono-added",
+    "mono-files-present-on-reboot",
+    "original-packages-restored"
+  ],
+  "runner": {
+    "sources": {
+      "main.rs": "3e46f0b5b9e994a0cc625719ad51a4c9cf0d06ca57ea8698fc4d83e81f34ef19",
+      "cli.rs": "ff1a9617a08b882e42e10b23d0a596236dbec1e724b3fc5d89d58eac980f40ed",
+      "protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+      "runtime.rs": "906dc4ba33777f3ee85fa0df82d5945f55745f1d80a5d709c95eac1ae71f4b63",
+      "bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+      "lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6"
+    },
+    "build_ms": 2300,
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+    "mingw": "13-win32",
+    "outputs": {
+      "neko": {
+        "size": 504664,
+        "sha256": "3d72cec8047bc73832fe50f1a44a52467ac59192cb4e738929bee2d2a841e3bc"
+      },
+      "neko-win32.exe": {
+        "size": 16384,
+        "sha256": "b9159937582da8f05161a69edfac7fe8fb39b8ca6b0759becd1bc1c2e60a67e9"
+      },
+      "Lifecycle.exe": {
+        "size": 16896,
+        "sha256": "5e6fd66516d8e03e0154f4ace94086cf3d29865a61ed8ca0555e847ccd936f3a"
+      }
+    }
+  },
+  "worker": "2685eb619211b2e17d60fd3a8d497e34a20085387eba9b8b1c419419528fdf32",
+  "preview": {
+    "cases": [
+      {
+        "case": "x86",
+        "file": "Shared.exe",
+        "process": "x86",
+        "alternatives": {
+          "vc14": [
+            "wine",
+            "vc14-x86"
+          ]
+        },
+        "review": "minimum-vc-runtime-version",
+        "costs": {
+          "vc14-x86": {
+            "bytes": 6919464,
+            "files": [
+              "vc14-x86"
+            ]
+          },
+          "wine": {
+            "bytes": 81036153,
+            "files": [
+              "ntsync-autoload",
+              "wine"
+            ]
+          }
+        }
+      },
+      {
+        "case": "x64",
+        "file": "Shared.exe",
+        "process": "x64",
+        "alternatives": {
+          "vc14": [
+            "wine",
+            "vc14-x64"
+          ]
+        },
+        "review": "minimum-vc-runtime-version",
+        "costs": {
+          "vc14-x64": {
+            "bytes": 18863624,
+            "files": [
+              "vc14-x64"
+            ]
+          },
+          "wine": {
+            "bytes": 81036153,
+            "files": [
+              "ntsync-autoload",
+              "wine"
+            ]
+          }
+        }
+      },
+      {
+        "case": "framework",
+        "file": "Classic.exe",
+        "process": "anycpu",
+        "alternatives": {
+          "framework": [
+            "wine-mono"
+          ]
+        },
+        "review": "confirm-mono-behaviour",
+        "costs": {
+          "wine-mono": {
+            "bytes": 127341308,
+            "files": [
+              "ntsync-autoload",
+              "wine",
+              "wine-mono"
+            ]
+          }
+        }
+      },
+      {
+        "case": "unsupported",
+        "file": "Modern.dll",
+        "process": "x64",
+        "alternatives": {},
+        "review": "dotnet-line-out-of-support",
+        "costs": {}
+      },
+      {
+        "case": "clr-only",
+        "file": "Classic.exe",
+        "process": "anycpu",
+        "alternatives": {},
+        "review": "need-runtime-declaration",
+        "costs": {}
+      },
+      {
+        "case": "mismatch",
+        "file": "Shared.exe",
+        "process": "x64",
+        "alternatives": {},
+        "review": "incompatible-local-dll",
+        "costs": {}
+      },
+      {
+        "case": "desktop",
+        "file": "Modern.dll",
+        "process": "x64",
+        "alternatives": {
+          "dotnet": [
+            "net10-desktop-x64"
+          ]
+        },
+        "review": "confirm-dotnet-host-resolution",
+        "costs": {
+          "net10-desktop-x64": {
+            "bytes": 60025416,
+            "files": [
+              "net10-desktop-x64"
+            ]
+          }
+        }
+      },
+      {
+        "case": "explicit",
+        "file": "Modern.dll",
+        "process": "x64",
+        "alternatives": {},
+        "review": "explicit-runtime-policy",
+        "costs": {}
+      }
+    ],
+    "controls": [
+      "wrong-size",
+      "wrong-digest",
+      "symbolic-link",
+      "hard-link",
+      "unknown-id",
+      "url",
+      "qa-disabled"
+    ]
+  },
+  "verified": {
+    "ntsync-autoload-1-1-any.pkg.tar.zst": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+    "wine-11.18-1-x86_64.pkg.tar.zst": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53",
+    "wine-mono-11.3.0-1-x86_64.pkg.tar.zst": "830ddb0e7bb57dcaff20cbf42f0f9ec76e6608a0afae43242079ea07d98af370"
+  }
+}
