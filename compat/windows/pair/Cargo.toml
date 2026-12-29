@@ -8,6 +8,13 @@ publish = false
 [lib]
 path = "store.rs"
 
+[[bin]]
+name = "neko-pair-qa"
+path = "main.rs"
+
+[features]
+next-profile = []
+
 [dependencies]
 libc = "0.2"
 serde_json = "1"

@@ -15,6 +15,7 @@ pub const DWORD: u32 = 4;
 pub const MODIFY: u32 = 2;
 pub const SYNCHRONIZE: u32 = 0x0010_0000;
 const LIMIT: u64 = 32768;
+pub const GENERATION: u32 = if cfg!(feature = "next-profile") { 2 } else { 1 };
 
 fn deny() -> io::Error {
     io::ErrorKind::PermissionDenied.into()
@@ -63,6 +64,51 @@ impl Directory {
         Ok(f)
     }
 
+    /// Hold for a complete application invocation, including the helper.
+    /// Converting a live group of processes is never permitted.
+    pub fn session(&self) -> io::Result<File> {
+        let session = self.file("session", true)?;
+        session.try_lock_shared().map_err(|_| deny())?;
+        Ok(session)
+    }
+
+    /// The new worker exports a whole settings key to a fresh generation.
+    /// Both directories are private QA mounts. No existing key is replaced.
+    #[cfg(feature = "next-profile")]
+    pub fn convert(&self, subkey: &str, target: &Directory, version: u32) -> io::Result<()> {
+        if !matches!(version, 1 | 2) {
+            return Err(invalid());
+        }
+        let read = self.file("session", true)?;
+        read.try_lock().map_err(|_| deny())?;
+        let write = target.file("session", true)?;
+        write.try_lock().map_err(|_| deny())?;
+        let src = self.descriptor(subkey, QUERY)?;
+        let _source = self.lock()?;
+        let _target = target.lock()?;
+        let dst = Key {
+            directory: target.clone(),
+            name: src.name.clone(),
+            rights: SET,
+        };
+        for row in fs::read_dir(&target.0)? {
+            let name = row?.file_name();
+            if name != "gate" && name != "session" {
+                return Err(deny());
+            }
+        }
+        let (old, values) = src.read()?;
+        if old == version || values.contains_key("incoming") {
+            return Err(invalid());
+        }
+        dst.save_as(&values, version)?;
+        let (written, back) = dst.read()?;
+        if written != version || back != values {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+
     /// The gate only protects open/close. A shared file lock lives for as
     /// long as the event handle. The kernel drops it on an abrupt exit.
     pub fn event(
@@ -106,17 +152,21 @@ impl Directory {
 
     /// This QA implementation accepts only an application subkey in the
     /// caller's private software hive. Names never become path components.
-    pub fn key(&self, subkey: &str, create: bool, rights: u32) -> io::Result<Key> {
+    fn descriptor(&self, subkey: &str, rights: u32) -> io::Result<Key> {
         let id = subkey.to_ascii_lowercase();
         let leaf = id.strip_prefix("software\\").ok_or_else(deny)?;
         if !identifier(leaf) || rights == 0 || rights & !(SET | QUERY) != 0 {
             return Err(deny());
         }
-        let key = Key {
+        Ok(Key {
             directory: self.clone(),
             name: format!("key-{:x}", Sha256::digest(id.as_bytes())),
             rights,
-        };
+        })
+    }
+
+    pub fn key(&self, subkey: &str, create: bool, rights: u32) -> io::Result<Key> {
+        let key = self.descriptor(subkey, rights)?;
         let _gate = self.lock()?;
         match key.load() {
             Ok(_) => {}
@@ -273,6 +323,28 @@ fn value(row: &serde_json::Value) -> io::Result<(u32, Vec<u8>)> {
 
 impl Key {
     fn load(&self) -> io::Result<Values> {
+        let (version, values) = self.read()?;
+        if version != GENERATION {
+            return Err(invalid());
+        }
+        Ok(values)
+    }
+
+    fn encode(version: u32, values: &Values) -> io::Result<Vec<u8>> {
+        match version {
+            1 => Ok(serde_json::to_vec(&(1, values))?),
+            #[cfg(feature = "next-profile")]
+            2 => {
+                // Detect torn or corrupted values, without treating this
+                // checksum as authentication of a user-writable hive.
+                let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(values)?));
+                Ok(serde_json::to_vec(&(2, values, digest))?)
+            }
+            _ => Err(invalid()),
+        }
+    }
+
+    fn read(&self) -> io::Result<(u32, Values)> {
         let mut bytes = Vec::new();
         self.directory
             .file(&self.name, false)?
@@ -281,11 +353,18 @@ impl Key {
         if bytes.len() as u64 > LIMIT {
             return Err(invalid());
         }
-        let (version, values): (u32, Values) =
-            serde_json::from_slice(&bytes).map_err(|_| invalid())?;
+        let (version, values) = if bytes.starts_with(b"[1,") {
+            serde_json::from_slice::<(u32, Values)>(&bytes).map_err(|_| invalid())?
+        } else if bytes.starts_with(b"[2,") && cfg!(feature = "next-profile") {
+            let (n, v, _) =
+                serde_json::from_slice::<(u32, Values, String)>(&bytes).map_err(|_| invalid())?;
+            (n, v)
+        } else {
+            return Err(invalid());
+        };
         // Accept only the canonical representation. Duplicate fields or a
         // malformed value must not be silently lost on the next save.
-        if version != 1 || values.len() > 32 || serde_json::to_vec(&(1, &values))? != bytes {
+        if values.len() > 32 || Self::encode(version, &values)? != bytes {
             return Err(invalid());
         }
         for (name, row) in &values {
@@ -294,11 +373,14 @@ impl Key {
             }
             value(row)?;
         }
-        Ok(values)
+        Ok((version, values))
     }
 
     fn save(&self, values: &Values) -> io::Result<()> {
-        let bytes = serde_json::to_vec(&(1, values))?;
+        self.save_as(values, GENERATION)
+    }
+    fn save_as(&self, values: &Values, version: u32) -> io::Result<()> {
+        let bytes = Self::encode(version, values)?;
         if bytes.len() as u64 > LIMIT || values.len() > 32 {
             return Err(invalid());
         }
@@ -502,6 +584,44 @@ mod tests {
         assert_eq!(reader.query("scale").unwrap(), (DWORD, vec![125, 0, 0, 0]));
         assert!(d.key("System\\Desk", true, QUERY).is_err());
         assert!(d.key("Software\\..\\Desk", true, QUERY).is_err());
+    }
+
+    #[test]
+    #[cfg(feature = "next-profile")]
+    fn convert_to_a_separate_location_and_recover_all_current_values() {
+        let a = Scratch::new();
+        let b = Scratch::new();
+        let c = Scratch::new();
+        let (old, new, back) = (a.private(), b.private(), c.private());
+        let k = old.key(KEY, true, QUERY | SET).unwrap();
+        k.set("Scale", DWORD, &125u32.to_le_bytes()).unwrap();
+        let original = k.load().unwrap();
+        k.save_as(&original, 1).unwrap();
+        assert!(k.load().is_err());
+        let active = old.session().unwrap();
+        assert!(old.convert(KEY, &new, 2).is_err());
+        drop(active);
+        assert!(old.convert(KEY, &old, 2).is_err());
+        old.convert(KEY, &new, 2).unwrap();
+        let live = new.key(KEY, false, QUERY | SET).unwrap();
+        assert_eq!(live.load().unwrap(), original);
+        live.set("Scale", DWORD, &150u32.to_le_bytes()).unwrap();
+        live.set("Incoming", TEXT, &[65, 0, 0, 0]).unwrap();
+        assert!(new.convert(KEY, &back, 1).is_err());
+        live.delete("Incoming").unwrap();
+        assert!(new.convert(KEY, &old, 1).is_err());
+        new.convert(KEY, &back, 1).unwrap();
+        assert_eq!(
+            back.descriptor(KEY, QUERY).unwrap().read().unwrap(),
+            (1, live.load().unwrap())
+        );
+        assert_eq!(k.read().unwrap(), (1, original));
+        let path = b.0.join(&live.name);
+        let data = String::from_utf8(fs::read(&path).unwrap()).unwrap();
+        let changed = data.replace("150", "151");
+        assert_ne!(data, changed);
+        fs::write(&path, changed).unwrap();
+        assert!(live.load().is_err());
     }
 
     #[test]
