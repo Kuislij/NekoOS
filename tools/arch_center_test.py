@@ -229,8 +229,7 @@ test "$(ls -1 /sys/class/net)" = lo
 pkaction --action-id org.nekoos.apps.install
 pkaction --action-id org.nekoos.apps.remove
 ''')
-    if name == 'install':
-        vm.check_network(guest, strict=True)
+    network = vm.check_network_with_retries(guest) if name == 'install' else None
     stage('launch', LAUNCH)
     if name == 'offline':
         stage('empty', EMPTY)
@@ -267,6 +266,7 @@ pkaction --action-id org.nekoos.apps.remove
         stage('removed', REMOVE, True)
         stage('unpinned', UNPIN, True)
     guest.check(UI + 'wmctrl -xc Neko-apps-gtk\n', 'NEKO_CENTER_CLOSED')
+    return network
 
 
 def run(timeout):
@@ -301,7 +301,9 @@ def run(timeout):
                     checks = ''.join(f'echo "{inputs[str(p)]}  /{p.relative_to("arch/airootfs")}" | sha256sum -c -\n'
                                      for p in INPUTS if p.parts[0] == 'arch')
                     guest.check(checks, 'NEKO_CENTER_FILES')
-                    exercise(guest, tag, previews)
+                    network = exercise(guest, tag, previews)
+                    if network is not None:
+                        data['network'] = network
                 except (RuntimeError, ValueError, OSError):
                     if guest.process.poll() is None:
                         guest.qmp.screenshot(previews / 'arch-center-failed.png')

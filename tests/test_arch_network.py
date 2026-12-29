@@ -5,13 +5,71 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_vm as vm
 import arch_network_test as qa
+import arch_center_test as center
 import arch_update as update
+
+
+class StrictNetworkTests(unittest.TestCase):
+    def setUp(self):
+        self.guest = Mock(deadline=vm.time.monotonic() + 180)
+
+    def failure(self, code, **changes):
+        data = dict(network_manager='active', ipv4_route='present', https='unavailable',
+                    http_status=None, curl_exit=code)
+        data.update(changes)
+        return vm.NetworkUnavailable(data, 'probe failed')
+
+    def test_strict_retry_keeps_failures_visible(self):
+        first = self.failure(28)
+        second = self.failure(6)
+        ok = dict(first.result, https='ready', http_status=200, curl_exit=0)
+        with patch.object(vm, 'check_network', side_effect=[first, second, ok]) as run, \
+                patch.object(vm.time, 'sleep') as sleep:
+            result = vm.check_network_with_retries(self.guest)
+        self.assertEqual(result, dict(ok, previous_failures=[first.result, second.result]))
+        self.assertEqual(run.call_args_list, [call(self.guest, strict=True)] * 3)
+        self.assertEqual(sleep.call_args_list, [call(1), call(2)])
+
+    def test_failures_are_bounded_by_attempts_and_remaining_time(self):
+        for remaining, expected in ((300, 3), (2, 1)):
+            self.guest.deadline = vm.time.monotonic() + remaining
+            with patch.object(vm, 'check_network', side_effect=[self.failure(7)] * 3) as run, \
+                    patch.object(vm.time, 'sleep'), self.assertRaises(vm.NetworkUnavailable):
+                vm.check_network_with_retries(self.guest)
+            self.assertEqual(run.call_count, expected)
+
+    def test_tls_and_other_errors_fail_immediately(self):
+        for error in (self.failure(60), self.failure(22, http_status=503), self.failure(28, http_status=200),
+                      self.failure(6, network_manager='inactive'), self.failure(7, ipv4_route='missing'),
+                      RuntimeError('invalid probe')):
+            with patch.object(vm, 'check_network', side_effect=error) as run, \
+                    patch.object(vm.time, 'sleep') as sleep, self.assertRaises(RuntimeError):
+                vm.check_network_with_retries(self.guest)
+            run.assert_called_once_with(self.guest, strict=True)
+            sleep.assert_not_called()
+
+    def test_center_retries_only_the_probe_before_showing_install(self):
+        error = self.failure(28)
+        ok = dict(error.result, https='ready', http_status=200, curl_exit=0)
+        with patch.object(vm, 'check_network', side_effect=[error, ok]) as run, \
+                patch.object(vm.time, 'sleep'):
+            network = center.exercise(self.guest, 'install', Path('/unused'))
+        self.assertEqual(network, dict(ok, previous_failures=[error.result]))
+        self.assertEqual(run.call_args_list, [call(self.guest, strict=True)] * 2)
+        stages = [c.args[1] for c in self.guest.check.call_args_list]
+        self.assertEqual(stages.count('NEKO_CENTER_INSTALLED'), 1)
+
+    def test_center_does_not_open_install_after_certificate_failure(self):
+        with patch.object(vm, 'check_network', side_effect=self.failure(60)), \
+                self.assertRaises(vm.NetworkUnavailable):
+            center.exercise(self.guest, 'install', Path('/unused'))
+        self.guest.check.assert_called_once_with(vm.DESKTOP_CHECK, 'NEKO_CENTER_DESKTOP')
 
 
 class NetworkTests(unittest.TestCase):

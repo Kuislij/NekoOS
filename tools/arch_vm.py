@@ -930,6 +930,28 @@ def check_network(guest, *, strict=False, blocked=False):
     return result
 
 
+def check_network_with_retries(guest):
+    """Recover a brief DNS/connect/timeout failure without accepting a weaker probe."""
+    earlier = []
+    while True:
+        try:
+            result = check_network(guest, strict=True)
+            return {**result, 'previous_failures': earlier}
+        except NetworkUnavailable as exc:
+            result = exc.result
+            if (len(earlier) >= 2 or result['network_manager'] != 'active'
+                    or result['ipv4_route'] != 'present' or result['https'] != 'unavailable'
+                    or result['http_status'] is not None or result['curl_exit'] not in (6, 7, 28)):
+                raise
+            delay = 1 + len(earlier)
+            if time.monotonic() + delay + STRICT_CONNECT_TIMEOUT >= guest.deadline:
+                raise
+            earlier.append(result)
+            print(f"HTTPS · curl {result['curl_exit']}. Попытка {len(earlier) + 1} из 3 через {delay} с.",
+                  flush=True)
+            time.sleep(delay)
+
+
 # The stock image QA also verifies the factory layout and home-folder autostart.
 DESKTOP_CHECK = SYSTEM_CHECK + r'''
 attempt=0
