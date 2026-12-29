@@ -221,6 +221,69 @@ state enabled
 check_ring
 '''
 
+PROFILES = r'''
+test "$(id -u)" = 1000
+test "$(ls -1 /sys/class/net)" = lo
+test -f "$HOME/.preview-system-ring"
+test ! -e /home/visitor
+if getent passwd visitor || getent passwd 1118; then exit 1; fi
+printf 'neko\n' | sudo -S -p '' useradd -m -U -u 1118 -s /usr/bin/bash visitor
+test "$(id -u visitor)" = 1118
+test "$(id -nG visitor)" = visitor
+# A second UID uses GIO with a clean environment. No desktop key or X
+# connection from the first account is shared or required for this check.
+second() {
+    sudo -n runuser -u visitor -- env -i HOME=/home/visitor USER=visitor PATH=/usr/bin \
+         XDG_CURRENT_DESKTOP=XFCE LC_ALL=C GIO_USE_VFS=local GSETTINGS_BACKEND=memory "$@"
+}
+second install -d -m 0700 /home/visitor/.config
+second bash -ec 'printf "Visitor profile\n" > "$HOME/untouched.txt"; chmod 0600 "$HOME/untouched.txt"'
+test ! -r /home/visitor/untouched.txt
+second gio mime application/x-msi org.xfce.mousepad.desktop
+second gio mime application/vnd.microsoft.portable-executable org.xfce.mousepad.desktop
+second "$defs" status | tee "$plan"
+test "$(grep -c '=false$' "$plan")" = 3
+second "$defs" enable msi "$(sed -n 's/^version=//p' "$plan")"
+second "$defs" status | grep -Fx 'application/x-msi=true'
+second "$defs" status | grep -Fx 'application/vnd.microsoft.portable-executable=false'
+test "$("$defs" status | grep -c '=true$')" = 3
+second sha256sum /home/visitor/.config/mimeapps.list /home/visitor/untouched.txt > "$HOME/.preview-other"
+'''
+
+USERS_AGAIN = r'''
+test "$(id -u visitor)" = 1118
+second() {
+    sudo -n runuser -u visitor -- env -i HOME=/home/visitor USER=visitor PATH=/usr/bin \
+         XDG_CURRENT_DESKTOP=XFCE LC_ALL=C GIO_USE_VFS=local GSETTINGS_BACKEND=memory "$@"
+}
+printf 'neko\n' | sudo -S -p '' true
+second sha256sum -c - < "$HOME/.preview-other"
+test ! -r /home/visitor/untouched.txt
+'''
+
+EARLIER = USERS_AGAIN + r'''
+second "$defs" status | grep -Fx 'application/x-msi=true'
+second "$defs" status | grep -Fx 'application/vnd.microsoft.portable-executable=false'
+test "$("$defs" status | grep -c '=true$')" = 3
+# The caller makes a different choice after enabling the component.
+gio mime application/x-msi org.xfce.mousepad.desktop
+LC_ALL=C gio mime application/x-msi | sed -n '1p' | grep -F 'org.xfce.mousepad.desktop'
+"$defs" status | grep -Fx 'application/x-msi=false'
+'''
+
+LATER = USERS_AGAIN + r'''
+LC_ALL=C gio mime application/x-msi | sed -n '1p' | grep -F 'org.xfce.mousepad.desktop'
+second gio mime application/x-msi | sed -n '1p' | grep -F 'org.xfce.mousepad.desktop'
+second "$defs" status | grep -Fx 'application/x-msi=false'
+test "$("$defs" status | grep -c '=false$')" = 3
+test ! -e /usr/local/share/nekoos/windows/local-enabled
+test ! -e /usr/local/lib/nekoos/windows/neko
+for name in wineserver wine64 wine Xephyr; do
+    if pgrep -x "$name"; then exit 1; fi
+done
+'''
+
+
 REOPEN = r'''
 test "$(ls -1 /sys/class/net)" = lo
 test ! -e /dev/vdb
@@ -380,6 +443,7 @@ def run(folder, timeout, games=None):
                         step('confirm', env + CONFIRM, shot=True)
                         step('install', env + INSTALL, shot=True)
                         step('associate', env + ASSOCIATE)
+                        step('profiles', env + PROFILES)
                         if games:
                             play(guest, 'play', previews, data)
                             save()
@@ -389,7 +453,9 @@ def run(folder, timeout, games=None):
                             step('close', env + 'close_panel')
                             play(guest, 'resume', previews, data)
                             step('centre', env + 'open_panel включено')
+                        step('user-choice', env + EARLIER)
                         step('remove', env + REMOVE)
+                        step('user-restored', env + LATER)
                         if games:
                             play(guest, 'after-removal', previews, data)
                             verify_games(data)

@@ -92,7 +92,7 @@ def summary(data, *, check_sources=False, verify_signature=False):
     if check_sources:
         require(preview.sources(vm.ROOT) == data['inputs'] and component['inputs'] == {
             source: vm.sha256_file(vm.ROOT / source) for source in bundle.SOURCES}, 'Preview inputs changed')
-    expected = ['desktop-bios', 'media', 'denials', 'cancel', 'confirm', 'install', 'associate']
+    expected = ['desktop-bios', 'media', 'denials', 'cancel', 'confirm', 'install', 'associate', 'profiles']
     pictures = {'cancel', 'confirm', 'install', 'reopen'}
     games = 'games' in data
     require(games == ('reference' in data), 'Missing game test results')
@@ -104,9 +104,10 @@ def summary(data, *, check_sources=False, verify_signature=False):
         pictures.update(shot for shots in preview.CAPTURES.values() for shot in shots)
     expected += ['desktop-uefi', 'reopen']
     if games:
-        expected += ['close', 'resume', 'centre', 'remove', 'after-removal']
-    else:
-        expected += ['remove']
+        expected += ['close', 'resume', 'centre']
+    expected += ['user-choice', 'remove', 'user-restored']
+    if games:
+        expected += ['after-removal']
     require(data['checks'] == expected, 'Unexpected check sequence')
     checksums(data['captures'], pictures)
     require(len(set(data['captures'].values())) == len(pictures), 'Repeated capture')
