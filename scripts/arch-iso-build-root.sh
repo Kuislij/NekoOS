@@ -57,6 +57,15 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+# Only the six public output files will go here. Let the builder's group
+# count their blocks before the atomic rename, without write access or
+# access to the private runner, its mounts or the pacman keyring.
+(
+    cd -- "$output"
+    [[ "$(pwd -P)" == "$output" && "$(stat -c '%u:%a' .)" =~ ^0:2?700$ ]] || die 'Unsafe ISO stage.'
+    chgrp -- "$3" .
+    chmod 0750 .
+)
 tar --zstd --numeric-owner --same-owner --strip-components=1 -xpf "$bootstrap" -C "$runner"
 rm -f -- "$runner/etc/resolv.conf"
 cp -L -- /etc/resolv.conf "$runner/etc/resolv.conf"
