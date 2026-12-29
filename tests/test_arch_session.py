@@ -48,6 +48,44 @@ class SessionTests(unittest.TestCase):
             session.bench.prepare(None, None, None, 'vm-initrd', 0, session_images={})
         subprocess.run(['bash', '-n', trial], check=True)
 
+    def test_inventory_reads_both_cpio_archives_and_only_the_current_kernel(self):
+        helper = ROOT / session.IMAGE_PROBE
+        command = '''
+            set -eo pipefail
+            source "$1"
+            lsinitcpio() {
+                if [[ " $* " != *" --cpio "* ]]; then cat early; fi
+                cat main
+            }
+            session_module_count image 7.2.7-arch1-1 builtin
+        '''
+        with tempfile.TemporaryDirectory() as work:
+            def inventory():
+                return subprocess.run(['bash', '-c', command, 'probe', helper],
+                                      cwd=work, text=True, capture_output=True)
+
+            early = Path(work) / 'early'
+            main = Path(work) / 'main'
+            prefix = 'usr/lib/modules/7.2.7-arch1-1/kernel/'
+            Path(work, 'builtin').write_text(''.join(f'kernel/{name}.ko\n' for name in (
+                'virtio_pci', 'virtio_blk', 'usbhid', 'xhci-pci', 'ext4', 'virtio_scsi',
+                'sd_mod', 'ahci', 'ata_piix')))
+            early.write_text(''.join(prefix + f'drivers/{name}.ko.zst\n' for name in (
+                'virtio_net', 'virtio-gpu', 'virtio_input', 'vfat', 'nvme', 'usb-storage', 'uas')))
+            main.write_text('usr/lib/systemd/systemd\nusr/bin/e2fsck\n' + prefix + 'fs/example.ko\n')
+            valid = inventory()
+            self.assertEqual((valid.returncode, valid.stdout), (0, '8\n'), valid.stderr)
+            # A directory, a module of the wrong kernel and a similarly named
+            # driver cannot stand in for the missing network driver.
+            wrong = early.read_text().replace(prefix + 'drivers/virtio_net.ko.zst',
+                                              'usr/lib/modules/old/kernel/drivers/virtio_net.ko.zst')
+            early.write_text(wrong + prefix + 'virtio_net/\n' + prefix + 'virtio_net_extra.ko\n')
+            absent = inventory()
+            self.assertNotEqual(absent.returncode, 0)
+            self.assertIn('virtio_net', absent.stderr)
+            main.write_text('usr/lib/systemd/systemd\n' + prefix + 'virtio_net.ko.xz\n')
+            self.assertNotEqual(inventory().returncode, 0)
+
     def test_kernel_and_initrd_must_use_the_same_clock(self):
         raw = 'UserspaceTimestampMonotonic=24000\nInitRDTimestampMonotonic=13300\n'
         row = sample()
