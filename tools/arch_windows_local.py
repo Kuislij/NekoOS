@@ -1,0 +1,224 @@
+"""Offline test of the user-driven path for a previously unseen program.
+
+Only the test harness knows the sample names and hashes. The launcher was
+committed independently, before the fixture sources or binaries existed.
+"""
+import json
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+
+import arch_vm as vm
+import arch_windows_desktop as viewer
+import arch_windows_kit as kit
+import arch_windows_runner as runner
+from arch_windows_kit import require
+
+SUITE = 'neko-local-1'
+REFERENCE = Path('docs/validation/local-fixture-2026-12-29.json')
+ROOT = '/usr/local/share/nekoos/windows-qa'
+HELPERS = {'session.py': 'compat/windows/runner/session.py',
+           'boundary.py': 'tools/arch_window_access_guest.py',
+           'local.py': 'tools/arch_local_guest.py',
+           'exercise.py': 'tools/arch_packages_guest.py',
+           'integration.py': 'tools/arch_integration_guest.py'}
+SETUP = r'''
+target=/usr/local/share/nekoos/windows-qa
+test ! -e "$target"
+for file in /mnt/window/*.py /mnt/window/local-enabled /mnt/local/fixture.json; do
+    sudo -n install -D -m 0644 "$file" "$target/$(basename "$file")"
+done
+test ! -e "$target/catalog.json"
+test ! -e "$target/games-enabled"
+cc -std=c17 -O2 -Wall -Wextra -Werror -fPIE -pie -Wl,-z,relro,-z,now -o "$HOME/.local-window-check" \
+    /mnt/window/boundary.c $(pkg-config --cflags --libs gtk+-3.0)
+'''
+SHOTS = {
+    'install': ('thunar', 'review', 'files', 'stale', 'damaged', 'blocked', 'x86', 'x64',
+                'install', 'wizard', 'installed', 'document', 'msi'),
+    'reopen': ('renamed', 'menu', 'resumed', 'folder', 'remove'),
+}
+CHECKS = {
+    'install': ('cancel', 'single', 'changed_bytes', 'changed_set', 'damaged_msi', 'manifest',
+                'missing_isolation', 'same_name', 'different_arch', 'cancel_wizard', 'missing_package',
+                'wizard_msi', 'direct_msi', 'private_window', 'private_clipboard', 'no_leaks', 'drop_media'),
+    'reopen': ('no_media', 'renamed', 'menu_then_folder', 'removal_cancel', 'removed', 'saves_kept',
+               'other_install', 'restored_handler', 'no_leaks'),
+}
+EXPECTED = {
+    'install': (('x86', 'x86', 'Pocket', '', 'March'), ('x64', 'x64', 'Field', '', 'June'),
+                ('installed', 'x64', 'Station', '', 'North')),
+    'reopen': (('renamed', 'x86', 'Pocket', 'March', 'April'), ('menu', 'x64', 'Station', 'North', 'South'),
+               ('folder', 'x64', 'Station', 'South', 'West'), ('other', 'x86', 'Station', '', 'East')),
+}
+PROFILES = {'x86': 'x86', 'x64': 'x64', 'installed': 'installed', 'renamed': 'x86',
+            'menu': 'installed', 'folder': 'installed', 'other': 'other'}
+
+
+def controller(root):
+    paths = ['compat/windows/runner/' + name for name in (*runner.SOURCES, 'session.py')]
+    paths += ['compat/windows/' + name for name in viewer.SOURCES if not name.startswith('probes/')]
+    paths += ['tools/arch_window_access_guest.py']
+    return {path: vm.sha256_file(root / path) for path in sorted(set(paths))}
+
+
+def approved(root):
+    data = json.loads((root / REFERENCE).read_bytes())
+    require(data['pinned_at'] == '04d6a55c4d0fe6b380f78d70e7b53fb69a07c4b6'
+            and data['controller'] == controller(root), 'Controller changed. Freeze a new independent test first.')
+    spec = data['fixture']
+    require(spec['schema'] == 1 and spec['suite'] == SUITE and set(spec['binaries']) == set(kit.ARCHES)
+            and all(set(b) == {'Leaf.exe', 'Wizard.exe'} for b in spec['binaries'].values())
+            and set(spec['sources']) == {'local/common.h', 'local/leaf.c', 'local/wizard.c'}
+            and all(vm.sha256_file(root / 'compat/windows/probes' / name) == digest
+                    for name, digest in spec['sources'].items()), 'Unexpected sample sources')
+    hashes = [h for builds in spec['binaries'].values() for h in builds.values()]
+    require(len(set(hashes)) == 4 and all(re.fullmatch('[a-f0-9]{64}', h) for h in hashes), 'Invalid PE identities')
+    markers = hashes + ['Leaf.exe', 'Wizard.exe', 'Notebook.msi', 'book.txt', 'LeafPage', 'neko-local-1']
+    for path in data['controller']:
+        source = (root / path).read_bytes().lower()
+        require(not any(text.lower().encode() in source for text in markers), f'Fixture rule in {path}')
+    return data
+
+
+def prepare_images(base, dest, root=vm.ROOT):
+    record = approved(root)
+    manifest = base / 'manifest.json'
+    vm.safe_regular(manifest)
+    require(manifest.stat().st_size <= 8192 and json.loads(manifest.read_bytes()) == record['fixture'],
+            'Use the original test kit with exactly the reviewed binaries')
+    local = dest / 'local'
+    local.mkdir()
+    source = root / 'compat/windows/probes/local/notebook.wxs'
+    wxs = vm.sha256_file(source)
+    installers = {}
+    for arch, binaries in record['fixture']['binaries'].items():
+        folder = local / arch
+        folder.mkdir()
+        for name, expected in binaries.items():
+            f = base / arch / 'kit' / name
+            vm.safe_regular(f)
+            require(f.stat().st_size <= 1024 * 1024, 'Unexpected test executable size')
+            data = f.read_bytes()
+            require(kit.digest(data) == expected, 'Unexpected executable in approved kit')
+            kit.check_pe(data, arch, name)
+            (folder / name).write_bytes(data)
+        (folder / 'book.txt').write_bytes(b'Station')
+        shutil.copyfile(source, folder / 'notebook.wxs')
+        require(vm.sha256_file(folder / 'notebook.wxs') == wxs, 'MSI source changed')
+        subprocess.run(['wixl', '-a', arch, '-o', 'Notebook.msi', 'notebook.wxs'],
+                       cwd=folder, check=True, timeout=30)
+        installers[arch] = vm.sha256_file(folder / 'Notebook.msi')
+    require(len(set(installers.values())) == 2, 'Expected one MSI per architecture')
+    info = {'fixture': record['fixture'], 'build': {'pinned_at': record['pinned_at'], 'controller': record['controller'],
+            'msi_source': wxs, 'installers': installers}}
+    (local / 'fixture.json').write_text(json.dumps(info, indent=2) + '\n')
+    return info
+
+
+def prepare(root, dest):
+    window = dest / 'window'
+    window.mkdir()
+    kit.packages(root, window, display=True)
+    for name, source in {**HELPERS, 'boundary.c': 'compat/windows/probes/boundary.c'}.items():
+        shutil.copyfile(root / source, window / name)
+        require(vm.sha256_file(root / source) == vm.sha256_file(window / name), 'Helper changed during copy')
+    (window / 'local-enabled').write_bytes(b'NekoOS offline local application test 1\n')
+    installed = {name: vm.sha256_file(window / name) for name in (*HELPERS, 'local-enabled')}
+    installed['fixture.json'] = vm.sha256_file(dest / 'local/fixture.json')
+    return {'installed': installed, 'boundary_source': vm.sha256_file(window / 'boundary.c'),
+            'harness': vm.sha256_file(root / 'tools/arch_windows_local.py')}
+
+
+def check(stage, info):
+    require(stage in SHOTS, 'Invalid stage')
+    script = 'test "$(id -u)" = 1000\ntest "$(ls /sys/class/net)" = lo\n'
+    if stage == 'reopen':
+        script += 'test ! -e /dev/vdb\ntest ! -e /mnt/local\n'
+    files = {f'{ROOT}/{name}': sha for name, sha in info['local']['installed'].items()}
+    files['/usr/local/bin/neko'] = info['with_planner']['files']['neko']['sha256']
+    files['/usr/local/lib/nekoos/windows/neko-win32.exe'] = info['base']['outputs']['neko-win32.exe']['sha256']
+    for path, digest in files.items():
+        script += 'echo ' + shlex.quote(f'{digest}  {path}') + ' | sha256sum -c -\n'
+    return script
+
+
+def collect(guest, stage, previews):
+    require(stage in SHOTS, 'Invalid local test stage')
+    script = 'set -euo pipefail\n' + vm.GUEST_HELPERS + '\ndesktop_environment\n' + (
+        f'python3 -IBu {ROOT}/local.py {stage}\n' + vm.marker_command('NEKO_LOCAL_DONE_' + stage))
+    guest.send('bash -c ' + shlex.quote(script) + ' || ' + vm.marker_command('ARCH_GUEST_FAILED'))
+    captured = []
+    for label in SHOTS[stage]:
+        guest.wait('NEKO_LOCAL_SHOT ' + label)
+        guest.qmp.screenshot(previews / f'arch-local-{label}.png')
+        captured.append(label)
+        print('NEKO_LOCAL_STEP', label, flush=True)
+    guest.wait('NEKO_LOCAL_DONE_' + stage)
+    marker = 'NEKO_LOCAL_EVENT_' + stage + ' '
+    events = [vm.parse_json(line[len(marker):], 'Local application event') for line in guest.content().splitlines()
+              if line.startswith(marker)]
+    require(len(events) == 1 and events[0]['stage'] == stage, 'Expected one local session record')
+    events[0]['previews'] = captured
+    return events
+
+
+def verify(data, root=vm.ROOT, *, current=False):
+    """Check both sessions against the predeclared builds, not against one another alone."""
+    pinned = approved(root) if current else json.loads((root / REFERENCE).read_bytes())
+    build = data['reference_build']
+    info = data['runner']
+    require(data['schema'] == 1 and data['suite'] == SUITE and data['boots'] == ['bios', 'uefi']
+            and data['result'] == ('running' if current else 'passed') and 'failure' not in data
+            and data['execution'] == 'NekoOS on QEMU, local Wine, network disabled'
+            and data['remote'] is False and data['windows_guest'] == 'not-tested'
+            and data['qa_packages'] == {n: sha for n, _, sha in (kit.PACKAGES | kit.DISPLAY_PACKAGES).values()}
+            and data['binaries'] == pinned['fixture']['binaries'] and build['controller'] == pinned['controller']
+            and build['pinned_at'] == pinned['pinned_at'] and set(build['installers']) == {'x86', 'x64'}
+            and len(set(build['installers'].values())) == 2, 'Unverified system, launcher or test images')
+    hashes = [data['system_sha256'], data['packages_sha256'], build['msi_source'], *build['installers'].values(),
+              info['with_planner']['files']['neko']['sha256'], info['base']['outputs']['neko-win32.exe']['sha256']]
+    require(all(re.fullmatch('[a-f0-9]{64}', s) for s in hashes), 'Missing evidence digest')
+    ref = {'fixture': pinned['fixture'], 'build': build}
+    expected = kit.digest((json.dumps(ref, ensure_ascii=False, indent=2) + '\n').encode())
+    require(data['reference_sha256'] == expected and
+            info['local']['installed']['fixture.json'] == kit.digest((json.dumps(ref, indent=2) + '\n').encode()),
+            'Wrong fixture metadata')
+    require(info['local']['installed']['local-enabled'] == kit.digest(b'NekoOS offline local application test 1\n'),
+            'Missing offline test marker')
+    controller_files = {'compat/windows/runner/' + name: sha for name, sha in info['base']['sources'].items()}
+    controller_files.update({'compat/windows/' + name: sha for name, sha in info['with_planner']['sources'].items()
+                             if not name.startswith('probes/')})
+    for name in ('session.py', 'boundary.py'):
+        controller_files[HELPERS[name]] = info['local']['installed'][name]
+    require(controller_files == pinned['controller'], 'The tested launcher differs from the frozen source')
+    if current:
+        require(vm.sha256_file(root / 'compat/windows/probes/local/notebook.wxs') == build['msi_source']
+                and all(vm.sha256_file(root / path) == info['local']['installed'][name]
+                        for name, path in HELPERS.items()), 'Scenario changed while testing')
+    require(len(data['events']) == 2, 'Expected exactly two Xfce logins')
+    first, second = data['events']
+    require(first['boot'] != second['boot'] and first['profiles'] == second['profiles']
+            and set(first['profiles']) == {'x86', 'x64', 'installed', 'other'}
+            and len(set(first['profiles'].values())) == 4
+            and all(re.fullmatch('[0-9a-f]{64}', h) for h in first['profiles'].values()),
+            'Mixed profiles or missing reboot')
+    refusals = ['changed_bytes', 'changed_set', 'damaged_msi', 'manifest', 'missing_isolation',
+                'missing_package', 'cancel_wizard']
+    for stage, event in zip(SHOTS, data['events']):
+        require(event['stage'] == stage and event['previews'] == list(SHOTS[stage])
+                and re.fullmatch('[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', event['boot'])
+                and event['uid'] == 1000 and event['display'] == ':104' and event['runtime'] == 'wine 11.18-1'
+                and type(event['manual_runtime_settings']) is int and event['manual_runtime_settings'] == 0
+                and event['refusals'] == (refusals if stage == 'install' else []),
+                'Unexpected desktop, bypassed consent or missing negative control')
+        require(set(event['checks']) == set(CHECKS[stage]) and all(v is True for v in event['checks'].values()),
+                'Missing behavioural checks')
+        require(len(event['edits']) == len(EXPECTED[stage]), 'Not all edits were performed')
+        for edit, (case, arch, book, before, after) in zip(event['edits'], EXPECTED[stage]):
+            expected_edit = dict(case=case, arch=arch, book=book, before=before, after=after,
+                                 profile=event['profiles'][PROFILES[case]], exe=data['binaries'][arch]['Leaf.exe'],
+                                 note=kit.digest(after.encode()), processes=2)
+            require(edit == expected_edit, 'Wrong document, program, child process or profile for ' + case)

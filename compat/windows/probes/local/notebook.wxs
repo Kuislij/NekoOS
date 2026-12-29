@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Leaf Notebook" Manufacturer="NekoOS QA"
+           Language="1033" Version="1.0.0" UpgradeCode="D518ABF5-64AD-4C18-8B39-2A693994B7D9">
+    <Package InstallerVersion="200" Compressed="yes" InstallScope="perUser"/>
+    <Media Id="1" Cabinet="pages.cab" EmbedCab="yes"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="INSTALLDIR" Name="Notebook">
+          <Component Id="Editor" Guid="*">
+            <File Id="Page" Source="Leaf.exe" KeyPath="yes"/>
+          </Component>
+          <Component Id="Notebook" Guid="*">
+            <File Id="Label" Source="book.txt" KeyPath="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Writer" Title="Notebook" Level="1">
+      <ComponentRef Id="Editor"/>
+      <ComponentRef Id="Notebook"/>
+    </Feature>
+  </Product>
+</Wix>

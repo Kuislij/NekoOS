@@ -1,0 +1,52 @@
+{
+  "pinned_at": "04d6a55c4d0fe6b380f78d70e7b53fb69a07c4b6",
+  "controller": {
+    "compat/windows/Cargo.lock": "77842200bf81494f8ad184f2e82747d3e3441b6c77aa1fc8f100c579555243d6",
+    "compat/windows/Cargo.toml": "a7a37fe26a44c0e5604999b1ce8ba5c937e22f4c6da69e9022c9dbd68bde8d93",
+    "compat/windows/runner/bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+    "compat/windows/runner/cli.rs": "8873c8626055cd399f35835a16e41b7f84a4fd397f9f8a602349bf88f91dbb72",
+    "compat/windows/runner/formats.rs": "fb30692acca4561c7976e0f4e0fe52010206542c12be4349b2ab59b9f4e8012d",
+    "compat/windows/runner/frame.c": "d00cb9d2a548682671823cba4c61b0ae4e1a60f236600bbad6b9af8acc7dba18",
+    "compat/windows/runner/game_tree.rs": "17e573e94766116ab2873bf305eb61fb45beec432cd4d6bcfbe20fe3414b501d",
+    "compat/windows/runner/games-ui.c": "ec211a80edd9d4abc06cd92535a3dc459aa6cfc54942e4bc841c1be7eecc8656",
+    "compat/windows/runner/games.rs": "44ba76d2e235a6d6c2d93dc267753b8834634d04e8367c604f551618c0f85c3c",
+    "compat/windows/runner/install-ui.c": "2d309194c26f6c4519a5a1ccbeb7713bce8ef28c8171dbf823f6f5162d5b8587",
+    "compat/windows/runner/lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6",
+    "compat/windows/runner/local.rs": "d32f8a991468478bebc6a731f7903adc9e6fa95872fdaede890a319099e59f0a",
+    "compat/windows/runner/main.rs": "3e46f0b5b9e994a0cc625719ad51a4c9cf0d06ca57ea8698fc4d83e81f34ef19",
+    "compat/windows/runner/neko-windows-apps.desktop": "66284358c3fd1f12ce181c3bb5997d8bc659bf1c5abe05d9626317e8e9c777ad",
+    "compat/windows/runner/neko-windows-open.desktop": "2abfeaf8829cecf39f8fe41b2f2e4ebd1f2e10e4ee20d489a3ce360449074cf3",
+    "compat/windows/runner/open.c": "5629113306cbe343b6182b457a4216bf8b38b4aa7f1c9d2d3e837c865aad1a1b",
+    "compat/windows/runner/packages.rs": "9da54b4f041c37c3be4d7ec9ff9f50a351b5ab95430b615f53c052e3696f2f7b",
+    "compat/windows/runner/planner.rs": "3eb4ea74b3371daa48b42cf8557b8fa2de75aabd57950e1b5a48b0f2d910324a",
+    "compat/windows/runner/protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+    "compat/windows/runner/qa-rules.tsv": "bc8eccc2e5cfeb3aa19b7a9fdd9508d50070d4f82ebc532b8538554d27536c37",
+    "compat/windows/runner/runtime.rs": "c8a330d4a5b2a80649da17b8d0227145c3b14b0d5b310cc19a66db4f04cf5a4b",
+    "compat/windows/runner/session.py": "b854f5d492d8101ed9a43c78031b66271981a1908034b21cd61e4b321243bf89",
+    "compat/windows/runner/setup.rs": "8003ed3f0bf33346c6cbb62cab54832ff6bd9e3d58df8d67d443e6f29115be75",
+    "compat/windows/runner/store.rs": "140b35422295cdd200ff92a696f6e93e0da25e5fd6b9a8711020b2c6f39e0d53",
+    "compat/windows/runner/viewer.h": "7a29465be9d4b11b4ed6f05e98ae9c1677b7813f28155fda05b33eea726d15fd",
+    "tools/arch_window_access_guest.py": "8416b2cea883356bd8318ef4fab895ade34c3a320c5acc49195d263771954fa5"
+  },
+  "fixture": {
+    "schema": 1,
+    "suite": "neko-local-1",
+    "compiler": "19.44.35228.0",
+    "sdk": "10.0.26100.0",
+    "sources": {
+      "local/common.h": "6d2f5f4ca1474ecf4770a73dcb4fadb20bba67991851913497a154f67b07937a",
+      "local/leaf.c": "4b921a2503a932a70c8c148a8aebcdf65902088205049414878b244ce5192157",
+      "local/wizard.c": "6c0a02187637b5b3d82baceecb66481f4a4e560db3dc0fd530acc04997aa6a64"
+    },
+    "binaries": {
+      "x86": {
+        "Leaf.exe": "2c7a61714bf7198be49c3190fbdf293ae19de98801c13d206eeef87013c1026d",
+        "Wizard.exe": "1493e5b72fe7f5a6ef1892003a7e32503da905c8504f176c3b01c66074c9c085"
+      },
+      "x64": {
+        "Leaf.exe": "8b6cd7ad5c4d4dd718754a9ea0b7a6436f55400bda2e60595ebcbd8786d32be4",
+        "Wizard.exe": "95c0d7ff053149041d4887ee106c4534500da25cb7d781f1fb324d8d49e1efa4"
+      }
+    }
+  }
+}
