@@ -35,6 +35,26 @@ class PairChecks(unittest.TestCase):
                 with self.subTest(phase=phase, field=key), self.assertRaises(ValueError):
                     report.replay(windows, trial)
 
+    def test_child_can_observe_eof_only_after_early_parent_exit(self):
+        guest = report.read(ROOT / 'docs/validation/pair-guest-2026-12-29.json')
+        extra = report.read(ROOT / 'docs/validation/pair-exit-2026-12-29.json')
+        self.assertEqual(extra['result'], 'mismatch')
+        records = [row for row in guest['events']['initial'] if row['label'] == 'invocation']
+        parent, = [rec for rec in records if rec['role'] == 'P']
+        rows = extra['invocation']['rows']
+        self.assertEqual(parent['rows'], rows[:3])
+        self.assertEqual(report.invocations('initial', records), len(records))
+        parent['rows'] = rows
+        self.assertEqual(report.invocations('initial', records), len(records))
+        last = rows[-1]
+        for change in (rows[:2] + rows[2:][::-1], rows + [last], rows[:2],
+                       rows[:3] + [dict(last, exit=37)], rows[:3] + [dict(last, exit=74)],
+                       rows[:3] + [dict(last, calls=dict(last['calls'], WriteFile=1))],
+                       rows[:3] + [dict(last, calls=dict(last['calls'], GetLastError=0))]):
+            parent['rows'] = change
+            with self.subTest(rows=change), self.assertRaises(ValueError):
+                report.invocations('initial', records)
+
     def test_windows_record_and_sources(self):
         self.assertEqual(self.ref['environment'], 'windows-host')
         self.assertEqual(self.ref['suite'], pair.SUITE)

@@ -70,6 +70,12 @@ def gauge_calls(status):
 
 
 def exit_row(data, role, status, *, child=None):
+    if role == 'H' and status == 38:
+        same(data, dict(kind='exit', role=role, exit=38, calls=dict(
+            GetCommandLineW=1, GetCurrentDirectoryW=1, OpenEventW=2, SetEvent=1,
+            GetStdHandle=1, ReadFile=1, GetLastError=1, ExitProcess=1)),
+            'Unexpected child activity after broken pipe')
+        return
     if role in ('M', 'N'):
         same(data, dict(kind='exit', role=role, exit=status, calls=gauge_calls(status)),
              'Wrong event, registry access or negative control in Gauge')
@@ -81,7 +87,7 @@ def exit_row(data, role, status, *, child=None):
             'Wrong native program exit or call trace')
     if role == 'H':
         require(calls['OpenEventW'] == 2 and calls['SetEvent'] == (2 if status == 37 else 1)
-                and calls['ReadFile'] == (1 if status == 38 else 2) and ('WriteFile' in calls) == (status == 37),
+                and calls['ReadFile'] == 2 and ('WriteFile' in calls) == (status == 37),
                 'Missing child pipe or event')
     elif child is not None:
         require(calls['CreateProcessW'] == 1 and calls['SetHandleInformation'] == 5
@@ -133,15 +139,23 @@ def invocations(mode, records):
     for data, (group, generation, role, status, child) in zip(records, expected):
         rows = data['rows']
         require(data['group'] == group and data['role'] == role, 'Wrong program or profile')
+        size = 2 if child is None else 4
+        require(isinstance(rows, list) and (len(rows) == size or (role == 'P' and len(rows) == 3)),
+                'Missing or extra process evidence')
         entry(rows[0], role, generation)
-        exit_row(rows[-1], role, status, child=child)
         if child is None:
-            require(len(rows) == 2, 'Unexpected helper process')
-        else:
-            require(len(rows) == 4 or (len(rows) == 3 and role == 'P'), 'Missing helper evidence')
-            entry(rows[1], 'H', generation)
+            exit_row(rows[1], role, status)
+            continue
+        entry(rows[1], 'H', generation)
+        if role == 'P':
+            # Only _exit closes the input writer, after the parent has logged
+            # status 73. The namespace can disappear before Relay logs EOF.
+            exit_row(rows[2], role, status, child=child)
             if len(rows) == 4:
-                exit_row(rows[2], 'H', 38 if role == 'P' else child)
+                exit_row(rows[3], 'H', 38)
+        else:
+            exit_row(rows[2], 'H', child)
+            exit_row(rows[3], role, status, child=child)
     return len(expected)
 
 

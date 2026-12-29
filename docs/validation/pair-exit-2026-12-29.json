@@ -1,0 +1,106 @@
+{
+  "summary_sha256": "906c3b1a602d4a89f3cd59b722b0e7f88c8dbe030e17d0433c2036c1d5d6afe8",
+  "result": "mismatch",
+  "phase": "initial",
+  "invocation": {
+    "label": "invocation",
+    "group": "baseline",
+    "role": "P",
+    "rows": [
+      {
+        "cwd": "/Workspace",
+        "generation": 1,
+        "image": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-pair-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "86f85f1765cce3845316e8a0bf68e3a4cef0c91079f395968b4393ed52a4d271",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "inherited": [
+          0,
+          1,
+          2
+        ],
+        "kind": "entry",
+        "role": "P"
+      },
+      {
+        "cwd": "/Workspace/Pages",
+        "generation": 1,
+        "image": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-pair-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 2,
+          "sha256": "01b836cd4b7e5a05ab3fa684539d270ced9901b2f884d42d14f7bf811a129068",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "inherited": [
+          0,
+          1,
+          2
+        ],
+        "kind": "entry",
+        "role": "H"
+      },
+      {
+        "calls": {
+          "CloseHandle": 3,
+          "CreateEventW": 4,
+          "CreatePipe": 2,
+          "CreateProcessW": 1,
+          "ExitProcess": 1,
+          "GetCommandLineW": 1,
+          "GetCurrentDirectoryW": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 6,
+          "RegCreateKeyExW": 1,
+          "RegQueryValueExW": 2,
+          "SetHandleInformation": 5,
+          "WaitForSingleObject": 2,
+          "WriteFile": 3
+        },
+        "exit": 73,
+        "kind": "exit",
+        "role": "P"
+      },
+      {
+        "calls": {
+          "ExitProcess": 1,
+          "GetCommandLineW": 1,
+          "GetCurrentDirectoryW": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 1,
+          "OpenEventW": 2,
+          "ReadFile": 1,
+          "SetEvent": 1
+        },
+        "exit": 38,
+        "kind": "exit",
+        "role": "H"
+      }
+    ]
+  }
+}
