@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Neko Notes
+Name[ru]=Редактор Windows
+Comment=Open a text file in an isolated test session
+Comment[ru]=Открыть текстовый файл в отдельном тестовом сеансе
+Exec=/usr/bin/python3 -IB /usr/local/share/nekoos/document-qa/desktop.py %f
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;
+MimeType=text/plain;
