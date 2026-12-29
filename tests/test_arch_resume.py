@@ -56,6 +56,44 @@ fi
 
 
 class ManagedTransfer(unittest.TestCase):
+    def test_real_install_still_checks_the_full_archive_before_rollback(self):
+        folder = replay.ROOT / 'docs/validation'
+        record = json.loads((folder / 'managed-librewolf-real-2026-12-29.json').read_bytes())
+        self.assertEqual(record['simulated'], [])
+        timeline = json.loads((folder / 'space-test-managed-apps-retry-2026-12-29.json').read_bytes())
+        self.assertEqual(timeline['commit'], record['commit'])
+        self.assertEqual(record['scenario'], 'space-test-managed-apps-retry-2026-12-29-result.json')
+        data = (folder / record['scenario']).read_bytes()
+        self.assertEqual(hashlib.sha256(data).hexdigest(), record['scenario_sha256'])
+        self.assertEqual(timeline['scenario_sha256'], record['scenario_sha256'])
+        scenario = json.loads(data)
+        self.assertEqual((timeline['result'], scenario['result']), ('passed', 'passed'))
+        self.assertEqual(scenario['after_rollback'], scenario['installed'])
+        self.assertEqual(scenario['after_return'], scenario['updated'])
+        self.assertTrue(scenario['kept_documents_across_rollback_and_removal'])
+        self.assertTrue(scenario['profile_sentinels_after_removal'])
+        low = record['install']
+        high = record['update']
+        prefix = low['retained_bytes']
+        self.assertEqual((prefix, low['remaining_bytes'], high['retained_bytes']), (25755648, 76565372, 0))
+        for item, size in [(low, 102321020), (high, 102821625)]:
+            self.assertRegex(item['serial_sha256'], r'^[0-9a-f]{64}$')
+            self.assertEqual(item['archive_bytes'], size)
+            self.assertEqual(item['retained_bytes'] + item['remaining_bytes'], size)
+        self.assertNotEqual(low['serial_sha256'], high['serial_sha256'])
+        self.assertEqual(low['lines'], [
+            f'NEKO_PACKAGE_ROUTE_FAILURE package=librewolf route=primary reason=network http=200 curl=28 bytes={prefix}',
+            f'NEKO_PACKAGE_ROUTE_FAILURE package=librewolf route=secondary reason=http_unavailable http=503 curl=22 bytes={prefix}',
+            f'NEKO_PACKAGE_FETCH package=librewolf route=packages http=206 bytes=102321020 file={replay.NAME} resumed={prefix}',
+            f'NEKO_PACKAGE_VERIFIED package=librewolf source=download sha256={replay.PIN} signature=ok',
+            'librewolf: 83 total files, 0 missing files'])
+        self.assertEqual(high['lines'], [
+            'NEKO_PACKAGE_FETCH package=librewolf route=primary http=200 bytes=102821625 '
+            'file=librewolf-157.0.0_1-1-x86_64.pkg.tar.zst resumed=0',
+            'NEKO_PACKAGE_STORED package=librewolf bytes=102821625',
+            'NEKO_PACKAGE_VERIFIED package=librewolf source=download '
+            'sha256=085638da291d7bf9a525cc69ea62447bfe6f313a435a891a2544dbf60641573a signature=ok'])
+
     def test_published_replays_separate_fixture_traffic_from_real_ranges(self):
         baseline = (replay.ROOT / replay.EARLIER).read_bytes()
         folder = replay.ROOT / 'docs/validation'

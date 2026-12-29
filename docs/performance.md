@@ -222,12 +222,13 @@ bash os arch measure peak iso-build
 bash os arch measure peak test-center
 bash os arch measure peak test-managed-center
 bash os arch measure peak test-managed-apps
+bash os arch measure peak test-managed-window
 ```
 
 Команды запускают штатные сценарии с их обычными проверками и возвращают
 код завершения процесса. Варианты доступны через `bash os arch measure peak -h`.
 При медленной загрузке пакетов для `test-managed-apps`, `test-managed-center`,
-`test-update`, `test-cache` и `test-packages` можно добавить `--timeout 3600`.
+`test-managed-window`, `test-update`, `test-cache` и `test-packages` можно добавить `--timeout 3600`.
 Это лимит каждой загрузки гостя в секундах. Измеритель запишет его
 в `guest_timeout_seconds` и команду запуска. Повторная сверка проверит
 их совпадение. Измерения со штатным лимитом сохраняют прежний формат.
@@ -346,6 +347,32 @@ bash os arch measure peak-report --check-sources \
 Если корень и HOME находятся на одном разделе, доступное место
 показывается один раз. В старых рядах без суммы по-прежнему доступны
 измерения хоста. Сумма связывает два журнала и не удостоверяет их автора.
+
+Для проверок с отчётом о результате операции используйте `--scenario`.
+В режиме `--timeline` измеритель требует новый отчёт со статусом `passed`
+и запоминает его SHA-256. При повторном чтении проверяются как результат
+действий, так и принадлежность файла этому ряду. С `--check-sources`
+сверяются и исходники соответствующего сценария в коммите измерения.
+В таких отчётах нет счётчиков блочных устройств гостя.
+
+```bash
+bash os arch measure peak test-managed-apps --timeline retry --timeout 3600
+bash os arch measure peak-report --check-sources build/logs/arch-peak-test-managed-apps-retry.json \
+  --scenario build/logs/arch-managed-apps-summary.json
+```
+
+| Задание | Отчёт для `--scenario` в `build/logs` |
+| --- | --- |
+| `test-managed-apps` | `arch-managed-apps-summary.json` |
+| `test-managed-center` | `arch-managed-center-summary.json` |
+| `test-managed-window` | `arch-managed-window-summary.json` |
+| `test-flatpak` | `arch-managed-flatpak-summary.json` |
+| `test-space` | `arch-space-summary.json` |
+| `test-disks` | `arch-disk-test-summary.json` |
+| `test-packages` | `arch-package-test-summary.json` |
+
+Перед повтором сохраните пару вместе. У функционального отчёта постоянное
+имя, для нового временного ряда нужна свободная метка.
 
 Для воспроизведения ошибки нехватки места есть отдельная команда
 `bash os arch update test-space`. Требуются доступные обычному пользователю

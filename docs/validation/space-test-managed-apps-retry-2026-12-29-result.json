@@ -1,0 +1,93 @@
+{
+  "after_removal": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "03dfd0d8cde9d4b5c0ffe68462561773383d34fc45865b69679d392191a010e9"
+  },
+  "after_return": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "9243cb8ba63e3e959088c2bc290019c1aec60deb84c7624c507bf6ad87ea71e6"
+  },
+  "after_rollback": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "6df32ec654b3a7a12b93b5fd174b8c8748ad8cf06c7613ddf00001cd71ff6beb"
+  },
+  "application": "io.gitlab.librewolf-community",
+  "base_sha256": "a178e3d50a023c571bb99ccb802c5e2a7ba93c0b96e07fc6954fdab4f1a829d1",
+  "before": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33"
+  },
+  "bios_uefi_staging": true,
+  "busy_candidate_refused": true,
+  "default_browser_preserved": true,
+  "explicit_packages_preserved": true,
+  "generations": [
+    "A",
+    "B",
+    "A",
+    "B"
+  ],
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "arch/airootfs/usr/local/bin/neko-update": "a6a0e3322283eacfcaecf0bcc6a07422e2be28c459717b9405356604e0fe16fc",
+    "arch/airootfs/usr/local/lib/nekoos/apps/99-neko-update.rules": "ac5943f89da8b23aa903bdff48858c1ffda3a21fd719d9ccac9527596738de52",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "d3fed67b4ff83fcace21402c8d49f2095583b332b8d98ca4a33489011333f833",
+    "arch/airootfs/usr/local/lib/nekoos/apps/build.sh": "0bc753c829ecf1f837d3c340f77ed7312733277750a7f83f1e97af2ab7c503b7",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "03ba7a0eaf0fdd65da6892bacba959bc980a8be1cf5945b88191e77ae42d8508",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_store.py": "fc6e11279faf7550045ecc374f9e46b982c8aa2e53173e6a6a192d918bb77eba",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_window.py": "067c59cc00f6f3fa958f4ab6bda66cc7b4044316a80694a402081c4d1aa65b93",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "8726494f8bcb5b659d322dd1d86cb049d09a6cfc71fa51d7458f5856f2055815",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "52e688437047affb9196b52a51d4ebced43fb355a551c1d46ea0ab1ffaa6a0b0",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_flatpak.py": "18569b8dab77297276929d8776b5d4ffa9fa8ff8ce816e140fbafff1ad0d05be",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_managed.py": "5c321ba0c71ee320324c5c65107a50d4a329bc69a007af007a9c1c1e64600a27",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_session.py": "5c10e5c288606e2d9de5bfe7e3f564635da94b4d0b20b894eec97eae72769ff5",
+    "arch/airootfs/usr/local/lib/nekoos/apps/session.desktop": "625e4543c552d4180385e22be242f29a5c886256684bec2c8d18287a36a3aa17",
+    "arch/airootfs/usr/local/lib/nekoos/packages.sh": "78bcfeeec42ffb5be4a0fe5a24d59a7db298855c2a8c645978e0847b46b6706d",
+    "arch/airootfs/usr/share/applications/neko-apps.desktop": "10848210901caf54c03c0a78af1d82505d8936104a03f7447c9bece0dd94c7b8",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch-update.sh": "c09ddeb9ffa42001f1006aada08d7ab0eceb05efb63cebc3c56b3178d9a76641",
+    "scripts/arch.sh": "87d85a3721c585102b655c50b511b6beef342563bd10aced78670bc85b9ec4b1",
+    "tools/arch_boot_test.py": "1f9d0b95fae12c25b9c7994a0545cb0df3dc545c4ad5708903b868ea79334caf",
+    "tools/arch_cache.py": "51b12a89fd822b3c359e961453316ed27c1b49797b93983fda1595571798e236",
+    "tools/arch_disk_test.py": "3c8fa92c6ac957f3f39921f3fb75782ffce617c50530278c053b92e0093dbc44",
+    "tools/arch_managed_apps.py": "20e902dcb3fa92cf98b9a81cfa36937e85d77d2e06ccdff77037aaaa28471b6e",
+    "tools/arch_managed_apps_test.py": "3cbacc6387bf3e41b1b64ae803ec1987502841cc0dae935d8ad2eac65f73591d",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_stage_app.sh": "6cad51ebc888e27a5ae73ea4af7810a24b6c75299c560abc9bd7718720fae09d",
+    "tools/arch_storage.py": "e7ab8b5db88cb0061c65e7a509d665ec72056cd53dfb9b09971cf46b2fa38024",
+    "tools/arch_update.py": "a01b5dbffee171cebd1c93a9ad5cc24fcf54434714ab177fbeeb6013327ff6c7",
+    "tools/arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a"
+  },
+  "installed": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "6df32ec654b3a7a12b93b5fd174b8c8748ad8cf06c7613ddf00001cd71ff6beb"
+  },
+  "installed_version": "156.0.1_1-1",
+  "kept_documents_across_rollback_and_removal": true,
+  "menu_document": "\u041f\u0440\u043e\u0435\u043a\u0442 #01?.html",
+  "menu_launch_verified": true,
+  "offline_window_verified": [
+    "install",
+    "update",
+    "rollback",
+    "return"
+  ],
+  "profile_sentinels_after_removal": true,
+  "profiles": "separate browser versions in shared HOME",
+  "recovery": {
+    "scope": "manual rollback, BIOS, offline",
+    "to_desktop_ms": 28711,
+    "to_document_ms": 33057
+  },
+  "result": "passed",
+  "rolled_back_version": "156.0.1_1-1",
+  "updated": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "9243cb8ba63e3e959088c2bc290019c1aec60deb84c7624c507bf6ad87ea71e6"
+  },
+  "updated_version": "157.0.0_1-1"
+}

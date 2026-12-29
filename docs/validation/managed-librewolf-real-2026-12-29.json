@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "scope": "Guest serial excerpts for the real managed installation and upgrade, no fault injection. Full logs stayed private and were reused.",
+  "simulated": [],
+  "commit": "63d621ab507ac528dbd1c7084d83a6a7fe65525f",
+  "scenario": "space-test-managed-apps-retry-2026-12-29-result.json",
+  "scenario_sha256": "5059d2c7e969d107406975fd03534f1119c8f273a81e17fbde5a30ead7845faa",
+  "install": {
+    "serial_sha256": "718c1eba23561007ba4e9d025a3f4aebffd8450c3ca39415434ba27fe5b2b5dc",
+    "lines": [
+      "NEKO_PACKAGE_ROUTE_FAILURE package=librewolf route=primary reason=network http=200 curl=28 bytes=25755648",
+      "NEKO_PACKAGE_ROUTE_FAILURE package=librewolf route=secondary reason=http_unavailable http=503 curl=22 bytes=25755648",
+      "NEKO_PACKAGE_FETCH package=librewolf route=packages http=206 bytes=102321020 file=librewolf-156.0.1_1-1-x86_64.pkg.tar.zst resumed=25755648",
+      "NEKO_PACKAGE_VERIFIED package=librewolf source=download sha256=131729e586f71560f3dbd76d0ace6132ce7a6f6c46781c857e661b6cb05cf63d signature=ok",
+      "librewolf: 83 total files, 0 missing files"
+    ],
+    "retained_bytes": 25755648,
+    "remaining_bytes": 76565372,
+    "archive_bytes": 102321020
+  },
+  "update": {
+    "serial_sha256": "89b4ac7671f5fcea58dfd61a6a428c3d5fa92f13a1b27510d39775172c70ccf8",
+    "lines": [
+      "NEKO_PACKAGE_FETCH package=librewolf route=primary http=200 bytes=102821625 file=librewolf-157.0.0_1-1-x86_64.pkg.tar.zst resumed=0",
+      "NEKO_PACKAGE_STORED package=librewolf bytes=102821625",
+      "NEKO_PACKAGE_VERIFIED package=librewolf source=download sha256=085638da291d7bf9a525cc69ea62447bfe6f313a435a891a2544dbf60641573a signature=ok"
+    ],
+    "retained_bytes": 0,
+    "remaining_bytes": 102821625,
+    "archive_bytes": 102821625
+  }
+}
