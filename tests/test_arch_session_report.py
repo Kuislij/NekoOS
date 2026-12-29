@@ -61,6 +61,26 @@ class SessionReport(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(measure.main(args), 0)
 
+    def test_settled_window_is_separate_and_required_on_every_boot_when_enabled(self):
+        data = example()
+        data['machine']['settled_delay_seconds'] = 15
+        with self.assertRaises(ValueError):
+            report.validate(data)
+        for row in data['samples']:
+            guest = row['guest']
+            guest['settled'] = dict(guest['observations'][0], stage='settled', waited_ms=15009)
+        data['summary'] = session.summary(data['samples'])
+        data['comparison'] = session.paired(data['samples'], 'both', 'immediate', 5)
+        actual = report.validate(data)
+        self.assertIn('settled_cpu_busy_pct', actual['comparison']['by_phase']['online/reboot'])
+        self.assertIn('settled_wakeups_per_s', actual['summary']['offline/fresh/baseline'])
+        guest['settled']['waited_ms'] = 100
+        with self.assertRaises(ValueError):
+            report.validate(data)
+        guest.pop('settled')
+        with self.assertRaises(ValueError):
+            session.paired(data['samples'], 'both', 'immediate', 5)
+
     def test_rejects_partial_inconsistent_or_unverifiable_results(self):
         original = json.dumps(example())
         changes = (lambda d: d.update(result='failed'), lambda d: d.update(source_dirty=True),

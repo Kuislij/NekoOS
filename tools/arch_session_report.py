@@ -67,7 +67,12 @@ def validate(data):
                 and all(numeric(value) for value in guest['desktop'].values())
                 and all(numeric(value) for value in guest['processes_ms'].values()),
                 'Некорректное время запуска')
-        for observation in guest['observations']:
+        delay = machine.get('settled_delay_seconds')
+        require(('settled_delay_seconds' not in machine and 'settled' not in guest)
+                or (type(delay) is int and delay == 15 and 'settled' in guest),
+                'Не совпадает расписание контрольного простоя')
+        observations = [*guest['observations'], guest['settled']] if delay else guest['observations']
+        for observation in observations:
             require(all(numeric(observation[name]) for name in (
                 'interval_ms', 'matched_tasks', 'wakeups', 'wakeup_interval_ms',
                 'cpu_busy_pct', 'memory_used_bytes', 'memory_available_bytes', 'swap_used_bytes',

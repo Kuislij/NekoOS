@@ -142,6 +142,11 @@ def session(h, load, emit):
     chain = subprocess.check_output(['systemd-analyze', 'critical-chain', 'graphical.target', 'lightdm.service'],
                                     env=env, text=True, timeout=15).splitlines()
     stages, turns = pressure(h, load, emit)
+    # A quiet CPU can still be waking up frequently just after freeing memory
+    # and closing Mousepad. Sample again without opening another application.
+    before_idle = h['elapsed']()
+    time.sleep(15)
+    settled = dict(stage='settled', waited_ms=h['elapsed']() - before_idle, **observe(h))
     packages = subprocess.check_output(['pacman', '-Q'], env=env)
     versions = {k: v for k, v in (line.split() for line in packages.decode().splitlines())
                 if k in ('xfce4-session', 'xfce4-panel', 'thunar', 'linux', 'mousepad',
@@ -153,7 +158,7 @@ def session(h, load, emit):
                 network_manager=h['output']('systemctl', 'is-active', 'NetworkManager'),
                 default_route=bool(h['output']('ip', '-4', 'route', 'show', 'default')),
                 interfaces=sorted(p.name for p in Path('/sys/class/net').iterdir()),
-                turns=turns, pressure_bytes=HOLD, window_s=OBSERVE_SECONDS)
+                turns=turns, settled=settled, pressure_bytes=HOLD, window_s=OBSERVE_SECONDS)
 
 
 def main():

@@ -128,6 +128,12 @@ def metrics(row):
                       before_kernel_estimate_ms=host['input'] - ready['input_ms'])
     elif row['profile'] == 'vm-initrd':
         raise ValueError('Missing early boot timing')
+    if 'settled' in guest:
+        late = guest['settled']
+        if (late['stage'] != 'settled' or type(late['waited_ms']) is not int
+                or not 15000 <= late['waited_ms'] <= 20000):
+            raise ValueError('Missing post-recovery idle interval')
+        windows = [*windows, late]
     for sample in windows:
         if (sample['matched_tasks'] <= 0 or sample['wakeups'] <= 0
                 or not 0 <= sample['cpu_busy_pct'] <= 100
@@ -177,7 +183,12 @@ def paired(samples, network, experiment, count):
     phases = {}
     floor = dict(shell_ms=250, input_ms=250, folder_ms=250, navigation_ms=70,
                  **compare.FLOORS['latency'])
-    for window in ('idle', 'recovered'):
+    windows = ['idle', 'recovered']
+    if any('settled' in row['guest'] for row in samples):
+        if not all('settled' in row['guest'] for row in samples):
+            raise ValueError('Mixed post-recovery measurement windows')
+        windows.append('settled')
+    for window in windows:
         for field in ('cpu_busy_pct', 'memory_used_bytes', 'disk_read_bytes', 'disk_written_bytes'):
             floor[window + '_' + field] = compare.FLOORS['idle']['guest_idle_' + field]
     values = {key: metrics(sample) for key, sample in zip(expected, samples)}
@@ -214,7 +225,7 @@ def run(root, verified, args):
     if os.path.lexists(report):
         raise RuntimeError('Choose an unused report tag')
     machine = bench.machine(verified)
-    machine.update(memory=f'{args.memory}M', network=args.network, guest_idle_seconds=5,
+    machine.update(memory=f'{args.memory}M', network=args.network, guest_idle_seconds=5, settled_delay_seconds=15,
                    pressure='384 MiB touched + one gzip -1', event='20 keyboard acknowledgements and Mousepad save',
                    scheduler='kernel.sched_schedstats=1 on both disposable overlays')
     result = dict(format=1, scenario='session', result='running', started_utc=measure.utc_now(),
@@ -249,6 +260,8 @@ def run(root, verified, args):
                     row.update(profile=profile, network=network)
                     if row['guest']['packages_sha256'] != result['packages_sha256']:
                         raise RuntimeError('Session changed the package set')
+                    if 'settled' not in row['guest']:
+                        raise RuntimeError('Missing post-recovery idle observation')
                     flat = metrics(row)
                     result['samples'].append(row)
                     save()
