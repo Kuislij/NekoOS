@@ -35,8 +35,17 @@ test "$(findmnt -n -o TARGET --target /home/neko)" = /
 systemctl stop lightdm.service
 install -d -m 0700 /mnt/neko-home-import
 mount /dev/vdd /mnt/neko-home-import
-rsync -aHAX --numeric-ids /home/neko/ /mnt/neko-home-import/
-test -z "$(rsync -aHAXnc --numeric-ids --itemize-changes /home/neko/ /mnt/neko-home-import/)"
+# The display manager can exit before the initial session has flushed
+# Xfce settings. Require a quiet interval and a successful checksum pass.
+test "$(findmnt -n -o SOURCE /mnt/neko-home-import)" = /dev/vdd
+for pass in {1..5}; do
+    rsync -aHAX --numeric-ids /home/neko/ /mnt/neko-home-import/
+    sleep 1
+    changes=$(rsync -aHAXnc --numeric-ids --itemize-changes /home/neko/ /mnt/neko-home-import/)
+    if test -z "$changes"; then break; fi
+    printf "NEKO_UPGRADE_HOME_CHANGED %s\n" "$pass"
+done
+test -z "$changes"
 uuid=$(blkid -s UUID -o value /dev/vdd)
 test -n "$uuid"
 printf "UUID=%s /home/neko ext4 nodev,nosuid,discard 0 2\n" "$uuid" >> /etc/fstab
