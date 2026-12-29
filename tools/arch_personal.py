@@ -187,6 +187,10 @@ def command(root, args, *, supply=read_password, observe=None):
         from arch_personal_test import test_profiles
         test_profiles(root, args.timeout)
         return
+    if args.action == 'test-lock':
+        from arch_personal_screen import test_lock
+        test_lock(root, args.timeout)
+        return
     if args.action == 'test-window':
         subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 1450x960x24 -nolisten tcp',
                         '/usr/bin/python3', '-B', str(root / 'tools/arch_personal_window_test.py'),
@@ -233,11 +237,11 @@ def parse(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest='action', required=True)
     for name in ('build', 'window', 'create', 'run', 'status', 'verify', 'plan', 'prepare',
-                 'activate', 'rollback', 'discard', 'test', 'test-window'):
+                 'activate', 'rollback', 'discard', 'test', 'test-window', 'test-lock'):
         sub = actions.add_parser(name, allow_abbrev=False)
         if name == 'build':
             continue
-        if name not in ('test', 'test-window'):
+        if name not in ('test', 'test-window', 'test-lock'):
             sub.add_argument('--profile', default=DEFAULT)
         if name == 'create':
             sub.add_argument('--user', required=True)
