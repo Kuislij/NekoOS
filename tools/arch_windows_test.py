@@ -426,6 +426,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--kit', type=Path, required=True, help='trusted test kit with its Windows reference')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--components', action='store_true', help='verify two versions of the private QA dependency')
     mode.add_argument('--native', action='store_true', help='run the two audited x64 fixtures in an offline lab')
     parser.add_argument('--control-x86', type=Path, help='optional original Trace.exe x86 for a refusal check')
     mode.add_argument('--trace', action='store_true', help='compare ReplaceFileW and two-process waits against Windows')
@@ -453,6 +454,9 @@ if __name__ == '__main__':
         parser.error('use the regular Linux user, native workspace and positive timeout')
     try:
         with vm.file_lock(ROOT / 'build/arch/.test.lock'), vm.file_lock(ROOT / 'build/arch/.build.lock', shared=True):
+            if args.components:
+                import arch_windows_components
+                sys.exit(arch_windows_components.run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout))
             if args.native:
                 import arch_windows_native
                 sys.exit(arch_windows_native.run(vm.safe_directory(Path(os.path.abspath(args.kit))),

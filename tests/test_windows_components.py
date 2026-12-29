@@ -8,12 +8,46 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import check_windows_components as inspect
+import arch_windows_components as suite
 import arch_vm as vm
 
 META = json.loads((ROOT / 'docs/validation/components-inventory-2026-12-29.json').read_bytes())
 
 
 class ComponentEvidence(unittest.TestCase):
+    def test_guest_requires_library_results_controls_and_offline_reopen(self):
+        catalog = json.loads((ROOT / inspect.CATALOG).read_bytes())
+        sha = '9' * 64
+        # Construct only a unit-test input for the validator. It is never a VM report.
+        data = dict(schema=1, suite=catalog['fixture']['suite'], result='passed',
+                    catalog=vm.sha256_file(ROOT / inspect.CATALOG), network='none',
+                    boots=['bios', 'uefi'], media=[True, False], packages_sha256=sha, system_sha256=sha,
+                    inputs=suite.sources(ROOT), worker=sha, runner={'outputs': {
+                        'neko': {'sha256': sha}, 'neko-win32.exe': {'sha256': sha}}},
+                    qa_packages={n: h for n, _, h in suite.kit.PACKAGES.values()})
+        rows = suite.expected(catalog)
+        last = next(i for i, row in enumerate(rows) if row.get('case') == 'reopen')
+
+        def finish(phase):
+            return dict(kind='phase', name=phase, uid=1000, runtime='wine 11.18-1',
+                        boot='00000000-0000-0000-0000-00000000000' + ('1' if phase == 'reopen' else '0'))
+
+        data['events'] = [rows[0], finish('space'), *rows[1:4], finish('bad-media'), *rows[4:last],
+                          finish('install'), *rows[last:], finish('reopen')]
+        suite.verify(data)
+        for case, field, wrong in [('missing', 'win32', 0), ('cross', 'launcher', None),
+                                   ('update', 'dll', None), ('manual2', 'lines', []),
+                                   ('rollback', 'lines', ['READY']), ('after-damage', 'exe', sha),
+                                   ('from-cache', 'profile', 'other')]:
+            changed = deepcopy(data)
+            next(r for r in changed['events'] if r.get('case') == case)[field] = wrong
+            with self.subTest(case=case), self.assertRaises(RuntimeError):
+                suite.verify(changed)
+        for key, wrong in [('result', 'failed'), ('media', [True, True]), ('network', 'online'),
+                           ('events', data['events'][1:]), ('events', list(reversed(data['events'])))]:
+            with self.subTest(field=key), self.assertRaises(RuntimeError):
+                suite.verify({**data, key: wrong})
+
     def test_build_inputs_and_results(self):
         inspect.check_inventory(META)
         for name, sha in META['fixture']['sources'].items():
