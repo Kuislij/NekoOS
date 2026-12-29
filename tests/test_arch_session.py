@@ -1,0 +1,135 @@
+"""A session comparison needs real input, matched tasks and an observed load."""
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import arch_session as session
+import arch_session_guest as probe
+
+
+def sample():
+    windows, turns, keys = [], [], {}
+    for step in session.latency.STAGES:
+        busy = step == 'loaded'
+        windows.append(dict(stage=step, interval_ms=5000, cpu_busy_pct=51 if busy else 3,
+                            memory_available_bytes=800_000_000 - (session.HOLD if busy else 0),
+                            memory_used_bytes=234 + (session.HOLD if busy else 0), swap_used_bytes=0,
+                            active_cpu_ticks={'gzip': 425} if busy else {},
+                            disk_read_bytes=256, disk_written_bytes=0,
+                            wakeups=1010, matched_tasks=55, wakeup_interval_ms=5050))
+        turns.append(dict(stage=step, window_ms=50, document_ms=67, cpu_busy_pct=70 if busy else 15))
+        keys[step] = list(range(1, 21))
+    desktop = dict(shell_ms=36, autostart_thunar_ms=38, input_ms=44, folder_ms=51, navigation_ms=5)
+    guest = dict(desktop=desktop, network_manager='active', interfaces=['lo'], default_route=False,
+                 pressure_bytes=session.HOLD, chain=['graphical.target', 'lightdm.service'],
+                 observations=windows, turns=turns)
+    return dict(host_events_ms=dict(zip(session.EVENTS, (39, 49, 50, 59, 64))), guest=guest,
+                input_roundtrip_ms=keys, network='offline', profile='baseline', phase='fresh', pair=1)
+
+
+class SessionTests(unittest.TestCase):
+    def test_orders_are_balanced_across_reboots_and_networks(self):
+        plan = list(session.plan('both', 'immediate', 2))
+        self.assertEqual(len(plan), 8)
+        self.assertEqual(plan[:2], [(1, 'offline', 'baseline'), (1, 'offline', 'immediate')])
+        self.assertEqual(plan[-2:], [(2, 'offline', 'immediate'), (2, 'offline', 'baseline')])
+        self.assertEqual(list(session.plan('online', 'baseline', 1)), [(1, 'online', 'baseline')])
+        for option in [('both', 'baseline', 0), ('custom', 'baseline', 5), ('online', 'other', 3)]:
+            with self.assertRaises(ValueError):
+                list(session.plan(*option))
+
+    def test_separate_timings_and_observation_intervals(self):
+        row = sample()
+        values = session.metrics(row)
+        self.assertEqual(values['folder_ms'], 64)
+        self.assertEqual(values['files_after_shell_ms'], 2)
+        self.assertEqual(values['idle_wakeups_per_s'], 200.0)
+        self.assertEqual(values['loaded_input_p95_ms'], 19)
+        self.assertEqual(values['recovered_document_ms'], 67)
+        self.assertEqual(session.summary([row]), {'offline/fresh/baseline': values})
+
+    def test_paired_decision_requires_consistent_savings_and_no_load_regression(self):
+        rows = []
+        for n, link, profile in session.plan('both', 'immediate', 5):
+            for phase in ('fresh', 'reboot'):
+                row = sample()
+                row.update(pair=n, profile=profile, phase=phase, network=link)
+                if link == 'online':
+                    row['guest'].update(default_route=True, interfaces=['eth0', 'lo'])
+                if profile == 'baseline':
+                    row['host_events_ms'].update(input=1159, folder=1164)
+                rows.append(row)
+        comparison = session.paired(rows, 'both', 'immediate', 5)
+        self.assertEqual(comparison['verdict'], 'gain')
+        self.assertEqual(comparison['by_phase']['online/reboot']['input_ms']['positive'], 5)
+        with self.assertRaises(ValueError):
+            session.paired(rows[:-1], 'both', 'immediate', 5)
+        for row in rows:
+            if row['profile'] == 'immediate' and row['phase'] == 'reboot' and row['network'] == 'offline':
+                row['guest']['turns'][1]['document_ms'] = 300
+        comparison = session.paired(rows, 'both', 'immediate', 5)
+        self.assertEqual(comparison['verdict'], 'blocked')
+        self.assertEqual(comparison['by_phase']['offline/reboot']['loaded_document_ms']['status'], 'blocked')
+        self.assertEqual(comparison['by_phase']['online/reboot']['loaded_document_ms']['status'], 'pass')
+
+    def test_no_claim_from_a_pilot_or_no_improvement(self):
+        rows = [dict(sample(), pair=n, phase=phase, profile=profile)
+                for n, _, profile in session.plan('offline', 'immediate', 5) for phase in ('fresh', 'reboot')]
+        self.assertEqual(session.paired(rows[:4], 'offline', 'immediate', 1)['verdict'], 'exploratory')
+        self.assertEqual(session.paired(rows, 'offline', 'immediate', 5)['verdict'], 'blocked')
+
+    def test_requires_matching_nic_and_route(self):
+        row = sample()
+        row['network'] = 'online'
+        with self.assertRaises(ValueError):
+            session.metrics(row)
+        row['guest']['default_route'] = True
+        with self.assertRaises(ValueError):
+            session.metrics(row)
+        row['guest']['interfaces'].append('eth0')
+        session.metrics(row)
+        row['network'] = 'offline'
+        row['guest']['default_route'] = False
+        with self.assertRaises(ValueError):
+            session.metrics(row)
+
+    def test_rejects_missing_activity_or_incomplete_recovery(self):
+        for change in (lambda r: r['input_roundtrip_ms']['loaded'].pop(),
+                       lambda r: r['host_events_ms'].update(input=1),
+                       lambda r: r['guest']['turns'][1].update(document_ms=2),
+                       lambda r: r['guest']['observations'][0].update(wakeups=0),
+                       lambda r: r['guest']['observations'][1].update(active_cpu_ticks={}),
+                       lambda r: r['guest']['observations'][1].update(cpu_busy_pct=5),
+                       lambda r: r['guest']['observations'][2].update(memory_available_bytes=1)):
+            row = sample()
+            change(row)
+            with self.assertRaises(ValueError):
+                session.metrics(row)
+
+    def test_thread_id_reuse_does_not_inflate_wakeups(self):
+        before = {('11', '13', 42): ('writer', 7), ('33', '33', 4): ('old', 3)}
+        after = {('11', '13', 42): ('writer', 18), ('33', '33', 6): ('new', 1024)}
+        result = probe.changes(before, after, 5022)
+        self.assertEqual(result['wakeups'], 11)
+        self.assertEqual(result['wakeup_top'], {'writer': 11})
+        with self.assertRaises(RuntimeError):
+            probe.changes(after, before, 5000)
+
+    def test_read_wakeups_not_context_switches(self):
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / '12345678/task/321'
+            path.mkdir(parents=True)
+            (path / 'stat').write_text('321 (a b) c) S ' + ('0 ' * 18) + '42 0\n')
+            (path / 'sched').write_text('nr_switches : 400\nse.statistics.nr_wakeups : 8\n'
+                                        'se.statistics.nr_wakeups_local : 6\n')
+            self.assertEqual(probe.task_wakeups(Path(name)), {('12345678', '321', 42): ('a b) c', 8)})
+            (path / 'sched').write_text('nr_switches : 400\n')
+            with self.assertRaises(RuntimeError):
+                probe.task_wakeups(Path(name))
+
+
+if __name__ == '__main__':
+    unittest.main()

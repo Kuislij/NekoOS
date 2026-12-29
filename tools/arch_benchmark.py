@@ -58,16 +58,16 @@ test "$before" = "$(sudo -n sed 's/^  set timeout=3$/  set timeout=1/' "$cfg" | 
 '''
 
 
-def prepare(root, work, verified, profile, stall, *, load_test=False):
+def prepare(root, work, verified, profile, stall, *, load_test=False, session_test=False):
     images, _, mode = verified
     disk = work / (profile + '.qcow2')
     vm.create_qcow(disk, images / 'system-template.img')
     files = work / (profile + '-files')
     files.mkdir()
     (files / 'probe.py').write_bytes(vm.read_regular(root / PROBE))
-    entry = 'latency.py' if load_test else 'bench.py'
+    entry = 'session.py' if session_test else ('latency.py' if load_test else 'bench.py')
     client_profile = 'nekoos' if profile == 'nekoos-3s' else profile
-    if load_test:
+    if load_test or session_test:
         (files / 'latency.py').write_bytes(vm.read_regular(root / latency.PROBE))
     (files / 'bench.rules').write_text(f'SUBSYSTEM=="virtio-ports", ATTR{{name}}=="{PORT}", '
                                        'OWNER="neko", MODE="0600", SYMLINK+="neko-bench"\n')
@@ -80,10 +80,17 @@ def prepare(root, work, verified, profile, stall, *, load_test=False):
     script = PREPARE
     if profile == 'nekoos-3s':
         script += COUNTDOWN
-    if load_test:
+    if load_test or session_test:
         dest = '/usr/local/lib/nekoos/latency.py'
         expected.append(('latency.py', dest))
         script = script.replace('sha256sum -c', f'sudo -n install -Dm644 /mnt/latency.py {dest}\nsha256sum -c')
+    if session_test:
+        import arch_session
+        dest = '/usr/local/lib/nekoos/session.py'
+        (files / 'session.py').write_bytes(vm.read_regular(root / arch_session.PROBE))
+        expected.append(('session.py', dest))
+        script = script.replace('sha256sum -c', f'sudo -n install -Dm644 /mnt/session.py {dest}\nsha256sum -c')
+        script += arch_session.configure(profile)
     (files / 'inputs').write_text(''.join(f'{vm.sha256_file(files / name)}  {target}\n' for name, target in expected))
     media = work / (profile + '.img')
     subprocess.run(['mkfs.ext4', '-q', '-F', '-d', str(files), str(media), '16M'], check=True)
@@ -159,7 +166,7 @@ def receive(guest, pipe, started):
     raise RuntimeError('Measurement timed out')
 
 
-def boot(root, work, disk, profile, number, phase, *, reader=receive):
+def boot(root, work, disk, profile, number, phase, *, reader=receive, online=False, memory_mib=None):
     qmp = work / 'q.sock'
     channel = work / 'm.sock'
     for path in (qmp, channel):
@@ -168,7 +175,11 @@ def boot(root, work, disk, profile, number, phase, *, reader=receive):
                 raise RuntimeError('Unexpected benchmark socket path')
             path.unlink()
     log = root / 'build/logs' / f'arch-bench-{profile}-{phase}-{number}.log'
-    cmd = vm.qemu_command(disk, 'grub', headless=True, offline=True, no_reboot=True, qmp_path=qmp)
+    cmd = vm.qemu_command(disk, 'grub', headless=True, offline=not online, no_reboot=True, qmp_path=qmp)
+    if memory_mib is not None:
+        if type(memory_mib) is not int or not 1024 <= memory_mib <= 2048:
+            raise ValueError('Unexpected benchmark memory size')
+        cmd[cmd.index('-m') + 1] = f'{memory_mib}M'
     cmd.extend(['-device', 'virtio-serial-pci',
                 '-chardev', f'socket,id=benchbus,path={vm.unix_socket(channel)},server=on,wait=off',
                 '-device', f'virtserialport,chardev=benchbus,name={PORT}'])

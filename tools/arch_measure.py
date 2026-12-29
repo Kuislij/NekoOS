@@ -343,6 +343,13 @@ def main(argv=None):
     pair.add_argument('--tag', required=True)
     pair.add_argument('--pairs', type=int, default=5)
     pair.set_defaults(profile='nekoos', delay_fixture_ms=0)
+    session = sub.add_parser('session', allow_abbrev=False,
+                             help='Measure Xfce login, navigation, input and recovery under memory pressure')
+    session.add_argument('--tag', required=True)
+    session.add_argument('--pairs', type=int, default=5)
+    session.add_argument('--memory', type=int, choices=(1280, 1536, 2048), default=1536, metavar='MiB')
+    session.add_argument('--network', choices=('both', 'offline', 'online'), default='both')
+    session.add_argument('--experiment', choices=('baseline', 'immediate'), default='baseline')
     for mode in ('limits', 'compare'):
         comparison = sub.add_parser(mode, allow_abbrev=False)
         comparison.add_argument('baseline', type=Path)
@@ -360,6 +367,10 @@ def main(argv=None):
     if args.operation == 'storage':
         result = inventory(ROOT)
         print(json.dumps(result, indent=2, ensure_ascii=False) if args.json else describe(result))
+        return 0
+    if args.operation == 'session':
+        import arch_session
+        arch_session.main(args)
         return 0
     if args.operation in ('desktop', 'latency', 'countdown'):
         import arch_benchmark

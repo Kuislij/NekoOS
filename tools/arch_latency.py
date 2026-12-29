@@ -21,7 +21,7 @@ def frame(pipe, expected):
     return value, at
 
 
-def receive(guest, pipe, started):
+def roundtrips(guest, pipe):
     series = {}
     for stage in STAGES:
         samples = []
@@ -32,6 +32,11 @@ def receive(guest, pipe, started):
             _, after = frame(pipe, dict(event='ack', stage=stage, index=n))
             samples.append(round((after - before) / 1e6, 3))
         series[stage] = samples
+    return series
+
+
+def receive(guest, pipe, started):
+    series = roundtrips(guest, pipe)
     last, _ = frame(pipe, {'event': 'done'})
     guest_result = last['metrics']
     sample = {'guest': guest_result, 'input_roundtrip_ms': series}
@@ -39,10 +44,12 @@ def receive(guest, pipe, started):
     return sample
 
 
-def flatten(sample):
+def flatten(sample, *, online=False):
     guest = sample['guest']
     turns = guest['turns']
-    if (guest['interfaces'] != ['lo'] or [row['stage'] for row in turns] != list(STAGES)
+    interfaces = guest['interfaces']
+    if ((interfaces != ['lo'] if not online else len(interfaces) != 2 or 'lo' not in interfaces)
+            or [row['stage'] for row in turns] != list(STAGES)
             or not all(0 <= row['cpu_busy_pct'] <= 100 for row in turns)
             or turns[1]['cpu_busy_pct'] < max(30, turns[0]['cpu_busy_pct'] + 20)):
         raise ValueError('Missing workload or unexpected guest conditions')

@@ -150,7 +150,7 @@ def application(name, number):
     return {'application': name, 'launch': number, 'window_ms': visible - before, 'action_ms': usable - before}
 
 
-def measure(emit, profile, stall):
+def start_session(emit, profile, stall):
     config = Path('/etc/os-release').read_text().splitlines()
     if ('ID=arch' if profile == 'arch-xfce' else 'ID=nekoos') not in config:
         raise RuntimeError('Unexpected guest profile')
@@ -196,6 +196,11 @@ def measure(emit, profile, stall):
     ready['input_ms'] = elapsed()
     emit('input')
     terminal.wait(timeout=20)
+    return ready
+
+
+def measure(emit, profile, stall):
+    ready = start_session(emit, profile, stall)
     time.sleep(3)
     emit('settled')
     at_rest = idle(6, emit)
