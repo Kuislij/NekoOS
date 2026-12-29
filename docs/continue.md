@@ -196,7 +196,10 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 добавьте к варианту `--games` параметр `--upgrade-from build/windows-preview-01`.
 Сверены 44 шага и восемь сеансов. Личные диски не подключайте.
 Домашний диск при смене поколений сохраняет номера файлов. При копировании
-старого HOME по файлам необходим отдельный перенос профилей Windows.
+старого HOME по файлам [перенос профилей Windows](windows-preview.md#перенос-заполненного-home)
+проверен в трёх загрузках. Повторите `python3 -IB tools/arch_preview_transfer.py
+--package build/windows-preview-02 --games build/lantern-01 --timeout 1500`.
+Стенд сам создаёт два одноразовых тома и сверяет исходную систему.
 В [№85](windows-documents.md) прошли три загрузки с двумя редакторами,
 конфликт, сохранение копии и возврат старого Wine со свежим файлом.
 См. `bash os arch test-windows --documents --kit build/documents-01`.

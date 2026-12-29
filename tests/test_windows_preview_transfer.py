@@ -38,6 +38,23 @@ def example():
 
 
 class Transfer(unittest.TestCase):
+    def test_recorded_transfer_and_retained_source(self):
+        data = testbed.report.read(BASE.with_name('preview-transfer-2026-12-29.json'))
+        self.assertEqual(testbed.verify(data), dict(boots=3, launches=5, profiles=2, controls=11,
+                                                   checks=15, signatures_checked=False))
+        for name in ('play-portable', 'play-menu'):
+            image = BASE.with_name(f'preview-transfer-{name}-2026-12-29.png')
+            self.assertEqual(data['captures'][name], testbed.vm.sha256_file(image))
+        for key in ('retained', 'before', 'after', 'new'):
+            bad = deepcopy(data)
+            bad['disks'][key] = bad['disks']['copied']
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                testbed.verify(bad)
+        bad = deepcopy(data)
+        bad['captures']['play-menu'] = bad['captures']['play-portable']
+        with self.assertRaises(RuntimeError):
+            testbed.verify(bad)
+
     def test_accounted_change_only(self):
         data = example()
         testbed.verified_profiles(data)
