@@ -27,6 +27,7 @@ JOBS = {
     'test-center': ['test-center'],
     'test-managed-apps': ['update', 'test-apps'],
     'test-managed-center': ['update', 'test-center'],
+    'test-managed-window': ['update', 'test-window'],
     'test-update': ['update', 'test'],
     'test-boot': ['update', 'test-boot'],
     'test-cache': ['update', 'test-cache'],
@@ -44,6 +45,15 @@ GUEST_SUMMARIES = {
     'test-windows-update': 'arch-windows-update-summary.json',
     'iso-test': 'arch-iso-test-summary.json',
     'iso-test-disks': 'arch-iso-test-summary.json',
+}
+SCENARIO_SUMMARIES = {
+    'test-managed-apps': 'arch-managed-apps-summary.json',
+    'test-managed-center': 'arch-managed-center-summary.json',
+    'test-managed-window': 'arch-managed-window-summary.json',
+    'test-flatpak': 'arch-managed-flatpak-summary.json',
+    'test-space': 'arch-space-summary.json',
+    'test-disks': 'arch-disk-test-summary.json',
+    'test-packages': 'arch-package-test-summary.json',
 }
 
 
@@ -290,7 +300,8 @@ def peak_command(job, timeout=None):
         raise ValueError('Unknown QA command')
     cmd = ['bash', 'os', 'arch', *JOBS[job]]
     if timeout is not None:
-        if job not in ('test-managed-apps', 'test-managed-center', 'test-cache', 'test-packages', 'test-update'):
+        if job not in ('test-managed-apps', 'test-managed-center', 'test-managed-window',
+                       'test-cache', 'test-packages', 'test-update'):
             raise ValueError('--timeout only applies to update and package staging tests')
         if type(timeout) is not int or timeout < 1:
             raise ValueError('--timeout must be positive')
@@ -325,7 +336,18 @@ def peak(root, job, tag=None, timeout=None):
     return measure_job(root, cmd, result, target)
 
 
+def report_stamp(path):
+    if not os.path.lexists(path):
+        return None
+    meta = vm.safe_regular(path)
+    return meta.st_dev, meta.st_ino, meta.st_size, meta.st_mtime_ns, meta.st_ctime_ns
+
+
 def measure_job(root, cmd, result, target, trace=None):
+    outcome = SCENARIO_SUMMARIES.get(result['job']) if trace else None
+    if outcome:
+        report = target.parent / outcome
+        old = report_stamp(report)
     with vm.open_guarded_log(target) as out:
         out.write((json.dumps(result) + '\n').encode())
     before = counters(root)
@@ -377,6 +399,15 @@ def measure_job(root, cmd, result, target, trace=None):
         # while the tagged measurement still holds the measurement lock.
         summary = target.parent / GUEST_SUMMARIES[result['job']]
         result['guest_summary_sha256'] = vm.sha256_file(summary)
+    if outcome and process.returncode == 0:
+        # These tests produce application or storage assertions, not a series
+        # of in-guest block counters. Never substitute a previous test's file.
+        current = report_stamp(report)
+        if not current or current == old or vm.read_json(report).get('result') != 'passed':
+            raise RuntimeError('No fresh scenario result')
+        result['scenario_sha256'] = vm.sha256_file(report)
+        if report_stamp(report) != current:
+            raise RuntimeError('Scenario result changed during measurement')
     with vm.open_guarded_log(target) as out:
         out.write((json.dumps(result, ensure_ascii=False) + '\n').encode())
     print(f"Отчёт {target.name} · время {result['duration_ms'] / 1000:g} с · "
@@ -445,6 +476,8 @@ def main(argv=None):
     review_peak.add_argument('reports', type=Path, nargs='+')
     review_peak.add_argument('--guest', type=Path, metavar='SUMMARY',
                              help='verify one matching guest summary and show checkpoints for each boot')
+    review_peak.add_argument('--scenario', type=Path, metavar='SUMMARY',
+                             help='verify the linked functional test and its measured operation')
     review_peak.add_argument('--check-sources', action='store_true')
     review_peak.add_argument('--json', action='store_true')
     bench = sub.add_parser('desktop', allow_abbrev=False)

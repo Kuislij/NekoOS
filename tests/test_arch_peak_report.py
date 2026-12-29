@@ -115,6 +115,32 @@ class GuestReplay(unittest.TestCase):
 
 
 class StorageReplay(unittest.TestCase):
+    def test_exact_functional_outcome_cannot_be_substituted_for_a_trace_or_guest_counters(self):
+        data = dict(result='passed', inputs_sha256={'tools/arch_space_test.py': '0' * 64},
+                    preflight_refused=True, activation_refused=True, fallback_removal_refused=True,
+                    busy_discard_refused=True, copy_retry_matches=True, phase='failed', filesystem='tmpfs',
+                    errno='ENOSPC', partial_bytes=20, discard_free_change_bytes=20)
+        job = 'test-space'
+        with tempfile.TemporaryDirectory() as name:
+            trace, receipt = (Path(name) / f for f in ('trace.json', 'receipt.json'))
+            receipt.write_bytes(json.dumps(data).encode())
+            host = dict(example(), command=measure.peak_command(job), job=job,
+                        scenario_sha256=hashlib.sha256(receipt.read_bytes()).hexdigest())
+            trace.write_bytes(json.dumps(host).encode())
+            command = ['bash', 'os', 'arch', 'measure', 'peak-report', trace, '--scenario', receipt, '--json']
+            result, = json.loads(subprocess.check_output(command, cwd=ROOT, timeout=15))
+            self.assertEqual(result['scenario_inputs'], 1)
+            self.assertNotIn('guest_points', result)
+            receipt.write_bytes(receipt.read_bytes() + b'\n')
+            with self.assertRaises(ValueError):
+                report.attach_scenario(result, receipt)
+            with self.assertRaises(ValueError):
+                report.validate(dict(host, job='build', command=measure.peak_command('build')))
+        for defect in ({'copy_retry_matches': 1}, {'activation_refused': False}, {'partial_bytes': 0},
+                       {'inputs_sha256': {**data['inputs_sha256'], '../file': '2' * 64}}, {'result': 'running'}):
+            with self.subTest(defect=defect), self.assertRaises(ValueError):
+                report.scenario(job, dict(data, **defect))
+
     def test_staging_limit_must_match_the_actual_command(self):
         data = example()
         data.update(job='test-managed-center', guest_timeout_seconds=3600,

@@ -107,6 +107,26 @@ for drive in ['F:', 'C:']:
             self.assertEqual(len(row), len(data['columns']))
             self.assertEqual(row[2:5], [None] * 3)
 
+    def test_scenario_must_be_fresh_and_pass_even_when_the_child_exits_zero(self):
+        with patch.object(measure, 'counters', return_value=(200, 10)), \
+                patch.object(measure, 'windows_command', return_value=None), \
+                patch.object(measure.subprocess, 'Popen') as launch:
+            proc = launch.return_value.__enter__.return_value
+            proc.returncode = 0
+            logs = self.root / 'build/logs'
+            logs.mkdir(parents=True, exist_ok=True)
+            summary = logs / 'arch-managed-apps-summary.json'
+            summary.write_bytes(b'{"result":"passed"}')
+            with self.assertRaises(RuntimeError):
+                measure.peak(self.root, 'test-managed-apps', 'stale')
+            proc.wait.side_effect = lambda **kw: summary.write_bytes(b'{"result":"running"}')
+            with self.assertRaises(RuntimeError):
+                measure.peak(self.root, 'test-managed-apps', 'running')
+            proc.wait.side_effect = lambda **kw: summary.write_bytes(b'{"result":"passed","fresh":true}')
+            self.assertEqual(measure.peak(self.root, 'test-managed-apps', 'new'), 0)
+            self.assertEqual(vm.read_json(logs / 'arch-peak-test-managed-apps-new.json')['scenario_sha256'],
+                             vm.sha256_file(summary))
+
     def test_paired_trace_seals_the_actual_guest_summary_only_after_success(self):
         with patch.object(measure, 'counters', return_value=(200, 10)), \
                 patch.object(measure, 'windows_command', return_value=None), \

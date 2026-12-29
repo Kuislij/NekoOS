@@ -87,6 +87,84 @@ def guest_points(data, host):
     return dict(points=points)
 
 
+def scenario(job, data):
+    """Keep pass/fail checks distinct from measurements of guest block I/O."""
+    required = {
+        'test-managed-apps': ('kept_documents_across_rollback_and_removal', 'menu_launch_verified',
+                              'profile_sentinels_after_removal', 'busy_candidate_refused', 'bios_uefi_staging'),
+        'test-managed-center': ('firefox_pin_blocked', 'host_cli_matched', 'document_reopened',
+                                'guest_request_verified', 'cancelled_request'),
+        'test-managed-window': ('guest_request_verified', 'cancelled_before_copy', 'replacement_declined_first',
+                                'documents_reopened', 'default_browser_preserved'),
+        'test-flatpak': ('offline_first_attempt', 'cancelled_before_install', 'profiles_preserved', 'files_preserved'),
+        'test-space': ('preflight_refused', 'activation_refused', 'fallback_removal_refused',
+                       'busy_discard_refused', 'copy_retry_matches'),
+        'test-disks': ('busy_discard_refused', 'discard_after_shutdown', 'stale_after_etc_edit_refused',
+                       'home_only_edit_visible_uefi', 'confirmed_run_read_file_with_damaged_candidate',
+                       'confirmed_run_read_file_with_damaged_previous'),
+        'test-packages': (),
+    }
+    script = {
+        'test-managed-apps': 'managed_apps', 'test-managed-center': 'center', 'test-managed-window': 'update_window',
+        'test-flatpak': 'flatpak', 'test-space': 'space', 'test-disks': 'disk', 'test-packages': 'package',
+    }[job]
+    inputs = data['inputs_sha256']
+    require(data['result'] == 'passed' and f'tools/arch_{script}_test.py' in inputs and len(inputs) <= 256
+            and all(re.fullmatch('[a-zA-Z0-9._/-]{1,200}', path) and not path.startswith('/')
+                    and not {'.', '..', ''}.intersection(path.split('/')) and re.fullmatch('[0-9a-f]{64}', digest)
+                    for path, digest in inputs.items()) and all(data[flag] is True for flag in required[job]),
+            'Неполный результат функциональной проверки')
+    if job.startswith('test-managed-') or job == 'test-flatpak':
+        require(re.fullmatch('[0-9a-f]{64}', data['base_sha256']), 'Неизвестный исходный диск')
+    if job == 'test-managed-apps':
+        require(data['installed'] == data['after_rollback'] and data['updated'] == data['after_return']
+                and data['installed_version'] == data['rolled_back_version'] != data['updated_version']
+                and data['generations'] == ['A', 'B', 'A', 'B'], 'Не подтверждён возврат к исходной версии')
+    elif job == 'test-managed-center':
+        require(data['offline_desktop'] == ['bios', 'uefi']
+                and data['observed_plans']['install']['after_sha256'] == data['updated']['PACKAGES']
+                and data['observed_plans']['update']['change'] is False, 'Сменился план установки')
+    elif job == 'test-managed-window':
+        require(data['automatic_recovery'] == 'desktop_not_ready' and data['installed'] == data['after_rollback']
+                and data['updated'] == data['return'], 'Не подтверждено восстановление через окно')
+    elif job == 'test-flatpak':
+        editor = data['editor']
+        require(editor['writes'] == ['arch', 'flatpak-0.7.0', 'flatpak-0.7.1', 'arch']
+                and editor['portal'] == dict(file='read-write', neighbour='denied', revoked='denied',
+                                             network_interfaces=['lo'])
+                and data['viewer']['menu_after_rollback_and_return'] is True, 'Не подтверждена смена источника')
+    elif job == 'test-space':
+        require(data['errno'] == 'ENOSPC' and data['phase'] == 'failed' and data['filesystem'] == 'tmpfs'
+                and all(integer(data[key]) and data[key] > 0 for key in ('partial_bytes', 'discard_free_change_bytes')),
+                'Не подтверждено восстановление после заполнения диска')
+    elif job == 'test-packages':
+        from arch_package_test import CASES
+        cases = data['cases']
+        require(set(cases) == set(CASES), 'Неполный набор отказов пакетов')
+        for key, (reason, routes) in CASES.items():
+            trial = cases[key]
+            require(routes == trial['routes'] and (trial['before'] == trial['after']) == bool(reason),
+                    'Не совпадает маршрут или состояние пакетов')
+            if reason:
+                require(trial['rejected'] == reason and trial['activation_refused'] is True,
+                        'Не подтверждён отказ установки')
+            else:
+                require(all(trial[k] is True for k in ('pacman_key_verified', 'libalpm_trusted_install',
+                                                        'candidate_bios_uefi')), 'Пакет не проверен')
+    return dict(inputs=inputs)
+
+
+def attach_scenario(host, path):
+    expected = host.get('scenario_sha256')
+    require(expected, 'В этом ряду отсутствует ссылка на функциональную проверку')
+    receipt = replay(path, lambda v: scenario(host['job'], v), None, False)
+    require(receipt['report_sha256'] == expected, 'Функциональная проверка относится к другому запуску')
+    if host['checked_git']:
+        for name, digest in receipt['inputs'].items():
+            verify_blob(host['commit'], name, digest)
+    host['scenario_inputs'] = len(receipt['inputs'])
+
+
 def attach_guest(host, path):
     digest = host.get('guest_summary_sha256')
     require(digest, 'Укажите один замер с сохранённой суммой гостевого отчёта')
@@ -174,6 +252,10 @@ def validate(data):
             and same([received, sent], [net['received_bytes'], net['sent_bytes']]),
             'Сохранённые итоги расходятся с исходными измерениями')
     linkage = {}
+    if 'scenario_sha256' in data:
+        require(job in measure.SCENARIO_SUMMARIES and re.fullmatch('[a-f0-9]{64}', data['scenario_sha256']),
+                'Неверная ссылка на функциональную проверку')
+        linkage = dict(scenario_sha256=data['scenario_sha256'])
     if 'guest_summary_sha256' in data:
         require(job in measure.GUEST_SUMMARIES and re.fullmatch('[a-f0-9]{64}', data['guest_summary_sha256'])
                 and integer(data['execution_start_unix_ms']) and data['execution_start_unix_ms'] > 0,
@@ -195,6 +277,9 @@ def main(args):
     if args.guest:
         require(len(reports) == 1, 'Для --guest нужен ровно один ряд хоста')
         attach_guest(reports[0], args.guest)
+    if args.scenario:
+        require(len(reports) == 1, 'Для --scenario нужен ровно один ряд хоста')
+        attach_scenario(reports[0], args.scenario)
     if args.json:
         print(json.dumps(reports, indent=2))
         return 0
@@ -209,6 +294,8 @@ def main(args):
             print(f"  Ошибок обхода файлов — {row['scan_errors']}. Размеры групп могут быть занижены.")
         if not row['windows_complete']:
             print('  Нет полного ряда измерений Windows.')
+        if 'scenario_inputs' in row:
+            print(f"  Подтверждена функциональная проверка. Входных файлов — {row['scenario_inputs']}.")
         if 'guest_points' in row:
             print('  Гость · с от старта · МиБ (свободно в / и HOME, записано с первой точки этой загрузки)')
             for point in row['guest_points']:
