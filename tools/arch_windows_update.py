@@ -21,9 +21,13 @@ from arch_windows_kit import require
 ROOT = vm.ROOT
 PREFIX = 'arch-windows-update'
 TOOLS = ('arch_windows_update.py', 'arch_windows_update_guest.py', 'arch_compatibility.py',
-         'arch_windows_test.py', 'arch_windows_kit.py', 'arch_windows_lantern.py', 'arch_windows_runner.py',
+         'arch_windows_test.py', *kit.KIT_TOOLS, 'arch_windows_lantern.py', 'arch_windows_runner.py',
          'arch_windows_guest.py', 'arch_runner_guest.py', 'arch_windows_profiles.py', 'arch_profiles_guest.py',
          'arch_vm.py')
+# The published 2026-12-29 receipt predates the shared archive fetcher.
+# Replay only that exact source list. check_current still compares every
+# local source, including the downloader, before accepting a new review.
+LEGACY_SOURCES = 'efc6245e0218bd3b0b75f214595af95af2087eecd41a16b5172348667c7977f5'
 MOUNT_DATA = r'''
 test "$(cat /sys/block/vdc/ro)" = 0
 test "$(cat /sys/block/vdc/size)" = 131072
@@ -185,7 +189,8 @@ def verify(data, *, finished=True):
             'Missing offline reboot')
     require(data['schema'] == inputs['schema'] == 1 and inputs['suite'] == 'neko-runtime-review-1'
             and inputs['acceleration'] in ('kvm', 'tcg') and inputs['qemu'].startswith('QEMU emulator version ')
-            and set(inputs['sources']) == set(TOOLS) and all(policy.checksum(s) for s in inputs['sources'].values())
+            and (set(inputs['sources']) == set(TOOLS) or policy.identity(inputs['sources']) == LEGACY_SOURCES)
+            and all(policy.checksum(s) for s in inputs['sources'].values())
             and inputs['windows_guest'] is False and inputs['remote'] is False and
             inputs['runtime'] == policy.VERSIONS and inputs['packages'] ==
             {name: sha for name, _, sha in (kit.PACKAGES | kit.OLDER_PACKAGES).values()} and

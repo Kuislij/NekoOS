@@ -21,7 +21,7 @@ INPUTS = (['compat/windows/pair/' + n for n in ('Cargo.toml', 'Cargo.lock', 'mai
                                                  'abi.rs', 'registry.rs')]
           + ['compat/windows/native/sealed.rs']
           + ['compat/windows/probes/' + n for n in pair.SOURCES]
-          + ['tools/' + n for n in ('arch_vm.py', 'arch_windows_kit.py', 'arch_windows_test.py',
+          + ['tools/' + n for n in ('arch_vm.py', *kit.KIT_TOOLS, 'arch_windows_test.py',
                                      'arch_windows_native.py', 'arch_windows_pair.py', 'arch_pair_guest.py',
                                      'windows_pair.py', 'windows_pair_report.py', 'windows_native_report.py',
                                      'Build-WindowsProbes.ps1')])

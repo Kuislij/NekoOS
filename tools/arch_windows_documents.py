@@ -24,7 +24,7 @@ HELPERS = {'desktop.py': SRC + 'desktop.py', 'prompt.c': SRC + 'prompt.c',
            'boundary.py': 'tools/arch_window_access_guest.py', 'exercise.py': 'tools/arch_document_guest.py',
            'arch_document_checks.py': 'tools/arch_document_checks.py', 'windows_documents.py': 'tools/windows_documents.py'}
 INPUTS = [*HELPERS.values(), 'tools/arch_windows_documents.py', 'tools/arch_windows_profiles.py',
-          'tools/arch_windows_kit.py', 'tools/arch_windows_test.py', 'tools/arch_windows_runner.py', 'tools/arch_vm.py',
+          *('tools/' + s for s in (*kit.KIT_TOOLS, 'arch_windows_test.py', 'arch_windows_runner.py', 'arch_vm.py')),
           REFERENCE, *(SRC + s for s in ('Cargo.toml', 'Cargo.lock', 'src/main.rs', 'src/anchor.rs', 'src/tests.rs')),
           *('compat/windows/probes/' + s for s in sorted(ref.SOURCES))]
 SHOTS = {'prepare': ('access', 'direct'), 'switch': ('replace', 'conflict', 'copy'), 'return': ('return',)}

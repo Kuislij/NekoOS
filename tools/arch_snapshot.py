@@ -48,11 +48,11 @@ def request(work, url, limit, offset):
     """Continue only a private partial file. Require HTTPS through every redirect."""
     return subprocess.run([
         'curl', '-q', '--silent', '--show-error', '--location', '--fail', '--proto', '=https',
-        '--proto-redir', '=https', '--connect-timeout', '10', '--max-time', '600',
+        '--proto-redir', '=https', '--max-redirs', '4', '--connect-timeout', '10', '--max-time', '600',
         '--speed-limit', '1024', '--speed-time', '30', '--max-filesize', str(limit - offset),
         *(['--continue-at', str(offset)] if offset else []),
         '--write-out', '%{response_code}', '--output', str(work), '--', url],
-        text=True, capture_output=True)
+        text=True, capture_output=True, stdin=subprocess.DEVNULL)
 
 
 def next_offset(work, digest, limit, previous, response, transport_error):

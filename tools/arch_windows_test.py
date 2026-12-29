@@ -207,7 +207,7 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
             'windows_guest': 'not-tested', 'remote': False, 'boots': [], 'events': [],
             'qa_packages': {name: sha for name, _, sha in kit.PACKAGES.values()},
             'inputs': {name: vm.sha256_file(ROOT / 'tools' / name) for name in
-                       ('arch_windows_test.py', 'arch_windows_kit.py', 'arch_windows_guest.py')}}
+                       ('arch_windows_test.py', *kit.KIT_TOOLS, 'arch_windows_guest.py')}}
 
     def save():
         with vm.open_guarded_log(summary) as log:

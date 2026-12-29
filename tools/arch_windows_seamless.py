@@ -26,7 +26,7 @@ PROGRAMS = {'x64': ('Folio.exe',), 'x86': ('Guide.exe', 'Tally.exe')}
 PROBES = ['compat/windows/probes/seamless/' + name for name in ('desk.h', 'folio.c', 'tally.c', 'guide.c')]
 INPUTS = [REFERENCE, SRC + 'transport.rs', *HELPERS.values(), *PROBES, *(SRC + item for item in ENTRIES),
           *('compat/windows/runner/' + s for s in runner.SOURCES),
-          *('tools/' + s for s in ('arch_vm.py', 'arch_window_packages.py', 'arch_windows_kit.py',
+          *('tools/' + s for s in ('arch_vm.py', *kit.KIT_TOOLS,
              'arch_windows_seamless.py', 'arch_windows_runner.py', 'arch_windows_test.py', 'Build-WindowsProbes.ps1'))]
 SHOTS = {'prepare': ('child', 'popup', 'dialog', 'wizard', 'applications', 'consent', 'full'), 'reopen': ('large',)}
 BOUNDARY = ['private-display', 'separate-roots', 'separate-input', 'clipboard-opt-in',

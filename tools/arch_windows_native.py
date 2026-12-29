@@ -23,7 +23,7 @@ INPUTS = (['compat/windows/' + name for name in ('Cargo.toml', 'Cargo.lock', 'ru
                                                    'native/main.rs', 'native/image.rs', 'native/win32.rs',
                                                    'native/usage.rs', 'native/sealed.rs')]
           + ['compat/windows/probes/' + name for name in samples.SOURCES]
-          + ['tools/' + name for name in ('arch_vm.py', 'arch_windows_kit.py', 'arch_windows_test.py',
+          + ['tools/' + name for name in ('arch_vm.py', *kit.KIT_TOOLS, 'arch_windows_test.py',
                                           'arch_windows_runner.py', 'arch_windows_native.py', 'arch_native_guest.py',
                                           'windows_native.py', 'windows_native_report.py', 'Build-WindowsProbes.ps1')])
 

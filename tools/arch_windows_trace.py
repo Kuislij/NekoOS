@@ -12,7 +12,7 @@ import arch_windows_test as qa
 import windows_trace as trace
 
 PREFIX = 'arch-windows-trace'
-INPUTS = ('arch_windows_test.py', 'arch_windows_kit.py', 'arch_windows_runner.py', 'arch_vm.py',
+INPUTS = ('arch_windows_test.py', *kit.KIT_TOOLS, 'arch_windows_runner.py', 'arch_vm.py',
           'arch_windows_trace.py', 'windows_trace.py', 'Build-WindowsProbes.ps1')
 
 

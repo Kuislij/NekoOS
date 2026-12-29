@@ -131,6 +131,19 @@ class CompatibilityHistory(unittest.TestCase):
     def setUpClass(cls):
         cls.report = json.loads((REPORTS / 'windows-update-2026-12-29.json').read_bytes())
 
+    def test_only_the_recorded_historical_sources_may_omit_the_new_downloader(self):
+        reviewed = self.report['inputs']['sources']
+        self.assertNotIn('arch_snapshot.py', reviewed)
+        self.assertEqual(policy.identity(reviewed), update.LEGACY_SOURCES)
+        current = update.source_hashes()
+        self.assertTrue(set(kit.KIT_TOOLS) <= set(current))
+        for altered in (dict(reviewed, **{'arch_windows_kit.py': '0' * 64}),
+                        {name: digest for name, digest in current.items() if name != 'arch_snapshot.py'}):
+            trial = deepcopy(self.report)
+            trial['inputs']['sources'] = altered
+            with self.assertRaisesRegex(RuntimeError, 'Unreviewed environment'):
+                update.verify(trial)
+
     def test_completed_review_uses_the_two_original_windows_kits(self):
         update.verify(self.report)
         inputs = self.report['inputs']

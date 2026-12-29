@@ -12,9 +12,11 @@ import tarfile
 import tempfile
 import zipfile
 
+import arch_snapshot
 import arch_vm as vm
 from arch_window_packages import PACKAGES as WINDOW_PACKAGES
 
+KIT_TOOLS = ('arch_windows_kit.py', 'arch_snapshot.py', 'arch_window_packages.py')
 SUITE = 'neko-win32-1'
 ARCHES = {'x86': (0x14c, 0x10b), 'x64': (0x8664, 0x20b)}
 PROGRAMS = ('Probe.exe', 'NekoPad.exe', 'NekoPad2.exe', 'Game.exe', 'Setup.exe')
@@ -155,19 +157,17 @@ def download(cache, name, size, expected, *, offline=False):
                 'Invalid cached package: ' + name)
         return target
     require(not offline, 'Missing cached test input: ' + name)
-    for host in ('archive.archlinux.org', 'umea.archive.pkgbuild.com'):
-        for sub in paths:
-            url = 'https://' + host + '/' + sub
-            with tempfile.NamedTemporaryFile(dir=cache) as output:
-                result = subprocess.run(['curl', '-q', '--fail', '--location', '--silent', '--show-error',
-                                         '--proto', '=https', '--proto-redir', '=https', '--max-redirs', '4',
-                                         '--connect-timeout', '12', '--max-time', '150', '--max-filesize',
-                                         str(size), '--output', output.name, '--', url], stdin=subprocess.DEVNULL)
-                if (result.returncode == 0 and os.fstat(output.fileno()).st_size == size
-                        and vm.sha256_file(Path(output.name)) == expected):
-                    os.link(output.name, target)
-                    return target
-    raise RuntimeError('No verified archive for ' + name)
+    routes = ['https://' + host + '/' + sub for host in ('archive.archlinux.org', 'umea.archive.pkgbuild.com')
+              for sub in paths]
+    # The shared downloader verifies SHA-256 and caps the transfer. Also
+    # enforce this kit's exact size and private permissions before linking.
+    with tempfile.TemporaryDirectory(prefix='.kit-', dir=cache) as work:
+        verified = Path(work) / name
+        arch_snapshot.fetch(verified, routes, expected, size)
+        require(vm.safe_regular(verified).st_size == size, 'Unexpected test archive size: ' + name)
+        verified.chmod(0o600)
+        os.link(verified, target, follow_symlinks=False)
+    return target
 
 
 def packages(root, dest, *, older=False, compiler=False, display=False, seamless=False, offline=False):

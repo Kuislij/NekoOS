@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import arch_snapshot as snapshot
+import arch_windows_kit as kit
 import measure_guest_resume as replay
 
 
@@ -152,6 +153,46 @@ class ArchiveRange(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'checksum mismatch'):
             self.download('/drop', '/bad', '/full')
         self.assertEqual(self.server.transfers, [('/drop', None), ('/bad', f'bytes={SPLIT}-')])
+        self.assertEqual(list(self.dest.parent.iterdir()), [])
+
+    def kit_download(self, *, corrupt=False, extra=0):
+        name = 'demo-1-1-x86_64.pkg.tar.zst'
+        entry = name, len(DATA) + extra, SHA
+        routes = []
+        curl = subprocess.run
+
+        def redirect(command, **kwargs):
+            self.assertEqual(command[0:2], ['curl', '-q'])
+            self.assertEqual(command[command.index('--max-redirs') + 1], '4')
+            self.assertEqual(command[-2], '--')
+            self.assertFalse((self.dest.parent / name).exists())
+            routes.append(command[-1])
+            endpoint = ['/drop', '/bad' if corrupt else '/range'][len(routes) - 1]
+            return curl(command[:-1] + [self.base + endpoint], **kwargs)
+
+        with patch.dict(os.environ, self.env), patch.dict(kit.OLDER_PACKAGES, {'demo-1-1': entry}), \
+                patch.object(subprocess, 'run', side_effect=redirect):
+            target = kit.download(self.dest.parent, *entry)
+            self.assertEqual(kit.download(self.dest.parent, *entry, offline=True), target)
+        self.assertEqual(routes, [f'https://archive.archlinux.org/repos/{kit.OLDER}/extra/os/x86_64/{name}',
+                                  f'https://archive.archlinux.org/packages/d/demo/{name}'])
+        self.assertEqual(target.read_bytes(), DATA)
+        self.assertEqual(target.stat().st_nlink, 1)
+        self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+
+    def test_windows_kit_resumes_a_reviewed_archive_and_reopens_it_offline(self):
+        self.kit_download()
+        self.assertEqual(self.server.transfers, [('/drop', None), ('/range', f'bytes={SPLIT}-')])
+
+    def test_windows_kit_rejects_bad_suffix_before_publishing(self):
+        with self.assertRaisesRegex(RuntimeError, 'checksum mismatch'):
+            self.kit_download(corrupt=True)
+        self.assertEqual(list(self.dest.parent.iterdir()), [])
+        self.assertEqual(len(self.server.transfers), 2)
+
+    def test_windows_kit_checks_exact_size_even_if_the_hash_matches(self):
+        with self.assertRaisesRegex(RuntimeError, 'size'):
+            self.kit_download(extra=1)
         self.assertEqual(list(self.dest.parent.iterdir()), [])
 
     def guest(self, second, *, signature='good', mode='package', error=None):
