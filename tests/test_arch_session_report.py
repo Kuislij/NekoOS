@@ -74,6 +74,7 @@ class SessionReport(unittest.TestCase):
         actual = report.validate(data)
         self.assertIn('settled_cpu_busy_pct', actual['comparison']['by_phase']['online/reboot'])
         self.assertIn('settled_wakeups_per_s', actual['summary']['offline/fresh/baseline'])
+        self.assertIn('через 15 с', report.describe(actual))
         guest['settled']['waited_ms'] = 100
         with self.assertRaises(ValueError):
             report.validate(data)
@@ -90,6 +91,8 @@ class SessionReport(unittest.TestCase):
                    lambda d: d['samples'][1]['guest'].update(kernel='other'),
                    lambda d: d['samples'][2]['guest'].update(packages_sha256='0' * 64),
                    lambda d: d['samples'][3]['guest']['observations'][0].update(wakeups=1),
+                   lambda d: d['samples'][3]['guest']['observations'][0].update(wakeup_top={'a': 250, 'b': -1}),
+                   lambda d: d['samples'][3]['guest']['observations'][0].update(seen_before=True),
                    lambda d: d['samples'][4]['guest']['observations'][0].update(disk_read_bytes=-25),
                    lambda d: d['samples'][5]['guest'].update(default_route=False),
                    lambda d: d['inputs_sha256'].pop('tools/arch_session.py'),

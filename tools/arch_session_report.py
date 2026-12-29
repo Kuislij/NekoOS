@@ -58,7 +58,11 @@ def validate(data):
                 'interval_ms', 'matched_tasks', 'wakeups', 'wakeup_interval_ms',
                 'cpu_busy_pct', 'memory_used_bytes', 'memory_available_bytes', 'swap_used_bytes',
                 'disk_read_bytes', 'disk_written_bytes'))
+                and all(type(observation[k]) is int and observation[k] > 0
+                        for k in ('matched_tasks', 'seen_before', 'seen_after', 'wakeups'))
                 and observation['matched_tasks'] <= min(observation['seen_before'], observation['seen_after'])
+                and 0 < len(observation['wakeup_top']) <= min(10, observation['matched_tasks'])
+                and all(type(n) is int and n > 0 for n in observation['wakeup_top'].values())
                 and 0 < sum(observation['wakeup_top'].values()) <= observation['wakeups'],
                 'Некорректные счётчики фоновой работы')
     if experiment == 'vm-initrd':
@@ -70,7 +74,7 @@ def validate(data):
     require(same(data['comparison'], actual) and same(data['summary'], medians),
             'Результаты не совпали с пересчётом по исходным замерам')
     full = network == 'both' and count >= limits.MIN_SAMPLES and len(profiles) == 2
-    return dict(commit=data['commit'], boots=len(rows), pairs=count,
+    return dict(commit=data['commit'], boots=len(rows), pairs=count, boot_images=data.get('boot_images'),
                 experiment=experiment, complete_matrix=full, summary=medians,
                 comparison=actual, decision=actual['verdict'] if full else 'exploratory')
 
@@ -93,6 +97,20 @@ def describe(result):
         values = [f'{row[k]:g}' for k in COLUMNS]
         measures = ' · '.join(' / '.join(values[i:i+2]) for i in range(0, len(values), 2))
         lines.append(f'{LABEL[link]}, {LABEL[phase]}, {variant} · {measures}')
+    if result.get('boot_images'):
+        for variant, image in result['boot_images'].items():
+            lines.append(f"{variant} · initramfs {image['size_bytes']/2**20:.2f} МиБ · "
+                         f"модулей {image['modules']} · сборка {image['build_ms']} мс")
+        lines.append('Медианы, мс · до ядра (оценка) / ядро / initramfs / от корневого раздела до Xfce')
+        for key, row in result['summary'].items():
+            stages = ('before_kernel_estimate_ms', 'kernel_ms', 'initrd_ms', 'userspace_to_shell_ms')
+            lines.append(key + ' · ' + ' / '.join(f'{row[k]:.1f}' for k in stages))
+    if all('settled_wakeups_per_s' in row for row in result['summary'].values()):
+        lines.append('Пробуждения в секунду · до нагрузки / сразу после / через 15 с · поздний простой, CPU и память')
+        for key, row in result['summary'].items():
+            rates = ' / '.join(f"{row[stage + '_wakeups_per_s']:.1f}" for stage in ('idle', 'recovered', 'settled'))
+            lines.append(f"{key} · {rates} · {row['settled_cpu_busy_pct']:.2f}% · "
+                         f"{row['settled_memory_used_bytes']/2**20:.1f} МиБ")
     for key, fields in result['comparison'].get('by_phase', {}).items():
         alerts = [k for k, item in fields.items() if item['status'] != 'pass' or not item.get('consistent_gain', True)]
         if alerts:
