@@ -17,6 +17,42 @@ import neko_apps as apps
 
 
 class InstalledCatalogue(unittest.TestCase):
+    def test_managed_plans_match_cli_guest_and_recovered_window(self):
+        import arch_peak_report as peak
+        folder = ROOT / 'docs/validation'
+
+        def result(name):
+            prefix = f'space-test-managed-{name}-2026-12-29'
+            host = peak.replay(folder / (prefix + '.json'), peak.validate, peak.verify_sources, False)
+            path = folder / (prefix + '-result.json')
+            peak.attach_scenario(host, path)
+            self.assertTrue(host['windows_complete'])
+            self.assertEqual(host['scan_errors'], 0)
+            return json.loads(path.read_bytes())
+
+        cli = result('apps-retry')
+        xfce = result('center-plans')
+        window = result('window-graphical')
+        for layer in (xfce, window):
+            for key in ('application', 'base_sha256', 'installed', 'updated'):
+                self.assertEqual(layer[key], cli[key], key)
+            for key, sha in layer['inputs_sha256'].items():
+                if key in cli['inputs_sha256']:
+                    self.assertEqual(sha, cli['inputs_sha256'][key], key)
+        self.assertEqual(xfce['observed_plans'], window['observed_plans'])
+        first = window['observed_plans']['install']
+        self.assertEqual(first['operation'], 'update')
+        self.assertEqual(first['before_sha256'], cli['installed']['PACKAGES'])
+        self.assertEqual(first['after_sha256'], cli['updated']['PACKAGES'])
+        self.assertEqual(first['version'], cli['updated_version'])
+        self.assertEqual(first['application_download_bytes'], 102821625)
+        self.assertEqual(first['download_bytes'], 268597417)
+        self.assertEqual(window['observed_plans']['update']['download_bytes'], 0)
+        self.assertEqual(window['after_rollback'], cli['installed'])
+        self.assertEqual(window['return'], cli['updated'])
+        self.assertEqual(window['after_removal'], cli['after_removal'])
+        self.assertEqual(window['automatic_recovery'], 'desktop_not_ready')
+
     def test_published_desktop_and_cli_use_the_same_image_package_and_client(self):
         import arch_peak_report as peak
         folder = ROOT / 'docs/validation'

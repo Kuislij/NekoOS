@@ -139,3 +139,38 @@ bash os arch test-center
 bash os arch test-apps --installed-client
 bash os arch test-archives
 ```
+
+## Обновление из центра приложений
+
+В трёх отдельных копиях [одной версии системы](https://github.com/Kuislij/NekoOS/tree/63d621ab507ac528dbd1c7084d83a6a7fe65525f)
+сходятся списки пакетов после установки LibreWolf 156 и после обновления
+до 157. Для браузера требовалось 102 821 625 байт. Весь переход с другими
+пакетами занимал 268 597 417 байт загрузки по плану. На уже обновлённом
+рабочем столе тот же запрос показывал ноль. Проверка закрепления Firefox
+блокировала несовместимую операцию. Отмена запроса не создавала копию.
+Переходы между версиями не меняли браузер по умолчанию.
+
+| Сценарий | Время, с | Пик сверх начала, МиБ | Запись, МиБ | В конце в Linux, МиБ |
+| --- | ---: | ---: | ---: | ---: |
+| [Командная строка](validation/space-test-managed-apps-retry-2026-12-29-result.json) · [ряд](validation/space-test-managed-apps-retry-2026-12-29.json) | 1612,59 | 13547,59 | 17449,51 | +0,48 |
+| [Xfce и сверка плана](validation/space-test-managed-center-plans-2026-12-29-result.json) · [ряд](validation/space-test-managed-center-plans-2026-12-29.json) | 657,03 | 12091,33 | 12487,71 | +1,50 |
+| [Оба окна](validation/space-test-managed-window-graphical-2026-12-29-result.json) · [ряд](validation/space-test-managed-window-graphical-2026-12-29.json) | 1285,02 | 14231,91 | 22787,27 | +1,08 |
+
+Сценарии различаются по числу загрузок и операциям. Сравнивать их
+продолжительность как быстродействие интерфейсов нельзя. Во всех трёх
+сериях выделенный размер VHDX остался прежним. Во время третьей проверки
+хостовое окно работало в Xvfb, а Xfce в QEMU. После установки, обновления,
+возврата на 156 и повторного старта 157 удалили приложение. Отдельно
+сломали запуск рабочего стола в тестовой копии. Окно сообщило о возврате
+на последнюю рабочую версию. После следующей загрузки проверены два
+документа общей домашней папки.
+
+Для сверки любой серии выберите соответствующую основу имени.
+
+```sh
+base=docs/validation/space-test-managed-window-graphical-2026-12-29
+bash os arch measure peak-report "$base.json" --scenario "$base-result.json" --check-sources
+python3 -B -m unittest discover -s tests -p test_arch_catalog_speed.py -k InstalledCatalogue
+```
+
+Для `--check-sources` нужен исходный коммит измерения в локальной истории Git.
