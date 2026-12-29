@@ -1,0 +1,86 @@
+{
+  "result": "passed",
+  "iso_sha256": "513d1f92b48c99851249e0d81bc8250778e48fbe3a3fe88cebd8a20331402f9f",
+  "boot_modes": [
+    "bios-cd",
+    "uefi-cd",
+    "bios-usb",
+    "uefi-usb"
+  ],
+  "internal_probe_sha256": "17bf5cc58b4b4cacc9629bc3df06d2f720288d5819f170a2d2f48d5c987397d2",
+  "internal_disk_unchanged": true,
+  "live_state_reset_between_boots": true,
+  "catalog_search_bios_cd": true,
+  "network": {
+    "bios-cd": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    },
+    "uefi-cd": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    },
+    "bios-usb": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    },
+    "uefi-usb": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    }
+  },
+  "archives_uefi_usb": {
+    "packages": {
+      "thunar": "4.20.10-1",
+      "thunar-archive-plugin": "0.6.0-1",
+      "xarchiver": "0.5.4.27-1",
+      "7zip": "26.03-1"
+    },
+    "files": [
+      {
+        "format": "zip",
+        "folder": "\u041c\u0438\u0440  \u0412\u0435\u0441\u043d\u0430",
+        "handler": "xarchiver.desktop",
+        "uid": 1000,
+        "archive_sha256": "7be9521f1a90bbafdbeb8b4ba4d44c5a94a345a68c3c3c07f7126589354ba238",
+        "contents": {
+          "Game.exe": "ba5b5f9f326897b66b64c3b435980225eca19166d7a0ae4af537f8b0fd595517",
+          "Data/\u0421\u0446\u0435\u043d\u0430  01.txt": "771bb405b28e07add9f9397700010c3732fa0c5cecb29d538cbf841e33f245d4",
+          "Data/empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "Images/level.bin": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193"
+        },
+        "game_mode": 420
+      },
+      {
+        "format": "7z",
+        "folder": "\u041c\u0438\u0440  \u0417\u0438\u043c\u0430",
+        "handler": "xarchiver.desktop",
+        "uid": 1000,
+        "archive_sha256": "319da30e136f338577b8460a379e899e6140f2b45ddfb97c324a3939faeb882c",
+        "contents": {
+          "Game.exe": "ba5b5f9f326897b66b64c3b435980225eca19166d7a0ae4af537f8b0fd595517",
+          "Data/\u0421\u0446\u0435\u043d\u0430  01.txt": "04b1ea10ec75f9a0baac9e6428a7603bbdaf77b09b49ed98e388fc962fe59fc2",
+          "Data/empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "Images/level.bin": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193"
+        },
+        "game_mode": 420
+      }
+    ]
+  }
+}
