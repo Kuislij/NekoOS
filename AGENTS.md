@@ -166,8 +166,9 @@ MSI, дополнительная DLL, прерывания, ремонт и о�
 возврат к отрисованной форме входа и отказ копии с прежним паролем.
 Для [личной VM](docs/personal-profile.md) используйте `bash os arch personal`.
 Не переносите демонстрационные пароли и автоматическую консоль в личный профиль.
-Продолжайте [№78](https://github.com/Kuislij/NekoOS/issues/78) с замеров
-входа и рабочего стола через `bash os arch measure session`.
+В [№78](https://github.com/Kuislij/NekoOS/issues/78) завершены
+[40 загрузок](docs/validation-session-2026-12-29.md) для задержки Thunar.
+Продолжайте с `--experiment vm-initrd` по [инструкции](docs/continue.md).
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client`, `bash os arch test-archives` и

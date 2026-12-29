@@ -102,10 +102,21 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 мог проявиться лишь при шестой загрузке. Проверяйте и сообщения systemd,
 и код возврата. Старые профили сохраняют собственные файлы служб.
 
-Далее в [№78](https://github.com/Kuislij/NekoOS/issues/78) запустите
-`bash os arch measure session --tag session-files --pairs 5 --experiment immediate`
-без других сборок и VM. В [методике](performance.md) разделены
-контрольный профиль и испытание отмены двухсекундной задержки.
+В [№78](https://github.com/Kuislij/NekoOS/issues/78) [первая серия](validation-session-2026-12-29.md)
+завершена. Настройки Thunar оставлены исходными. В чистой Linux-копии с
+`bash os arch build --reuse` без параллельных VM и тяжёлых сборок запустите
+`bash os arch measure session --tag early-pilot --pairs 1 --network offline --experiment vm-initrd`.
+После успешной пробы выполните [вторую серию](performance.md#отдельная-проверка-ранней-загрузки)
+с пятью парами в обоих сетевых режимах. Сверьте поздний простой `settled`.
+Затем проверьте `bash os arch test-input --profile both --timeout 720`
+и `bash os arch test-settings --timeout 1500` на том же составе системы.
+
+В локальной ветке `wip/desktop-20261229` обеих копий сохранены черновики
+`679a7ad` для №79, №81 и №37. Временное окно хранилища прошло
+`bash os arch update test-cache-window` на Xvfb. Перед переносом изменений
+повторите тест на итоговых исходниках. Для каталога нужны обе серии
+`bash os arch measure catalog` и проверка закрепления в Xfce. Для Live
+проверено создание искусственного GPT, ещё нужны четыре загрузки с `--disks`.
 
 Работа над [№25](https://github.com/Kuislij/NekoOS/issues/25) и
 [№21](https://github.com/Kuislij/NekoOS/issues/21) завершена для двух источников.
