@@ -30,6 +30,10 @@ PACKAGES = {
     'wine-11.18-1': ('wine-11.18-1-x86_64.pkg.tar.zst', 81033011,
                      'e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53'),
 }
+MONO_PACKAGES = {
+    'wine-mono-11.3.0-1': ('wine-mono-11.3.0-1-x86_64.pkg.tar.zst', 46305155,
+                           '830ddb0e7bb57dcaff20cbf42f0f9ec76e6608a0afae43242079ea07d98af370'),
+}
 DISPLAY_PACKAGES = {
     'xorg-server-xephyr-21.1.24-1': ('xorg-server-xephyr-21.1.24-1-x86_64.pkg.tar.zst', 1037836, '7df2a07fd8722b72e1bc0cb1ef957819289fc612d7a09c9e974e7f3c954b5828'),
     'xcb-util-image-0.4.1-3': ('xcb-util-image-0.4.1-3-x86_64.pkg.tar.zst', 17724, 'c77aec71c7fc172a8b6cf8af98ff9886fc290f7fc5715ec4cc9591842491e075'),
@@ -111,16 +115,18 @@ def programs(kit, dest, root=vm.ROOT):
     return reference
 
 
-def signatures(db, *, older=False, compiler=False, display=False, seamless=False):
-    require(sum((older, compiler, display, seamless)) <= 1, 'Expected one pinned package set')
+def package_set(*, older=False, compiler=False, display=False, seamless=False, mono=False):
+    sets = [(older, OLDER_PACKAGES), (compiler, BUILD_PACKAGES), (display, DISPLAY_PACKAGES),
+            (seamless, WINDOW_PACKAGES), (mono, MONO_PACKAGES)]
+    selected = [packages for enabled, packages in sets if enabled]
+    require(len(selected) <= 1, 'Expected one pinned package set')
+    return selected[0] if selected else PACKAGES
+
+
+def signatures(db, *, older=False, compiler=False, display=False, seamless=False, mono=False):
+    versions = package_set(older=older, compiler=compiler, display=display, seamless=seamless, mono=mono)
     data = vm.read_regular(db)
-    expected, snapshot, versions = (OLDER_DB[2], OLDER, OLDER_PACKAGES) if older else (EXTRA, SNAPSHOT, PACKAGES)
-    if compiler:
-        versions = BUILD_PACKAGES
-    elif display:
-        versions = DISPLAY_PACKAGES
-    elif seamless:
-        versions = WINDOW_PACKAGES
+    expected, snapshot = (OLDER_DB[2], OLDER) if older else (EXTRA, SNAPSHOT)
     require(digest(data) == expected, 'Expected the reviewed extra.db from ' + snapshot)
     result = {}
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
@@ -147,7 +153,7 @@ def download(cache, name, size, expected, *, offline=False):
     else:
         require(entry in PACKAGES.values() or entry in OLDER_PACKAGES.values()
                 or entry in BUILD_PACKAGES.values() or entry in DISPLAY_PACKAGES.values()
-                or entry in WINDOW_PACKAGES.values(), 'Unreviewed test package')
+                or entry in WINDOW_PACKAGES.values() or entry in MONO_PACKAGES.values(), 'Unreviewed test package')
         snapshot = OLDER if entry in OLDER_PACKAGES.values() else SNAPSHOT
         package = name.rsplit('-', 3)[0]
         routes = arch_snapshot.package_routes(MIRRORS, snapshot, 'extra', package, name)
@@ -168,15 +174,12 @@ def download(cache, name, size, expected, *, offline=False):
     return target
 
 
-def packages(root, dest, *, older=False, compiler=False, display=False, seamless=False, offline=False):
+def packages(root, dest, *, older=False, compiler=False, display=False, seamless=False, mono=False, offline=False):
+    group = dict(older=older, compiler=compiler, display=display, seamless=seamless, mono=mono)
+    versions = package_set(**group)
     cache = vm.safe_directory(root / 'cache/arch/windows', create=True)
     db = download(cache, *OLDER_DB, offline=offline) if older else root / 'build/arch/rootfs/var/lib/pacman/sync/extra.db'
-    sig = signatures(db, older=older, compiler=compiler, display=display, seamless=seamless)
-    versions = BUILD_PACKAGES if compiler else (OLDER_PACKAGES if older else PACKAGES)
-    if display:
-        versions = DISPLAY_PACKAGES
-    if seamless:
-        versions = WINDOW_PACKAGES
+    sig = signatures(db, **group)
     for name, size, sha in versions.values():
         cached = download(cache, name, size, sha, offline=offline)
         shutil.copyfile(cached, dest / name)

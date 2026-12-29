@@ -100,7 +100,7 @@ def apply(arch, slot, action, source):
     emit('change', arch=arch, slot=slot, action=action, source=source, version=after, transfer=p['transfer'])
 
 
-def isolated(work, home, status, profile, args):
+def isolated(work, home, status, profile, args, *, runtime='wine-11.18-1'):
     flags = ['/usr/bin/bwrap', '--unshare-all', '--unshare-user', '--disable-userns', '--assert-userns-disabled',
              '--new-session', '--die-with-parent', '--cap-drop', 'ALL', '--clearenv',
              '--setenv', 'HOME', '/home/check', '--setenv', 'PATH', '/usr/bin', '--setenv', 'LC_ALL', 'C.UTF-8',
@@ -114,7 +114,7 @@ def isolated(work, home, status, profile, args):
     for name in ('passwd', 'group'):
         flags.extend(['--ro-bind', str(home.parent / name), '/etc/' + name])
     flags.extend(['--remount-ro', '/', '--', '/usr/local/bin/neko', 'run', '--profile', profile,
-                  '--runtime', 'wine-11.18-1', '--timeout', '155', '--cwd', '/work',
+                  '--runtime', runtime, '--timeout', '155', '--cwd', '/work',
                   '--status', '/home/check/' + status.name, '--', *args])
     return flags
 
@@ -214,6 +214,80 @@ def sandbox(folder):
     return folder
 
 
+def providers(phase):
+    """Keep the same profile name across native CRT, Mono and rollback."""
+    root = HOME / '.provider-check'
+    home = root / 'home'
+    profile = home / '.neko-windows/named-provider'
+    plain = profile / 'wine-11.18-1'
+    managed = profile / 'wine-11.18-1-mono-11.3.0-1'
+    mono = 'wine-mono'
+    installed = subprocess.run(['pacman', '-Q', mono], capture_output=True, text=True)
+    expected = (0, 'wine-mono 11.3.0-1\n') if phase in ('enabled', 'restart') else (1, '')
+    require((installed.returncode, installed.stdout) == expected,
+            'Unexpected installed Mono')
+    if phase == 'baseline':
+        root.mkdir(mode=0o700)
+        sandbox(root)
+        (root / 'first').write_text(LABEL)
+        for cpu, version in (('x86', 'v1'), ('x64', 'v2')):
+            work = root / cpu
+            work.mkdir(mode=0o700)
+            for name in (f'{cpu}/Shared.exe', f'{cpu}/{version}/NoteMath.dll'):
+                shutil.copyfile(TRUST / 'samples' / name, work / Path(name).name)
+            (work / 'note.txt').write_bytes(DOCUMENT)
+        (root / 'managed').mkdir(mode=0o700)
+        for name in ('Classic.exe', 'Classic.exe.config'):
+            shutil.copyfile(TRUST / 'samples/managed' / name, root / 'managed' / name)
+    require(((root / 'first').read_text() == LABEL) == (phase in ('baseline', 'enabled'))
+            and Path('/dev/vdb').exists() == (phase in ('baseline', 'enabled')), 'Wrong boot or test medium')
+
+    def run(case, sample, args, lines, *, runtime='wine-11.18-1', kind='program', code=0):
+        arch, image = sample.split('/')
+        work = root / arch
+        require(digest(work / image) == HASHES[sample], 'Different application')
+        if arch in ARCHES:
+            library = arch + ('/v1/' if arch == 'x86' else '/v2/') + 'NoteMath.dll'
+            require(digest(work / 'NoteMath.dll') == HASHES[library]
+                    and (work / 'note.txt').read_bytes() == DOCUMENT, 'Unexpected test data')
+        else:
+            require(digest(work / 'Classic.exe.config') == HASHES['managed/Classic.exe.config'], 'Changed config')
+        status = home / (case + '.json')
+        print('NEKO_PROVIDER_STEP', case, flush=True)
+        proc = subprocess.run(isolated(work, home, status, 'provider', ['/work/' + image, *args], runtime=runtime),
+                              timeout=220, capture_output=True)
+        require(status.is_file() and not status.is_symlink() and status.stat().st_size <= 256,
+                'Missing result ' + repr(proc.stderr[-160:]))
+        value = json.loads(status.read_bytes())
+        output = proc.stdout.decode('utf-8-sig').splitlines()
+        shell = code & 255 if kind == 'program' else 125
+        require(value == dict(schema=1, kind=kind, win32=code, shell=shell) and proc.returncode == shell
+                and output == lines, 'Mismatch ' + repr((value, output, proc.stderr[-140:]))[:360])
+        emit('provider', case=case, runtime=runtime, exe=digest(work / image), status=value, output=output)
+
+    classic = 'managed/Classic.exe'
+    if phase == 'baseline':
+        run('absent', classic, [], [], runtime=mono, kind='unavailable', code=None)
+        require(not profile.exists(), 'Created a profile without the runtime')
+        for arch, line in [('x86', 'WORDS 4 COMPONENT 1 BITS 32'), ('x64', 'WORDS 4 COMPONENT 2 BITS 64')]:
+            run(arch, arch + '/Shared.exe', ['--open'], ['OPENED', line])
+        run('plain', classic, ['a'], [], code=0xc0000135)
+        require(not managed.exists(), 'Plain run enabled Mono')
+    elif phase == 'enabled':
+        run('managed', classic, ['один', 'two words', ''], ['3'], runtime=mono)
+        run('empty', classic, [], ['0'], runtime=mono)
+        run('plain-again', classic, ['a'], [], code=0xc0000135)
+    elif phase == 'restart':
+        run('reopen', classic, ['猫', 'два'], ['2'], runtime=mono)
+    elif phase == 'removed':
+        run('unavailable', classic, [], [], runtime=mono, kind='unavailable', code=None)
+        run('after', 'x64/Shared.exe', ['--open'], ['OPENED', 'WORDS 4 COMPONENT 2 BITS 64'])
+    require((plain / 'prefix/system.reg').is_file(), 'Missing plain registry')
+    if phase != 'baseline':
+        require((managed / 'prefix/system.reg').is_file()
+                and not (plain / 'prefix/system.reg').samefile(managed / 'prefix/system.reg'), 'Shared registry')
+
+
 def reopen():
     require((HOME / 'component-clients/first-boot').read_text() != LABEL and not Path('/dev/vdb').exists()
             and not MEDIA.exists() and not list(TRUST.glob('*.component')), 'Need a second boot without payloads')
@@ -247,6 +321,8 @@ if __name__ == '__main__':
         install()
     elif phase == 'reopen':
         reopen()
+    elif phase in ('baseline', 'enabled', 'restart', 'removed'):
+        providers(phase)
     else:
         raise RuntimeError('No such test')
     emit('phase', name=phase, boot=LABEL, uid=os.getuid(), runtime=subprocess.check_output(

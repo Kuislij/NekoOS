@@ -427,6 +427,7 @@ if __name__ == '__main__':
     parser.add_argument('--kit', type=Path, required=True, help='trusted test kit with its Windows reference')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--components', action='store_true', help='verify two versions of the private QA dependency')
+    mode.add_argument('--providers', action='store_true', help='check offline runtime choices and signed Wine Mono on QA samples')
     mode.add_argument('--documents', action='store_true', help='verify isolated text edits from Thunar and the Xfce menu')
     mode.add_argument('--seamless', action='store_true', help='compare private application windows and Xephyr in Xfce')
     mode.add_argument('--native', action='store_true', help='run the two audited x64 fixtures in an offline lab')
@@ -468,6 +469,9 @@ if __name__ == '__main__':
             if args.documents:
                 import arch_windows_documents
                 sys.exit(arch_windows_documents.run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout))
+            if args.providers:
+                import arch_windows_providers
+                sys.exit(arch_windows_providers.run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout))
             if args.components:
                 import arch_windows_components
                 sys.exit(arch_windows_components.run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout))
