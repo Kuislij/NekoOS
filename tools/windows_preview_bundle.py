@@ -182,6 +182,8 @@ def stage(repo, folder, work):
     require(inputs == {path: sha(regular(repo / path)) for path in SOURCES}, 'Preview sources changed')
     record = dict(schema=1, base=BASE, snapshot=kit.SNAPSHOT, signer=fingerprint, inputs=inputs,
                   sources=report['builds'][0][build.SOURCES]['sha256'], packages=rows,
+                  public={name: base64.b64encode(regular(anchor / name)).decode('ascii')
+                          for name in ('authority.gpg', 'release.tsv.sig')},
                   trust={file.name: sha(regular(file)) for file in sorted(anchor.iterdir())})
     (work / 'component.json').write_bytes(encode(record))
     return record

@@ -12,6 +12,8 @@ import subprocess
 import sys
 import tempfile
 
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arch_center_test as center
 import arch_vm as vm
 import arch_windows_kit as kit
@@ -22,7 +24,7 @@ from windows_desktop_build import require, encode
 ROOT = vm.ROOT
 HELPERS = {'integration.py': 'tools/arch_integration_guest.py', 'exercise.py': 'tools/arch_packages_guest.py',
            'archive.py': 'tools/arch_archive_guest.py', 'play.py': 'tools/arch_preview_guest.py'}
-HARNESS = ('tools/arch_windows_preview.py', 'tools/arch_center_test.py', 'tools/arch_vm.py',
+HARNESS = ('scripts/arch.sh', 'tools/arch_windows_preview.py', 'tools/arch_center_test.py', 'tools/arch_vm.py',
            'tools/arch_windows_lantern.py', *HELPERS.values())
 CAPTURES = {'play': ('review', 'play-portable', 'wizard'), 'resume': ('menu', 'play-menu'), 'after-removal': ()}
 
@@ -405,7 +407,7 @@ def run(folder, timeout, games=None):
 
 
 def main(argv=None):
-    cli = argparse.ArgumentParser(description=__doc__)
+    cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     cli.add_argument('--package', required=True, type=Path, help='reviewed build directory on the Linux filesystem')
     cli.add_argument('--games', type=Path, help='directory of the original Lantern test kit and reference results')
     cli.add_argument('--timeout', type=int, default=900)
