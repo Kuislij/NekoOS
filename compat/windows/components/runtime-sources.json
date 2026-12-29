@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "reviewed": "2026-12-29",
+  "origins": {
+    "arch": {
+      "publisher": "Arch Linux",
+      "index": "https://archive.archlinux.org/repos/2026/09/29/extra/os/x86_64/extra.db",
+      "sha256": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1",
+      "approval": "Перед установкой обязательны штатная проверка подписи pacman и сверка зависимостей со снимком Arch. Установка в системный корень через этот инструмент недоступна."
+    },
+    "dotnet": {
+      "publisher": "Microsoft",
+      "index": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json",
+      "approval": "Ознакомьтесь с условиями Microsoft для выбранной сборки и проверьте поддержку версии. Условия принимает пользователь у издателя. Права на включение в образ не предоставляются.",
+      "terms_url": "https://dotnet.microsoft.com/en-us/dotnet_library_license.htm",
+      "maintenance": "https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core"
+    },
+    "vc": {
+      "publisher": "Microsoft",
+      "index": "https://github.com/microsoft/winget-pkgs/tree/63a02dbbd7831a667b44e445db2057f335def4d5/manifests/m/Microsoft/VCRedist/2015%2B",
+      "approval": "Манифест WinGet закреплён для сверки имеющейся копии. Текущая ссылка Microsoft ведёт на другой файл. Перед использованием нужны повторная проверка издателя и версии, отдельное согласие с условиями Microsoft. План не разрешает включение в дистрибутив и автоматическую установку.",
+      "terms_url": "https://visualstudio.microsoft.com/vs2026-ga-visualcpp-v14-redist-runtime/"
+    }
+  },
+  "packages": {
+    "ntsync-autoload": {
+      "origin": "arch",
+      "version": "1-1",
+      "architecture": "any",
+      "url": "https://archive.archlinux.org/repos/2026/09/29/extra/os/x86_64/ntsync-autoload-1-1-any.pkg.tar.zst",
+      "bytes": 3142,
+      "installed_bytes": 653,
+      "algorithm": "sha256",
+      "digest": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+      "terms": "0BSD",
+      "information": "https://archlinux.org/packages/extra/any/ntsync-autoload/",
+      "requires": []
+    },
+    "wine": {
+      "origin": "arch",
+      "version": "11.18-1",
+      "architecture": "x86_64",
+      "url": "https://archive.archlinux.org/repos/2026/09/29/extra/os/x86_64/wine-11.18-1-x86_64.pkg.tar.zst",
+      "bytes": 81033011,
+      "installed_bytes": 617927213,
+      "algorithm": "sha256",
+      "digest": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53",
+      "terms": "LGPL-2.1-or-later",
+      "information": "https://archlinux.org/packages/extra/x86_64/wine/",
+      "requires": [
+        "ntsync-autoload"
+      ]
+    },
+    "wine-mono": {
+      "origin": "arch",
+      "version": "11.3.0-1",
+      "architecture": "x86_64",
+      "url": "https://archive.archlinux.org/repos/2026/09/29/extra/os/x86_64/wine-mono-11.3.0-1-x86_64.pkg.tar.zst",
+      "bytes": 46305155,
+      "installed_bytes": 229933041,
+      "algorithm": "sha256",
+      "digest": "830ddb0e7bb57dcaff20cbf42f0f9ec76e6608a0afae43242079ea07d98af370",
+      "terms": "GPL-2.0-or-later, LGPL-2.1-only, MPL-1.1",
+      "information": "https://archlinux.org/packages/extra/x86_64/wine-mono/",
+      "requires": [
+        "wine"
+      ]
+    },
+    "net10-core-x64": {
+      "origin": "dotnet",
+      "version": "10.0.16",
+      "architecture": "x64",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.16/dotnet-runtime-10.0.16-win-x64.exe",
+      "bytes": 30655760,
+      "installed_bytes": null,
+      "algorithm": "sha512",
+      "digest": "dd733763df4cbcf638d7ab5abc36f401823b0e7d00d29eebaab2317955b3e1c80eec85cf8cad40924212c104908dfaaa2b7c714615985180aaca6d6c791d7890",
+      "terms": "Microsoft .NET Runtime for Windows",
+      "information": "https://dotnet.microsoft.com/en-us/download/dotnet/10.0",
+      "requires": []
+    },
+    "net10-core-x86": {
+      "origin": "dotnet",
+      "version": "10.0.16",
+      "architecture": "x86",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.16/dotnet-runtime-10.0.16-win-x86.exe",
+      "bytes": 28370976,
+      "installed_bytes": null,
+      "algorithm": "sha512",
+      "digest": "193f962481ff87dd847839805a5efc6fced58cec1781c40b55104d9550810e54929c17d0575698fdc39280c08fe2d13983270ea2cc47aa9d582607a8e767e7ec",
+      "terms": "Microsoft .NET Runtime for Windows",
+      "information": "https://dotnet.microsoft.com/en-us/download/dotnet/10.0",
+      "requires": []
+    },
+    "net10-desktop-x64": {
+      "origin": "dotnet",
+      "version": "10.0.16",
+      "architecture": "x64",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.16/windowsdesktop-runtime-10.0.16-win-x64.exe",
+      "bytes": 60025416,
+      "installed_bytes": null,
+      "algorithm": "sha512",
+      "digest": "1e4789b5cae57483bf4f2f1e8fe7580e0fec466fb440eefd39230765b2eed77f32bcbe661ca3bc68450446ffb082798c3e628a0388f53096a738a464bf13d58d",
+      "terms": "Microsoft .NET Runtime for Windows",
+      "information": "https://dotnet.microsoft.com/en-us/download/dotnet/10.0",
+      "requires": []
+    },
+    "net10-desktop-x86": {
+      "origin": "dotnet",
+      "version": "10.0.16",
+      "architecture": "x86",
+      "url": "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.16/windowsdesktop-runtime-10.0.16-win-x86.exe",
+      "bytes": 55595352,
+      "installed_bytes": null,
+      "algorithm": "sha512",
+      "digest": "3adf9d9441361e5cc1dc220ab89cc94cdf11a0edfa81991a8c7f543da555f6a30ed1f024cd873f70267b5d18e20c2ad22ca2833f39aa80ae40afe571f377e91d",
+      "terms": "Microsoft .NET Runtime for Windows",
+      "information": "https://dotnet.microsoft.com/en-us/download/dotnet/10.0",
+      "requires": []
+    },
+    "vc14-x86": {
+      "origin": "vc",
+      "version": "14.52.37029.0",
+      "architecture": "x86",
+      "url": "https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/7B0117E6E20E9E349029C000A8A2715A52CF37C15B6BB697B2908E8BC7066CDF/VC_redist.x86.exe",
+      "bytes": 6919464,
+      "installed_bytes": null,
+      "algorithm": "sha256",
+      "digest": "7b0117e6e20e9e349029c000a8a2715a52cf37c15b6bb697b2908e8bc7066cdf",
+      "terms": "Microsoft Visual C++ Redistributable",
+      "information": "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170",
+      "manifest": "https://github.com/microsoft/winget-pkgs/blob/63a02dbbd7831a667b44e445db2057f335def4d5/manifests/m/Microsoft/VCRedist/2015%2B/x86/14.52.37029.0/Microsoft.VCRedist.2015%2B.x86.installer.yaml",
+      "requires": []
+    },
+    "vc14-x64": {
+      "origin": "vc",
+      "version": "14.52.37029.0",
+      "architecture": "x64",
+      "url": "https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/9C02C9ED120F671B900E6B9471D890E3B2414117A7E53F4AE2E855466FA2B7C9/VC_redist.x64.exe",
+      "bytes": 18863624,
+      "installed_bytes": null,
+      "algorithm": "sha256",
+      "digest": "9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9",
+      "terms": "Microsoft Visual C++ Redistributable",
+      "information": "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170",
+      "manifest": "https://github.com/microsoft/winget-pkgs/blob/63a02dbbd7831a667b44e445db2057f335def4d5/manifests/m/Microsoft/VCRedist/2015%2B/x64/14.52.37029.0/Microsoft.VCRedist.2015%2B.x64.installer.yaml",
+      "requires": []
+    }
+  }
+}

@@ -35,6 +35,8 @@ jobs:
             $(pkg-config --cflags --libs gtk+-3.0 jansson)
       - name: Check Windows QA dialogs and isolated text saves
         run: |
+          cargo test --locked --manifest-path compat/windows/components/Cargo.toml
+          cargo test --locked --manifest-path compat/windows/components/Cargo.toml --features qa-provider
           cargo test --locked --manifest-path compat/windows/pair/Cargo.toml
           cargo test --locked --manifest-path compat/windows/pair/Cargo.toml --features next-profile
           cargo test --locked --manifest-path compat/windows/Cargo.toml --features native-qa --bin neko-native-qa

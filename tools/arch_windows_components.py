@@ -1,4 +1,5 @@
 """Two-boot local component exercise for the pinned, project-owned test library."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,17 +22,21 @@ SOURCES = ['tools/arch_windows_components.py', 'tools/arch_components_guest.py',
            'compat/windows/runner/store.rs', 'tools/Build-ComponentSamples.ps1'] + [
            str(audit.SRC / name) for name in ('Cargo.toml', 'Cargo.lock', 'src/main.rs', 'src/provider.rs',
                                              'src/image.rs', 'src/declarations.rs', 'fixtures/approved.json')]
+PLANNER = [str(audit.SRC / name) for name in ('src/catalog.rs', 'src/explain.rs', 'runtime-sources.json')]
+FIRST_INPUTS = 'd16356d06cd4ef3415523b9275e6797add7ab24128a77516db9a379a2ca8bdc5'
 
 
 def sources(root):
-    return {path: vm.sha256_file(root / path) for path in SOURCES}
+    return {path: vm.sha256_file(root / path) for path in (*SOURCES, *PLANNER)}
 
 
-def build(root, base, work):
+def build_files(root, base, work, samples, *, private):
     approved = audit.approved(root, base)
     target = vm.safe_directory(root / 'build/arch/components-target', create=True)
     env = dict(os.environ, NEKO_COMPONENTS_KIT=str(base), CARGO_NET_OFFLINE='true')
-    options = ['--release', '--frozen', '-j1', '--features', 'qa-provider', '--target-dir', target]
+    options = ['--release', '--frozen', '-j1', '--target-dir', target]
+    if private:
+        options += ['--features', 'qa-provider']
     for command in [['cargo', 'test', *options, '--', '--include-ignored'], ['cargo', 'build', *options]]:
         subprocess.run(command, cwd=root / audit.SRC, env=env, check=True, timeout=600)
     files = work / 'files'
@@ -43,11 +48,16 @@ def build(root, base, work):
     require(vm.sha256_file(files / tool.name) == vm.sha256_file(tool), 'Different component worker')
     shutil.copyfile(root / audit.CATALOG, files / 'components.json')
     shutil.copyfile(root / 'tools/arch_components_guest.py', files / 'exercise.py')
-    for item in SELECTED + COMPONENTS:
+    for item in samples:
         path = area / item
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(base / item, path)
         require(vm.sha256_file(path) == approved['fixture']['outputs'][item], 'Different application or component')
+    return files, runner_info, tool
+
+
+def build(root, base, work):
+    files, runner_info, tool = build_files(root, base, work, SELECTED + COMPONENTS, private=True)
     kit.packages(root, files)
     image, checksum = kit.pack(work, files)
     return image, checksum, runner_info, vm.sha256_file(tool)
@@ -144,12 +154,16 @@ def expected(catalog):
 
 def verify(result, root=vm.ROOT, *, current=False):
     catalog = json.loads((root / audit.CATALOG).read_bytes())
+    # The first published NoteMath experiment predates the built-in
+    # third-party catalogue. Only its original input set can omit the planner.
+    historical = (not current and set(result['inputs']) == set(SOURCES)
+                  and hashlib.sha256(json.dumps(result['inputs'], sort_keys=True).encode()).hexdigest() == FIRST_INPUTS)
     require(result['schema'] == 1 and result['suite'] == catalog['fixture']['suite']
             and result['result'] == ('running' if current else 'passed') and 'failure' not in result
             and result['catalog'] == vm.sha256_file(root / audit.CATALOG) and result['network'] == 'none'
             and result['boots'] == ['bios', 'uefi'] and result['media'] == [True, False]
             and result['qa_packages'] == {n: sha for n, _, sha in kit.PACKAGES.values()}
-            and set(result['inputs']) == set(SOURCES), 'Mixed test setup')
+            and (historical or set(result['inputs']) == set(SOURCES + PLANNER)), 'Mixed test setup')
     require(all(re.fullmatch('[a-f0-9]{64}', sha) for sha in (
         *result['inputs'].values(), result['system_sha256'], result['packages_sha256'], result['worker'],
         result['runner']['outputs']['neko']['sha256'], result['runner']['outputs']['neko-win32.exe']['sha256'])),

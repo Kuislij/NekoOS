@@ -8,7 +8,8 @@
 
 [Отчёт](validation/components-inventory-2026-12-29.json) получен на собственных
 сборках MSVC и Roslyn. Проверка читала выбранные файлы в Linux без исполнения
-кода Windows. Подбор поставщика для файлов пользователя выключен.
+кода Windows. В отдельной команде можно посмотреть варианты среды.
+Автоматический выбор поставщика и загрузка выключены.
 
 | Образец | Наблюдение | Ограничение |
 |---|---|---|
@@ -126,3 +127,60 @@ DLL при первом запросе к ней. Для обработки та
 Успех этого опыта касается только собственных программ и NoteMath.dll.
 Для поставки стороннего компонента отдельно требуются проверяемый источник,
 подтверждённое право на использование и проверка фактически загруженной версии.
+
+## Как узнать, нужна ли дополнительная среда
+
+В каталоге проекта на Linux с подготовленным кэшем Cargo выполните следующие
+команды. `explain` выводит объяснение по-русски, `plan` возвращает те же варианты
+в JSON. Команда без имени операции сохраняет прежний формат инвентаризации.
+
+```sh
+cargo build --release --frozen --manifest-path compat/windows/components/Cargo.toml
+tool=compat/windows/components/target/release/neko-component-plan
+"$tool" explain -- build/components-03/x86/Shared.exe
+"$tool" plan -- build/components-03/managed/Classic.exe build/components-03/managed/Classic.exe.config
+"$tool" verify wine cache/arch/windows/wine-11.18-1-x86_64.pkg.tar.zst
+```
+
+[Каталог](../compat/windows/components/runtime-sources.json) встроен в программу.
+Сведения из EXE влияют на список кандидатов. Программа не принимает источники,
+команды или хеши от EXE и не читает ранее сохранённый план как разрешение.
+Показаны наборы для чистой тестовой сборки NekoOS без кэша. Варианты
+пересекаются, складывать все размеры нельзя. К примеру, Wine с ntsync-autoload
+занимает 81 036 153 байта загрузки. Для Wine Mono вместе с этими двумя
+пакетами нужно 127 341 308 байт. Для другой системы следует пересчитать
+состав через её менеджер пакетов.
+
+`verify` сверяет один обычный локальный файл с размером и SHA-256 либо
+SHA-512 из каталога, проверяет отсутствие ссылок и подмены при чтении.
+Результат относится к прочитанным байтам. Он не подтверждает Authenticode
+и не даёт права запустить файл по этому пути. Установка сторонних
+инсталляторов Microsoft выключена. Их не скачивали, не запускали и
+не включали в образ. Для поставки потребуются повторная проверка версии,
+подписи издателя, условий использования и отдельное согласие.
+
+### Откуда взяты версии
+
+* Для свободных реализаций используем ту же закреплённую [базу Arch](https://archive.archlinux.org/repos/2026/09/29/extra/os/x86_64/extra.db),
+  что и при проверке Wine. Вариант [Wine Mono](https://archlinux.org/packages/extra/x86_64/wine-mono/)
+  относится к .NET Framework. Выбор требует проверки поведения программы.
+  Процесс AnyCPU уточняется отдельно. Совпадение имени импорта с библиотекой
+  Wine ещё не говорит, что все функции доступны.
+* Для [Visual C++ v14](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)
+  учитываем разрядность и минимальную версию, которую должен подтвердить
+  разработчик. Закреплены [x86](https://github.com/microsoft/winget-pkgs/blob/63a02dbbd7831a667b44e445db2057f335def4d5/manifests/m/Microsoft/VCRedist/2015%2B/x86/14.52.37029.0/Microsoft.VCRedist.2015%2B.x86.installer.yaml)
+  и [x64](https://github.com/microsoft/winget-pkgs/blob/63a02dbbd7831a667b44e445db2057f335def4d5/manifests/m/Microsoft/VCRedist/2015%2B/x64/14.52.37029.0/Microsoft.VCRedist.2015%2B.x64.installer.yaml)
+  для сверки копии 14.52.37029.0. На момент проверки короткие ссылки
+  Microsoft указывали на другие файлы. У полученного каталога Visual Studio
+  размер и хеш расходились с данными канала. Эту пару не использовали.
+  Новые хеши требуют нового обзора. См. [условия распространения](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files?view=msvc-170).
+* Для .NET 10 взяли [метаданные Microsoft с SHA-512](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json)
+  и сверили размеры ответами HEAD. [Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+  включает основной runtime. При запросе обоих показываем один вариант.
+  Каталог знает только 10.0.16 для Windows x86 и x64, учитывает
+  [срок поддержки](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
+  и [условия издателя](https://dotnet.microsoft.com/en-us/dotnet_library_license.htm).
+  Запрос 8.0.0, явные правила перехода между версиями и локальная DLL
+  неподходящей разрядности требуют отдельного решения. В тесте Desktop
+  изменена только декларация на копии образца. Запуска этой сборки под
+  .NET 10 не было.

@@ -145,12 +145,22 @@ struct Options {
     frameworks: Vec<Framework>,
     #[serde(default, rename = "includedFrameworks")]
     included: Vec<Framework>,
+    #[serde(default, rename = "rollForward")]
+    roll_forward: Option<String>,
+    #[serde(default, rename = "rollForwardOnNoCandidateFx")]
+    legacy_policy: Option<i32>,
+    #[serde(default, rename = "applyPatches")]
+    patches: Option<bool>,
 }
 
 #[derive(Deserialize)]
 struct Framework {
     name: String,
     version: String,
+    #[serde(default, rename = "rollForward")]
+    roll_forward: Option<String>,
+    #[serde(default, rename = "applyPatches")]
+    patches: Option<bool>,
 }
 
 pub fn modern(facts: &mut Facts, arch: &str, bytes: &[u8], source: &str) -> Result<()> {
@@ -165,6 +175,9 @@ pub fn modern(facts: &mut Facts, arch: &str, bytes: &[u8], source: &str) -> Resu
         "Неоднозначный список .NET.",
     )?;
     let external = opt.framework.is_some() || !opt.frameworks.is_empty();
+    if opt.roll_forward.is_some() || opt.legacy_policy.is_some() || opt.patches.is_some() {
+        facts.unknown.insert("explicit-runtime-policy");
+    }
     ensure(
         !external || opt.included.is_empty(),
         "Конфликт объявлений .NET.",
@@ -178,6 +191,9 @@ pub fn modern(facts: &mut Facts, arch: &str, bytes: &[u8], source: &str) -> Resu
         .chain(opt.frameworks)
         .chain(opt.included)
     {
+        if fw.roll_forward.is_some() || fw.patches.is_some() {
+            facts.unknown.insert("explicit-runtime-policy");
+        }
         ensure(
             numeric_version(&fw.version),
             "Неподдерживаемое обозначение версии .NET.",

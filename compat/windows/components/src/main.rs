@@ -1,6 +1,8 @@
-//! Offline inventory of an explicitly selected Windows application set.
-//! Evidence never resolves a provider, changes a profile or executes the input.
+//! Offline inventory and optional review of candidate runtime packages.
+//! Neither action changes a profile, executes input, or authorizes installation.
+mod catalog;
 mod declarations;
+mod explain;
 mod image;
 #[cfg(feature = "qa-provider")]
 mod provider;
@@ -23,7 +25,11 @@ use std::process::ExitCode;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const MIB: usize = 1024 * 1024;
 const MAX_CONFIG: usize = 128 * 1024;
-const HELP: &str = "neko-component-plan -- ФАЙЛ [ФАЙЛ ...]\nВыберите EXE или DLL и нужные .manifest, .config и .runtimeconfig.json в одной папке. Чтение без запуска и загрузок.";
+const HELP: &str = "neko-component-plan [explain|plan] -- ФАЙЛ [ФАЙЛ ...]\n\
+neko-component-plan verify ИДЕНТИФИКАТОР АРХИВ\n\
+Выберите EXE или DLL и нужные .manifest, .config и .runtimeconfig.json в одной папке.\n\
+explain покажет варианты и условия, plan вернёт их в JSON. verify проверит выбранный файл по встроенному каталогу.\n\
+Все действия выполняются без запуска, установки и загрузок.";
 
 fn ensure(ok: bool, reason: &'static str) -> Result<()> {
     if !ok {
@@ -82,6 +88,17 @@ struct Input {
     name: String,
     bytes: Vec<u8>,
     hash: String,
+}
+
+fn stamp(m: std::fs::Metadata) -> (u64, u64, u64, i64, i64, u64) {
+    (
+        m.dev(),
+        m.ino(),
+        m.len(),
+        m.ctime(),
+        m.ctime_nsec(),
+        m.nlink(),
+    )
 }
 
 fn read_inputs(paths: &[PathBuf]) -> Result<BTreeMap<String, Input>> {
@@ -143,16 +160,6 @@ fn read_inputs(paths: &[PathBuf]) -> Result<BTreeMap<String, Input>> {
             .read(true)
             .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_NOCTTY)
             .open(&file)?;
-        let stamp = |m: std::fs::Metadata| {
-            (
-                m.dev(),
-                m.ino(),
-                m.len(),
-                m.ctime(),
-                m.ctime_nsec(),
-                m.nlink(),
-            )
-        };
         let original = stamp(before);
         ensure(
             stamp(handle.metadata()?) == original,
@@ -220,7 +227,7 @@ fn local_status(process: &str, file: &image::Image) -> &'static str {
     }
 }
 
-fn inspect(inputs: &BTreeMap<String, Input>) -> Result<Value> {
+fn inspect(inputs: &BTreeMap<String, Input>, preview: bool) -> Result<Value> {
     let mut images = BTreeMap::new();
     for (key, input) in inputs {
         if key.ends_with(".EXE") || key.ends_with(".DLL") {
@@ -230,6 +237,7 @@ fn inspect(inputs: &BTreeMap<String, Input>) -> Result<Value> {
     ensure(!images.is_empty(), "Не выбран ни один EXE или DLL.")?;
     let mut rows = Vec::new();
     let mut used = BTreeSet::new();
+    let mut plans = Vec::new();
     for (key, pe) in &images {
         let mut facts = Facts::default();
         let input = &inputs[key];
@@ -308,6 +316,9 @@ fn inspect(inputs: &BTreeMap<String, Input>) -> Result<Value> {
             facts.unknown.insert("process-architecture");
         }
         facts.unknown.insert("runtime-only-library-requests");
+        if preview {
+            plans.push(catalog::assess(&input.name, pe.arch, &facts, &imports));
+        }
         rows.push(json!({"file":input.name,"sha256":input.hash,"machine":pe.machine,"architecture":pe.arch,
             "managed":pe.managed,"dll":pe.dll,"imports":imports,"manifests":pe.manifests.len(),
             "requirements":facts.requirements,"unknown":facts.unknown}));
@@ -320,6 +331,9 @@ fn inspect(inputs: &BTreeMap<String, Input>) -> Result<Value> {
         .values()
         .map(|i| json!({"file":i.name,"size":i.bytes.len(),"sha256":i.hash}))
         .collect();
+    if preview {
+        return catalog::plan(&inventory, &rows, plans);
+    }
     Ok(
         json!({"schema":1,"operation":"inspect-only","executed":false,"network":false,
        "inventory":inventory,"images":rows,"provider":null,"download_bytes":null,"install_allowed":false,
@@ -338,9 +352,25 @@ fn run() -> Result<()> {
         println!("{HELP}");
         return Ok(());
     }
-    ensure(flag == "--", HELP)?;
-    let inputs = read_inputs(&args.map(PathBuf::from).collect::<Vec<_>>())?;
-    println!("{}", serde_json::to_string_pretty(&inspect(&inputs)?)?);
+    let result = if flag == "verify" {
+        let id = args.next().ok_or(HELP)?;
+        let file = args.next().ok_or(HELP)?;
+        ensure(args.next().is_none(), HELP)?;
+        catalog::verify(id.to_str().ok_or(HELP)?, Path::new(&file))?
+    } else {
+        let preview = flag == "plan" || flag == "explain";
+        ensure(
+            flag == "--" || (preview && args.next().is_some_and(|v| v == "--")),
+            HELP,
+        )?;
+        let inputs = read_inputs(&args.map(PathBuf::from).collect::<Vec<_>>())?;
+        inspect(&inputs, preview)?
+    };
+    if flag == "explain" {
+        print!("{}", explain::render(&result)?);
+    } else {
+        println!("{}", serde_json::to_string_pretty(&result)?);
+    }
     Ok(())
 }
 

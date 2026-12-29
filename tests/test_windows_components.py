@@ -19,6 +19,17 @@ class ComponentEvidence(unittest.TestCase):
         data = json.loads((ROOT / 'docs/validation/components-guest-2026-12-29.json').read_bytes())
         suite.verify(data)
         sha = '9' * 64
+        edited = deepcopy(data)
+        edited['inputs']['tools/arch_windows_components.py'] = sha
+        with self.assertRaises(RuntimeError):
+            suite.verify(edited)
+        with self.assertRaises(RuntimeError):
+            suite.verify(dict(data, result='running'), current=True)
+        complete = dict(data, inputs=suite.sources(ROOT))
+        suite.verify(dict(complete, result='running'), current=True)
+        complete['inputs'].pop(suite.PLANNER[1])
+        with self.assertRaises(RuntimeError):
+            suite.verify(complete)
         for key, wrong in [('boot', data['events'][1]['boot']), ('uid', 0), ('runtime', 'unknown')]:
             changed = deepcopy(data)
             changed['events'][-1][key] = wrong
