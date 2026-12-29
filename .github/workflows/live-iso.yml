@@ -17,7 +17,7 @@ jobs:
       - name: Install build and VM tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl gnupg zstd rsync python3 util-linux e2fsprogs qemu-system-x86 qemu-utils ovmf openssh-client
+          sudo apt-get install -y curl gnupg zstd rsync python3 util-linux e2fsprogs dosfstools fdisk qemu-system-x86 qemu-utils ovmf openssh-client
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: cache/arch
@@ -26,8 +26,10 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Build signed-package live image
         run: bash os arch iso build
-      - name: Boot BIOS and UEFI from CD and USB, test the catalog and Thunar archives
-        run: bash os arch iso test --no-build --headless --timeout 900 --apps --archives
+      - name: Boot BIOS and UEFI from CD and USB with writable virtio, SATA and NVMe fixtures
+        run: bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks
+      - name: Check the disk results and match the six files to the booted image and commit
+        run: bash os arch iso report build/logs/arch-iso-test-summary.json --commit "$GITHUB_SHA" --check-artifact
       - name: Upload tested ISO and manifest
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

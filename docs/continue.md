@@ -78,7 +78,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Нехватка места до и во время копирования на временной tmpfs | `bash os arch update test-space` |
 | Ошибки первого запуска и восстановление | `bash os arch update test-boot` |
 | Прерванная подготовка и блокировки дисков | `bash os arch update test-disks` |
-| Live ISO с каталогом и архивами | `bash os arch iso test --no-build --headless --timeout 900 --apps --archives` |
+| Live ISO с каталогом, архивами и тремя дисками GPT | `bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks` |
 
 Выбирайте проверки по изменённому сценарию. Для нового образа сначала
 пересоберите затронутый профиль. Проверки с `--no-build` используют уже
@@ -119,8 +119,10 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 управляемая установка, возврат, смена источника и обновление без смены
 версии. Для повтора используйте `peak test-flatpak --timeline sources`.
 Смотрите на `NEKO_FLATPAK_PASSED_STEP` и итог `NEKO_MANAGED_FLATPAK_PASSED`.
-Для [№37](live-iso.md) нужны четыре загрузки с
-`--disks`. Рабочие версии перенесены в main, архивные ветки WIP сохранены.
+В [№37](live-iso.md) прошли четыре загрузки с `--disks`. Перед публикацией
+сверьте `bash os arch iso report build/logs/arch-iso-test-summary.json
+--commit "$(git rev-parse HEAD)" --check-artifact` на чистой сборке.
+Рабочие версии перенесены в main, архивные ветки WIP сохранены.
 
 Для оригинальных EXE сверяйте [порядок вызовов](windows-trace.md),
 [первый опыт без Wine](windows-native.md), [план для незнакомых файлов](windows-local.md),

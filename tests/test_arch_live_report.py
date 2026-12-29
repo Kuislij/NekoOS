@@ -1,4 +1,4 @@
-"""Replay a synthetic four-boot report, without launching a VM or opening disks."""
+"""Replay real and synthetic four-boot reports without launching VMs or opening disks."""
 import copy
 import json
 from pathlib import Path
@@ -40,6 +40,18 @@ def example():
 
 
 class Replay(unittest.TestCase):
+    def test_completed_live_trial(self):
+        source = ROOT / 'docs/validation/space-iso-test-disks-firmware-2026-12-29-guest.json'
+        data = json.loads(source.read_text())
+        summary = report.validate(data)
+        self.assertEqual(summary['disk_checks'], 12)
+        self.assertEqual(summary['partition_checks'], 36)
+        self.assertEqual(summary['udisks_denials'], 24)
+        self.assertEqual(summary['iso_sha256'], 'a965f45db55633e1b04ba9873459be195842249799da9deae48c6f1eed8fccf4')
+        self.assertEqual({x['format'] for x in data['archives_uefi_usb']['files']}, {'zip', '7z'})
+        self.assertTrue(data['catalog_search_bios_cd'])
+        self.assertEqual([x['written_bytes'] for x in data['guest_storage']], [0] * 8)
+
     def test_device_names_are_data_only_and_boot_order_is_fixed(self):
         with tempfile.TemporaryDirectory() as name:
             path = Path(name) / 'live.json'

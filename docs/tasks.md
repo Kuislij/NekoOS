@@ -4,8 +4,10 @@
 
 **Продолжить сейчас** — [№79](https://github.com/Kuislij/NekoOS/issues/79).
 Для [№79](validation-storage-2026-12-29.md) измерены сборки, установка
-и возврат с документом, проверена докачка при обрыве. Продолжить с
-отказов, обновления системы и Live. В [№81](validation-catalog-2026-12-29.md)
+и возврат с документом, проверена докачка при обрыве, отказы и Live.
+Сравнить способы копирования системных дисков и повторить измерение
+Live после изменения прав каталога публикации. В [№37](live-iso.md)
+прошли четыре загрузки с тремя GPT-дисками. В [№81](validation-catalog-2026-12-29.md)
 завершены 48 запусков, сверка плана Xfce с CLI и смена источника.
 По №78 после [40 загрузок с Thunar](validation-session-2026-12-29.md) и
 [120 с двумя initramfs](validation-session-initrd-2026-12-29.md) оставлены
@@ -129,7 +131,6 @@ DLL, подпись, запуск C# с Wine Mono и удаление. До вк
 
 | Задача | Приоритет | После |
 | --- | --- | --- |
-| [#37 · Расширить проверку Live ISO на разделы GPT, EFI, swap и несколько типов дисков](https://github.com/Kuislij/NekoOS/issues/37) | P1 | — |
 | [#45 · Упростить получение проверенного Live ISO из GitHub Actions на Windows](https://github.com/Kuislij/NekoOS/issues/45) | P1 | — |
 | [#46 · Проверить обновление Live-флешки простым копированием ISO через Ventoy](https://github.com/Kuislij/NekoOS/issues/46) | P1 | 37 |
 | [#41 · Проверить загрузку с USB на оборудовании и отдельно спланировать Secure Boot](https://github.com/Kuislij/NekoOS/issues/41) | P1 | 37 |
@@ -228,6 +229,7 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#32 · Интегрировать EXE, MSI и установленные программы в Thunar и меню Xfce](https://github.com/Kuislij/NekoOS/issues/32) | P1 | 19, 20, 29, 30 |
 | [#35 · Отделить готовность локального рабочего стола от доступности внешнего сайта](https://github.com/Kuislij/NekoOS/issues/35) | P1 | — |
 | [#36 · Измерить загрузку, отзывчивость, память и место на диске до оптимизаций](https://github.com/Kuislij/NekoOS/issues/36) | P1 | — |
+| [#37 · Расширить проверку Live ISO на разделы GPT, EFI, swap и несколько типов дисков](https://github.com/Kuislij/NekoOS/issues/37) | P1 | — |
 | [#38 · Разделить вход разработчика, Live-сеанс и установленную пользовательскую систему](https://github.com/Kuislij/NekoOS/issues/38) | P1 | — |
 | [#39 · Проверить звук, подключение к сети и настройки экрана в Xfce](https://github.com/Kuislij/NekoOS/issues/39) | P1 | — |
 | [#42 · Управлять обновлениями и восстановлением из понятного графического интерфейса](https://github.com/Kuislij/NekoOS/issues/42) | P2 | 6, 8, 9 |

@@ -226,7 +226,10 @@ MSI, дополнительная DLL, прерывания, ремонт и о�
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client`, `bash os arch test-archives` и
-`bash os arch iso test --no-build --headless --timeout 900 --apps --archives`.
+`bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks`.
+В [№37](docs/live-iso.md) проверены три одновременных диска GPT и
+четыре способа загрузки. Перед выгрузкой сверяйте `iso report`
+с коммитом и `--check-artifact` на том же комплекте.
 Остальные источники моделируются в тестах. Не смешивайте доступы из
 карточки с доказанной изоляцией. В Live Ristretto предустановлен.
 
