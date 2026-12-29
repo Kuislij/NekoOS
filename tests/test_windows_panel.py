@@ -13,9 +13,9 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / 'compat/windows/desktop'
-sys.path[:0] = [str(ROOT / 'tools'), str(DESKTOP)]
+sys.path[:0] = [str(ROOT / 'tools'), str(ROOT)]
 import windows_preview_bundle as bundle
-import panel
+from compat.windows.desktop import panel
 
 
 PLAN = '\n'.join(['state=disabled', 'bytes=1000', 'installed=5000', 'needed=6000',
