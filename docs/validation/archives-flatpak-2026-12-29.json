@@ -1,0 +1,86 @@
+{
+  "base_sha256": "6bcf1bca6b26c7e2586a380cb95c2f0abe166a127e219c124c720b5ca1308019",
+  "cancelled_before_install": true,
+  "editor": {
+    "after": "b97765084ffe28366e126533ebae38fc2420f5997c863c45548e5019df60964b",
+    "before": "450dd6e10260e53bdb373cdea688771861de824f5a78539f59809c0165d9b46b",
+    "id": "org.xfce.mousepad",
+    "portal": {
+      "file": "read-write",
+      "neighbour": "denied",
+      "network_interfaces": [
+        "lo"
+      ],
+      "revoked": "denied"
+    },
+    "writes": [
+      "arch",
+      "flatpak-0.7.0",
+      "flatpak-0.7.1",
+      "arch"
+    ]
+  },
+  "files_preserved": true,
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "arch/airootfs/usr/local/bin/neko-update": "a6a0e3322283eacfcaecf0bcc6a07422e2be28c459717b9405356604e0fe16fc",
+    "arch/airootfs/usr/local/lib/nekoos/apps/99-neko-update.rules": "ac5943f89da8b23aa903bdff48858c1ffda3a21fd719d9ccac9527596738de52",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "974808e5b21788f3ae195e7a7d270f59c1133292884f9026f5cb7fc2145471bf",
+    "arch/airootfs/usr/local/lib/nekoos/apps/build.sh": "0bc753c829ecf1f837d3c340f77ed7312733277750a7f83f1e97af2ab7c503b7",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "bf8a65a536744412894e854197ca4555cb43e5f4b48ec18cb5e47cd305319989",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_store.py": "fc6e11279faf7550045ecc374f9e46b982c8aa2e53173e6a6a192d918bb77eba",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_window.py": "067c59cc00f6f3fa958f4ab6bda66cc7b4044316a80694a402081c4d1aa65b93",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "8726494f8bcb5b659d322dd1d86cb049d09a6cfc71fa51d7458f5856f2055815",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "7d31690324c2eb5794ec8e664ce3b4bee13ad8edf5d13ce642eae77fce7608e3",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_flatpak.py": "18569b8dab77297276929d8776b5d4ffa9fa8ff8ce816e140fbafff1ad0d05be",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_managed.py": "de9b473a1ebf81e46d3ba8c40504bacce54753f0e267b9a6839aa69b5b744404",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_session.py": "5c10e5c288606e2d9de5bfe7e3f564635da94b4d0b20b894eec97eae72769ff5",
+    "arch/airootfs/usr/local/lib/nekoos/apps/session.desktop": "625e4543c552d4180385e22be242f29a5c886256684bec2c8d18287a36a3aa17",
+    "arch/airootfs/usr/local/lib/nekoos/packages.sh": "e4d7d2d1fc5464fe3dac3a94daf9743d0aa8c62606eab03b36cc5e1a7f825114",
+    "arch/airootfs/usr/share/applications/neko-apps.desktop": "10848210901caf54c03c0a78af1d82505d8936104a03f7447c9bece0dd94c7b8",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch-update.sh": "c09ddeb9ffa42001f1006aada08d7ab0eceb05efb63cebc3c56b3178d9a76641",
+    "scripts/arch.sh": "483e4043418e7f257f8c3a7ddf7c050df205083a7bf87cbd6b4cb1196aaa4244",
+    "tools/arch_apps_test.py": "b84e067f276b1a49d186d59a8fbb32e4c883e74512e9dc33502d46e0f80a36b3",
+    "tools/arch_boot_test.py": "1f9d0b95fae12c25b9c7994a0545cb0df3dc545c4ad5708903b868ea79334caf",
+    "tools/arch_cache.py": "dd4f44cd7b9fd4ba5f868eab81debe24e5ab9e60baa16d009ff7c19de11fbd75",
+    "tools/arch_center_test.py": "581b68ea8b0c5ea2157937812138ce4985e046ccba5d42fd2c26a41b939a388e",
+    "tools/arch_disk_test.py": "3c8fa92c6ac957f3f39921f3fb75782ffce617c50530278c053b92e0093dbc44",
+    "tools/arch_flatpak_test.py": "a8ddd22e29e95bae54a61fadf77faa47f78c0ac08c129ebac8ce4bf20fafe357",
+    "tools/arch_managed_apps.py": "0b7a5762cedfa8b842b6cecc803eb9912bee0759f0c4458aa63f2dc36c859cbe",
+    "tools/arch_managed_apps_test.py": "c66f77bf38f2e0a89475496b4c05d7d9680020be8743aee559cd3d9a74bb1f04",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_stage_app.sh": "f0ceebebe903e3454d828591f5f167a1e329506097a329b21f6840a913e41c43",
+    "tools/arch_storage.py": "e7ab8b5db88cb0061c65e7a509d665ec72056cd53dfb9b09971cf46b2fa38024",
+    "tools/arch_update.py": "3790dedab80d405202eed60c4da5cf8a91fc103c26a71c2a05dbc65b90d541c2",
+    "tools/arch_update_center.py": "73192d25db47697fea76d1fe3e4f53a2d2be0e320098dcad20b5427f3d91e78f",
+    "tools/arch_update_window.py": "4b8102c5ec3c3de12d52b9f899ecc6bfdabe3b262d20a29be92091099043285b",
+    "tools/arch_update_window_test.py": "a4586ffe09dfd82e9975f6a08c46c438e6600248914753f187e8561958a6fe13",
+    "tools/arch_vm.py": "8ed4bf48e32b1c67250e1136e877f77a0fb680bab9043540e97eed97255d69c0"
+  },
+  "offline_first_attempt": true,
+  "platform": {
+    "cleanup": true,
+    "language": "/ru",
+    "ref": "runtime/org.freedesktop.Platform/x86_64/26.08",
+    "retained_while_used": true
+  },
+  "profiles_preserved": true,
+  "result": "passed",
+  "support": {
+    "approval_sha256": "355dcc0839d2a8bfedcf841c0523c5e97c53a3809e6a0389176884ca28f68d82",
+    "id": "org.nekoos.FlatpakSupport",
+    "inventory_sha256": "21757d3768b4972e902caaea86d0d7d313931e34bbb733e1ebef32c4d7830159",
+    "verified_packages": 35,
+    "version": "1:1.18.4-1"
+  },
+  "viewer": {
+    "id": "org.xfce.ristretto",
+    "menu_after_rollback_and_return": true,
+    "version": "0.14.1"
+  }
+}
