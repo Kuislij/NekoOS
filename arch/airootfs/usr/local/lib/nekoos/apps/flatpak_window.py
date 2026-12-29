@@ -1,7 +1,9 @@
 """GTK source chooser. All state, reviews and changes use the same functions as neko-apps."""
 from pathlib import Path
 import subprocess
+import sys
 import threading
+import traceback
 
 import gi
 gi.require_version('Gtk', '3.0')
@@ -225,10 +227,12 @@ class Window:
                                          progress=lambda *args: GLib.idle_add(self.transfer, *args),
                                          cancellable=self.cancellable)
         except Exception as exc:
+            diagnostic(action, 'apply' if ticket else 'plan', exc)
             error = str(exc) if isinstance(exc, RuntimeError) else 'Не удалось выполнить операцию. Нажмите F5.'
         try:
             current = adapter.state(self.client, self.identity)
         except Exception as exc:
+            diagnostic(action, 'refresh', exc)
             error = error or (str(exc) if isinstance(exc, RuntimeError) else 'Не удалось проверить источник.')
         GLib.idle_add(self.ready, current, action, result, error)
 
@@ -291,6 +295,14 @@ class Window:
             info = 'Доступных проверенных обновлений нет.'
         self.status.set_text(info)
         return False
+
+
+def diagnostic(action, phase, exc):
+    # Keep identifiers, paths, tickets, documents and raw library messages out of diagnostics.
+    frames = [f'{Path(frame.f_code.co_filename).stem}.{frame.f_code.co_name}:{line}'
+              for frame, line in traceback.walk_tb(exc.__traceback__)
+              if Path(frame.f_code.co_filename).name in ('flatpak_window.py', 'neko_flatpak.py', 'flatpak_store.py')]
+    print('neko-flatpak', action, phase, type(exc).__name__, *frames, file=sys.stderr, flush=True)
 
 
 def run(client, identity):

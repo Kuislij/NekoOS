@@ -278,8 +278,11 @@ class TransactionTests(unittest.TestCase):
         item.get_commit.return_value = old_translation
         with self.assertRaisesRegex(RuntimeError, old_translation[:12]):
             self.request(action='update')
+        item.get_subpaths.return_value = []
+        with self.assertRaisesRegex(RuntimeError, store.SUBSET):
+            self.request(action='update')
         self.trans.ops = [operation(REF, LATEST, kind='update')]
-        with self.assertRaises(RuntimeError):
+        with self.assertRaisesRegex(RuntimeError, store.INCOMPLETE):
             self.request(action='update')
         self.backend.installed.return_value = {}
         self.trans.ops = [self.runtime, operation(REF, PREVIOUS)]

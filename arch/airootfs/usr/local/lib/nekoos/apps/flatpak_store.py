@@ -62,6 +62,8 @@ REVIEW = 'Сборка, зависимости или разрешения из�
 NETWORK = 'Источник не ответил. Проверьте сеть и повторите запрос.'
 SPACE = 'Недостаточно места в домашней папке для загрузки, установки и резерва Flatpak.'
 CHANGED = 'План изменился. Откройте его заново и проверьте версии и размеры.'
+SUBSET = 'Не совпадает состав перевода. Нужен проверенный набор /ru.'
+INCOMPLETE = 'План Flatpak неполный. Проверьте приложение, переводы и общую платформу.'
 
 
 def require(condition, reason=REVIEW):
@@ -265,7 +267,9 @@ class Store:
                 digest = item.get_commit()
                 require(isinstance(digest, str) and CHECKSUM.fullmatch(digest))
                 if key in RUSSIAN:
-                    require(item.get_subpaths() == ['/ru'] and digest in (RUSSIAN[key][0], PREVIOUS_RU.get(key)))
+                    require(item.get_subpaths() == ['/ru'], SUBSET)
+                    require(digest in (RUSSIAN[key][0], PREVIOUS_RU.get(key)),
+                            f'Неизвестный перевод {digest[:12]}. Нужна проверка NekoOS.')
                 elif key != RUNTIME:
                     identity = item.get_name()
                     require(key == ref(identity) and digest in BUILDS[identity])
@@ -328,27 +332,29 @@ class Store:
         for item in transaction.get_operations():
             key, remote = item.get_ref(), item.get_remote()
             kind = item.get_operation_type().value_nick
-            require(key in allowed)
+            require(key in allowed, 'В плане Flatpak есть лишняя или повторная зависимость.')
             allowed.remove(key)
             if operation in ('remove', 'cleanup'):
                 require(kind == 'uninstall' and key in before and key in expected)
                 digest = before[key]
                 size = footprint = 0
             else:
-                require(remote == SOURCE and kind in ('install', 'update') and (kind == 'update') == (key in before))
+                require(remote == SOURCE, TRUST)
+                require(kind in ('install', 'update') and (kind == 'update') == (key in before), CHANGED)
                 digest = item.get_commit()
                 require(isinstance(digest, str) and CHECKSUM.fullmatch(digest))
                 if key in extra:
-                    require(item.get_subpaths() == ['/ru'])
+                    require(item.get_subpaths() == ['/ru'], SUBSET)
                     require_current(key, digest, RUSSIAN[key][0])
                 else:
-                    require(not item.get_subpaths())
+                    require(not item.get_subpaths(), 'Flatpak предложил только часть приложения или платформы.')
                 if key == ref(identity):
                     require_current(key, digest, next(iter(BUILDS[identity])))
-                    require(item.get_metadata() is not None)
+                    require(item.get_metadata() is not None, 'Не удалось прочитать разрешения приложения.')
                     parse_metadata(identity, item.get_metadata().to_data()[0])
                 size, footprint = item.get_download_size(), item.get_installed_size()
-                require(0 < size < 2**32 and 0 < footprint < 2**33)
+                require(0 < size < 2**32 and 0 < footprint < 2**33,
+                        'Flatpak не подтвердил объём загрузки или установки.')
             entry = {'action': kind, 'ref': key, 'commit': digest, 'download_bytes': size,
                      'installed_bytes': footprint}
             if key in extra and kind != 'uninstall':
@@ -356,9 +362,9 @@ class Store:
                              download_bytes=0, installed_bytes=RUSSIAN[key][1])
             rows.append(entry)
         planned = {r['ref'] for r in rows}
-        require(extra <= planned and (operation == 'update' or expected <= planned))
+        require(extra <= planned and (operation == 'update' or expected <= planned), INCOMPLETE)
         if operation in ('install', 'update'):
-            require(RUNTIME in before or RUNTIME not in allowed)
+            require(RUNTIME in before or RUNTIME not in allowed, INCOMPLETE)
         return rows
 
     def transact(self, identity, operation, generation, *, reviewed=None, progress=None, cancellable=None):

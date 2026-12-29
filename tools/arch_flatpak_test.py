@@ -331,10 +331,11 @@ review ctrl+u Обновление Ristretto
    .replace('@NEW@', VIEWER_NEW).replace('@NEXT@', LOCALE_NEW), 'same-version')
     ui.step('SAME_VERSION_UPDATE', r'''
 accept Ristretto
+grep -F 'neko-flatpak ' "$log" || true
 neko-apps flatpak status "$viewer" --json | python3 -c 'import json,sys;p=json.load(sys.stdin)
 assert p["selected"]=="flatpak" and p["flatpak"]=="0.14.1" and len(p["installed"])==6,p
-assert p["installed"]["app/org.xfce.ristretto/x86_64/stable"]=="@NEW@"
-assert p["installed"]["runtime/org.xfce.ristretto.Locale/x86_64/stable"]=="@NEXT@"'
+assert p["installed"]["app/org.xfce.ristretto/x86_64/stable"]=="@NEW@",p["installed"]
+assert p["installed"]["runtime/org.xfce.ristretto.Locale/x86_64/stable"]=="@NEXT@",p["installed"]'
 finish Ristretto
 '''.replace('@NEW@', VIEWER_NEW).replace('@NEXT@', LOCALE_NEW))
     ui.step('REMOVE_EDITOR', r'''
