@@ -219,6 +219,21 @@ class GuestReplay(unittest.TestCase):
 
 
 class StorageReplay(unittest.TestCase):
+    def test_recorded_space_fault_used_the_same_data_for_both_copy_methods(self):
+        protected = []
+        for suffix, tag, method in [('', 'nospace', 'plain'), ('-compact', 'smaller', 'zstd')]:
+            base = ROOT / f'docs/validation/space-test-space{suffix}-{tag}-2026-12-29'
+            host = report.validate(json.loads(base.with_suffix('.json').read_bytes()))
+            host['checked_git'] = False
+            receipt = base.with_name(base.name + '-result.json')
+            report.attach_scenario(host, receipt)
+            data = json.loads(receipt.read_bytes())
+            protected.append(data['confirmed_unchanged_sha256'])
+            self.assertEqual(data['system_copy']['method'], method)
+            self.assertEqual(data['system_copy']['virtual_bytes'], 32 * 1024**2)
+            self.assertEqual(data['copy_budget_bytes'], 2 * 1024**2)
+        self.assertEqual(protected[0], protected[1])
+
     def test_exact_functional_outcome_cannot_be_substituted_for_a_trace_or_guest_counters(self):
         data = dict(result='passed', inputs_sha256={'tools/arch_space_test.py': '0' * 64},
                     preflight_refused=True, activation_refused=True, fallback_removal_refused=True,
