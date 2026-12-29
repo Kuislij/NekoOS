@@ -68,7 +68,7 @@ def qemu_command(iso, headless=False, usb=False, firmware=None, qmp=None, probe=
         command += ['-drive', f'if=pflash,format=raw,unit=0,readonly=on,file={quote(code)}',
                     '-drive', f'if=pflash,format=raw,unit=1,file={quote(variables)}']
     if qmp is not None:
-        command += ['-qmp', f'unix:{qmp},server=on,wait=off']
+        command += ['-qmp', f'unix:{quote(vm.unix_socket(qmp))},server=on,wait=off']
     return command
 
 
@@ -77,8 +77,10 @@ test "$(cat /usr/share/nekoos/live-mode)" = ephemeral-live
 test "$(findmnt -n -o FSTYPE /)" = overlay
 grep -q 'archisobasedir=neko' /proc/cmdline
 test ! -e "$HOME/neko-live-check"
-test "$(printf 'neko\n' | sudo -S -p '' blkid -s LABEL -o value /dev/vda)" = NEKO_ISO_PROBE
-if findmnt -rn -S /dev/vda | grep -q .; then exit 1; fi
+probe=$(readlink -e /dev/disk/by-label/NEKO_ISO_PROBE)
+test -b "$probe"
+test "$(printf 'neko\n' | sudo -S -p '' blkid -s LABEL -o value "$probe")" = NEKO_ISO_PROBE
+if findmnt -rn -S "$probe" | grep -q .; then exit 1; fi
 test "$(systemctl is-enabled sshd.service 2>/dev/null || true)" = masked
 systemctl is-active --quiet neko-live-font-cache.service
 test "$(systemctl show -p Result --value neko-live-font-cache.service)" = success
@@ -154,7 +156,7 @@ def check_live_network(guest):
             time.sleep(delay)
 
 
-def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False):
+def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disks=False):
     build = vm.safe_directory(root / 'build/archiso', create=True)
     logs = vm.safe_directory(root / 'build/logs', create=True)
     previews = vm.safe_directory(root / 'out/previews', create=True)
@@ -170,6 +172,15 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False):
             stream.truncate(64 * 1024 * 1024)
         subprocess.run(['mkfs.ext4', '-F', '-q', '-m', '0', '-L', 'NEKO_ISO_PROBE', str(probe)], check=True)
         before = vm.sha256_file(probe)
+        partitions = []
+        disk_modes = {}
+        if disks:
+            import arch_live_disks as guards
+            guards.preflight()
+            disk_inputs = {name: vm.sha256_file(root / name) for name in
+                           ('tools/arch_vm.py', 'tools/arch_iso.py', 'tools/arch_live_disks.py',
+                            'tools/arch_live_guest.py', 'scripts/arch-iso.sh')}
+            partitions = [guards.create(work, bus) for bus in guards.BUSES]
         network = {}
         samples = []
         extracted = None
@@ -178,6 +189,8 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False):
             qmp_path = work / 'qmp.sock'
             qmp_path.unlink(missing_ok=True)
             command = qemu_command(iso, headless, mode.endswith('usb'), firmware, qmp_path, probe, test=True)
+            for drive in partitions:
+                command.extend(drive.arguments())
             log = logs / f'arch-iso-test-{mode}.log'
             print(f'Проверяю Live ISO: {mode}', flush=True)
             with vm.Guest(command, log, timeout=timeout) as guest:
@@ -190,6 +203,8 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False):
                     guest.wait_for_shell()
                     guest.check(LIVE_CHECK, 'NEKO_LIVE_ROOT_READY')
                     guest.check(vm.DESKTOP_CHECK, 'NEKO_LIVE_DESKTOP_READY')
+                    if partitions:
+                        disk_modes[mode] = {'desktop': guards.guest_check(guest, partitions, 'desktop')}
                     samples.append(vm.guest_storage(guest, mode + '-desktop'))
                     network[mode] = check_live_network(guest)
                     guest.check('test -s /usr/share/licenses/nekoos-archiso-templates/LICENSE\n'
@@ -226,15 +241,25 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False):
                     guest.check('attempt=0\nwhile ! test -d "$HOME/neko-live-check"; do\n'
                                 'attempt=$((attempt+1)); test "$attempt" -lt 60; sleep 1\ndone\n'
                                 'test -O "$HOME/neko-live-check"\n'
-                                'printf "Live data is temporary\\n" > "$HOME/neko-live-check/note.txt"',
+                                'printf "Live data is temporary\\n" > "$HOME/neko-live-check/note.txt"\n'
+                                'test "$(cat "$HOME/neko-live-check/note.txt")" = "Live data is temporary"',
                                 'NEKO_LIVE_KEYBOARD_READY')
                     guest.qmp.screenshot(previews / f'arch-live-{mode}.png')
+                    if partitions:
+                        disk_modes[mode]['access'] = guards.guest_check(guest, partitions, 'access')
                     if apps and mode == 'bios-cd':
                         guest.check(CATALOG_CHECK, 'NEKO_LIVE_APPS_READY')
                         guest.qmp.screenshot(previews / 'arch-live-apps.png')
                     if archives and mode == 'uefi-usb':
                         extracted = archive_test.exercise(guest, previews, 'arch-live-archives')
                     samples.append(vm.guest_storage(guest, mode + '-end'))
+                    if partitions:
+                        recorded = disk_modes[mode]
+                        recorded['end'] = guards.guest_check(guest, partitions, 'end')
+                        if recorded['end'] != recorded['desktop']:
+                            raise RuntimeError('Live device identity changed during the session')
+                        stats = guest.qmp.execute('query-blockstats')
+                        recorded['qmp'] = {disk.bus: disk.counters(stats) for disk in partitions}
                     guest.poweroff()
                 except Exception:
                     if guest.qmp is not None and guest.process.poll() is None:
@@ -245,12 +270,25 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False):
                     raise
             if vm.sha256_file(probe) != before:
                 raise RuntimeError(f'Live {mode} changed the test internal disk')
+            if partitions:
+                disk_modes[mode]['after_sha256'] = {disk.bus: disk.unchanged() for disk in partitions}
             if firmware is not None:
                 (work / 'OVMF_VARS.fd').unlink()
+        if vm.sha256_file(iso) != iso_hash:
+            raise RuntimeError('ISO changed while the Live tests were running')
         summary = {'result': 'passed', 'iso_sha256': iso_hash,
                    'boot_modes': list(MODES), 'internal_probe_sha256': before,
                    'internal_disk_unchanged': True, 'live_state_reset_between_boots': True,
                    'catalog_search_bios_cd': apps, 'network': network, 'guest_storage': samples}
+        if partitions:
+            if any(vm.sha256_file(root / name) != digest for name, digest in disk_inputs.items()):
+                raise RuntimeError('Live disk test sources changed')
+            summary['internal_gpt'] = {
+                'fixtures': {disk.bus: dict(serial=disk.identifier, partitions=disk.partitions,
+                                            before_sha256=disk.sha256) for disk in partitions},
+                'negative_control': 'one byte changed, detected and restored on each fixture before first boot',
+                'modes': disk_modes,
+                'inputs_sha256': disk_inputs}
         if archives:
             if not extracted:
                 raise RuntimeError('Live USB archive check did not run')
@@ -269,6 +307,7 @@ def main(argv=None):
     parser.add_argument('--usb', action='store_true')
     parser.add_argument('--apps', action='store_true', help='also open the application catalog in Xfce')
     parser.add_argument('--archives', action='store_true', help='also open and extract ZIP and 7z in Thunar')
+    parser.add_argument('--disks', action='store_true', help='test disposable GPT disks on virtio, SATA and NVMe')
     parser.add_argument('--timeout', type=int, default=900)
     args = parser.parse_args(argv)
     if sys.platform != 'linux' or os.geteuid() == 0 or str(ROOT).startswith('/mnt/'):
@@ -279,8 +318,13 @@ def main(argv=None):
         parser.error('--apps is a Live ISO test option')
     if args.archives and args.action != 'test':
         parser.error('--archives is a Live ISO test option')
+    if args.disks and args.action != 'test':
+        parser.error('--disks is a Live ISO test option')
     if args.action == 'test' and (args.uefi or args.usb):
         parser.error('ISO test always checks both firmwares and both media types')
+    if args.disks:
+        import arch_live_disks
+        arch_live_disks.preflight()
     build = vm.safe_directory(ROOT / 'build/archiso', create=True)
     # Same lock as publication: do not replace an ISO while QEMU reads it.
     if not os.path.lexists(ROOT / 'out/arch/iso'):
@@ -297,7 +341,7 @@ def main(argv=None):
                 raise RuntimeError(f'Missing host tool: {tool}')
         with vm.file_lock(build / '.vm.lock'):
             if args.action == 'test':
-                test_iso(iso, args.headless, args.timeout, apps=args.apps, archives=args.archives)
+                test_iso(iso, args.headless, args.timeout, apps=args.apps, archives=args.archives, disks=args.disks)
             else:
                 print('NekoOS Live: файлы сеанса временные; пользователь и пароль — neko.', flush=True)
                 with tempfile.TemporaryDirectory(prefix='live-run-', dir=build) as directory:
