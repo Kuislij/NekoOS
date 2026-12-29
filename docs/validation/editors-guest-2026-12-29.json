@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "suite": "neko-documents-1",
+  "result": "passed",
+  "network": "none",
+  "system_sha256": "0cedca20b3d52dfc421062d506374a2a43f9e01ec60f64a481ef197cead5af8e",
+  "packages_sha256": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+  "inputs": {
+    "compat/windows/documents/desktop.py": "277a23b34380bcc11d5b6b2cb3848fd40dc5e94386d30733ba005aa9b28a828e",
+    "compat/windows/documents/prompt.c": "412722bc0c345d8dc1f70973f43cbb259dde902f0a9a9d4316114e99c32a7089",
+    "compat/windows/documents/neko-documents.desktop": "1b90511887d0c73c401809fd5860fec1a184d6c0e4b0718bc51c58518e26a650",
+    "tools/arch_window_access_guest.py": "8416b2cea883356bd8318ef4fab895ade34c3a320c5acc49195d263771954fa5",
+    "tools/arch_document_guest.py": "78964221d8431f5a5a6f2820ab643e942d19fb1f62311b2514409d4e1f42584d",
+    "tools/arch_document_checks.py": "46991c15e2acdfd28b24c09045ebb144b1776da9c172b357ef870d224c1b47f1",
+    "tools/windows_documents.py": "bf14c543592f84c4ae51f4ae51629f73669b233785d2535d87324a8b3b707d5e",
+    "tools/arch_windows_documents.py": "4824860104098c20dbc394019c521b410861d84dddfc93399056998298cd0661",
+    "tools/arch_windows_profiles.py": "9e6aacb0cbeb7ca9c15219a235144797a4bd8152208240ce76a4bf0fe3dc4548",
+    "tools/arch_windows_kit.py": "099590001e86afa09f62f743d5b4bc13aef4d269a11dd57688d33bc83c411888",
+    "tools/arch_snapshot.py": "a237813520a98abd3e3d58a1826707569d7049a17c01f9386479b57cbfafabcd",
+    "tools/arch_window_packages.py": "347bc83c96dc57d6c2d71aa98c14b14df603442c36623e242a7ee3dc80fe50c0",
+    "tools/arch_windows_test.py": "7cadf4661accd7ad696f1c7fd5e3fe4147c0eb7c4778a08e80218308591a92c3",
+    "tools/arch_windows_runner.py": "cc6b8c3c65916329327fb759ee2d1090387cf81de727b86a07dc18e05fb1a384",
+    "tools/arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a",
+    "docs/validation/editors-windows-2026-12-29.json": "b422e83efbeec029c66af41fa3a369ebe91d48f2096b1d1d09af00ef308db248",
+    "compat/windows/documents/Cargo.toml": "5fb107f81400100208001cb8ded135ab180ad16ca83aa75b5273e61e7b76e988",
+    "compat/windows/documents/Cargo.lock": "bdd6301c4c2660cb218e32066a3352961368c092eb2a6edcdb3bd30c9f9eb6aa",
+    "compat/windows/documents/src/main.rs": "4ba4bbfcb615ffecf3c2ed66366944b47f728ecc4d7dfad869997420d63c027d",
+    "compat/windows/documents/src/anchor.rs": "77c4c687f63ab5320300b3b87c0fe77990e167d8afa14c4d4a996f5ef5b70c3b",
+    "compat/windows/documents/src/tests.rs": "69b74783ce375af5c12e9d3a7a0016c2d8c687dc924a2e2c23b04c91cab45eed",
+    "compat/windows/probes/documents/direct.c": "2c300ddcd699c69b06e37a92eced8fe1634fafdaa890150e5b57dbc7768f268a",
+    "compat/windows/probes/documents/document.h": "bd9f5bed150c24e5f4dfcde4f771ab9e5540023e8a01136a88367bee11cfb4b8",
+    "compat/windows/probes/documents/swap.c": "6560c3d179ed442c3b16c8190b87093461affdce6d9fa2222e7d81059a7ef5b5"
+  },
+  "qa_packages": {
+    "ntsync-autoload-1-1-any.pkg.tar.zst": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+    "wine-11.18-1-x86_64.pkg.tar.zst": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53",
+    "wine-11.17-1-x86_64.pkg.tar.zst": "d251b09f2c7a46b5c434b3b3830c8e0632aeadfff4de9ce7aa0ea0a887f89285",
+    "xorg-server-xephyr-21.1.24-1-x86_64.pkg.tar.zst": "7df2a07fd8722b72e1bc0cb1ef957819289fc612d7a09c9e974e7f3c954b5828",
+    "xcb-util-image-0.4.1-3-x86_64.pkg.tar.zst": "c77aec71c7fc172a8b6cf8af98ff9886fc290f7fc5715ec4cc9591842491e075",
+    "xcb-util-renderutil-0.3.10-2-x86_64.pkg.tar.zst": "4855eaf033ec72f27cce311ebf4b7c9bd8518c73ee3a372bd9b1cf7baaafa4dd",
+    "xcb-util-wm-0.4.2-2-x86_64.pkg.tar.zst": "aa4becb215290dc33fcf2938b4e5604fceaf1189e4d2d5688861001413fc888c",
+    "xcb-util-keysyms-0.4.1-5-x86_64.pkg.tar.zst": "312213911881c0742e2a825432feac761e863945b74bb3a6daca97a99778d35e"
+  },
+  "editors": {
+    "x86": {
+      "Direct.exe": "012088584ab44d5506021f0d97c95e86116754956834d8c1982068cdfde9d045",
+      "Swap.exe": "4c5de40c858297353d3b51a49b14b37d10acd91a047913e8be56f97e16c2b66f"
+    },
+    "x64": {
+      "Direct.exe": "c7cbade7c367505b489bd23fd6092fb410eaedc73aed3dfae2486df6932e9bc5",
+      "Swap.exe": "93b0aaa464058ad7d27bb1b24f6fe55bcf8cd76f27c885ef4f70996a3a0a5df3"
+    }
+  },
+  "checks": [
+    [
+      "cancel",
+      "read",
+      "project",
+      "direct",
+      "replace",
+      "locked",
+      "locked-posix",
+      "conflict",
+      "link",
+      "revoked",
+      "crash",
+      "limited",
+      "enospc"
+    ]
+  ],
+  "phases": [
+    {
+      "boot": "19f52ce4-12e6-451a-8d53-de012b60f252",
+      "phase": "prepare",
+      "runtime": "wine 11.17-1",
+      "uid": 1000
+    },
+    {
+      "boot": "c0c81f9f-0264-4f2d-a4b4-d5d44ed9f8a1",
+      "phase": "switch",
+      "runtime": "wine 11.18-1",
+      "uid": 1000
+    },
+    {
+      "boot": "085a89f3-1036-4eb4-93d8-453542edb1d0",
+      "phase": "return",
+      "runtime": "wine 11.17-1",
+      "uid": 1000
+    }
+  ],
+  "events": [
+    {
+      "arch": "x86",
+      "before": "855c61fbdfb23eb0d97271ddce963d80f1f8ce75d7bbbbc9e33ab05e40b53400",
+      "case": "direct",
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+      "exe": "Direct.exe",
+      "exit": 0,
+      "first": "saved",
+      "mode": "edit",
+      "name": "Письмо 1.TxT",
+      "result": "saved",
+      "route": "thunar",
+      "status": {
+        "child_neighbor": 0,
+        "closed": 1,
+        "error": 0,
+        "exit": 0,
+        "flushed": 1,
+        "opened": 1,
+        "parent_neighbor": 0,
+        "reopened": 1,
+        "replaced": 0,
+        "written": 1
+      }
+    },
+    {
+      "arch": "x86",
+      "before": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+      "case": "read",
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+      "exe": "Direct.exe",
+      "exit": 17,
+      "mode": "read",
+      "name": "Письмо 1.TxT",
+      "result": "read-only",
+      "route": "handler",
+      "status": {
+        "child_neighbor": 0,
+        "closed": 0,
+        "error": 5,
+        "exit": 17,
+        "flushed": 0,
+        "opened": 0,
+        "parent_neighbor": 0,
+        "reopened": 0,
+        "replaced": 0,
+        "written": 0
+      }
+    },
+    {
+      "arch": "x64",
+      "before": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+      "case": "project",
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+      "exe": "Swap.exe",
+      "exit": 17,
+      "mode": "project",
+      "name": "Письмо 1.TxT",
+      "result": "read-only",
+      "route": "handler",
+      "status": {
+        "child_neighbor": 1,
+        "closed": 0,
+        "error": 5,
+        "exit": 17,
+        "flushed": 0,
+        "opened": 0,
+        "parent_neighbor": 1,
+        "reopened": 0,
+        "replaced": 0,
+        "written": 0
+      }
+    },
+    {
+      "arch": "x64",
+      "before": "855c61fbdfb23eb0d97271ddce963d80f1f8ce75d7bbbbc9e33ab05e40b53400",
+      "case": "conflict",
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+      "exe": "Swap.exe",
+      "exit": 0,
+      "first": "conflict",
+      "mode": "edit",
+      "name": "описание.TXT",
+      "result": "copied",
+      "route": "handler",
+      "status": {
+        "child_neighbor": 0,
+        "closed": 1,
+        "error": 0,
+        "exit": 0,
+        "flushed": 1,
+        "opened": 1,
+        "parent_neighbor": 0,
+        "reopened": 1,
+        "replaced": 1,
+        "written": 1
+      }
+    },
+    {
+      "arch": "x64",
+      "before": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+      "case": "copy",
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+      "exe": "Direct.exe",
+      "exit": 0,
+      "first": "copy",
+      "mode": "copy",
+      "name": "Письмо 1.TxT",
+      "result": "copied",
+      "route": "handler",
+      "status": {
+        "child_neighbor": 0,
+        "closed": 1,
+        "error": 0,
+        "exit": 0,
+        "flushed": 1,
+        "opened": 1,
+        "parent_neighbor": 0,
+        "reopened": 1,
+        "replaced": 0,
+        "written": 1
+      }
+    },
+    {
+      "arch": "x86",
+      "before": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+      "case": "return",
+      "document": "fe08d3bb3df7595ca872a09e3744561ab4d849ff28ddc5ec9a056d81501ff549",
+      "exe": "Swap.exe",
+      "exit": 0,
+      "first": "saved",
+      "mode": "edit",
+      "name": "Field notes.txt",
+      "result": "saved",
+      "route": "menu",
+      "status": {
+        "child_neighbor": 0,
+        "closed": 1,
+        "error": 0,
+        "exit": 0,
+        "flushed": 1,
+        "opened": 1,
+        "parent_neighbor": 0,
+        "reopened": 1,
+        "replaced": 1,
+        "written": 1
+      }
+    }
+  ],
+  "shots": [
+    "access",
+    "direct",
+    "replace",
+    "conflict",
+    "copy",
+    "return"
+  ],
+  "media": "027f9019b1a9cb02d36cd01bc5a1d279044e68f971b5a62e9e2134066cd72902",
+  "runner": {
+    "sources": {
+      "main.rs": "3e46f0b5b9e994a0cc625719ad51a4c9cf0d06ca57ea8698fc4d83e81f34ef19",
+      "cli.rs": "8873c8626055cd399f35835a16e41b7f84a4fd397f9f8a602349bf88f91dbb72",
+      "protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+      "runtime.rs": "c8a330d4a5b2a80649da17b8d0227145c3b14b0d5b310cc19a66db4f04cf5a4b",
+      "bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+      "lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6"
+    },
+    "build_ms": 1951,
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+    "mingw": "13-win32",
+    "outputs": {
+      "neko": {
+        "size": 504664,
+        "sha256": "ac6d6a0f86ea44884a67cc9f1de919a560289720529bc20766f21be23400fbd3"
+      },
+      "neko-win32.exe": {
+        "size": 16384,
+        "sha256": "b9159937582da8f05161a69edfac7fe8fb39b8ca6b0759becd1bc1c2e60a67e9"
+      },
+      "Lifecycle.exe": {
+        "size": 16896,
+        "sha256": "5e6fd66516d8e03e0154f4ace94086cf3d29865a61ed8ca0555e847ccd936f3a"
+      }
+    }
+  },
+  "broker": "508432bd45f392bcd6d400a3670ed22e2bf49d2a0a34eae38dae4477e3a4ee81"
+}

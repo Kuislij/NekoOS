@@ -8,6 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import windows_documents as documents
+import arch_windows_documents as guest
 
 
 class Reference(unittest.TestCase):
@@ -45,6 +46,46 @@ class Reference(unittest.TestCase):
                           valid.replace(b'0\n', b'4294967296\n'), valid + b'private path'):
             with self.assertRaises(ValueError):
                 documents.parse(malformed)
+
+
+class Desktop(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = json.loads((ROOT / 'docs/validation/editors-guest-2026-12-29.json').read_bytes())
+
+    def test_six_actions_on_the_same_documents_across_three_boots(self):
+        guest.verify(self.data)
+
+    def test_denials_replacement_conflict_and_return_are_required(self):
+        for case, field, value in (
+                ('direct', 'route', 'handler'),
+                ('read', 'status.error', 0),
+                ('direct', 'status.child_neighbor', 1),
+                ('project', 'status.parent_neighbor', 0),
+                ('conflict', 'first', 'denied'),
+                ('conflict', 'status.replaced', 0),
+                ('conflict', 'result', 'saved'),
+                ('copy', 'first', 'saved'),
+                ('return', 'document', documents.sha(documents.CONTENT)),
+                ('return', 'route', 'thunar')):
+            data = copy.deepcopy(self.data)
+            row = next(e for e in data['events'] if e['case'] == case)
+            if field.startswith('status.'):
+                row = row['status']
+            row[field.split('.')[-1]] = value
+            with self.subTest(case=case, field=field), self.assertRaises(RuntimeError):
+                guest.verify(data)
+
+    def test_missing_full_volume_check_and_reused_boot_are_rejected(self):
+        data = copy.deepcopy(self.data)
+        data['checks'][0].remove('enospc')
+        with self.assertRaises(RuntimeError):
+            guest.verify(data)
+        for field in ('boot', 'runtime'):
+            data = copy.deepcopy(self.data)
+            data['phases'][2][field] = data['phases'][1][field]
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                guest.verify(data)
 
 
 if __name__ == '__main__':

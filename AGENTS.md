@@ -168,6 +168,9 @@ MSI, дополнительная DLL, прерывания, ремонт и о�
 загрузках Xfce (`--local-files`). В [№84](docs/windows-components.md)
 прошли две версии NoteMath.dll обеих архитектур (`--components`).
 Тестовая DLL не подтверждает поставку сторонних Visual C++ и .NET.
+В [№85](docs/windows-documents.md) проверены два способа сохранения,
+конфликт с версией Linux и возврат к прежней среде (`--documents`).
+Разрешение `user.DOSATTRIB` относится только к приватному черновику.
 В [№82](docs/windows-trace.md) сопоставлены 936 событий. В [№90](docs/windows-native.md)
 два тестовых EXE x64 запущены без Wine. В [№91](docs/windows-pair.md)
 совпали 26 шагов Windows, собственной реализации и Wine. Проверены

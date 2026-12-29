@@ -91,6 +91,8 @@
 В [№82](windows-trace.md) совпали 936 событий с файлами и процессами.
 В [№90](windows-native.md) выполнены два собственных EXE x64 без Wine.
 Для собственной подсистемы продолжить с [№91](windows-pair.md).
+В [№85](windows-documents.md) проверены сохранение из тестовых редакторов,
+два варианта документа при конфликте и возврат старой среды.
 В [№83](windows-local.md) проверены новые переносимые EXE, мастер и MSI
 из Thunar. Для [№84](windows-components.md) остаётся выбор стороннего
 поставщика. До включения в основной системе пройти №88. Параллельно
@@ -102,7 +104,6 @@
 | Задача | Приоритет | После |
 | --- | --- | --- |
 | [#84 · Подбирать проверенные компоненты Visual C++ и .NET для Windows-программ](https://github.com/Kuislij/NekoOS/issues/84) | P1 | 50, 52, 60 |
-| [#85 · Сохранять правки Windows-редактора в выбранный документ NekoOS без доступа ко всему HOME](https://github.com/Kuislij/NekoOS/issues/85) | P1 | 32, 51 |
 | [#86 · Интегрировать отдельные окна и диалоги Windows-программ в Xfce с сохранением изоляции](https://github.com/Kuislij/NekoOS/issues/86) | P1 | 32, 51 |
 | [#91 · Поддержать совместную работу Windows-процессов и реестр в собственной подсистеме NekoOS](https://github.com/Kuislij/NekoOS/issues/91) | P1 | 51, 60, 82, 90 |
 | [#88 · Устанавливать и обновлять поддержку Windows-программ из центра приложений NekoOS](https://github.com/Kuislij/NekoOS/issues/88) | P1 | 25, 32, 51, 52, 60, 83 |
@@ -233,6 +234,7 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#78 · Ускорить готовность Xfce и сохранить отзывчивость при фоновой нагрузке](https://github.com/Kuislij/NekoOS/issues/78) | P1 | 35, 36 |
 | [#82 · Находить первый расходящийся шаг Win32 и NT на одном EXE в Windows и NekoOS](https://github.com/Kuislij/NekoOS/issues/82) | P1 | 28, 30 |
 | [#83 · Запускать незнакомые EXE и MSI по общему плану без правила для конкретной программы](https://github.com/Kuislij/NekoOS/issues/83) | P1 | 32, 50, 51, 52 |
+| [#85 · Сохранять правки Windows-редактора в выбранный документ NekoOS без доступа ко всему HOME](https://github.com/Kuislij/NekoOS/issues/85) | P1 | 32, 51 |
 | [#90 · Запустить неизменённый EXE x64 на собственной подсистеме NekoOS без Wine и Proton](https://github.com/Kuislij/NekoOS/issues/90) | P1 | 28, 29, 30, 50, 51 |
 
 ## Результаты и ограничения
