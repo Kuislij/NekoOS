@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import windows_preview_report as report
 
 EVIDENCE = ROOT / 'docs/validation/preview-guest-2026-12-29.json'
+CYCLE = EVIDENCE.with_name('space-test-windows-preview-games-2026-12-29-guest.json')
 
 
 class PreviewReport(unittest.TestCase):
@@ -25,6 +26,28 @@ class PreviewReport(unittest.TestCase):
         for shot in ('install', 'review', 'wizard', 'play-menu'):
             picture = EVIDENCE.with_name(f'preview-{shot}-2026-12-29.png')
             self.assertEqual(hashlib.sha256(picture.read_bytes()).hexdigest(), self.data['captures'][shot])
+
+    def test_completed_second_cycle_matches_the_published_images_and_both_profiles(self):
+        data = report.read(CYCLE)
+        self.assertEqual(report.summary(data), dict(
+            packages=8, installed=622843398, bytes=82868890, signed_catalog_checked=False,
+            boots=['bios', 'uefi'], checked=26, plays=7))
+        for shot in ('busy', 'play-again', 'reinstall'):
+            picture = CYCLE.with_name(f'preview-{shot}-2026-12-29.png')
+            self.assertEqual(hashlib.sha256(picture.read_bytes()).hexdigest(), data['captures'][shot])
+        for defect in ('document', 'shortcut', 'saves', 'busy', 'previous', 'lock'):
+            changed = copy.deepcopy(data)
+            games = changed['games']
+            if defect == 'busy':
+                changed['captures']['busy'] = changed['captures']['reinstall']
+            elif defect == 'previous':
+                games['again']['events'][1]['before'] = '1.1'
+            elif defect == 'lock':
+                games['again']['events'][0]['active_lock'] = False
+            else:
+                games['final'][defect] = games['play']['saves']
+            with self.subTest(defect=defect), self.assertRaises(RuntimeError):
+                report.summary(changed)
 
     @unittest.skipUnless(shutil.which('gpgv'), 'gpgv needed to verify the archived release statement')
     def test_signed_statement_requires_the_right_issuer_and_signature(self):

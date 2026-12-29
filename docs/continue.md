@@ -181,8 +181,9 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 реестры. Повтор на копиях — `bash os arch test-windows --providers --kit build/components-03 --timeout 1500`.
 Сравните с [отчётом](validation/providers-guest-2026-12-29.json) через
 `python3 -IB tools/windows_components_report.py`. WinForms пока не проверены.
-В [№88](windows-preview.md) на копии прошли установка, пять запусков,
-смена обработчиков и удаление. Повторите `bash os arch test-windows-preview`
+В [№88](windows-preview.md) на копии прошли две установки, семь запусков
+игры, смена обработчиков, отказ во время игры и два удаления компонента.
+Повторите `bash os arch test-windows-preview`
 с `--package build/windows-preview-02` и по очереди `--games build/lantern-01`
 и `--local build/local-01`. Между прогонами сохраните предыдущий отчёт.
 Проверяйте повторное включение, отказ удаления занятой программы, потерю
