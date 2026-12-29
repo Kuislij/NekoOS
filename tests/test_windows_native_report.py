@@ -132,6 +132,32 @@ class NativeEvidence(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 report.check_wine_prefix(dict(control, **change), first)
 
+    def test_guest_observations_and_failed_prefix_probe_cannot_be_interchanged(self):
+        source = REFERENCE.with_name('native-guest-2026-12-29.json')
+        rows = report.replay(REFERENCE, source)
+        self.assertEqual(set(rows), {'wine', 'native', 'neko'})
+        for result in rows.values():
+            self.assertEqual(result['differences'], [])
+        data = report.read(source)
+        self.assertEqual(data['schema'], 2)
+        self.assertTrue(data['restored'] and data['native_without_wine'])
+        self.assertNotEqual(data['events']['wine'][0]['stderr_sha256'],
+                            data['wine_prefix_control']['stderr_sha256'])
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / 'summary.json'
+            for change in (lambda d: d.pop('wine_prefix_control'),
+                           lambda d: d.update(schema=1),
+                           lambda d: d.update(native_without_wine=False),
+                           lambda d: d.update(restored=False),
+                           lambda d: d['events']['wine'][0].update(stderr_sha256=d['wine_prefix_control']['stderr_sha256']),
+                           lambda d: d['events']['native'][-1].update(kernel='other'),
+                           lambda d: d['comparison']['neko']['warm_median'].update(elapsed_us=1)):
+                altered = deepcopy(data)
+                change(altered)
+                path.write_text(json.dumps(altered), encoding='utf-8')
+                with self.assertRaises(ValueError):
+                    report.replay(REFERENCE, path)
+
     def test_bounded_report_and_unique_json_fields(self):
         with tempfile.TemporaryDirectory() as name:
             path = Path(name) / 'data'
