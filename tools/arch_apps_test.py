@@ -67,7 +67,7 @@ LC_ALL=C pacman -Q | cmp "$HOME/before.list" -
 COLLISION = r'''
 test ! -e /usr/bin/ristretto
 printf 'keep\n' | sudo -n /usr/bin/tee /usr/bin/ristretto >/dev/null
-if neko-apps install org.xfce.ristretto --confirm >"$HOME/conflict.log" 2>&1; then false; fi
+if neko-apps install org.xfce.ristretto --confirm 2>&1 | tee "$HOME/conflict.log"; then false; fi
 grep -F '/usr/bin/ristretto exists in filesystem' "$HOME/conflict.log"
 test "$(cat /usr/bin/ristretto)" = keep
 LC_ALL=C pacman -Q | cmp "$HOME/before.list" -
@@ -94,7 +94,7 @@ test "$(readlink /proc/$PPID/exe)" = /usr/bin/pacman
 prlimit --pid "$PPID" --core=0 --fsize=131072
 echo NEKO_ALPM_LIMIT_APPLIED
 LIMIT
-if neko-apps install org.xfce.ristretto --confirm >"$HOME/partial.log" 2>&1; then false; fi
+if neko-apps install org.xfce.ristretto --confirm 2>&1 | tee "$HOME/partial.log"; then false; fi
 grep -F NEKO_ALPM_LIMIT_APPLIED "$HOME/partial.log"
 sudo -n /usr/bin/unlink /etc/pacman.d/hooks/00-neko-qa-stop.hook
 test /var/lib/pacman/db.lck -ef /var/lib/pacman/nekoos-ristretto.installing
@@ -107,8 +107,9 @@ sudo -k
 printf 'neko\n' | sudo -S -p '' /usr/bin/id -u
 neko-apps install org.xfce.ristretto --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["recovery"] and not d["applied"]'
 test "$(stat -c %s /usr/bin/ristretto)" = 131072
+echo 'NEKO_APPS_RECOVERY_PREVIEW_OK'
 printf keep | sudo -n /usr/bin/tee -a /usr/bin/ristretto >/dev/null
-if neko-apps install org.xfce.ristretto --confirm >"$HOME/modified.log" 2>&1; then false; fi
+if neko-apps install org.xfce.ristretto --confirm 2>&1 | tee "$HOME/modified.log"; then false; fi
 grep -F '/usr/bin/ristretto изменилось' "$HOME/modified.log"
 test "$(tail -c 4 /usr/bin/ristretto)" = keep
 test /var/lib/pacman/db.lck -ef /var/lib/pacman/nekoos-ristretto.installing
