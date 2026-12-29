@@ -28,4 +28,17 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/local/lib/nekoos/apps/windows-control</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">disable</annotate>
   </action>
+  <action id="org.nekoos.windows.upgrade">
+    <description>Update the approved Windows component on the test copy</description>
+    <description xml:lang="ru">Обновление поддержки программ Windows в копии NekoOS</description>
+    <message>Administrator authentication is required to update the Windows component on the test copy.</message>
+    <message xml:lang="ru">Подтвердите обновление компонента Windows на проверочной копии паролем администратора.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/lib/nekoos/apps/windows-control</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">upgrade</annotate>
+  </action>
 </policyconfig>

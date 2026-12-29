@@ -18,7 +18,7 @@ import windows_preview_bundle as bundle
 from compat.windows.desktop import panel
 
 
-PLAN = '\n'.join(['state=disabled', 'bytes=1000', 'installed=5000', 'needed=6000',
+PLAN = '\n'.join(['state=disabled', 'version=0.1.0-2', 'bytes=1000', 'installed=5000', 'needed=6000',
                   'available=7000', 'release=' + 'a' * 64, 'ticket=' + 'b' * 64])
 HANDLERS = 'version=987:123\n' + ''.join(f'{name}=false\n' for name in panel.TYPES)
 
@@ -61,6 +61,22 @@ class Panel(unittest.TestCase):
             choices.change('enable', 'other')
 
     @patch.object(panel, 'execute')
+    def test_only_the_reviewed_upgrade_has_its_own_action_and_leaves_handlers_alone(self, execute):
+        raw = PLAN.replace('disabled', 'upgrade')
+        plan = panel.Plan.read(raw)
+        self.assertEqual(plan.action, 'upgrade')
+        self.assertTrue(plan.enabled)
+        self.assertIn('Обновление', plan.summary())
+        self.assertNotIn('удаления', plan.summary())
+        self.assertIn('обновлён', panel.modify(plan))
+        execute.assert_called_once_with(panel.PKEXEC, '--disable-internal-agent', bundle.CONTROL, 'upgrade', 'b' * 64)
+        for bad in (raw.replace('0.1.0-2', '0.1.0-1'), raw.replace('0.1.0-2', '0.1.0-3'),
+                    raw.replace('version=', 'other='), raw.replace('7000', '5999')):
+            with self.assertRaises(RuntimeError):
+                panel.modify(panel.Plan.read(bad))
+        self.assertEqual(execute.call_count, 1)
+
+    @patch.object(panel, 'execute')
     def test_other_user_preferences_are_never_passed_to_pkexec(self, execute):
         execute.return_value = HANDLERS.replace('false', 'true', 1)
         choices = panel.Choices.read()
@@ -95,8 +111,8 @@ class Panel(unittest.TestCase):
 
     def test_distinct_polkit_actions_without_retained_authorization(self):
         policies = ET.parse(DESKTOP / 'org.nekoos.windows.policy').findall('action')
-        self.assertEqual(len(policies), 2)
-        for action, verb in zip(policies, ['enable', 'disable']):
+        self.assertEqual(len(policies), 3)
+        for action, verb in zip(policies, ['enable', 'disable', 'upgrade']):
             self.assertEqual(action.get('id'), 'org.nekoos.windows.' + verb)
             self.assertEqual({i.tag: i.text for i in action.find('defaults')}, {
                 'allow_any': 'no', 'allow_inactive': 'no', 'allow_active': 'auth_admin'})

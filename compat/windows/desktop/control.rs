@@ -23,6 +23,11 @@ const VERSION: &str = match option_env!("NEKO_PREVIEW_VERSION") {
     Some(value) => value,
     None => "0.1.0-2",
 };
+// Only the controller provisioned on a candidate copy has a predecessor.
+const PREVIOUS: &str = match option_env!("NEKO_PREVIEW_PREVIOUS") {
+    Some(value) => value,
+    None => "",
+};
 const MIB: u64 = 1024 * 1024;
 const EXPECTED: [(&str, &str); 8] = [
     ("neko-windows", VERSION),
@@ -204,16 +209,61 @@ fn parse(data: &str) -> Result<Vec<Package>> {
     Ok(packages)
 }
 
-fn classify(listing: &str, expected_base: &str) -> Result<bool> {
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum State {
+    Empty,
+    Ready,
+    Previous,
+}
+
+impl State {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Empty => "disabled",
+            Self::Ready => "enabled",
+            Self::Previous => "upgrade",
+        }
+    }
+
+    fn action(self) -> &'static str {
+        match self {
+            Self::Empty => "enable",
+            Self::Ready => "disable",
+            Self::Previous => "upgrade",
+        }
+    }
+
+    fn receipt(self, receipt: Option<&str>, previous: &str) -> Result<()> {
+        let expected = match self {
+            Self::Empty if receipt.is_none() => return Ok(()),
+            Self::Empty | Self::Ready => RELEASE_SHA,
+            Self::Previous => {
+                require(sha(previous) && previous != RELEASE_SHA, WRONG)?;
+                previous
+            }
+        };
+        require(receipt == Some(&format!("{expected}\n")), WRONG)
+    }
+}
+
+fn classify(listing: &str, expected_base: &str) -> Result<State> {
     let mut base = String::new();
     let mut seen = [false; EXPECTED.len()];
+    let mut previous = false;
     for line in listing.split_inclusive('\n') {
         let (name, version) = line
             .strip_suffix('\n')
             .and_then(|row| row.split_once(' '))
             .ok_or(WRONG)?;
         if let Some(i) = EXPECTED.iter().position(|(id, _)| name == *id) {
-            require(!seen[i] && version == EXPECTED[i].1, WRONG)?;
+            require(!seen[i], WRONG)?;
+            if version != EXPECTED[i].1 {
+                require(
+                    i == 0 && VERSION == "0.1.0-2" && version == "0.1.0-1",
+                    WRONG,
+                )?;
+                previous = true;
+            }
             seen[i] = true;
         } else {
             base.push_str(line);
@@ -223,7 +273,13 @@ fn classify(listing: &str, expected_base: &str) -> Result<bool> {
         seen.iter().all(|&value| value == seen[0]) && digest(base.as_bytes())? == expected_base,
         WRONG,
     )?;
-    Ok(seen[0])
+    Ok(if previous {
+        State::Previous
+    } else if seen[0] {
+        State::Ready
+    } else {
+        State::Empty
+    })
 }
 
 fn exists(name: &str) -> Result<bool> {
@@ -254,19 +310,17 @@ fn environment() -> Result<()> {
     )
 }
 
-fn state() -> Result<bool> {
+fn state() -> Result<State> {
     require(!exists("/var/lib/pacman/db.lck")?, BUSY)?;
     let installed = classify(&read("pacman", &["-Q"])?, BASE)?;
-    if exists(OWNED)? {
+    let receipt = if exists(OWNED)? {
         trusted(OWNED, 128)?;
-        require(
-            fs::read_to_string(OWNED)? == format!("{RELEASE_SHA}\n"),
-            WRONG,
-        )?;
+        Some(fs::read_to_string(OWNED)?)
     } else {
-        require(!installed, WRONG)?;
-    }
-    if installed {
+        None
+    };
+    installed.receipt(receipt.as_deref(), PREVIOUS)?;
+    if installed != State::Empty {
         trusted(MARKER, 64)?;
         require(fs::read(MARKER)? == b"NekoOS Windows desktop 1\n", WRONG)?;
     } else {
@@ -285,7 +339,7 @@ fn available() -> Result<u64> {
 
 struct Plan {
     packages: Vec<Package>,
-    installed: bool,
+    installed: State,
     bytes: u64,
     footprint: u64,
     needed: u64,
@@ -298,19 +352,21 @@ impl Plan {
         checked(RELEASE, 16384, RELEASE_SHA)?;
         let packages = parse(&fs::read_to_string(RELEASE)?)?;
         // Never block removal of our own packages on missing/expired installation media.
-        if !installed {
+        if installed != State::Ready {
             checked(AUTHORITY, 65536, KEY)?;
             verify(RELEASE)?;
         }
-        let bytes = packages.iter().map(|p| p.bytes).sum::<u64>();
         let footprint = packages.iter().map(|p| p.installed).sum::<u64>();
-        let needed = if installed {
-            32 * MIB
-        } else {
-            footprint + 1536 * MIB
+        let total = packages.iter().map(|p| p.bytes).sum::<u64>();
+        let (bytes, needed) = match installed {
+            State::Empty => (total, footprint + 1536 * MIB),
+            State::Ready => (total, 32 * MIB),
+            State::Previous => (packages[0].bytes, packages[0].installed + 1536 * MIB),
         };
+        let action = installed.action();
         let token = digest(
-            format!("neko-windows/1 {BASE} {RELEASE_SHA} {installed} {needed}\n").as_bytes(),
+            format!("neko-windows/2 {BASE} {PREVIOUS} {RELEASE_SHA} {action} {needed}\n")
+                .as_bytes(),
         )?;
         Ok(Self {
             packages,
@@ -323,14 +379,7 @@ impl Plan {
     }
 
     fn print(&self) -> Result<()> {
-        println!(
-            "state={}",
-            if self.installed {
-                "enabled"
-            } else {
-                "disabled"
-            }
-        );
+        println!("state={}\nversion={VERSION}", self.installed.label());
         println!(
             "bytes={}\ninstalled={}\nneeded={}\navailable={}",
             self.bytes,
@@ -342,8 +391,11 @@ impl Plan {
         Ok(())
     }
 
-    fn validate(&self, enable: bool, ticket: &str, free: u64) -> Result<()> {
-        require(enable != self.installed && ticket == self.token, STALE)?;
+    fn validate(&self, verb: &str, ticket: &str, free: u64) -> Result<()> {
+        require(
+            verb == self.installed.action() && ticket == self.token,
+            STALE,
+        )?;
         require(free >= self.needed, SPACE)
     }
 
@@ -404,16 +456,16 @@ impl Work {
         pacman
             .args(["--config", &config, "--noconfirm"])
             .stdout(Stdio::null());
-        if plan.installed {
+        if plan.installed == State::Ready {
             pacman
                 .args(["-R", "--"])
                 .args(EXPECTED.iter().map(|(name, _)| name));
         } else {
             plan.payloads()?;
             self.keyring()?;
-            require(!state()?, STALE)?;
+            require(state()? == plan.installed, STALE)?;
             require(available()? >= plan.needed, SPACE)?;
-            if !exists(OWNED)? {
+            if plan.installed == State::Empty && !exists(OWNED)? {
                 // A failed transaction on a still clean base may be retried
                 // only with the same, separately provisioned release.
                 directory(Path::new("/var/lib"))?;
@@ -422,17 +474,27 @@ impl Work {
                 receipt.sync_all()?;
                 receipt.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o644))?;
             }
-            pacman
-                .args(["--gpgdir", &self.ring(), "-U", "--"])
-                .args(plan.packages.iter().map(|p| &p.path));
+            pacman.args(["--gpgdir", &self.ring(), "-U", "--"]);
+            if plan.installed == State::Previous {
+                // The seven Arch dependencies stay at their exact versions.
+                // Only replace the expected, intact component on this copy.
+                let check = command("pacman")
+                    .args(["-Qkk", EXPECTED[0].0])
+                    .stdout(Stdio::null())
+                    .status()?;
+                require(check.success(), WRONG)?;
+                pacman.arg(&plan.packages[0].path);
+            } else {
+                pacman.args(plan.packages.iter().map(|p| &p.path));
+            }
         }
         let status = pacman.status()?;
         require(
             status.success(),
             "Pacman отклонил изменение. Проверьте подписи и журнал установки.",
         )?;
-        require(state()? != plan.installed, WRONG)?;
-        if plan.installed {
+        if plan.installed == State::Ready {
+            require(state()? == State::Empty, WRONG)?;
             fs::remove_file(OWNED)?;
         } else {
             let status = command("pacman")
@@ -441,6 +503,25 @@ impl Work {
                 .stdout(Stdio::null())
                 .status()?;
             require(status.success(), WRONG)?;
+            if plan.installed == State::Previous {
+                // The caller can discard this copy even across a power loss.
+                // Never accept a partially updated copy as the previous root.
+                require(
+                    classify(&read("pacman", &["-Q"])?, BASE)? == State::Ready,
+                    WRONG,
+                )?;
+                plan.installed
+                    .receipt(Some(&fs::read_to_string(OWNED)?), PREVIOUS)?;
+                directory(Path::new("/var/lib"))?;
+                let next = format!("{OWNED}.next");
+                let mut receipt = File::create_new(&next)?;
+                receipt.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o644))?;
+                writeln!(receipt, "{RELEASE_SHA}")?;
+                receipt.sync_all()?;
+                fs::rename(&next, OWNED)?;
+                File::open("/var/lib")?.sync_all()?;
+            }
+            require(state()? == State::Ready, WRONG)?;
         }
         Ok(())
     }
@@ -458,7 +539,7 @@ impl Drop for Work {
     }
 }
 
-fn apply(enable: bool, ticket: &str) -> Result<()> {
+fn apply(verb: &str, ticket: &str) -> Result<()> {
     // Match the flock held by the other transactions in this centre.
     directory(Path::new("/run"))?;
     let lock = OpenOptions::new()
@@ -475,8 +556,8 @@ fn apply(enable: bool, ticket: &str) -> Result<()> {
     )?;
     lock.try_lock().map_err(|_| BUSY)?;
     let plan = Plan::current()?;
-    plan.validate(enable, ticket, available()?)?;
-    let _session = if !enable {
+    plan.validate(verb, ticket, available()?)?;
+    let _session = if plan.installed != State::Empty {
         let marker = File::open(MARKER)?;
         marker.try_lock().map_err(|_| RUNNING)?;
         Some(marker)
@@ -499,11 +580,7 @@ fn run() -> Result<()> {
         return Err(STALE.into());
     };
     require(uid == 0 && sha(ticket), STALE)?;
-    match verb.as_str() {
-        "enable" => apply(true, ticket),
-        "disable" => apply(false, ticket),
-        _ => Err(STALE.into()),
-    }
+    apply(verb, ticket)
 }
 
 fn main() -> ExitCode {
@@ -570,10 +647,15 @@ mod tests {
                 .iter()
                 .map(|(name, version)| format!("{name} {version}\n"))
                 .collect::<String>();
-        assert!(!classify(base, &hash).unwrap());
-        assert!(classify(&full, &hash).unwrap());
+        assert_eq!(classify(base, &hash).unwrap(), State::Empty);
+        assert_eq!(classify(&full, &hash).unwrap(), State::Ready);
+        let older = full.replace("neko-windows 0.1.0-2", "neko-windows 0.1.0-1");
+        if VERSION == "0.1.0-2" {
+            assert_eq!(classify(&older, &hash).unwrap(), State::Previous);
+        }
         for other in [
             full.replace("10-1", "9-1"),
+            full.replace(VERSION, "0.1.0-3"),
             full.replace("wine 11.18", "wine 11.17"),
             full.replace("wine 11.18-1\n", ""),
             full.clone() + "wine 11.18-1\n",
@@ -585,19 +667,44 @@ mod tests {
     }
 
     #[test]
+    fn upgrade_requires_the_receipt_of_the_pinned_predecessor() {
+        let previous = "f".repeat(64);
+        let receipt = format!("{previous}\n");
+        assert!(State::Previous.receipt(Some(&receipt), &previous).is_ok());
+        for invalid in ["", "other", RELEASE_SHA] {
+            assert!(State::Previous.receipt(Some(&receipt), invalid).is_err());
+        }
+        assert!(State::Previous.receipt(None, &previous).is_err());
+        assert!(State::Previous.receipt(Some(&previous), &previous).is_err());
+        assert!(State::Ready.receipt(Some(&receipt), &previous).is_err());
+        assert!(State::Empty.receipt(Some(&receipt), &previous).is_err());
+    }
+
+    #[test]
     fn approval_depends_on_direction_space_and_exact_release() {
-        let plan = Plan {
+        let mut plan = Plan {
             packages: vec![],
-            installed: false,
+            installed: State::Empty,
             bytes: 42,
             footprint: 900,
             needed: 1337,
             token: "c".repeat(64),
         };
-        assert!(plan.validate(true, &plan.token, 1337).is_ok());
-        assert!(plan.validate(true, &plan.token, 1336).is_err());
-        assert!(plan.validate(false, &plan.token, 1337).is_err());
-        assert!(plan.validate(true, &"d".repeat(64), 1337).is_err());
-        assert!(plan.validate(true, "", 1337).is_err());
+        for (state, verb) in [
+            (State::Empty, "enable"),
+            (State::Previous, "upgrade"),
+            (State::Ready, "disable"),
+        ] {
+            plan.installed = state;
+            for attempt in ["enable", "disable", "upgrade", ""] {
+                assert_eq!(
+                    plan.validate(attempt, &plan.token, 1337).is_ok(),
+                    verb == attempt
+                );
+            }
+            assert!(plan.validate(verb, &plan.token, 1336).is_err());
+            assert!(plan.validate(verb, &"d".repeat(64), 1337).is_err());
+            assert!(plan.validate(verb, "", 1337).is_err());
+        }
     }
 }

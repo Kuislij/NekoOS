@@ -134,7 +134,7 @@ class WindowsDefaults(unittest.TestCase):
         with patch.dict(os.environ, self.first, clear=True), patch.object(panel, 'DEFAULTS', str(self.tool)), \
                 patch.object(panel, 'execute', side_effect=transact):
             self.assertTrue(panel.Choices.read().msi)
-            panel.modify(panel.Plan(True, 1, 2, 3, 4, 'a' * 64, 'b' * 64))
+            panel.modify(panel.Plan('enabled', '0.1.0-2', 1, 2, 3, 4, 'a' * 64, 'b' * 64))
         self.assertNotIn(APP, self.file.read_text())
         handler.write_bytes(contents)
         self.default(EXE, OLD)

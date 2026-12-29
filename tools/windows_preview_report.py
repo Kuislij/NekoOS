@@ -91,6 +91,7 @@ def summary(data, *, check_sources=False, verify_signature=False):
     checksums(data['media'], {'anchor', 'packages'})
     require(data['media']['anchor'] != data['media']['packages'], 'Trust and package media must be distinct')
     component = data['component']
+    require('predecessor' not in component, 'Clean install expected, not an update')
     version = component['packages'][bundle.COMPONENT]['version']
     result = release(component, bundle.reviewed(vm.ROOT, version), verify_signature=verify_signature)
     if check_sources:

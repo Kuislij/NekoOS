@@ -152,8 +152,9 @@ def stop(home):
                    stdin=subprocess.DEVNULL, check=True, timeout=20)
 
 
-def control(repo, rootfs, stage, anchor, fingerprint, record):
+def control(repo, rootfs, stage, anchor, fingerprint, record, predecessor):
     env = dict(os.environ, NEKO_PREVIEW_VERSION=record['version'], NEKO_PREVIEW_KEY=sha(regular(anchor / 'authority.gpg')),
+               NEKO_PREVIEW_PREVIOUS=predecessor,
                NEKO_PREVIEW_RELEASE=sha(regular(anchor / 'release.tsv')), NEKO_PREVIEW_SIGNER=fingerprint)
     subprocess.run(['rustc', '--edition=2024', '-Dwarnings', '-Copt-level=s', '-Cstrip=symbols',
                     '-Cpanic=abort', '--remap-path-prefix', f'{repo}=/source', 'compat/windows/desktop/control.rs',
@@ -176,7 +177,9 @@ test -s windows-defaults && chmod 755 windows-defaults
 ''')
 
 
-def stage(repo, folder, work, *, version=VERSION):
+def stage(repo, folder, work, *, version=VERSION, predecessor=''):
+    require(predecessor == '' or (version == VERSION and len(predecessor) == 64
+            and all(c in '0123456789abcdef' for c in predecessor)), 'Unexpected predecessor release')
     require(0 < os.geteuid() and not str(work.resolve()).startswith('/mnt/')
             and work.resolve() == work and not any(work.iterdir()), 'Use a new Linux workspace')
     rootfs = repo / 'build/arch/rootfs'
@@ -202,12 +205,14 @@ def stage(repo, folder, work, *, version=VERSION):
             fingerprint = signing(home, media, anchor, rows, archive, installed, version)
         finally:
             stop(home)
-    control(repo, rootfs, work, anchor, fingerprint, rows[COMPONENT])
+    control(repo, rootfs, work, anchor, fingerprint, rows[COMPONENT], predecessor)
     require(inputs == {path: sha(regular(repo / path)) for path in sources}, 'Preview sources changed')
     record = dict(schema=1, base=BASE, snapshot=kit.SNAPSHOT, signer=fingerprint, inputs=inputs,
                   sources=report['builds'][0][report['sources']]['sha256'], packages=rows,
                   public={name: base64.b64encode(regular(anchor / name)).decode('ascii')
                           for name in ('authority.gpg', 'release.tsv.sig')},
                   trust={file.name: sha(regular(file)) for file in sorted(anchor.iterdir())})
+    if predecessor:
+        record['predecessor'] = predecessor
     (work / 'component.json').write_bytes(encode(record))
     return record

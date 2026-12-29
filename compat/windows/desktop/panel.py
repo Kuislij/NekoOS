@@ -44,7 +44,8 @@ def fields(raw, keys):
 
 @dataclass(frozen=True)
 class Plan:
-    enabled: bool
+    state: str
+    version: str
     archive: int
     installed: int
     needed: int
@@ -55,19 +56,36 @@ class Plan:
     @classmethod
     def read(cls, raw):
         sizes = ('bytes', 'installed', 'needed', 'available')
-        info = fields(raw, ['state', *sizes, 'release', 'ticket'])
-        if (info['state'] not in ('enabled', 'disabled')
+        info = fields(raw, ['state', 'version', *sizes, 'release', 'ticket'])
+        if (info['state'] not in ('enabled', 'disabled', 'upgrade')
+                or info['version'] not in ('0.1.0-1', '0.1.0-2')
+                or (info['state'] == 'upgrade' and info['version'] != '0.1.0-2')
                 or any(not re.fullmatch('[a-f0-9]{64}', info[key]) for key in ('release', 'ticket'))
                 or any(not re.fullmatch('[0-9]{1,20}', info[key]) for key in sizes)
                 or any(int(info[key]) == 0 for key in sizes[:3])):
             raise RuntimeError(FAILED)
-        return cls(info['state'] == 'enabled', *(int(info[k]) for k in sizes), info['release'], info['ticket'])
+        return cls(info['state'], info['version'], *(int(info[k]) for k in sizes), info['release'], info['ticket'])
+
+    @property
+    def enabled(self):
+        return self.state != 'disabled'
+
+    @property
+    def action(self):
+        return {'disabled': 'enable', 'enabled': 'disable', 'upgrade': 'upgrade'}[self.state]
+
+    @property
+    def label(self):
+        return {'disabled': 'отключено', 'enabled': 'включено', 'upgrade': 'доступно обновление'}[self.state]
 
     @property
     def allowed(self):
         return self.free >= self.needed
 
     def summary(self):
+        if self.state == 'upgrade':
+            return (f'Обновление с локального носителя {size(self.archive)}. Загрузка из сети 0 Б.\n'
+                    f'С запасом нужно {size(self.needed)}. Доступно {size(self.free)}.')
         if self.enabled:
             return (f'Установлено пакетов на {size(self.installed)}. Свободно {size(self.free)}.\n'
                     f'Для удаления требуется {size(self.needed)} свободного места.')
@@ -106,9 +124,10 @@ def size(value):
 def modify(plan):
     if not plan.allowed:
         raise RuntimeError('Недостаточно места. Закройте окно и освободите место в системе.')
-    verb = 'disable' if plan.enabled else 'enable'
-    execute(PKEXEC, '--disable-internal-agent', CONTROL, verb, plan.ticket)
-    if plan.enabled:
+    execute(PKEXEC, '--disable-internal-agent', CONTROL, plan.action, plan.ticket)
+    if plan.action == 'upgrade':
+        return 'Компонент обновлён на проверочной копии. Выбор программ сохранён.'
+    if plan.action == 'disable':
         try:
             # A different handler may have been chosen while the panel or
             # polkit prompt was open. Merge just our ID out of the latest
@@ -234,16 +253,19 @@ def main():
             self.spinner.stop()
             self.refresh.set_sensitive(True)
             active = bool(plan and plan.enabled)
-            state = 'включено' if active else 'отключено' if plan else 'ошибка проверки'
+            state = plan.label if plan else 'ошибка проверки'
+            version = ('0.1.0-1 → ' if plan and plan.state == 'upgrade' else '') + (plan.version if plan else '')
             self.set_title(f'{PANEL} — {state}')
-            self.heading.set_text(f'NekoOS 0.1.0   ·   Wine 11.18   ·   {state}')
+            self.heading.set_text(f'NekoOS {version}   ·   Wine 11.18   ·   {state}' if plan else state)
             self.info.set_text(plan.summary() if plan else '')
             self.info.set_tooltip_text(plan.release if plan else None)
-            self.change.set_label('Удалить   Ctrl+D' if active else 'Включить   Ctrl+I')
+            captions = {'enable': 'Включить   Ctrl+I', 'disable': 'Удалить   Ctrl+D', 'upgrade': 'Обновить   Ctrl+U'}
+            self.change.set_label(captions[plan.action] if plan else 'Изменить')
             self.change.set_sensitive(bool(plan and plan.allowed))
             style = self.change.get_style_context()
-            style.remove_class('suggested-action' if active else 'destructive-action')
-            style.add_class('destructive-action' if active else 'suggested-action')
+            remove = plan and plan.action == 'disable'
+            style.remove_class('suggested-action' if remove else 'destructive-action')
+            style.add_class('destructive-action' if remove else 'suggested-action')
             if plan and not plan.allowed:
                 message = 'Недостаточно места для операции. ' + message
             for key, button in self.assoc.items():
@@ -261,22 +283,31 @@ def main():
             if self.busy or not self.change.get_sensitive():
                 return
             plan, choices = self.plan, self.choices
-            question = ('Удалить поддержку для всех пользователей?' if plan.enabled
-                        else 'Установить поддержку программ Windows?')
-            details = ('Закройте приложения Windows во всех сеансах. Восемь пакетов будут удалены. '
-                       'Сохранятся ваши файлы и разрешения. В вашем профиле будет снят только выбор NekoOS. '
-                       'Настройки других пользователей не изменятся.' if plan.enabled else
-                       'Будут проверены и установлены восемь пакетов для всех пользователей. '
-                       'Выбор программ по умолчанию останется прежним.')
-            if plan.enabled and not choices:
-                details += '\nНевозможно прочитать настройки Xfce. Проверьте их после удаления.'
+            if plan.action == 'upgrade':
+                question = f'Обновить компонент с 0.1.0-1 до {plan.version}?'
+                button = 'Обновить'
+                details = ('Закройте приложения Windows во всех сеансах. На проверочной копии изменится '
+                           'только пакет neko-windows. Версия Wine, права и выбор программ сохранятся.')
+            elif plan.action == 'disable':
+                question = 'Удалить поддержку для всех пользователей?'
+                button = 'Удалить'
+                details = ('Закройте приложения Windows во всех сеансах. Восемь пакетов будут удалены. '
+                           'Сохранятся ваши файлы и разрешения. В вашем профиле будет снят только выбор NekoOS. '
+                           'Настройки других пользователей не изменятся.')
+                if not choices:
+                    details += '\nНевозможно прочитать настройки Xfce. Проверьте их после удаления.'
+            else:
+                question = 'Установить поддержку программ Windows?'
+                button = 'Установить'
+                details = ('Будут проверены и установлены восемь пакетов для всех пользователей. '
+                           'Выбор программ по умолчанию останется прежним.')
             prompt = Gtk.MessageDialog(transient_for=self, modal=True, destroy_with_parent=True,
                                        message_type=Gtk.MessageType.QUESTION, text=question)
             prompt.set_title('Подтверждение изменения')
             prompt.format_secondary_text(details + '\n\n' + plan.summary() +
                                          '\nВыпуск ' + plan.release[:12] + '   ·   ' + 'Arch 2026/09/29')
             cancel = prompt.add_button('Отмена', Gtk.ResponseType.CANCEL)
-            prompt.add_button('Удалить' if plan.enabled else 'Установить', Gtk.ResponseType.ACCEPT)
+            prompt.add_button(button, Gtk.ResponseType.ACCEPT)
             prompt.set_default_response(Gtk.ResponseType.CANCEL)
             cancel.grab_focus()
             response = prompt.run()
@@ -314,7 +345,8 @@ def main():
                     if ok:
                         key = value
                 key = Gdk.keyval_to_lower(key)
-                if self.plan and key == (Gdk.KEY_d if self.plan.enabled else Gdk.KEY_i):
+                actions = {'enable': Gdk.KEY_i, 'disable': Gdk.KEY_d, 'upgrade': Gdk.KEY_u}
+                if self.plan and key == actions[self.plan.action]:
                     self.confirm()
                     return True
                 if key in (Gdk.KEY_e, Gdk.KEY_m):
