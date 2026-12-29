@@ -284,3 +284,13 @@ bash os arch measure peak-report docs/validation/space-test-managed-apps-retry-2
   --scenario docs/validation/space-test-managed-apps-retry-2026-12-29-result.json
 python3 -B -m unittest discover -s tests -p test_arch_resume.py -k ManagedTransfer
 ```
+
+## Общая платформа Flatpak
+
+В [проверке смены источника](validation-catalog-2026-12-29.md#смена-источника-после-пересборки)
+обе программы использовали одну платформу Freedesktop. Пока она требовалась
+Ristretto, попытка очистки после удаления Mousepad завершилась отказом.
+После удаления Ristretto клиент предложил отдельный план и дождался согласия.
+Сохранились пользовательские файлы и настройки. [Пик за весь цикл](validation/space-test-flatpak-watched-2026-12-29.json)
+составил 11 427,11 МиБ. Выделение VHDX не изменилось. Нельзя считать весь
+пик размером платформы или обещать возврат этих байтов Windows.
