@@ -1,0 +1,39 @@
+{
+  "result": "passed",
+  "system_sha256": "6bcf1bca6b26c7e2586a380cb95c2f0abe166a127e219c124c720b5ca1308019",
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "7d31690324c2eb5794ec8e664ce3b4bee13ad8edf5d13ce642eae77fce7608e3",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "974808e5b21788f3ae195e7a7d270f59c1133292884f9026f5cb7fc2145471bf",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "8726494f8bcb5b659d322dd1d86cb049d09a6cfc71fa51d7458f5856f2055815",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_session.py": "5c10e5c288606e2d9de5bfe7e3f564635da94b4d0b20b894eec97eae72769ff5",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "tools/arch_vm.py": "8ed4bf48e32b1c67250e1136e877f77a0fb680bab9043540e97eed97255d69c0",
+    "tools/arch_apps_test.py": "b84e067f276b1a49d186d59a8fbb32e4c883e74512e9dc33502d46e0f80a36b3",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "bf8a65a536744412894e854197ca4555cb43e5f4b48ec18cb5e47cd305319989",
+    "arch/airootfs/usr/local/lib/nekoos/apps/build.sh": "0bc753c829ecf1f837d3c340f77ed7312733277750a7f83f1e97af2ab7c503b7",
+    "arch/airootfs/usr/share/polkit-1/actions/org.nekoos.apps.policy": "a6522dc1d3bd116d66842b91ce9145cf1963ceed7acf77294b011e83640357fc",
+    "tools/arch_center_test.py": "581b68ea8b0c5ea2157937812138ce4985e046ccba5d42fd2c26a41b939a388e"
+  },
+  "boots": [
+    "offline",
+    "install",
+    "remove"
+  ],
+  "viewer": "ristretto 0.14.0-1",
+  "preflight_cancel": true,
+  "offline_retry": true,
+  "polkit_approved": true,
+  "polkit_cancelled": true,
+  "installed_filter": true,
+  "launched_before_and_after_reboot": true,
+  "updates_page": true,
+  "restored_packages": true,
+  "user_document_preserved": true,
+  "physical_keyboard_search": [
+    "ristretto",
+    "\u0442\u0435\u043a\u0441\u0442",
+    "\u0444\u043e\u0442\u043e"
+  ],
+  "shortcuts_in_russian": true
+}

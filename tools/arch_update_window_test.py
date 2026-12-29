@@ -193,6 +193,8 @@ class Driver:
 def scenario(manager, verified):
     from arch_boot_test import stage_fixture
     manager.initialize(verified)
+    initial = manager.load()
+    _, _, family = qa.apps.match_inventory(initial['generations'][initial['active']])
     first, second = (qa.apps.WOLF[s][0] for s in (qa.apps.base.SNAPSHOT, qa.apps.TESTING))
     previews = {}
     with Driver(manager) as driver:
@@ -234,7 +236,7 @@ def scenario(manager, verified):
         driver.refresh()
         removed = driver.stage('remove')
         final = qa.boot(manager, removed, 'remove', None, uefi=True)
-        qa.require(final['PACKAGES'] == qa.apps.INVENTORIES[qa.apps.TESTING][()], 'Incorrect inventory after removal')
+        qa.require(final['PACKAGES'] == family[qa.apps.TESTING][()], 'Incorrect inventory after removal')
         # This fixture deliberately disables LightDM only in a new throwaway generation.
         failed, working = stage_fixture(manager, fault='desktop', activate=False)
         driver.refresh()

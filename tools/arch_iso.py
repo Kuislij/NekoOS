@@ -14,6 +14,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arch_vm as vm
+import arch_archives as archive_test
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ('nekoos-live-x86_64.iso', 'packages.lock', 'build-info.json', 'archiso-version.txt', 'boot-modes.txt')
@@ -149,7 +150,7 @@ def check_live_network(guest):
             time.sleep(delay)
 
 
-def test_iso(iso, headless, timeout, root=ROOT, apps=False):
+def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False):
     build = vm.safe_directory(root / 'build/archiso', create=True)
     logs = vm.safe_directory(root / 'build/logs', create=True)
     previews = vm.safe_directory(root / 'out/previews', create=True)
@@ -166,6 +167,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False):
         subprocess.run(['mkfs.ext4', '-F', '-q', '-m', '0', '-L', 'NEKO_ISO_PROBE', str(probe)], check=True)
         before = vm.sha256_file(probe)
         network = {}
+        extracted = None
         for mode in MODES:
             firmware = vm.uefi_firmware(work) if mode.startswith('uefi') else None
             qmp_path = work / 'qmp.sock'
@@ -224,6 +226,8 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False):
                     if apps and mode == 'bios-cd':
                         guest.check(CATALOG_CHECK, 'NEKO_LIVE_APPS_READY')
                         guest.qmp.screenshot(previews / 'arch-live-apps.png')
+                    if archives and mode == 'uefi-usb':
+                        extracted = archive_test.exercise(guest, previews, 'arch-live-archives')
                     guest.poweroff()
                 except Exception:
                     if guest.qmp is not None and guest.process.poll() is None:
@@ -240,6 +244,10 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False):
                    'boot_modes': list(MODES), 'internal_probe_sha256': before,
                    'internal_disk_unchanged': True, 'live_state_reset_between_boots': True,
                    'catalog_search_bios_cd': apps, 'network': network}
+        if archives:
+            if not extracted:
+                raise RuntimeError('Live USB archive check did not run')
+            summary['archives_uefi_usb'] = extracted
         with vm.open_guarded_log(logs / 'arch-iso-test-summary.json') as stream:
             stream.write((json.dumps(summary, indent=2) + '\n').encode())
     print('NEKO_LIVE_ISO_TEST_PASSED: BIOS/UEFI CD+USB, desktop/input/HTTPS/GCC, ephemeral home, untouched internal disk')
@@ -253,6 +261,7 @@ def main(argv=None):
     parser.add_argument('--uefi', action='store_true')
     parser.add_argument('--usb', action='store_true')
     parser.add_argument('--apps', action='store_true', help='also open the application catalog in Xfce')
+    parser.add_argument('--archives', action='store_true', help='also open and extract ZIP and 7z in Thunar')
     parser.add_argument('--timeout', type=int, default=900)
     args = parser.parse_args(argv)
     if sys.platform != 'linux' or os.geteuid() == 0 or str(ROOT).startswith('/mnt/'):
@@ -261,6 +270,8 @@ def main(argv=None):
         parser.error('--timeout must be positive')
     if args.apps and args.action != 'test':
         parser.error('--apps is a Live ISO test option')
+    if args.archives and args.action != 'test':
+        parser.error('--archives is a Live ISO test option')
     if args.action == 'test' and (args.uefi or args.usb):
         parser.error('ISO test always checks both firmwares and both media types')
     build = vm.safe_directory(ROOT / 'build/archiso', create=True)
@@ -279,7 +290,7 @@ def main(argv=None):
                 raise RuntimeError(f'Missing host tool: {tool}')
         with vm.file_lock(build / '.vm.lock'):
             if args.action == 'test':
-                test_iso(iso, args.headless, args.timeout, apps=args.apps)
+                test_iso(iso, args.headless, args.timeout, apps=args.apps, archives=args.archives)
             else:
                 print('NekoOS Live: файлы сеанса временные; пользователь и пароль — neko.', flush=True)
                 with tempfile.TemporaryDirectory(prefix='live-run-', dir=build) as directory:

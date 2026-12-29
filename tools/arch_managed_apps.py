@@ -16,7 +16,7 @@ import arch_app as base
 import neko_apps as apps
 
 from neko_managed import (BROWSER, VIEWER, SUPPORT, TESTING, WOLF, INVENTORIES, SYSTEM_UPDATES, SYSTEM_DOWNLOAD,
-                          OPERATIONS, current, build, transaction, validate_request)
+                          OPERATIONS, current, match_inventory, build, transaction, validate_request)
 
 
 def validate_candidate(state):

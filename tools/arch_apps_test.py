@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 import arch_vm as vm
+from arch_inventories import check_template
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_DIR = Path('arch/airootfs/usr/local/lib/nekoos/apps')
@@ -221,6 +222,7 @@ def check(root, timeout, installed_client=False):
     with vm.open_guarded_log(report) as stream:
         stream.write(b'{"result":"running"}\n')
     images, hashes, mode = vm.verify_images(root)
+    check_template(hashes['packages.lock'])
     if mode != 'grub':
         raise RuntimeError('This scenario requires a disk with GRUB')
     test_inputs = inputs(root)

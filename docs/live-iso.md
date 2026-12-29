@@ -53,11 +53,14 @@ Linux-команды из нативной Linux filesystem, от обычног
 ```bash
 bash os arch iso build
 bash os arch iso verify
-bash os arch iso test --no-build --headless --timeout 900 --apps
+bash os arch iso test --no-build --headless --timeout 900 --apps --archives
 bash os arch iso run --no-build --uefi --usb
 ```
 
 Для старого образа без каталога и Ristretto опустите `--apps`.
+Для образа без Xarchiver, включая `65df4ea`, опустите `--archives`.
+Этот параметр проверяет [просмотр и извлечение ZIP и 7z](archives.md)
+в Thunar при загрузке USB через UEFI.
 Хосту нужны curl, GnuPG, tar, zstd, rsync, Python, util-linux, e2fsprogs,
 QEMU и OVMF. Сборщик получает Linux-root через WSL или sudo, создаёт
 изолированный chroot, ставит закреплённый archiso и вызывает mkarchiso.

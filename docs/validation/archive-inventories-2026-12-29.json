@@ -1,0 +1,52 @@
+{
+  "result": "passed",
+  "build_databases": {
+    "core": "bb477fc11a9f3c19f3da2eced7869ab98c84c7d33dece62807458fdca43d018a",
+    "extra": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1"
+  },
+  "testing_databases": {
+    "core": "48984a2b5a339954dc1a7c21bce7ff651b6b0c7747d0545c36ca454bee005a73",
+    "extra": "b2c0d01420d9bc1da17589c622fbf12c49af15d60e54f46cad8f6c307b5497ba"
+  },
+  "added": {
+    "7zip": "26.03-1",
+    "thunar-archive-plugin": "0.6.0-1",
+    "xarchiver": "0.5.4.27-1"
+  },
+  "before": {
+    "2026/09/29": {
+      "base": "851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473",
+      "ristretto": "4f6eb442a7f82dadbe233502181cf79b0a6ea35922c43bb94138ff320e7f13e1",
+      "librewolf": "7a730d35689a295e7b2df99efc8236b145daf0599f0ec5c927a168d2ae93d39a",
+      "librewolf+ristretto": "128f338d44bf8aacd0428a04c0763eb0a2dcc32392e2d3ed80621584d988fe20"
+    },
+    "2026/10/01": {
+      "base": "5eb49b45f96077f0c430f9372c9507c1ad9ab2d9b767e934332d1102bb7cd1a6",
+      "ristretto": "4f6bf831827d6b57de295cb2d7a99aa4c5e3acc9b56f6e938b9ecc05a9cc1cdf",
+      "librewolf": "88b9217e407219d0e5a5b25da9737bd67647f387f4de55caa0bb8a13daff4446",
+      "librewolf+ristretto": "a43167cfb965417d4e8a380135ea493a7e41a9b066620c08eb502ac2332e8a4d",
+      "flatpak": "e26e963c995f699af4de0b5ca8e84724c823467bdf8ba3eed40ddc2ab287a48a",
+      "flatpak+ristretto": "8aad69784034465498c88b2959bf5cc57146c0d61a7e8c954e4013c257281407",
+      "flatpak+librewolf": "c626742155813e13c26610768ed4a28e069d520f0cbf8ca992114c75c4c15c84",
+      "flatpak+librewolf+ristretto": "f3a22308ffc60576f05dde44276d69486e214314e411f677e63683032fa37726"
+    }
+  },
+  "current": {
+    "2026/09/29": {
+      "base": "c32a0a7d097989e82621a0da84c3b1f5b3d6d365ed0b09e6278d4468b85f9dac",
+      "ristretto": "87dd0a808e0a6301f4252b82a6766d0736d18901c562dbe58c80ca31737884f0",
+      "librewolf": "8629238f8067d5a8bf555b63d8a44a7e01c2f36430b8ad2d70a3386169584b5f",
+      "librewolf+ristretto": "f4b263e9c9809afb938cc41d86e68da2094fe88a7d79e50729c38a036f7f4f53"
+    },
+    "2026/10/01": {
+      "base": "65addf49d101ae0cc628085757b7b15baff6a5963d5c4810df685ea4f66352b3",
+      "ristretto": "c1982804b88e3e4474d3efbd003ba06c5ea45f0cdd00764561c6f5add3888f83",
+      "librewolf": "b80326ff11e1466e0555cf56833be8532da3904dbd3e62540b058c174c2b9915",
+      "librewolf+ristretto": "e3c3a5f1760995acc9e9399fbb8b3bf694a8e3d5d21f636e5048a459a77f0212",
+      "flatpak": "21757d3768b4972e902caaea86d0d7d313931e34bbb733e1ebef32c4d7830159",
+      "flatpak+ristretto": "32bb918cdbeafd62b47bf6f5317f8b6963256d00af18519587987c21e1062ad7",
+      "flatpak+librewolf": "a479cf5a2d480f2f3ccac77689d7f0d88bd78b0ef65adaa91efed0af5fd4a3dd",
+      "flatpak+librewolf+ristretto": "eaa3c9821b9c3a4430b1aab257dbb921df636b7ca7633a2609561fe80df5f89f"
+    }
+  }
+}

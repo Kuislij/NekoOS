@@ -152,12 +152,13 @@ BIOS/UEFI-проверка перед переключением, явный о�
 MSI, дополнительная DLL, прерывания, ремонт и откат (`--packages`).
 В [№32](docs/windows-desktop.md) проверены двойной щелчок по установщику
 в Thunar, выбор обработчика и управление из меню (`--setup-desktop`).
-Продолжайте [№74](https://github.com/Kuislij/NekoOS/issues/74) с распаковки
-игры в Thunar и запуска двух оригинальных экспортов RPG Maker.
+В [№74](https://github.com/Kuislij/NekoOS/issues/74) проверено [извлечение
+ZIP и 7z в Thunar](docs/archives.md). Продолжайте с оригинальных экспортов
+двух поколений RPG Maker. Текстовый файл в проверке архива не является игрой.
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
-`bash os arch test-apps --installed-client` и
-`bash os arch iso test --no-build --headless --timeout 900 --apps`.
+`bash os arch test-apps --installed-client`, `bash os arch test-archives` и
+`bash os arch iso test --no-build --headless --timeout 900 --apps --archives`.
 Остальные источники моделируются в тестах. Не смешивайте доступы из
 карточки с доказанной изоляцией. В Live Ristretto предустановлен.
 

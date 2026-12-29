@@ -206,6 +206,7 @@ pkaction --action-id org.nekoos.apps.remove
 
 def run(timeout):
     images, hashes, mode = vm.verify_images(ROOT)
+    apps.check_template(hashes['packages.lock'])
     if mode != 'grub':
         raise RuntimeError('The center test needs a GRUB disk image')
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)

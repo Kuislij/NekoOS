@@ -3,8 +3,9 @@
 [Закреплённая очередь в GitHub](https://github.com/Kuislij/NekoOS/issues/73) · [Открытые P0](https://github.com/Kuislij/NekoOS/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [Порядок работы](continue.md) · [План дистрибутива](roadmap.md)
 
 **Продолжить сейчас** — [№74](https://github.com/Kuislij/NekoOS/issues/74).
-Проверить извлечение из архива в Thunar, запуск оригинального Game.exe
-и независимые сохранения после переезда папки. В [№32](windows-desktop.md)
+В Thunar проверено [извлечение ZIP и 7z](archives.md). Продолжить с запуска
+оригинального Game.exe и независимых сохранений после перемещения папки.
+В [№32](windows-desktop.md)
 проверены выбор обработчика, установка EXE и MSI в Thunar, отмена,
 обновление и возврат из меню. В [№52](windows-installation.md) проверены дочерний MSI,
 загрузка DLL, восстановление и откат с отдельными документами.

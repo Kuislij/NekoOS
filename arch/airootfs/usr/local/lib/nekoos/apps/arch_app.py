@@ -27,7 +27,8 @@ SNAPSHOT = '2026/09/29'
 BYTES = 275178
 INSTALLED_BYTES = 1102258
 SHA256 = 'b3f610d0a0bd5c67c5216efcdc2a49ef71ab6e15e0a2e882dd561efbf6ede2a0'
-BASE = '851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473'
+BASE = 'c32a0a7d097989e82621a0da84c3b1f5b3d6d365ed0b09e6278d4468b85f9dac'
+BEFORE_ARCHIVES = '851f00bef00610d7694cc7d50c1f8c7b55c39301ce7756b7c189580de7a96473'
 DATABASES = {
     'core': 'bb477fc11a9f3c19f3da2eced7869ab98c84c7d33dece62807458fdca43d018a',
     'extra': '399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1',
@@ -67,7 +68,7 @@ def package_state(output):
             installed = True
         else:
             reference.append(line)
-    require(hashlib.sha256(''.join(reference).encode()).hexdigest() == BASE,
+    require(hashlib.sha256(''.join(reference).encode()).hexdigest() in (BASE, BEFORE_ARCHIVES),
             'Состав системы изменился. Для этой сборки нет проверенного плана.')
     return installed
 

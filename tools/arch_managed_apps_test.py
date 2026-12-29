@@ -342,7 +342,8 @@ def scenario(manager, verified, center=False):
     require(again == updated, 'Return did not restore the updated browser and OS')
     removed = stage(manager, 'remove', second)
     final = boot(manager, removed, 'remove', None, uefi=True)
-    require(final['PACKAGES'] == apps.INVENTORIES[apps.TESTING][()], 'Unexpected testing inventory after removal')
+    family = apps.match_inventory(source['generations'][source['active']])[2]
+    require(final['PACKAGES'] == family[apps.TESTING][()], 'Unexpected testing inventory after removal')
     return {'application': apps.BROWSER, 'installed_version': first, 'updated_version': second,
             'rolled_back_version': first, 'before': original, 'installed': installed,
             'updated': updated, 'after_rollback': restored, 'after_removal': final, 'recovery': recovery,

@@ -1,0 +1,33 @@
+{
+  "result": "passed",
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "7d31690324c2eb5794ec8e664ce3b4bee13ad8edf5d13ce642eae77fce7608e3",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "974808e5b21788f3ae195e7a7d270f59c1133292884f9026f5cb7fc2145471bf",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "8726494f8bcb5b659d322dd1d86cb049d09a6cfc71fa51d7458f5856f2055815",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_session.py": "5c10e5c288606e2d9de5bfe7e3f564635da94b4d0b20b894eec97eae72769ff5",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "tools/arch_vm.py": "8ed4bf48e32b1c67250e1136e877f77a0fb680bab9043540e97eed97255d69c0",
+    "tools/arch_apps_test.py": "b84e067f276b1a49d186d59a8fbb32e4c883e74512e9dc33502d46e0f80a36b3"
+  },
+  "base_sha256": "6bcf1bca6b26c7e2586a380cb95c2f0abe166a127e219c124c720b5ca1308019",
+  "source": "extra",
+  "package": "ristretto 0.14.0-1",
+  "download_bytes": 275178,
+  "preview_unchanged": true,
+  "invalid_input_refused": true,
+  "busy_refused": true,
+  "installed_client": true,
+  "conflicting_file_preserved": true,
+  "preview_read_only_and_revoked": true,
+  "native_clipboard_filter": true,
+  "cancelled_real_sudo_prompt": true,
+  "transaction_log_checked": true,
+  "partial_write_bytes": 131072,
+  "modified_partial_file_preserved": true,
+  "retried_after_reboot": true,
+  "installed_binary_bytes": 242400,
+  "installed_and_opened_bios": true,
+  "reopened_file_offline_uefi": true,
+  "removed_without_changing_explicit_packages_or_user_file": true
+}

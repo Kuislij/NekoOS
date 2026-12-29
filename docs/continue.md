@@ -57,6 +57,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Выбор приложения без загрузки пакетов | `bash os arch apps plan org.xfce.Thunar --json` |
 | Установка, запуск, повторная загрузка и удаление в одноразовой VM | `bash os arch test-apps --installed-client` |
 | Центр приложений с клавиатуры, поломка сети, отмена и повторная загрузка | `bash os arch test-center` |
+| [Извлечение ZIP и 7z в Thunar](archives.md) и сохранение файлов | `bash os arch test-archives` |
 | Эталонные EXE из [собственного набора](windows-probes.md) и локальный исполнитель | `bash os arch test-windows --kit build/probes-01`, затем с `--runner` |
 | Переход на другую версию Wine и возврат | `bash os arch test-windows --kit build/probes-01 --profiles` |
 | [Файловый менеджер](windows-plan.md), игра и отмена | `bash os arch test-windows --kit build/probes-01 --desktop`, с компиляцией в госте добавить `--rebuild` |
@@ -73,7 +74,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Обрыв передачи, повторная проверка и очистка кэша | `bash os arch update test-cache` |
 | Ошибки первого запуска и восстановление | `bash os arch update test-boot` |
 | Прерванная подготовка и блокировки дисков | `bash os arch update test-disks` |
-| Live ISO с готовым образом и каталогом | `bash os arch iso test --no-build --headless --timeout 900 --apps` |
+| Live ISO с каталогом и архивами | `bash os arch iso test --no-build --headless --timeout 900 --apps --archives` |
 
 Выбирайте проверки по изменённому сценарию. Для нового образа сначала
 пересоберите затронутый профиль. Проверки с `--no-build` используют уже
@@ -107,7 +108,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 Этот вариант доставляет только клиент в одноразовую копию системы.
 Для проверки содержимого нового образа используйте `--installed-client`.
 Для старого Live без каталога опустите `--apps`. При проверке новой
-сборки сохраняйте этот параметр.
+сборки сохраняйте этот параметр. Для ISO без Xarchiver опустите `--archives`.
 
 Различайте список
 возможных доступов и доказанную изоляцию из задачи №19. Отдельно
@@ -117,8 +118,8 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 ## Если выбраны Windows, игры или видеокарты
 
 Начните с [критериев проверки](windows-compatibility.md). Для Windows
-продолжайте [№74](https://github.com/Kuislij/NekoOS/issues/74) с распаковки игры
-в Thunar. Для [№32](windows-desktop.md) проверены открытие, отмена и установка
+продолжайте [№74](https://github.com/Kuislij/NekoOS/issues/74) с запуска игр
+после распаковки в Thunar. Для [№32](windows-desktop.md) проверены открытие, отмена и установка
 EXE и MSI, обновление, возврат, удаление и повторный вход в рабочий стол.
 Повторите через `bash os arch test-windows --kit build/probes-01 --setup-desktop --timeout 1500`.
 Для [№52](windows-installation.md) проверены установка и восстановление

@@ -19,6 +19,26 @@ TESTING = apps.TESTING_SNAPSHOT
 INVENTORIES = {
     base.SNAPSHOT: {
         (): base.BASE,
+        ('ristretto',): '87dd0a808e0a6301f4252b82a6766d0736d18901c562dbe58c80ca31737884f0',
+        ('librewolf',): '8629238f8067d5a8bf555b63d8a44a7e01c2f36430b8ad2d70a3386169584b5f',
+        ('librewolf', 'ristretto'): 'f4b263e9c9809afb938cc41d86e68da2094fe88a7d79e50729c38a036f7f4f53',
+    },
+    TESTING: {
+        (): '65addf49d101ae0cc628085757b7b15baff6a5963d5c4810df685ea4f66352b3',
+        ('ristretto',): 'c1982804b88e3e4474d3efbd003ba06c5ea45f0cdd00764561c6f5add3888f83',
+        ('librewolf',): 'b80326ff11e1466e0555cf56833be8532da3904dbd3e62540b058c174c2b9915',
+        ('librewolf', 'ristretto'): 'e3c3a5f1760995acc9e9399fbb8b3bf694a8e3d5d21f636e5048a459a77f0212',
+        ('flatpak',): '21757d3768b4972e902caaea86d0d7d313931e34bbb733e1ebef32c4d7830159',
+        ('flatpak', 'ristretto'): '32bb918cdbeafd62b47bf6f5317f8b6963256d00af18519587987c21e1062ad7',
+        ('flatpak', 'librewolf'): 'a479cf5a2d480f2f3ccac77689d7f0d88bd78b0ef65adaa91efed0af5fd4a3dd',
+        ('flatpak', 'librewolf', 'ristretto'): 'eaa3c9821b9c3a4430b1aab257dbb921df636b7ca7633a2609561fe80df5f89f',
+    },
+}
+# The older disk and its fallback must keep their exact package family.
+# Never strip individual archive packages when matching an unknown root.
+BEFORE_ARCHIVES = {
+    base.SNAPSHOT: {
+        (): base.BEFORE_ARCHIVES,
         ('ristretto',): '4f6eb442a7f82dadbe233502181cf79b0a6ea35922c43bb94138ff320e7f13e1',
         ('librewolf',): '7a730d35689a295e7b2df99efc8236b145daf0599f0ec5c927a168d2ae93d39a',
         ('librewolf', 'ristretto'): '128f338d44bf8aacd0428a04c0763eb0a2dcc32392e2d3ed80621584d988fe20',
@@ -103,12 +123,18 @@ def send_request(reviewed):
     return {'operation': 'request-update', 'sent': True}
 
 
-def current(record):
+def match_inventory(record):
     snapshot = base.SNAPSHOT if record['snapshot'] == 'imported' else record['snapshot']
-    for installed, packages in INVENTORIES.get(snapshot, {}).items():
-        if record['facts']['PACKAGES'] == packages:
-            return snapshot, set(installed)
+    for family in (INVENTORIES, BEFORE_ARCHIVES):
+        for installed, packages in family.get(snapshot, {}).items():
+            if record['facts']['PACKAGES'] == packages:
+                return snapshot, set(installed), family
     raise RuntimeError('Для состава этого поколения нет проверенного плана приложений.')
+
+
+def current(record):
+    snapshot, installed, _ = match_inventory(record)
+    return snapshot, installed
 
 
 def build(snapshot, identity):
@@ -137,7 +163,7 @@ def validate_request(request):
 def transaction(source, release, request):
     validate_request(request)
     identity, operation = request['id'], request['operation']
-    snapshot, installed = current(source)
+    snapshot, installed, family = match_inventory(source)
     if release['snapshot'] != TESTING:
         raise RuntimeError('Нет плана приложений для этого выпуска.')
     target = release['snapshot'] if operation == 'update' else snapshot
@@ -170,7 +196,7 @@ def transaction(source, release, request):
             'extra_packages': SUPPORT_DEPS if enable else SYSTEM_UPDATES if upgrade else [],
             **({'installed_bytes_including_dependencies': SUPPORT_SIZE} if enable else {}),
             'before_sha256': source['facts']['PACKAGES'],
-            'after_sha256': INVENTORIES[target][tuple(sorted(installed))]}
+            'after_sha256': family[target][tuple(sorted(installed))]}
 
 
 def update_preview(snapshot, listing):

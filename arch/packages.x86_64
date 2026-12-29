@@ -26,6 +26,9 @@ lightdm-gtk-greeter
 networkmanager
 network-manager-applet
 gvfs
+thunar-archive-plugin
+xarchiver
+7zip
 mousepad
 firefox
 firefox-i18n-ru
