@@ -1,0 +1,246 @@
+{
+  "schema": 1,
+  "result": "passed",
+  "environment": "windows-host",
+  "filesystem": "NTFS",
+  "version": "10.0.26300",
+  "fixture": {
+    "schema": 1,
+    "suite": "neko-documents-1",
+    "compiler": "19.44.35228.0",
+    "sdk": "10.0.26100.0",
+    "sources": {
+      "documents/document.h": "bd9f5bed150c24e5f4dfcde4f771ab9e5540023e8a01136a88367bee11cfb4b8",
+      "documents/direct.c": "2c300ddcd699c69b06e37a92eced8fe1634fafdaa890150e5b57dbc7768f268a",
+      "documents/swap.c": "6560c3d179ed442c3b16c8190b87093461affdce6d9fa2222e7d81059a7ef5b5"
+    },
+    "binaries": {
+      "x86": {
+        "Direct.exe": "012088584ab44d5506021f0d97c95e86116754956834d8c1982068cdfde9d045",
+        "Swap.exe": "4c5de40c858297353d3b51a49b14b37d10acd91a047913e8be56f97e16c2b66f"
+      },
+      "x64": {
+        "Direct.exe": "c7cbade7c367505b489bd23fd6092fb410eaedc73aed3dfae2486df6932e9bc5",
+        "Swap.exe": "93b0aaa464058ad7d27bb1b24f6fe55bcf8cd76f27c885ef4f70996a3a0a5df3"
+      }
+    }
+  },
+  "cases": [
+    {
+      "arch": "x86",
+      "exe": "Direct.exe",
+      "name": "Письмо 1.TxT",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 0,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "arch": "x86",
+      "exe": "Direct.exe",
+      "name": "описание.TXT",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 0,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "arch": "x86",
+      "exe": "Direct.exe",
+      "name": "Field notes.txt",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 0,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "arch": "x86",
+      "exe": "Swap.exe",
+      "name": "Письмо 1.TxT",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 1,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "arch": "x86",
+      "exe": "Swap.exe",
+      "name": "описание.TXT",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 1,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "arch": "x86",
+      "exe": "Swap.exe",
+      "name": "Field notes.txt",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 1,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "arch": "x64",
+      "exe": "Direct.exe",
+      "name": "Письмо 1.TxT",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 0,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "arch": "x64",
+      "exe": "Direct.exe",
+      "name": "описание.TXT",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 0,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "arch": "x64",
+      "exe": "Direct.exe",
+      "name": "Field notes.txt",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 0,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "arch": "x64",
+      "exe": "Swap.exe",
+      "name": "Письмо 1.TxT",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 1,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "arch": "x64",
+      "exe": "Swap.exe",
+      "name": "описание.TXT",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 1,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "arch": "x64",
+      "exe": "Swap.exe",
+      "name": "Field notes.txt",
+      "status": {
+        "exit": 0,
+        "parent_neighbor": 0,
+        "child_neighbor": 0,
+        "opened": 1,
+        "written": 1,
+        "flushed": 1,
+        "closed": 1,
+        "replaced": 1,
+        "reopened": 1,
+        "error": 0
+      },
+      "document": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 /out/
 /compat/windows/target/
 /compat/windows/components/target/
+/compat/windows/documents/target/
 /packages/local/
 *.iso
 *.qcow2
