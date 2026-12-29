@@ -174,8 +174,15 @@ MSI, дополнительная DLL, прерывания, ремонт и о�
 Для [личной VM](docs/personal-profile.md) используйте `bash os arch personal`.
 Не переносите демонстрационные пароли и автоматическую консоль в личный профиль.
 В [№78](https://github.com/Kuislij/NekoOS/issues/78) завершены
-[40 загрузок](docs/validation-session-2026-12-29.md) для задержки Thunar.
-Продолжайте с `--experiment vm-initrd` по [инструкции](docs/continue.md).
+[40 загрузок](docs/validation-session-2026-12-29.md) для задержки Thunar и
+[120 загрузок](docs/validation-session-initrd-2026-12-29.md) для initramfs.
+Устойчивого ускорения нет, штатные параметры сохранены. Исправлен первый
+виртуальный аудиовыход. Обе сборки проверены с обновлением и откатом.
+Для [№79](docs/validation-storage-2026-12-29.md) и [№81](docs/app-catalog-performance.md)
+продолжайте по [инструкции](docs/continue.md). Новые опыты Windows
+`--trace`, `--native`, `--local-files`, `--components`, `--documents` и `--seamless`
+проводите только в одноразовой NekoOS. Для каждой команды нужен свой
+проверенный комплект. Результаты WSL учитывайте отдельно от VM.
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client`, `bash os arch test-archives` и

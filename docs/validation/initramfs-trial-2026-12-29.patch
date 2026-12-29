@@ -1,0 +1,17 @@
+diff --git a/scripts/arch-build-root.sh b/scripts/arch-build-root.sh
+index 24800aa..15f4cc0 100755
+--- a/scripts/arch-build-root.sh
++++ b/scripts/arch-build-root.sh
+@@ -203,10 +203,10 @@ EOF
+         rm -- "$stage/usr/local/lib/nekoos/setup-desktop.sh"
+     fi
+     cat > "$stage/etc/mkinitcpio.conf" <<'EOF'
+-MODULES=(virtio_pci virtio_blk virtio_net virtio_gpu virtio_input usbhid xhci_pci ext4)
++MODULES=(virtio_pci virtio_blk virtio_net virtio_gpu virtio_input usbhid xhci_pci ext4 virtio_scsi sd_mod vfat nls_cp437 nls_iso8859_1 nvme ahci ata_piix usb_storage uas)
+ BINARIES=()
+ FILES=()
+-HOOKS=(base systemd modconf block filesystems keyboard fsck)
++HOOKS=(base systemd modconf keyboard fsck)
+ COMPRESSION="zstd"
+ EOF
+     kernel_version=''

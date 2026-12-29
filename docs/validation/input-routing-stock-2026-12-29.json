@@ -1,0 +1,708 @@
+{
+  "acceleration": "kvm",
+  "boots": [
+    "bios",
+    "uefi"
+  ],
+  "fullscreen": "not-tested",
+  "host_scaling": "not-tested",
+  "input": "QMP, USB tablet and keyboard",
+  "network": "offline",
+  "physical": false,
+  "profiles": {
+    "managed": {
+      "dragged": {
+        "active": "thunar",
+        "pointer": [
+          350,
+          162
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "windows": {
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "editor": {
+        "active": "mousepad",
+        "pointer": [
+          350,
+          162
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "expanded": {
+        "active": "mousepad",
+        "boot": "07beadc3-a2bb-4e96-a1a9-dc324b294728",
+        "marks": {
+          "q": 8,
+          "w": 24
+        },
+        "mixed": true,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "sha256": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+        "windows": {
+          "mousepad": [
+            115,
+            85,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "first": {
+        "active": "mousepad",
+        "boot": "07beadc3-a2bb-4e96-a1a9-dc324b294728",
+        "marks": {
+          "q": 8
+        },
+        "mixed": false,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "sha256": "c190186b0a6bc7efeb67eb9e55e15982efa81ddedfda2bd523260212bb69ca89",
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "initial": {
+        "active": "thunar",
+        "apps": [
+          "thunar 4.20.10-1",
+          "mousepad 0.7.0-1",
+          "xfce4-session 4.20.4-1"
+        ],
+        "boot": "07beadc3-a2bb-4e96-a1a9-dc324b294728",
+        "kernel": "7.2.7-arch1-1",
+        "layout": "us,ru",
+        "pointer": [
+          640,
+          400
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "toggle": "Alt+Shift",
+        "windows": {
+          "thunar": [
+            47,
+            94,
+            600,
+            410
+          ]
+        }
+      },
+      "moved": {
+        "active": "thunar",
+        "pointer": [
+          222,
+          82
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "windows": {
+          "thunar": [
+            47,
+            94,
+            600,
+            410
+          ]
+        }
+      },
+      "reopened": {
+        "active": "mousepad",
+        "boot": "9eb6dbe0-fdb6-4041-86f8-7a4020251b8b",
+        "marks": {
+          "q": 8,
+          "w": 24
+        },
+        "mixed": true,
+        "pointer": [
+          640,
+          400
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "sha256": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+        "windows": {
+          "mousepad": [
+            595,
+            56,
+            680,
+            510
+          ],
+          "thunar": [
+            5,
+            56,
+            600,
+            410
+          ]
+        }
+      },
+      "returned": {
+        "active": "mousepad",
+        "focus_samples": [
+          "mousepad"
+        ],
+        "host_observation_ms": 704,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "saved": {
+        "active": "mousepad",
+        "boot": "07beadc3-a2bb-4e96-a1a9-dc324b294728",
+        "marks": {
+          "q": 8,
+          "w": 24
+        },
+        "mixed": true,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "sha256": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "second": {
+        "active": "mousepad",
+        "boot": "07beadc3-a2bb-4e96-a1a9-dc324b294728",
+        "marks": {
+          "q": 8,
+          "w": 24
+        },
+        "mixed": false,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "sha256": "d25c244b502bed820241432c416f52eb7f2a664253fb4b16a02189df549d5a0f",
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "small": {
+        "active": "mousepad",
+        "boot": "07beadc3-a2bb-4e96-a1a9-dc324b294728",
+        "marks": {
+          "q": 8,
+          "w": 24
+        },
+        "mixed": true,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          800,
+          600
+        ],
+        "sha256": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+        "windows": {
+          "mousepad": [
+            115,
+            85,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "thunar": {
+        "active": "thunar",
+        "focus_samples": [
+          "thunar"
+        ],
+        "host_observation_ms": 704,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      }
+    },
+    "plain": {
+      "dragged": {
+        "active": "thunar",
+        "pointer": [
+          350,
+          162
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "windows": {
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "editor": {
+        "active": "mousepad",
+        "pointer": [
+          350,
+          162
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "expanded": {
+        "active": "mousepad",
+        "boot": "19c52416-e246-4e6b-ac1a-3edfd98ce812",
+        "marks": {
+          "q": 8,
+          "w": 24
+        },
+        "mixed": true,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "sha256": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+        "windows": {
+          "mousepad": [
+            115,
+            85,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "first": {
+        "active": "mousepad",
+        "boot": "19c52416-e246-4e6b-ac1a-3edfd98ce812",
+        "marks": {
+          "q": 8
+        },
+        "mixed": false,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "sha256": "c190186b0a6bc7efeb67eb9e55e15982efa81ddedfda2bd523260212bb69ca89",
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "initial": {
+        "active": "thunar",
+        "apps": [
+          "thunar 4.20.10-1",
+          "mousepad 0.7.0-1",
+          "xfce4-session 4.20.4-1"
+        ],
+        "boot": "19c52416-e246-4e6b-ac1a-3edfd98ce812",
+        "kernel": "7.2.7-arch1-1",
+        "layout": "us,ru",
+        "pointer": [
+          640,
+          400
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "toggle": "Alt+Shift",
+        "windows": {
+          "thunar": [
+            47,
+            94,
+            600,
+            410
+          ]
+        }
+      },
+      "moved": {
+        "active": "thunar",
+        "pointer": [
+          222,
+          82
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "windows": {
+          "thunar": [
+            47,
+            94,
+            600,
+            410
+          ]
+        }
+      },
+      "reopened": {
+        "active": "mousepad",
+        "boot": "7b8b7c95-2631-4a21-924b-bc94ab6f3d88",
+        "marks": {
+          "q": 8,
+          "w": 24
+        },
+        "mixed": true,
+        "pointer": [
+          640,
+          400
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "sha256": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+        "windows": {
+          "mousepad": [
+            595,
+            56,
+            680,
+            510
+          ],
+          "thunar": [
+            5,
+            56,
+            600,
+            410
+          ]
+        }
+      },
+      "returned": {
+        "active": "mousepad",
+        "focus_samples": [
+          "mousepad"
+        ],
+        "host_observation_ms": 805,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "saved": {
+        "active": "mousepad",
+        "boot": "19c52416-e246-4e6b-ac1a-3edfd98ce812",
+        "marks": {
+          "q": 8,
+          "w": 24
+        },
+        "mixed": true,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "sha256": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "second": {
+        "active": "mousepad",
+        "boot": "19c52416-e246-4e6b-ac1a-3edfd98ce812",
+        "marks": {
+          "q": 8,
+          "w": 24
+        },
+        "mixed": false,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "sha256": "d25c244b502bed820241432c416f52eb7f2a664253fb4b16a02189df549d5a0f",
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "small": {
+        "active": "mousepad",
+        "boot": "19c52416-e246-4e6b-ac1a-3edfd98ce812",
+        "marks": {
+          "q": 8,
+          "w": 24
+        },
+        "mixed": true,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          800,
+          600
+        ],
+        "sha256": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+        "windows": {
+          "mousepad": [
+            115,
+            85,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      },
+      "thunar": {
+        "active": "thunar",
+        "focus_samples": [
+          "thunar"
+        ],
+        "host_observation_ms": 704,
+        "pointer": [
+          492,
+          333
+        ],
+        "screen": [
+          1280,
+          800
+        ],
+        "windows": {
+          "mousepad": [
+            320,
+            149,
+            680,
+            510
+          ],
+          "thunar": [
+            175,
+            174,
+            600,
+            410
+          ]
+        }
+      }
+    }
+  },
+  "result": "passed",
+  "schema": 1,
+  "sources": {
+    "tools/arch_input.py": "376c1b9cf58e952788b89de35c4cfab5451bfa7396747dd0ac49a62bbdc5856a",
+    "tools/arch_input_guest.py": "ae0766e6a8f361fb7e3a0f5b89467e64571da4755f0e735e44df05179f022692",
+    "tools/arch_update.py": "a01b5dbffee171cebd1c93a9ad5cc24fcf54434714ab177fbeeb6013327ff6c7",
+    "tools/arch_vm.py": "b4b489ae6e107317c14b04c778dd83c8808d8c39367c610d81233773058c07e8"
+  },
+  "template": "bb8047ca668f11aa395a11a512a408ea3983dfc0a7dfc8b061137fb49a59c000",
+  "version": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)"
+}

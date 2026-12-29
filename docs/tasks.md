@@ -2,10 +2,14 @@
 
 [Закреплённая очередь в GitHub](https://github.com/Kuislij/NekoOS/issues/73) · [Открытые P0](https://github.com/Kuislij/NekoOS/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [Порядок работы](continue.md) · [План дистрибутива](roadmap.md)
 
-**Продолжить сейчас** — [№78](https://github.com/Kuislij/NekoOS/issues/78).
-В [40 загрузках](validation-session-2026-12-29.md) отключение задержки
-Thunar не дало устойчивого выигрыша. Следующая проверка — `vm-initrd`
-и повторный замер после освобождения памяти.
+**Продолжить сейчас** — [№79](https://github.com/Kuislij/NekoOS/issues/79).
+Для [№79](validation-storage-2026-12-29.md) измерены холодная и повторная
+сборки и проверка шаблона. Продолжить с установки, обновления, обрыва,
+возврата и Live. В [№81](app-catalog-performance.md) сравнить обе серии
+выбора карточки и проверить установку через Xfce.
+По №78 после [40 загрузок с Thunar](validation-session-2026-12-29.md) и
+[120 с двумя initramfs](validation-session-initrd-2026-12-29.md) оставлены
+штатные настройки. Исправлена тишина на первом виртуальном выходе QEMU.
 В [№38](validation-personal-2026-12-29.md) проверены личный вход, sudo,
 автоматический возврат к форме LightDM и отказ копии с прежним паролем.
 В [№39](desktop-settings.md) проверены звук, разрыв и восстановление сети,
@@ -79,7 +83,6 @@ Thunar не дало устойчивого выигрыша. Следующая
 | --- | --- | --- |
 | [#44 · Открывать Live ISO в окне VirtualBox на Windows с удобной мышью и масштабированием](https://github.com/Kuislij/NekoOS/issues/44) | P1 | — |
 | [#34 · Проверить управление мышью и клавиатурой в видимом окне QEMU под WSLg](https://github.com/Kuislij/NekoOS/issues/34) | P1 | — |
-| [#78 · Ускорить готовность Xfce и сохранить отзывчивость при фоновой нагрузке](https://github.com/Kuislij/NekoOS/issues/78) | P1 | 35, 36 |
 | [#79 · Сократить пик места на SSD и лишние записи при сборке, установке и обновлении](https://github.com/Kuislij/NekoOS/issues/79) | P1 | 12, 18, 36 |
 | [#81 · Ускорить поиск и переключение карточек в центре приложений](https://github.com/Kuislij/NekoOS/issues/81) | P1 | 25, 36 |
 
@@ -223,6 +226,7 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#60 · Проверять совместимость EXE перед обновлением среды и возвращать рабочую версию](https://github.com/Kuislij/NekoOS/issues/60) | P1 | 20, 28, 52 |
 | [#75 · Установить игру через Setup.exe и продолжить с одного сохранения из папки и меню](https://github.com/Kuislij/NekoOS/issues/75) | P1 | 32, 52 |
 | [#77 · Сравнивать производительность сборок NekoOS и обнаруживать регрессии перед выпуском](https://github.com/Kuislij/NekoOS/issues/77) | P1 | 36 |
+| [#78 · Ускорить готовность Xfce и сохранить отзывчивость при фоновой нагрузке](https://github.com/Kuislij/NekoOS/issues/78) | P1 | 35, 36 |
 
 ## Результаты и ограничения
 

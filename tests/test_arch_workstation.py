@@ -70,6 +70,34 @@ class DesktopEvidence(unittest.TestCase):
         self.assertEqual(self.report['physical_audio'], 'not-tested')
         probe.verify_result(self.report)
 
+    def test_initial_playback_and_rollback_on_both_initramfs_images(self):
+        import arch_input
+
+        results = ROOT / 'docs/validation'
+        templates = set()
+        documents = set()
+        for variant in ('stock', 'short'):
+            def read(name):
+                return json.loads((results / f'{name}-routing-{variant}-2026-12-29.json').read_bytes())
+
+            keys, audio = read('input'), read('workstation')
+            self.assertEqual(keys['template'], audio['template'])
+            self.assertEqual(audio['schema'], 3)
+            self.assertEqual((keys['result'], audio['result']), ('passed', 'passed'))
+            self.assertEqual(set(keys['profiles']), {'plain', 'managed'})
+            for profile in keys['profiles'].values():
+                arch_input.verify_points(profile)
+                documents.add(profile['reopened']['sha256'])
+            probe.verify_result(audio)
+            templates.add(audio['template'])
+            silenced = deepcopy(audio)
+            first = silenced['logins'][0]['playback']['first']['pcm'][0]
+            first.update(audible_frames=0, peak=0, rms=0)
+            with self.assertRaises(RuntimeError):
+                probe.verify_result(silenced)
+        self.assertEqual(len(templates), 2)
+        self.assertEqual(len(documents), 1)
+
     def test_locked_session_on_fresh_rebooted_upgraded_and_restored_disks(self):
         evidence = ROOT / 'docs/validation'
         before = json.loads((evidence / 'desktop-lock-before-2026-12-29.json').read_bytes())

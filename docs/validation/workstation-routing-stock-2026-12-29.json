@@ -1,0 +1,883 @@
+{
+  "acceleration": "kvm",
+  "adapter": "virtio-net-pci",
+  "logins": [
+    {
+      "configured": {
+        "actual_dpi": 120,
+        "dpi": 120,
+        "mode": "1360x768",
+        "resolution": [
+          1088,
+          615
+        ],
+        "scale": 1.25,
+        "shortcuts": [
+          "ctrl_shift"
+        ],
+        "timezone": "Europe/Kaliningrad",
+        "us_ru": true
+      },
+      "disconnected": {
+        "carrier": false,
+        "connected": false,
+        "dhcp": "not-tested",
+        "dns": "not-tested",
+        "https": "skipped",
+        "kind": "ethernet",
+        "manager": "active",
+        "route": false
+      },
+      "display": {
+        "mode": "1360x768",
+        "resolution": [
+          1088,
+          615
+        ],
+        "scale": 1.25
+      },
+      "document": {
+        "document": "32269ba26e9521245de530c08fd1c4d14f2734bfbd9307ad31b3b449191965c0",
+        "editor": "mousepad",
+        "edits": 1,
+        "previous": "659b8ae1aa4a1bf6ea6c511ba10f12d8ae08e27a06c0879213cbbfbf66c373f8"
+      },
+      "firmware": "bios",
+      "generation": "gen-7659f07b5036427bb718699648e32914",
+      "link": {
+        "carrier": true,
+        "connected": true,
+        "dhcp": "lease",
+        "dns": "resolved",
+        "https": "200",
+        "kind": "ethernet",
+        "manager": "active",
+        "route": true
+      },
+      "lock": {
+        "again": {
+          "active": true,
+          "dialog": true,
+          "editor": "41943043",
+          "note": "659b8ae1aa4a1bf6ea6c511ba10f12d8ae08e27a06c0879213cbbfbf66c373f8",
+          "session": "395"
+        },
+        "beforelock": {
+          "active": false,
+          "dialog": false,
+          "editor": "41943043",
+          "note": "659b8ae1aa4a1bf6ea6c511ba10f12d8ae08e27a06c0879213cbbfbf66c373f8",
+          "session": "395"
+        },
+        "cancelled": {
+          "active": true,
+          "dialog": false,
+          "editor": "41943043",
+          "note": "659b8ae1aa4a1bf6ea6c511ba10f12d8ae08e27a06c0879213cbbfbf66c373f8",
+          "session": "395"
+        },
+        "locked": {
+          "active": true,
+          "dialog": false,
+          "editor": "41943043",
+          "note": "659b8ae1aa4a1bf6ea6c511ba10f12d8ae08e27a06c0879213cbbfbf66c373f8",
+          "session": "395"
+        },
+        "prompt": {
+          "active": true,
+          "dialog": true,
+          "editor": "41943043",
+          "note": "659b8ae1aa4a1bf6ea6c511ba10f12d8ae08e27a06c0879213cbbfbf66c373f8",
+          "session": "395"
+        },
+        "unlocked": {
+          "active": false,
+          "dialog": false,
+          "editor": "41943043",
+          "note": "659b8ae1aa4a1bf6ea6c511ba10f12d8ae08e27a06c0879213cbbfbf66c373f8",
+          "session": "395"
+        }
+      },
+      "mixer": {
+        "mixer": "pavucontrol",
+        "tab": "outputs"
+      },
+      "package_inventory": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+      "playback": {
+        "again": {
+          "default": "pci-0000_00_1a.0",
+          "muted": false,
+          "outputs": [
+            "alsa_output.pci-0000_00_1b.0.analog-stereo",
+            "alsa_output.pci-0000_00_1a.0.analog-stereo"
+          ],
+          "pcm": [
+            {
+              "audible_frames": 0,
+              "frames": 0,
+              "peak": 0,
+              "rms": 0
+            },
+            {
+              "audible_frames": 44101,
+              "frames": 98304,
+              "peak": 3456,
+              "rms": 3431
+            }
+          ],
+          "volume": 75
+        },
+        "first": {
+          "default": "pci-0000_00_1b.0",
+          "muted": false,
+          "outputs": [
+            "alsa_output.pci-0000_00_1b.0.analog-stereo",
+            "alsa_output.pci-0000_00_1a.0.analog-stereo"
+          ],
+          "pcm": [
+            {
+              "audible_frames": 44101,
+              "frames": 82933,
+              "peak": 3456,
+              "rms": 3431
+            },
+            {
+              "audible_frames": 0,
+              "frames": 0,
+              "peak": 0,
+              "rms": 0
+            }
+          ],
+          "volume": 75
+        },
+        "loud": {
+          "default": "pci-0000_00_1a.0",
+          "muted": false,
+          "outputs": [
+            "alsa_output.pci-0000_00_1b.0.analog-stereo",
+            "alsa_output.pci-0000_00_1a.0.analog-stereo"
+          ],
+          "pcm": [
+            {
+              "audible_frames": 0,
+              "frames": 0,
+              "peak": 0,
+              "rms": 0
+            },
+            {
+              "audible_frames": 44101,
+              "frames": 100352,
+              "peak": 3456,
+              "rms": 3431
+            }
+          ],
+          "volume": 75
+        },
+        "muted": {
+          "default": "pci-0000_00_1a.0",
+          "muted": true,
+          "outputs": [
+            "alsa_output.pci-0000_00_1b.0.analog-stereo",
+            "alsa_output.pci-0000_00_1a.0.analog-stereo"
+          ],
+          "pcm": [
+            {
+              "audible_frames": 0,
+              "frames": 0,
+              "peak": 0,
+              "rms": 0
+            },
+            {
+              "audible_frames": 0,
+              "frames": 98304,
+              "peak": 0,
+              "rms": 0
+            }
+          ],
+          "volume": 75
+        },
+        "quiet": {
+          "default": "pci-0000_00_1a.0",
+          "muted": false,
+          "outputs": [
+            "alsa_output.pci-0000_00_1b.0.analog-stereo",
+            "alsa_output.pci-0000_00_1a.0.analog-stereo"
+          ],
+          "pcm": [
+            {
+              "audible_frames": 0,
+              "frames": 97280,
+              "peak": 0,
+              "rms": 0
+            },
+            {
+              "audible_frames": 44101,
+              "frames": 81909,
+              "peak": 351,
+              "rms": 348
+            }
+          ],
+          "volume": 35
+        }
+      },
+      "reconnected": {
+        "carrier": true,
+        "connected": true,
+        "dhcp": "lease",
+        "dns": "resolved",
+        "https": "200",
+        "kind": "ethernet",
+        "manager": "active",
+        "route": true
+      },
+      "session": {
+        "boot": "db7048f0-1851-4211-b7cf-7578384864a1",
+        "cards": {
+          "alsa_card.pci-0000_00_1a.0": {
+            "label": "QEMU HDA (ICH6)",
+            "model": "0x2668",
+            "software": true
+          },
+          "alsa_card.pci-0000_00_1b.0": {
+            "label": "QEMU HDA (ICH9)",
+            "model": "0x293e",
+            "software": true
+          }
+        },
+        "kernel": "7.2.7-arch1-1",
+        "monitors": [
+          "alsa_output.pci-0000_00_1a.0.analog-stereo.monitor",
+          "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor"
+        ],
+        "packages": {
+          "linux": "7.2.7.arch1-1",
+          "networkmanager": "1.58.1-1",
+          "pavucontrol": "1:6.2-1",
+          "pipewire": "1:1.6.9-1",
+          "pipewire-alsa": "1:1.6.9-1",
+          "pipewire-pulse": "1:1.6.9-1",
+          "tzdata": "2026d-1",
+          "wireplumber": "0.5.17-2",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-pulseaudio-plugin": "0.5.1-1"
+        },
+        "route": {
+          "amplifiers": [
+            [
+              74,
+              74
+            ],
+            [
+              74,
+              74
+            ]
+          ],
+          "ports": [
+            "neko-qemu-hda",
+            "neko-qemu-hda"
+          ],
+          "profiles": [
+            "neko-qemu-hda.conf",
+            "neko-qemu-hda.conf"
+          ]
+        },
+        "server": "PulseAudio (on PipeWire 1.6.9)",
+        "services": {
+          "pipewire": "active",
+          "pipewire-pulse": "active",
+          "wireplumber": "active"
+        },
+        "sound": {
+          "default": "pci-0000_00_1a.0",
+          "muted": false,
+          "outputs": [
+            "alsa_output.pci-0000_00_1b.0.analog-stereo",
+            "alsa_output.pci-0000_00_1a.0.analog-stereo"
+          ],
+          "volume": 40
+        },
+        "volume_control": "pulseaudio"
+      },
+      "settings": {
+        "actual_dpi": 96,
+        "dpi": 96,
+        "mode": "1280x800",
+        "resolution": [
+          1280,
+          800
+        ],
+        "scale": 1.0,
+        "shortcuts": [
+          "alt_shift"
+        ],
+        "timezone": "Europe/Moscow",
+        "us_ru": true
+      },
+      "tag": "initial"
+    },
+    {
+      "document": {
+        "document": "275783dd47c20730ea9f2d725294ca78a0595a0f40c04427a612030fb419dc33",
+        "editor": "mousepad",
+        "edits": 2,
+        "previous": "32269ba26e9521245de530c08fd1c4d14f2734bfbd9307ad31b3b449191965c0"
+      },
+      "firmware": "uefi",
+      "generation": "gen-7659f07b5036427bb718699648e32914",
+      "link": {
+        "carrier": true,
+        "connected": true,
+        "dhcp": "lease",
+        "dns": "resolved",
+        "https": "200",
+        "kind": "ethernet",
+        "manager": "active",
+        "route": true
+      },
+      "lock": {
+        "again": {
+          "active": true,
+          "dialog": true,
+          "editor": "29360131",
+          "note": "32269ba26e9521245de530c08fd1c4d14f2734bfbd9307ad31b3b449191965c0",
+          "session": "400"
+        },
+        "beforelock": {
+          "active": false,
+          "dialog": false,
+          "editor": "29360131",
+          "note": "32269ba26e9521245de530c08fd1c4d14f2734bfbd9307ad31b3b449191965c0",
+          "session": "400"
+        },
+        "cancelled": {
+          "active": true,
+          "dialog": false,
+          "editor": "29360131",
+          "note": "32269ba26e9521245de530c08fd1c4d14f2734bfbd9307ad31b3b449191965c0",
+          "session": "400"
+        },
+        "locked": {
+          "active": true,
+          "dialog": false,
+          "editor": "29360131",
+          "note": "32269ba26e9521245de530c08fd1c4d14f2734bfbd9307ad31b3b449191965c0",
+          "session": "400"
+        },
+        "prompt": {
+          "active": true,
+          "dialog": true,
+          "editor": "29360131",
+          "note": "32269ba26e9521245de530c08fd1c4d14f2734bfbd9307ad31b3b449191965c0",
+          "session": "400"
+        },
+        "unlocked": {
+          "active": false,
+          "dialog": false,
+          "editor": "29360131",
+          "note": "32269ba26e9521245de530c08fd1c4d14f2734bfbd9307ad31b3b449191965c0",
+          "session": "400"
+        }
+      },
+      "package_inventory": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+      "playback": {
+        "default": "pci-0000_00_1a.0",
+        "muted": false,
+        "outputs": [
+          "alsa_output.pci-0000_00_1b.0.analog-stereo",
+          "alsa_output.pci-0000_00_1a.0.analog-stereo"
+        ],
+        "pcm": [
+          {
+            "audible_frames": 0,
+            "frames": 0,
+            "peak": 0,
+            "rms": 0
+          },
+          {
+            "audible_frames": 44101,
+            "frames": 82933,
+            "peak": 3456,
+            "rms": 3431
+          }
+        ],
+        "volume": 75
+      },
+      "session": {
+        "boot": "2d191005-3307-4b03-b97a-50dc105ce325",
+        "cards": {
+          "alsa_card.pci-0000_00_1a.0": {
+            "label": "QEMU HDA (ICH6)",
+            "model": "0x2668",
+            "software": true
+          },
+          "alsa_card.pci-0000_00_1b.0": {
+            "label": "QEMU HDA (ICH9)",
+            "model": "0x293e",
+            "software": true
+          }
+        },
+        "kernel": "7.2.7-arch1-1",
+        "monitors": [
+          "alsa_output.pci-0000_00_1a.0.analog-stereo.monitor",
+          "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor"
+        ],
+        "packages": {
+          "linux": "7.2.7.arch1-1",
+          "networkmanager": "1.58.1-1",
+          "pavucontrol": "1:6.2-1",
+          "pipewire": "1:1.6.9-1",
+          "pipewire-alsa": "1:1.6.9-1",
+          "pipewire-pulse": "1:1.6.9-1",
+          "tzdata": "2026d-1",
+          "wireplumber": "0.5.17-2",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-pulseaudio-plugin": "0.5.1-1"
+        },
+        "route": {
+          "amplifiers": [
+            [
+              74,
+              74
+            ],
+            [
+              74,
+              74
+            ]
+          ],
+          "ports": [
+            "neko-qemu-hda",
+            "neko-qemu-hda"
+          ],
+          "profiles": [
+            "neko-qemu-hda.conf",
+            "neko-qemu-hda.conf"
+          ]
+        },
+        "server": "PulseAudio (on PipeWire 1.6.9)",
+        "services": {
+          "pipewire": "active",
+          "pipewire-pulse": "active",
+          "wireplumber": "active"
+        },
+        "sound": {
+          "default": "pci-0000_00_1a.0",
+          "muted": false,
+          "outputs": [
+            "alsa_output.pci-0000_00_1b.0.analog-stereo",
+            "alsa_output.pci-0000_00_1a.0.analog-stereo"
+          ],
+          "volume": 75
+        },
+        "volume_control": "pulseaudio"
+      },
+      "settings": {
+        "actual_dpi": 120,
+        "dpi": 120,
+        "mode": "1360x768",
+        "resolution": [
+          1088,
+          615
+        ],
+        "scale": 1.25,
+        "shortcuts": [
+          "ctrl_shift"
+        ],
+        "timezone": "Europe/Kaliningrad",
+        "us_ru": true
+      },
+      "tag": "rebooted"
+    },
+    {
+      "document": {
+        "document": "808ea041452d9a54f8986a0e275e984e0e6cf6a22ebdd9e326ea2dca41d7ef32",
+        "editor": "mousepad",
+        "edits": 3,
+        "previous": "275783dd47c20730ea9f2d725294ca78a0595a0f40c04427a612030fb419dc33"
+      },
+      "firmware": "uefi",
+      "generation": "gen-a4726581f0e1487f92ede4e957a7bcf4",
+      "link": {
+        "carrier": true,
+        "connected": true,
+        "dhcp": "lease",
+        "dns": "resolved",
+        "https": "200",
+        "kind": "ethernet",
+        "manager": "active",
+        "route": true
+      },
+      "lock": {
+        "again": {
+          "active": true,
+          "dialog": true,
+          "editor": "31457283",
+          "note": "275783dd47c20730ea9f2d725294ca78a0595a0f40c04427a612030fb419dc33",
+          "session": "395"
+        },
+        "beforelock": {
+          "active": false,
+          "dialog": false,
+          "editor": "31457283",
+          "note": "275783dd47c20730ea9f2d725294ca78a0595a0f40c04427a612030fb419dc33",
+          "session": "395"
+        },
+        "cancelled": {
+          "active": true,
+          "dialog": false,
+          "editor": "31457283",
+          "note": "275783dd47c20730ea9f2d725294ca78a0595a0f40c04427a612030fb419dc33",
+          "session": "395"
+        },
+        "locked": {
+          "active": true,
+          "dialog": false,
+          "editor": "31457283",
+          "note": "275783dd47c20730ea9f2d725294ca78a0595a0f40c04427a612030fb419dc33",
+          "session": "395"
+        },
+        "prompt": {
+          "active": true,
+          "dialog": true,
+          "editor": "31457283",
+          "note": "275783dd47c20730ea9f2d725294ca78a0595a0f40c04427a612030fb419dc33",
+          "session": "395"
+        },
+        "unlocked": {
+          "active": false,
+          "dialog": false,
+          "editor": "31457283",
+          "note": "275783dd47c20730ea9f2d725294ca78a0595a0f40c04427a612030fb419dc33",
+          "session": "395"
+        }
+      },
+      "package_inventory": "03dfd0d8cde9d4b5c0ffe68462561773383d34fc45865b69679d392191a010e9",
+      "playback": {
+        "default": "pci-0000_00_1a.0",
+        "muted": false,
+        "outputs": [
+          "alsa_output.pci-0000_00_1b.0.analog-stereo",
+          "alsa_output.pci-0000_00_1a.0.analog-stereo"
+        ],
+        "pcm": [
+          {
+            "audible_frames": 0,
+            "frames": 0,
+            "peak": 0,
+            "rms": 0
+          },
+          {
+            "audible_frames": 44101,
+            "frames": 83957,
+            "peak": 3456,
+            "rms": 3431
+          }
+        ],
+        "volume": 75
+      },
+      "session": {
+        "boot": "ad8e4565-010c-46d1-8030-2551109ea4d0",
+        "cards": {
+          "alsa_card.pci-0000_00_1a.0": {
+            "label": "QEMU HDA (ICH6)",
+            "model": "0x2668",
+            "software": true
+          },
+          "alsa_card.pci-0000_00_1b.0": {
+            "label": "QEMU HDA (ICH9)",
+            "model": "0x293e",
+            "software": true
+          }
+        },
+        "kernel": "7.2.7-arch1-1",
+        "monitors": [
+          "alsa_output.pci-0000_00_1a.0.analog-stereo.monitor",
+          "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor"
+        ],
+        "packages": {
+          "linux": "7.2.7.arch1-1",
+          "networkmanager": "1.58.1-1",
+          "pavucontrol": "1:6.2-1",
+          "pipewire": "1:1.6.9-1",
+          "pipewire-alsa": "1:1.6.9-1",
+          "pipewire-pulse": "1:1.6.9-1",
+          "tzdata": "2026e-1",
+          "wireplumber": "0.5.18-1",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-pulseaudio-plugin": "0.5.1-1"
+        },
+        "route": {
+          "amplifiers": [
+            [
+              74,
+              74
+            ],
+            [
+              74,
+              74
+            ]
+          ],
+          "ports": [
+            "neko-qemu-hda",
+            "neko-qemu-hda"
+          ],
+          "profiles": [
+            "neko-qemu-hda.conf",
+            "neko-qemu-hda.conf"
+          ]
+        },
+        "server": "PulseAudio (on PipeWire 1.6.9)",
+        "services": {
+          "pipewire": "active",
+          "pipewire-pulse": "active",
+          "wireplumber": "active"
+        },
+        "sound": {
+          "default": "pci-0000_00_1a.0",
+          "muted": false,
+          "outputs": [
+            "alsa_output.pci-0000_00_1b.0.analog-stereo",
+            "alsa_output.pci-0000_00_1a.0.analog-stereo"
+          ],
+          "volume": 75
+        },
+        "volume_control": "pulseaudio"
+      },
+      "settings": {
+        "actual_dpi": 120,
+        "dpi": 120,
+        "mode": "1360x768",
+        "resolution": [
+          1088,
+          615
+        ],
+        "scale": 1.25,
+        "shortcuts": [
+          "ctrl_shift"
+        ],
+        "timezone": "Europe/Kaliningrad",
+        "us_ru": true
+      },
+      "tag": "updated"
+    },
+    {
+      "document": {
+        "document": "59040932205e5b7b24f454c7d98e5468b284658069d92586b7535ca5fcf44e17",
+        "editor": "mousepad",
+        "edits": 4,
+        "previous": "808ea041452d9a54f8986a0e275e984e0e6cf6a22ebdd9e326ea2dca41d7ef32"
+      },
+      "firmware": "bios",
+      "generation": "gen-7659f07b5036427bb718699648e32914",
+      "link": {
+        "carrier": true,
+        "connected": true,
+        "dhcp": "lease",
+        "dns": "resolved",
+        "https": "200",
+        "kind": "ethernet",
+        "manager": "active",
+        "route": true
+      },
+      "lock": {
+        "again": {
+          "active": true,
+          "dialog": true,
+          "editor": "35651587",
+          "note": "808ea041452d9a54f8986a0e275e984e0e6cf6a22ebdd9e326ea2dca41d7ef32",
+          "session": "413"
+        },
+        "beforelock": {
+          "active": false,
+          "dialog": false,
+          "editor": "35651587",
+          "note": "808ea041452d9a54f8986a0e275e984e0e6cf6a22ebdd9e326ea2dca41d7ef32",
+          "session": "413"
+        },
+        "cancelled": {
+          "active": true,
+          "dialog": false,
+          "editor": "35651587",
+          "note": "808ea041452d9a54f8986a0e275e984e0e6cf6a22ebdd9e326ea2dca41d7ef32",
+          "session": "413"
+        },
+        "locked": {
+          "active": true,
+          "dialog": false,
+          "editor": "35651587",
+          "note": "808ea041452d9a54f8986a0e275e984e0e6cf6a22ebdd9e326ea2dca41d7ef32",
+          "session": "413"
+        },
+        "prompt": {
+          "active": true,
+          "dialog": true,
+          "editor": "35651587",
+          "note": "808ea041452d9a54f8986a0e275e984e0e6cf6a22ebdd9e326ea2dca41d7ef32",
+          "session": "413"
+        },
+        "unlocked": {
+          "active": false,
+          "dialog": false,
+          "editor": "35651587",
+          "note": "808ea041452d9a54f8986a0e275e984e0e6cf6a22ebdd9e326ea2dca41d7ef32",
+          "session": "413"
+        }
+      },
+      "package_inventory": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+      "playback": {
+        "default": "pci-0000_00_1a.0",
+        "muted": false,
+        "outputs": [
+          "alsa_output.pci-0000_00_1b.0.analog-stereo",
+          "alsa_output.pci-0000_00_1a.0.analog-stereo"
+        ],
+        "pcm": [
+          {
+            "audible_frames": 0,
+            "frames": 0,
+            "peak": 0,
+            "rms": 0
+          },
+          {
+            "audible_frames": 44101,
+            "frames": 87029,
+            "peak": 3456,
+            "rms": 3431
+          }
+        ],
+        "volume": 75
+      },
+      "session": {
+        "boot": "e7525d5b-5d05-4c18-b7ab-cb8ca0ed814a",
+        "cards": {
+          "alsa_card.pci-0000_00_1a.0": {
+            "label": "QEMU HDA (ICH6)",
+            "model": "0x2668",
+            "software": true
+          },
+          "alsa_card.pci-0000_00_1b.0": {
+            "label": "QEMU HDA (ICH9)",
+            "model": "0x293e",
+            "software": true
+          }
+        },
+        "kernel": "7.2.7-arch1-1",
+        "monitors": [
+          "alsa_output.pci-0000_00_1a.0.analog-stereo.monitor",
+          "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor"
+        ],
+        "packages": {
+          "linux": "7.2.7.arch1-1",
+          "networkmanager": "1.58.1-1",
+          "pavucontrol": "1:6.2-1",
+          "pipewire": "1:1.6.9-1",
+          "pipewire-alsa": "1:1.6.9-1",
+          "pipewire-pulse": "1:1.6.9-1",
+          "tzdata": "2026d-1",
+          "wireplumber": "0.5.17-2",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-pulseaudio-plugin": "0.5.1-1"
+        },
+        "route": {
+          "amplifiers": [
+            [
+              74,
+              74
+            ],
+            [
+              74,
+              74
+            ]
+          ],
+          "ports": [
+            "neko-qemu-hda",
+            "neko-qemu-hda"
+          ],
+          "profiles": [
+            "neko-qemu-hda.conf",
+            "neko-qemu-hda.conf"
+          ]
+        },
+        "server": "PulseAudio (on PipeWire 1.6.9)",
+        "services": {
+          "pipewire": "active",
+          "pipewire-pulse": "active",
+          "wireplumber": "active"
+        },
+        "sound": {
+          "default": "pci-0000_00_1a.0",
+          "muted": false,
+          "outputs": [
+            "alsa_output.pci-0000_00_1b.0.analog-stereo",
+            "alsa_output.pci-0000_00_1a.0.analog-stereo"
+          ],
+          "volume": 75
+        },
+        "volume_control": "pulseaudio"
+      },
+      "settings": {
+        "actual_dpi": 120,
+        "dpi": 120,
+        "mode": "1360x768",
+        "resolution": [
+          1088,
+          615
+        ],
+        "scale": 1.25,
+        "shortcuts": [
+          "ctrl_shift"
+        ],
+        "timezone": "Europe/Kaliningrad",
+        "us_ru": true
+      },
+      "tag": "returned"
+    }
+  ],
+  "network": "user",
+  "pcm": "QEMU WAV 44100 Hz stereo s16le",
+  "physical_audio": "not-tested",
+  "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)",
+  "result": "passed",
+  "schema": 3,
+  "sources": {
+    "arch/airootfs/etc/alsa-card-profile/paths/neko-qemu-hda.conf": "85e51ae6c22730195cf768c59be0b6e5f821ee6b83bda3c18dcee063440e2872",
+    "arch/airootfs/etc/alsa-card-profile/profile-sets/neko-qemu-hda.conf": "b73c8c0956979806ad0ef726323520c63eb28a266b5566c0409d3d2eab9152cc",
+    "arch/airootfs/etc/wireplumber/wireplumber.conf.d/55-neko-qemu-hda.conf": "655a52505caae58784a657d85556c009a9c05fc9ed9d43305a87f7c8dfaa7a88",
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "arch/airootfs/usr/local/bin/neko-update": "a6a0e3322283eacfcaecf0bcc6a07422e2be28c459717b9405356604e0fe16fc",
+    "arch/airootfs/usr/local/lib/nekoos/apps/99-neko-update.rules": "ac5943f89da8b23aa903bdff48858c1ffda3a21fd719d9ccac9527596738de52",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "d3fed67b4ff83fcace21402c8d49f2095583b332b8d98ca4a33489011333f833",
+    "arch/airootfs/usr/local/lib/nekoos/apps/build.sh": "0bc753c829ecf1f837d3c340f77ed7312733277750a7f83f1e97af2ab7c503b7",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "03ba7a0eaf0fdd65da6892bacba959bc980a8be1cf5945b88191e77ae42d8508",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_store.py": "fc6e11279faf7550045ecc374f9e46b982c8aa2e53173e6a6a192d918bb77eba",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_window.py": "067c59cc00f6f3fa958f4ab6bda66cc7b4044316a80694a402081c4d1aa65b93",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "8726494f8bcb5b659d322dd1d86cb049d09a6cfc71fa51d7458f5856f2055815",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "52e688437047affb9196b52a51d4ebced43fb355a551c1d46ea0ab1ffaa6a0b0",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_flatpak.py": "18569b8dab77297276929d8776b5d4ffa9fa8ff8ce816e140fbafff1ad0d05be",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_managed.py": "5c321ba0c71ee320324c5c65107a50d4a329bc69a007af007a9c1c1e64600a27",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_session.py": "5c10e5c288606e2d9de5bfe7e3f564635da94b4d0b20b894eec97eae72769ff5",
+    "arch/airootfs/usr/local/lib/nekoos/apps/panel.py": "d7eb712296c36df076946c5d8a1e47cd156dddf419e2ca2232a2f08874b585a1",
+    "arch/airootfs/usr/local/lib/nekoos/apps/session.desktop": "625e4543c552d4180385e22be242f29a5c886256684bec2c8d18287a36a3aa17",
+    "arch/airootfs/usr/local/lib/nekoos/packages.sh": "e4d7d2d1fc5464fe3dac3a94daf9743d0aa8c62606eab03b36cc5e1a7f825114",
+    "arch/airootfs/usr/share/applications/neko-apps.desktop": "10848210901caf54c03c0a78af1d82505d8936104a03f7447c9bece0dd94c7b8",
+    "arch/packages.x86_64": "d53822ae0109448927844edf2ffe2d6a33f44c18682ab343d962ea23cf1ff221",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch-update.sh": "c09ddeb9ffa42001f1006aada08d7ab0eceb05efb63cebc3c56b3178d9a76641",
+    "scripts/arch.sh": "9f319b17387d438654ebba412dc89402da9f96c26a767e4ced2d95ed52d29ce5",
+    "tools/arch_boot_test.py": "1f9d0b95fae12c25b9c7994a0545cb0df3dc545c4ad5708903b868ea79334caf",
+    "tools/arch_cache.py": "51b12a89fd822b3c359e961453316ed27c1b49797b93983fda1595571798e236",
+    "tools/arch_disk_test.py": "3c8fa92c6ac957f3f39921f3fb75782ffce617c50530278c053b92e0093dbc44",
+    "tools/arch_inventories.py": "9e7d1fd793cebc49ffbf94cf0a42fe77266e72d1a8e7bc3dc51299f1cc6bf570",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_storage.py": "e7ab8b5db88cb0061c65e7a509d665ec72056cd53dfb9b09971cf46b2fa38024",
+    "tools/arch_update.py": "a01b5dbffee171cebd1c93a9ad5cc24fcf54434714ab177fbeeb6013327ff6c7",
+    "tools/arch_vm.py": "b4b489ae6e107317c14b04c778dd83c8808d8c39367c610d81233773058c07e8",
+    "tools/arch_workstation.py": "31813cf909c45c7d451b623dc74461494b6bbcb83b22265b56fea9d42ea625a3",
+    "tools/arch_workstation_guest.py": "92dbcb19b38ce7b7f6b283fa02ec3daff6a68cd8c272b71c2aa4dfb809d201a8"
+  },
+  "template": "bb8047ca668f11aa395a11a512a408ea3983dfc0a7dfc8b061137fb49a59c000",
+  "wifi": "not-tested"
+}

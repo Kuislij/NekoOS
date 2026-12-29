@@ -26,7 +26,7 @@ git status --short --branch
 git log -5 --oneline
 gh issue list --repo Kuislij/NekoOS --state open --limit 100 --json number,title,labels,milestone
 gh issue view 73 --repo Kuislij/NekoOS
-gh issue view 78 --repo Kuislij/NekoOS --comments
+gh issue view 79 --repo Kuislij/NekoOS --comments
 wsl -d Ubuntu -u neko --cd /home/neko/src/NekoOS -- git status --short --branch
 ```
 
@@ -102,21 +102,25 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 мог проявиться лишь при шестой загрузке. Проверяйте и сообщения systemd,
 и код возврата. Старые профили сохраняют собственные файлы служб.
 
-В [№78](https://github.com/Kuislij/NekoOS/issues/78) [первая серия](validation-session-2026-12-29.md)
-завершена. Настройки Thunar оставлены исходными. В чистой Linux-копии с
-`bash os arch build --reuse` без параллельных VM и тяжёлых сборок запустите
-`bash os arch measure session --tag early-pilot --pairs 1 --network offline --experiment vm-initrd`.
-После успешной пробы выполните [вторую серию](performance.md#отдельная-проверка-ранней-загрузки)
-с пятью парами в обоих сетевых режимах. Сверьте поздний простой `settled`.
-Затем проверьте `bash os arch test-input --profile both --timeout 720`
-и `bash os arch test-settings --timeout 1500` на том же составе системы.
+В [№78](validation-session-initrd-2026-12-29.md) завершены обе серии
+и независимое подтверждение. Короткий initramfs не прошёл заданный порог.
+Не повторяйте опыт для подбора результата. В обеих сборках исправление
+виртуального звука прошло проверку с сетью, блокировкой, обновлением и откатом.
 
-В локальной ветке `wip/desktop-20261229` обеих копий сохранены черновики
-`679a7ad` для №79, №81 и №37. Временное окно хранилища прошло
-`bash os arch update test-cache-window` на Xvfb. Перед переносом изменений
-повторите тест на итоговых исходниках. Для каталога нужны обе серии
-`bash os arch measure catalog` и проверка закрепления в Xfce. Для Live
-проверено создание искусственного GPT, ещё нужны четыре загрузки с `--disks`.
+В [№79](validation-storage-2026-12-29.md) уже есть работающий сборщик,
+очередь загрузки, окно хранилища и проверки нехватки места. Сверьте
+`bash os arch update test-cache-window`. Для [замеров](performance.md)
+снимите `peak JOB --timeline TAG` в чистой копии. Проверьте `peak-report`
+с `--check-sources` и парным `--guest` для заданий с отчётом из VM.
+Для [№81](app-catalog-performance.md) нужны две отдельные серии и проверки
+закрепления в Xfce. Для [№37](live-iso.md) нужны четыре загрузки с
+`--disks`. Рабочие версии перенесены в main, архивные ветки WIP сохранены.
+
+Для оригинальных EXE сверяйте [порядок вызовов](windows-trace.md),
+[первый опыт без Wine](windows-native.md), [план для незнакомых файлов](windows-local.md),
+[подбор компонентов](windows-components.md), [сохранение документов](windows-documents.md)
+и [независимые окна](windows-seamless.md). Проверяйте номер сборки и
+контрольные суммы программ. Каждую из проверок запускайте отдельно.
 
 Работа над [№25](https://github.com/Kuislij/NekoOS/issues/25) и
 [№21](https://github.com/Kuislij/NekoOS/issues/21) завершена для двух источников.
