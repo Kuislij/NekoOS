@@ -1,0 +1,119 @@
+"""Read-only replay of one four-boot Live ISO disk report. Never open a device named in the file."""
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import uuid
+
+import arch_iso
+import arch_live_disks as guards
+from arch_report import replay, require, same, verify_blob
+
+INPUTS = ('tools/arch_vm.py', 'tools/arch_iso.py', 'tools/arch_live_disks.py',
+          'tools/arch_live_guest.py', 'scripts/arch-iso.sh')
+PATTERNS = {'virtio': r'/dev/vd[a-z]+', 'sata': r'/dev/sd[a-z]+', 'nvme': r'/dev/nvme[0-9]+n[1-9][0-9]*'}
+OPTIONAL = {'failed_unmap_operations', 'invalid_unmap_operations'}
+
+
+def digest(value):
+    return isinstance(value, str) and re.fullmatch('[a-f0-9]{64}', value)
+
+
+def fixtures(records):
+    require(set(records) == set(guards.BUSES), 'Нужны три диска с разными интерфейсами')
+    labels, ids, hashes = {}, set(), {}
+    for bus, record in records.items():
+        parts = record['partitions']
+        require(record['serial'] == 'nekoqa-' + bus and digest(record['before_sha256'])
+                and len(parts) == len(guards.PARTS), 'Неверный образ ' + bus)
+        hashes[bus] = record['before_sha256']
+        labels[bus] = []
+        for part, (_, _, name, fs, guid) in zip(parts, guards.PARTS, strict=True):
+            label = 'NK' + bus[0].upper() + '_' + name
+            require(part['fs'] == fs and part['guid'] == guid and part['label'] == label,
+                    'Неверный тип или метка раздела ' + label)
+            labels[bus].append(label)
+            for field in ('partuuid', 'uuid'):
+                value = part[field].lower()
+                if fs == 'vfat' and field == 'uuid':
+                    require(re.fullmatch('[0-9a-f]{4}-[0-9a-f]{4}', value), 'Неверный идентификатор FAT32')
+                else:
+                    require(str(uuid.UUID(value)) == value and uuid.UUID(value).int != 0, 'Неверный UUID')
+                require(value not in ids, 'Повторяющийся идентификатор раздела')
+                ids.add(value)
+    require(len(set(hashes.values())) == len(hashes), 'Повторяющиеся образы дисков')
+    return labels, hashes
+
+
+def check_mode(sample, labels, hashes):
+    require(same(sample['desktop'], sample['end']) and same(sample['after_sha256'], hashes)
+            and all(set(sample[key]) == set(labels) for key in ('desktop', 'access', 'qmp')),
+            'Изменился диск или пропущена одна из проверок')
+    attempts = {}
+    for bus, names in labels.items():
+        dev = sample['desktop'][bus]
+        drive = dev['drive']
+        require(re.fullmatch(PATTERNS[bus], drive), 'Неверный тип устройства ' + bus)
+        prefix = drive + ('p' if bus == 'nvme' else '')
+        require(dev['partitions'] == {label: prefix + str(i) for i, label in enumerate(names, 1)},
+                'Не совпадает состав разделов ' + bus)
+        access = sample['access'][bus]
+        require(access['thunar'] in ('volume-error', 'hidden-node-error') and
+                all(access[name] == 'NotAuthorized' for name in names[:2]),
+                'Нет подтверждения отказа в доступе ' + bus)
+        attempts[bus] = access['thunar']
+        stats = sample['qmp'][bus]
+        keys = set(guards.COUNTERS)
+        require(keys <= set(stats) <= keys | OPTIONAL and all(type(n) is int and n == 0 for n in stats.values()),
+                'Есть попытка записи, сброса блоков или пропущен счётчик ' + bus)
+    return attempts
+
+
+def validate(data):
+    require(data['result'] == 'passed' and data['boot_modes'] == list(arch_iso.MODES)
+            and digest(data['iso_sha256']) and digest(data['internal_probe_sha256'])
+            and data['internal_disk_unchanged'] is True and data['live_state_reset_between_boots'] is True,
+            'Нужны четыре завершённые загрузки с чистым HOME и сохранным внутренним диском')
+    gpt = data['internal_gpt']
+    require(set(gpt['inputs_sha256']) == set(INPUTS) and all(digest(v) for v in gpt['inputs_sha256'].values())
+            and set(gpt['modes']) == set(arch_iso.MODES) and
+            gpt['negative_control'] == 'one byte changed, detected and restored on each fixture before first boot',
+            'Нет полного набора исходников, режимов или отрицательного контроля')
+    labels, hashes = fixtures(gpt['fixtures'])
+    attempts = {mode: check_mode(gpt['modes'][mode], labels, hashes) for mode in arch_iso.MODES}
+    return dict(iso_sha256=data['iso_sha256'], boot_modes=list(arch_iso.MODES), buses=list(guards.BUSES),
+                disk_checks=len(attempts) * len(hashes), partition_checks=len(attempts)*sum(map(len, labels.values())),
+                thunar=attempts, udisks_denials=2*len(attempts)*len(hashes))
+
+
+def sources(data, commit):
+    for name in INPUTS:
+        verify_blob(commit, name, data['internal_gpt']['inputs_sha256'][name])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('report', type=Path)
+    parser.add_argument('--commit', help='check the recorded scripts against this full Git commit')
+    parser.add_argument('--json', action='store_true')
+    args = parser.parse_args()
+    result = replay(args.report, validate, lambda d: sources(d, args.commit), args.commit is not None)
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        print('Live ISO · ' + result['iso_sha256'])
+        print('Режимы · ' + ', '.join(result['boot_modes']))
+        print('Сверок GPT-дисков после выключения ·', result['disk_checks'])
+        print('Проверок разделов ·', result['partition_checks'])
+        print('Отказов UDisks ·', result['udisks_denials'])
+        for mode, devices in result['thunar'].items():
+            print('Thunar · ' + mode + ' · ' + ', '.join(k + ' ' + v for k, v in devices.items()))
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as exc:
+        sys.exit(f'NEKO_LIVE_REPORT_FAILED: {exc}')

@@ -1,0 +1,94 @@
+"""Replay a synthetic four-boot report, without launching a VM or opening disks."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import arch_iso
+import arch_live_disks as guards
+import arch_live_report as report
+
+
+def example():
+    plan, drives, access, qmp, hashes = {}, {}, {}, {}, {}
+    for i, (bus, drive) in enumerate(zip(guards.BUSES, ('/dev/vdb', '/dev/sda', '/dev/nvme0n1'), strict=True), 1):
+        parts, nodes, tests = [], {}, {'thunar': 'volume-error' if i == 2 else 'hidden-node-error'}
+        for n, (_, _, name, fs, guid) in enumerate(guards.PARTS, 1):
+            label = 'NK' + bus[0].upper() + '_' + name
+            ident = f'AB01-001{i}' if fs == 'vfat' else str(uuid.UUID(int=i*100+n))
+            parts.append(dict(label=label, fs=fs, uuid=ident, partuuid=str(uuid.UUID(int=i*100+n+10)), guid=guid))
+            nodes[label] = drive + ('p' if i == 3 else '') + str(n)
+            if fs != 'swap':
+                tests[label] = 'NotAuthorized'
+        hashes[bus] = str(i)*64
+        plan[bus] = dict(serial='nekoqa-' + bus, partitions=parts, before_sha256=hashes[bus])
+        drives[bus] = dict(drive=drive, partitions=nodes)
+        access[bus] = tests
+        qmp[bus] = dict.fromkeys(guards.COUNTERS, 0)
+    mode = dict(desktop=drives, end=copy.deepcopy(drives), access=access, qmp=qmp, after_sha256=hashes)
+    return dict(result='passed', iso_sha256='a'*64, boot_modes=list(arch_iso.MODES), internal_probe_sha256='b'*64,
+                internal_disk_unchanged=True, live_state_reset_between_boots=True,
+                internal_gpt=dict(fixtures=plan, modes={m: copy.deepcopy(mode) for m in arch_iso.MODES},
+                    negative_control='one byte changed, detected and restored on each fixture before first boot',
+                    inputs_sha256=dict.fromkeys(report.INPUTS, 'c'*64)))
+
+
+class Replay(unittest.TestCase):
+    def test_device_names_are_data_only_and_boot_order_is_fixed(self):
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / 'live.json'
+            path.write_text(json.dumps(example()))
+            data = json.loads(subprocess.check_output(
+                ['bash', 'os', 'arch', 'iso', 'report', path, '--json'], cwd=ROOT, timeout=12))
+            self.assertEqual(data['boot_modes'], ['bios-cd', 'uefi-cd', 'bios-usb', 'uefi-usb'])
+            self.assertEqual(data['disk_checks'], 12)
+            self.assertEqual(data['partition_checks'], 36)
+            self.assertEqual(data['udisks_denials'], 24)
+            self.assertFalse(data['checked_git'])
+
+    def test_counters_even_if_bytes_are_restored(self):
+        for key in (*guards.COUNTERS, *report.OPTIONAL):
+            for wrong in (True, False, 1, None):
+                data = example()
+                data['internal_gpt']['modes']['uefi-usb']['qmp']['nvme'][key] = wrong
+                with self.subTest(key=key, bad=wrong), self.assertRaises(ValueError):
+                    report.validate(data)
+
+    def test_missing_partition_access_identity_and_changed_hash_are_rejected(self):
+        for operation in ('label', 'uuid', 'modes', 'identity', 'hash', 'thunar', 'efi', 'qmp', 'reset', 'control'):
+            data = example()
+            gpt = data['internal_gpt']
+            row = gpt['modes']['bios-usb']
+            if operation == 'label':
+                gpt['fixtures']['sata']['partitions'][2]['label'] = 'UNEXPECTED'
+            elif operation == 'uuid':
+                parts = gpt['fixtures']['virtio']['partitions']
+                parts[2]['partuuid'] = parts[0]['partuuid']
+            elif operation == 'modes':
+                del gpt['modes']['bios-cd']
+            elif operation == 'identity':
+                row['end']['virtio']['drive'] = '/dev/vda'
+            elif operation == 'hash':
+                row['after_sha256']['sata'] = 'e'*64
+            elif operation == 'thunar':
+                row['access']['virtio']['thunar'] = 'mounted'
+            elif operation == 'efi':
+                row['access']['sata']['NKS_EFI'] = 'wrong'
+            elif operation == 'qmp':
+                del row['qmp']['sata']['wr_bytes']
+            elif operation == 'control':
+                gpt['negative_control'] = 'skipped'
+            else:
+                data['live_state_reset_between_boots'] = False
+            with self.subTest(operation=operation), self.assertRaises(ValueError):
+                report.validate(data)
+
+
+if __name__ == '__main__':
+    unittest.main()

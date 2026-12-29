@@ -90,9 +90,20 @@ def guest_points(data, host):
 def attach_guest(host, path):
     digest = host.get('guest_summary_sha256')
     require(digest, 'Укажите один замер с сохранённой суммой гостевого отчёта')
-    guest = replay(path, lambda data: guest_points(data, host), None, False)
+    def validate_summary(data):
+        points = guest_points(data, host)
+        if host['job'] == 'iso-test-disks':
+            import arch_live_report
+            points['live'] = arch_live_report.validate(data)
+            if host['checked_git']:
+                arch_live_report.sources(data, host['commit'])
+        return points
+
+    guest = replay(path, validate_summary, None, False)
     require(digest == guest['report_sha256'], 'Гостевой отчёт изменился или относится к другой серии')
     host['guest_points'] = guest['points']
+    if 'live' in guest:
+        host['live'] = guest['live']
 
 
 def check_counter(series):
