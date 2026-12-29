@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -9,6 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_footprint as space
+import arch_measure as measure
 import arch_peak_report as report
 
 
@@ -27,6 +29,89 @@ def example():
                               windows_complete=True, samples=rows),
                 network=dict(columns=['elapsed_ms', 'received_bytes', 'sent_bytes'], received_bytes=4, sent_bytes=2,
                              samples=[[0, 0, 0], [3000, 2, 1], [4100, 4, 2]]))
+
+
+def paired(job='test-apps'):
+    host = example()
+    start = 1234567890000
+    boots = report.guest_boots(job)
+    rows = []
+    summary = dict(result='passed', installed_client=True)
+    for boot in boots:
+        for i, stage in enumerate(boot):
+            rows.append(dict(stage=stage, observed_unix_ms=start + 110 + len(rows) * 100,
+                             collection_ms=10, uptime_ms=1000 + i * 100, root_bytes=3000,
+                             home_bytes=3000, root_free_bytes=2000, home_free_bytes=2000,
+                             shared_volume=job != 'test-update', block_devices=2,
+                             read_bytes=1024, written_bytes=(i+1)*512))
+    if job.startswith('iso-test'):
+        summary.update(boot_modes=list(report.LIVE))
+        if job == 'iso-test-disks':
+            summary['internal_gpt'] = {}
+    if job == 'test-windows-update':
+        summary['events'] = [dict(stage=stage, boot=str(i), guest_storage=rows[2*i:2*i+2])
+                             for i, stage in enumerate(report.REVIEW)]
+    else:
+        summary['guest_storage'] = rows
+    host.update(job=job, command=['bash', 'os', 'arch', *measure.JOBS[job]], execution_start_unix_ms=start,
+                guest_summary_sha256=hashlib.sha256(json.dumps(summary).encode()).hexdigest())
+    return host, summary
+
+
+class GuestReplay(unittest.TestCase):
+    def test_each_scenario_uses_its_own_boot_boundaries(self):
+        for job in measure.GUEST_SUMMARIES:
+            with self.subTest(job=job):
+                host, summary = paired(job)
+                rows = report.guest_points(summary, report.validate(host))['points']
+                self.assertEqual([x['elapsed_ms'] for x in rows], [110+100*i for i in range(len(rows))])
+                self.assertEqual(sum(r['written_since_first_bytes'] is None for r in rows),
+                                 len(report.guest_boots(job)))
+                self.assertTrue(all((r['home_free_bytes'] is None) == (job != 'test-update') for r in rows))
+                if job == 'test-apps':
+                    self.assertEqual([x['written_since_first_bytes'] for x in rows],
+                                     [None, 512, None, 512, None, 512, 1024])
+
+    def test_invalid_times_disks_and_order_do_not_look_like_usable_points(self):
+        host, summary = paired()
+        for key, wrong in [('shared_volume', False), ('root_bytes', 1500), ('block_devices', 0),
+                           ('read_bytes', 500), ('written_bytes', 0), ('home_free_bytes', True),
+                           ('observed_unix_ms', host['execution_start_unix_ms'] + 5100),
+                           ('observed_unix_ms', host['execution_start_unix_ms'] + 10),
+                           ('uptime_ms', 1), ('stage', 'retry-before')]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                altered = copy.deepcopy(summary)
+                altered['guest_storage'][1][key] = wrong
+                report.guest_points(altered, host)
+        summary['guest_storage'].pop()
+        with self.assertRaises(ValueError):
+            report.guest_points(summary, host)
+
+    def test_missing_counters_keep_free_space_and_unknown_writes(self):
+        host, summary = paired('iso-test-disks')
+        for s in summary['guest_storage']:
+            s.update(block_devices=0, read_bytes=None, written_bytes=None)
+        points = report.guest_points(summary, host)['points']
+        self.assertEqual(len(points), 8)
+        self.assertTrue(all(x['written_since_first_bytes'] is None for x in points))
+        del summary['internal_gpt']
+        with self.assertRaises(ValueError):
+            report.guest_points(summary, host)
+
+    def test_ordinary_entry_point_rejects_replaced_guest_even_if_counters_match(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            trace, guest = folder / 'trace.json', folder / 'summary.json'
+            host, summary = paired()
+            trace.write_text(json.dumps(host))
+            guest.write_bytes(json.dumps(summary).encode())
+            command = ['bash', 'os', 'arch', 'measure', 'peak-report', trace, '--guest', guest, '--json']
+            result, = json.loads(subprocess.check_output(command, cwd=ROOT, timeout=15))
+            self.assertEqual(result['guest_points'][-1]['written_since_first_bytes'], 1024)
+            guest.write_bytes(guest.read_bytes() + b'\n')
+            rejected = subprocess.run(command, cwd=ROOT, capture_output=True, timeout=15)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn('NEKO_MEASUREMENT_FAILED', rejected.stderr.decode())
 
 
 class StorageReplay(unittest.TestCase):

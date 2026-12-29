@@ -37,6 +37,14 @@ JOBS = {
     'test-windows-update': ['test-windows-update', '--kit', 'build/probes-01', '--games', 'build/lantern-01',
                             '--timeout', '1500', '--require-kvm'],
 }
+GUEST_SUMMARIES = {
+    'test-apps': 'arch-apps-test-summary.json',
+    'test-cache': 'arch-cache-summary.json',
+    'test-update': 'arch-update-test-summary.json',
+    'test-windows-update': 'arch-windows-update-summary.json',
+    'iso-test': 'arch-iso-test-summary.json',
+    'iso-test-disks': 'arch-iso-test-summary.json',
+}
 
 
 def utc_now():
@@ -351,6 +359,11 @@ def measure_job(root, cmd, result, target, trace=None):
         'columns': ['elapsed_ms', 'received_bytes', 'sent_bytes'],
         'received_bytes': traffic[-1][1], 'sent_bytes': traffic[-1][2], 'samples': traffic,
     }
+    if trace and process.returncode == 0 and result['job'] in GUEST_SUMMARIES:
+        # A later run can replace the fixed-name summary. Bind these bytes
+        # while the tagged measurement still holds the measurement lock.
+        summary = target.parent / GUEST_SUMMARIES[result['job']]
+        result['guest_summary_sha256'] = vm.sha256_file(summary)
     with vm.open_guarded_log(target) as out:
         out.write((json.dumps(result, ensure_ascii=False) + '\n').encode())
     print(f"Отчёт {target.name} · время {result['duration_ms'] / 1000:g} с · "
@@ -416,6 +429,8 @@ def main(argv=None):
     review_peak = sub.add_parser('peak-report', allow_abbrev=False,
                                  help='Recompute peak space, device writes and host deltas from saved timelines')
     review_peak.add_argument('reports', type=Path, nargs='+')
+    review_peak.add_argument('--guest', type=Path, metavar='SUMMARY',
+                             help='verify one matching guest summary and show checkpoints for each boot')
     review_peak.add_argument('--check-sources', action='store_true')
     review_peak.add_argument('--json', action='store_true')
     bench = sub.add_parser('desktop', allow_abbrev=False)

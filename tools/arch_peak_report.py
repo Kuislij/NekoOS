@@ -7,10 +7,92 @@ import arch_measure as measure
 from arch_report import replay, require, same, verify_blob
 
 INPUTS = ('tools/arch_measure.py', 'tools/arch_footprint.py')
+LIVE = ('bios-cd', 'uefi-cd', 'bios-usb', 'uefi-usb')
+REVIEW = ('baseline', 'damaged', 'candidate', 'restored')
+
+
+def guest_boots(job):
+    """Each tuple is one boot. Device counters reset between boots."""
+    if job in ('iso-test', 'iso-test-disks'):
+        return [(mode + '-desktop', mode + '-end') for mode in LIVE]
+    if job == 'test-windows-update':
+        return [(stage + '-before', stage + '-after') for stage in REVIEW]
+    if job == 'test-cache':
+        return [('cold-before',), ('cut-before',), ('retry-before', 'retry-after')]
+    if job == 'test-update':
+        return [(stage,) for stage in ('data-before', 'activated', 'rollback', 'rollback-repeat')]
+    if job == 'test-apps':
+        return [('bios-before', 'bios-after'), ('retry-before', 'retry-after'),
+                ('uefi-before', 'uefi-opened', 'uefi-after')]
+    raise ValueError('У этой операции нет гостевых измерений')
 
 
 def integer(n, allow_negative=False):
     return type(n) is int and (-2**63 if allow_negative else 0) <= n < 2**63
+
+
+def guest_points(data, host):
+    job = host['job']
+    boots = guest_boots(job)
+    require(data['result'] == 'passed', 'Нужен успешный гостевой сценарий')
+    if job == 'test-windows-update':
+        events = data['events']
+        require([e['stage'] for e in events] == list(REVIEW)
+                and len({e['boot'] for e in events}) == len(REVIEW)
+                and all(len(e['guest_storage']) == 2 for e in events), 'Неполная проверка смены Wine')
+        samples = [s for event in events for s in event['guest_storage']]
+    else:
+        samples = data['guest_storage']
+    if job.startswith('iso-test'):
+        require(data['boot_modes'] == list(LIVE) and ('internal_gpt' in data) == (job == 'iso-test-disks'),
+                'Гостевой отчёт от другого режима Live')
+    if job == 'test-apps':
+        require(data['installed_client'] is True, 'Нужен предустановленный клиент')
+    require([s['stage'] for s in samples] == [stage for boot in boots for stage in boot],
+            'Пропущена или переставлена контрольная точка')
+    start = host['execution_start_unix_ms']
+    previous_ms = 0
+    points = []
+    for boot in boots:
+        original = prior = None
+        for stage in boot:
+            row = samples[len(points)]
+            require(all(integer(row[k]) for k in ('observed_unix_ms', 'collection_ms', 'uptime_ms',
+                        'block_devices', 'root_bytes', 'root_free_bytes', 'home_bytes', 'home_free_bytes')),
+                    'Неверный счётчик гостя')
+            elapsed = row['observed_unix_ms'] - start
+            require(previous_ms <= elapsed <= host['duration_ms'], 'Время гостя не совпадает с заданием')
+            previous_ms = elapsed
+            shared = row['shared_volume']
+            require(type(shared) is bool and (not shared or row['root_bytes'] == row['home_bytes'])
+                    and not (shared and job == 'test-update') and all(row[name + '_bytes'] > 0 and
+                    row[name + '_bytes'] >= row[name + '_free_bytes'] for name in ('root', 'home')),
+                    'Неверная ёмкость или расположение HOME')
+            for key in ('read_bytes', 'written_bytes'):
+                n = row[key]
+                require((integer(n) and not n % 512) if row['block_devices'] else n is None,
+                        'Неверные показания блочных устройств')
+            if prior is not None:
+                require(all(row[k] == prior[k] for k in ('block_devices', 'root_bytes', 'home_bytes', 'shared_volume'))
+                        and row['uptime_ms'] >= prior['uptime_ms'] and all(row[k] is None or row[k] >= prior[k]
+                        for k in ('read_bytes', 'written_bytes')), 'В рамках одной загрузки изменился диск или счётчик')
+            else:
+                original = row
+            written = row['written_bytes']
+            points.append(dict(stage=stage, elapsed_ms=elapsed, root_free_bytes=row['root_free_bytes'],
+                               home_free_bytes=None if shared else row['home_free_bytes'], shared_volume=shared,
+                               written_since_first_bytes=(written - original['written_bytes']
+                                                          if written is not None and prior is not None else None)))
+            prior = row
+    return dict(points=points)
+
+
+def attach_guest(host, path):
+    digest = host.get('guest_summary_sha256')
+    require(digest, 'Укажите один замер с сохранённой суммой гостевого отчёта')
+    guest = replay(path, lambda data: guest_points(data, host), None, False)
+    require(digest == guest['report_sha256'], 'Гостевой отчёт изменился или относится к другой серии')
+    host['guest_points'] = guest['points']
 
 
 def check_counter(series):
@@ -80,7 +162,14 @@ def validate(data):
             and same(written, data['written_bytes']) and same(linux[-1][1], data['linux_end_delta_bytes'])
             and same([received, sent], [net['received_bytes'], net['sent_bytes']]),
             'Сохранённые итоги расходятся с исходными измерениями')
-    return dict(job=job, tag=data['tag'], commit=data['commit'], duration_ms=times[-1], peak_at_ms=peak[0],
+    linkage = {}
+    if 'guest_summary_sha256' in data:
+        require(job in measure.GUEST_SUMMARIES and re.fullmatch('[a-f0-9]{64}', data['guest_summary_sha256'])
+                and integer(data['execution_start_unix_ms']) and data['execution_start_unix_ms'] > 0,
+                'Неверная ссылка на измерения гостя')
+        linkage = dict(guest_summary_sha256=data['guest_summary_sha256'],
+                       execution_start_unix_ms=data['execution_start_unix_ms'])
+    return dict(job=job, tag=data['tag'], commit=data['commit'], duration_ms=times[-1], peak_at_ms=peak[0], **linkage,
                 peak_extra_bytes=peak[1], linux_delta_bytes=linux[-1][1], written_bytes=written,
                 received_bytes=received, sent_bytes=sent, windows_delta=windows, **breakdown(data['timeline'], times))
 
@@ -92,6 +181,9 @@ def verify_sources(data):
 
 def main(args):
     reports = [replay(path, validate, verify_sources, args.check_sources) for path in args.reports]
+    if args.guest:
+        require(len(reports) == 1, 'Для --guest нужен ровно один ряд хоста')
+        attach_guest(reports[0], args.guest)
     if args.json:
         print(json.dumps(reports, indent=2))
         return 0
@@ -106,4 +198,11 @@ def main(args):
             print(f"  Ошибок обхода файлов — {row['scan_errors']}. Размеры групп могут быть занижены.")
         if not row['windows_complete']:
             print('  Нет полного ряда измерений Windows.')
+        if 'guest_points' in row:
+            print('  Гость · с от старта · МиБ (свободно в / и HOME, записано с первой точки этой загрузки)')
+            for point in row['guest_points']:
+                home, written = point['home_free_bytes'], point['written_since_first_bytes']
+                print(f"  {point['stage']} · {point['elapsed_ms']/1000:.2f} · {point['root_free_bytes']/2**20:.2f} · "
+                      + ('общий раздел' if home is None else f'{home/2**20:.2f}') + ' · '
+                      + ('н/д' if written is None else f'{written/2**20:.2f}'))
     return 0

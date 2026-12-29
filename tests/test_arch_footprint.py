@@ -107,6 +107,22 @@ for drive in ['F:', 'C:']:
             self.assertEqual(len(row), len(data['columns']))
             self.assertEqual(row[2:5], [None] * 3)
 
+    def test_paired_trace_seals_the_actual_guest_summary_only_after_success(self):
+        with patch.object(measure, 'counters', return_value=(200, 10)), \
+                patch.object(measure, 'windows_command', return_value=None), \
+                patch.object(measure.subprocess, 'Popen') as launch:
+            proc = launch.return_value.__enter__.return_value
+            proc.returncode = 9
+            self.assertEqual(measure.peak(self.root, 'test-cache', 'one'), 9)
+            logs = self.root / 'build/logs'
+            self.assertNotIn('guest_summary_sha256', vm.read_json(logs / 'arch-peak-test-cache-one.json'))
+            proc.returncode = 0
+            summary = logs / 'arch-cache-summary.json'
+            summary.write_bytes(b'{"result":"passed"}\n')
+            self.assertEqual(measure.peak(self.root, 'test-cache', 'two'), 0)
+            self.assertEqual(vm.read_json(logs / 'arch-peak-test-cache-two.json')['guest_summary_sha256'],
+                             vm.sha256_file(summary))
+
     def test_extended_run_has_a_unique_name_and_never_resurrects_restarted_disk_stats(self):
         with patch.object(measure, 'counters', side_effect=[(200, 10), (310, 260), (140, 230), (141, 800)]), \
                 patch.object(measure, 'windows_command', return_value=None), \
