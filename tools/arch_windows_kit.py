@@ -17,6 +17,7 @@ import arch_vm as vm
 from arch_window_packages import PACKAGES as WINDOW_PACKAGES
 
 KIT_TOOLS = ('arch_windows_kit.py', 'arch_snapshot.py', 'arch_window_packages.py')
+MIRRORS = ('https://archive.archlinux.org', 'https://umea.archive.pkgbuild.com')
 SUITE = 'neko-win32-1'
 ARCHES = {'x86': (0x14c, 0x10b), 'x64': (0x8664, 0x20b)}
 PROGRAMS = ('Probe.exe', 'NekoPad.exe', 'NekoPad2.exe', 'Game.exe', 'Setup.exe')
@@ -142,23 +143,20 @@ def signatures(db, *, older=False, compiler=False, display=False, seamless=False
 def download(cache, name, size, expected, *, offline=False):
     entry = (name, size, expected)
     if entry == OLDER_DB:
-        paths = ('repos/' + OLDER + '/extra/os/x86_64/extra.db',)
+        routes = [f'{host}/repos/{OLDER}/extra/os/x86_64/extra.db' for host in MIRRORS]
     else:
         require(entry in PACKAGES.values() or entry in OLDER_PACKAGES.values()
                 or entry in BUILD_PACKAGES.values() or entry in DISPLAY_PACKAGES.values()
                 or entry in WINDOW_PACKAGES.values(), 'Unreviewed test package')
         snapshot = OLDER if entry in OLDER_PACKAGES.values() else SNAPSHOT
         package = name.rsplit('-', 3)[0]
-        paths = ('repos/' + snapshot + '/extra/os/x86_64/' + name,
-                 'packages/' + name[0] + '/' + package + '/' + name)
+        routes = arch_snapshot.package_routes(MIRRORS, snapshot, 'extra', package, name)
     target = cache / name
     if os.path.lexists(target):
         require(vm.safe_regular(target).st_size == size and vm.sha256_file(target) == expected,
                 'Invalid cached package: ' + name)
         return target
     require(not offline, 'Missing cached test input: ' + name)
-    routes = ['https://' + host + '/' + sub for host in ('archive.archlinux.org', 'umea.archive.pkgbuild.com')
-              for sub in paths]
     # The shared downloader verifies SHA-256 and caps the transfer. Also
     # enforce this kit's exact size and private permissions before linking.
     with tempfile.TemporaryDirectory(prefix='.kit-', dir=cache) as work:

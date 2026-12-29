@@ -175,7 +175,7 @@ class ArchiveRange(unittest.TestCase):
             target = kit.download(self.dest.parent, *entry)
             self.assertEqual(kit.download(self.dest.parent, *entry, offline=True), target)
         self.assertEqual(routes, [f'https://archive.archlinux.org/repos/{kit.OLDER}/extra/os/x86_64/{name}',
-                                  f'https://archive.archlinux.org/packages/d/demo/{name}'])
+                                  f'https://umea.archive.pkgbuild.com/repos/{kit.OLDER}/extra/os/x86_64/{name}'])
         self.assertEqual(target.read_bytes(), DATA)
         self.assertEqual(target.stat().st_nlink, 1)
         self.assertEqual(target.stat().st_mode & 0o777, 0o600)

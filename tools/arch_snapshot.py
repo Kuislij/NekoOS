@@ -169,6 +169,13 @@ def stage_packages(items, stage):
             stopped.set()
 
 
+def package_routes(mirrors, snapshot, repo, name, filename):
+    """Try another host before asking the failed host for the same file."""
+    urls = [f'{host}/repos/{snapshot}/{repo}/os/x86_64/{filename}' for host in mirrors]
+    urls += [f'{host}/packages/{name[0]}/{name}/{filename}' for host in reversed(mirrors)]
+    return urls
+
+
 def prepare(stage, mirrors, snapshot, pins, profile, names):
     require(stage.is_absolute() and stage.resolve() == stage and stage != Path('/'), 'Invalid chroot')
     require(re.fullmatch('[0-9]{4}/[0-9]{2}/[0-9]{2}', snapshot), 'Invalid snapshot date')
@@ -211,8 +218,7 @@ def prepare(stage, mirrors, snapshot, pins, profile, names):
 
     def stage_package(item):
         filename, (name, digest, repo, signature) = item
-        urls = [f'{host}/repos/{snapshot}/{repo}/os/x86_64/{filename}' for host in mirrors]
-        urls += [f'{host}/packages/{name[0]}/{name}/{filename}' for host in reversed(mirrors)]
+        urls = package_routes(mirrors, snapshot, repo, name, filename)
         package = cache / filename
         fetch(package, urls, digest, 2 * 1024**3)
         proof = cache / (filename + '.sig')
