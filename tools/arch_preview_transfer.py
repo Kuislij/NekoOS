@@ -108,6 +108,17 @@ def sources():
     return {path: vm.sha256_file(vm.ROOT / path) for path in TOOLS}
 
 
+def fixture_profile(arch):
+    """Rebuild the exact Save directory digest used by game_tree::Tree::digest."""
+    def field(value):
+        return len(value).to_bytes(8, 'little') + value
+
+    content = f'Lantern 1.0\n{preview.game.SEASONS[arch]}\n1 2\n'.encode()
+    directory = field(b'Save') + b'\x00'
+    file = field(b'Save/slot.txt') + b'\x01' + field(content)
+    return preview.kit.digest(directory + file), len(content)
+
+
 def verified_profiles(data):
     transfer = data['transfer']
     require(transfer['checks'] == CONTROLS and set(transfer['profiles']) == {'x86', 'x64'},
@@ -123,11 +134,11 @@ def verified_profiles(data):
     for arch, expected in [('x86', 'portable-save'), ('x64', 'installed-record')]:
         event = transfer['profiles'][arch]
         row = moved['profiles'][arch]
-        size = len(('Lantern 1.0\n' + preview.game.SEASONS[arch] + '\n1 2\n').encode())
+        save_tree, size = fixture_profile(arch)
         require(event['action'] == expected and event['replay'] == 'blocked'
                 and all(vm.valid_digest(event[k]) for k in ('old', 'new', 'plan', 'tree'))
                 and event['old'] == row['profile'] and (event['old'] == event['new']) == (arch == 'x64')
-                and event['save'] == row['save'] == preview.save_digest(arch, '1.2')
+                and event['save'] == save_tree and row['save'] == preview.save_digest(arch, '1.2')
                 and event['bytes'] == size and event['binary'] == row['binary']
                 == data['reference']['fixture']['binaries'][arch]['Game.exe']
                 and row['permissions'] == ['input-copy', 'private-data', 'private-window']

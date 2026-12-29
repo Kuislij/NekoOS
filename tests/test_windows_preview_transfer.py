@@ -10,6 +10,9 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import arch_preview_transfer as testbed
 
 BASE = ROOT / 'docs/validation/space-test-windows-preview-upgrade-pair4-2026-12-29-guest.json'
+# Observed folder hashes from the packaged planner on the two original profiles.
+SAVE_TREES = {'x86': 'b0c8a9e3381437ab55cd296e0685ce76da6f06dde6b449864d0e77a090e99ed4',
+              'x64': '28b98b5a810fd7e813a9e2cb3eb1ce8fcbe013865330ffc7e18450d7b717d669'}
 
 
 def example():
@@ -22,7 +25,7 @@ def example():
         old = profile['profile']
         new = 'b' * 64 if arch == 'x86' else old
         size = len(('Lantern 1.0\n' + testbed.preview.game.SEASONS[arch] + '\n1 2\n').encode())
-        rows[arch] = dict(old=old, new=new, save=profile['save'], binary=profile['binary'], plan='2' * 64,
+        rows[arch] = dict(old=old, new=new, save=SAVE_TREES[arch], binary=profile['binary'], plan='2' * 64,
                           tree='3' * 64, bytes=size, replay='blocked',
                           action='portable-save' if arch == 'x86' else 'installed-record')
         for side in ('before', 'after'):
@@ -44,6 +47,8 @@ class Transfer(unittest.TestCase):
             (('transfer', 'profiles', 'x64', 'new'), 'a' * 64),
             (('transfer', 'profiles', 'x64', 'replay'), 'accepted'),
             (('transfer', 'profiles', 'x86', 'save'), '0' * 64),
+            (('transfer', 'profiles', 'x64', 'save'), testbed.preview.save_digest('x64', '1.2')),
+            (('transfer', 'original', 'profiles', 'x86', 'save'), SAVE_TREES['x86']),
             (('transfer', 'profiles', 'x64', 'bytes'), 0),
             (('resumed', 'before', 'profiles', 'x86', 'denied'), []),
             (('resumed', 'after', 'handlers'), '1' * 64),
