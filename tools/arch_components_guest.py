@@ -100,7 +100,22 @@ def apply(arch, slot, action, source):
     emit('change', arch=arch, slot=slot, action=action, source=source, version=after, transfer=p['transfer'])
 
 
-def isolated(work, home, status, profile, args, *, runtime='wine-11.18-1'):
+# Keep the disposable PID namespace alive until the selected wineserver
+# finishes writing its registry. Once bwrap exits its private /tmp, including
+# the server socket, is gone. Never wait for the user's ordinary session.
+DRAIN = r'''
+prefix=$1
+shift
+"$@"
+status=$?
+if test -d "$prefix"; then
+    WINEPREFIX="$prefix" /usr/bin/timeout 45 /usr/bin/wineserver -w || exit 124
+fi
+exit "$status"
+'''
+
+
+def isolated(work, home, status, profile, args, *, runtime='wine-11.18-1', drain=None):
     flags = ['/usr/bin/bwrap', '--unshare-all', '--unshare-user', '--disable-userns', '--assert-userns-disabled',
              '--new-session', '--die-with-parent', '--cap-drop', 'ALL', '--clearenv',
              '--setenv', 'HOME', '/home/check', '--setenv', 'PATH', '/usr/bin', '--setenv', 'LC_ALL', 'C.UTF-8',
@@ -113,7 +128,11 @@ def isolated(work, home, status, profile, args, *, runtime='wine-11.18-1'):
         flags.extend(['--ro-bind', name, name])
     for name in ('passwd', 'group'):
         flags.extend(['--ro-bind', str(home.parent / name), '/etc/' + name])
-    flags.extend(['--remount-ro', '/', '--', '/usr/local/bin/neko', 'run', '--profile', profile,
+    flags.extend(['--remount-ro', '/', '--'])
+    if drain is not None:
+        prefix = Path('/home/check') / drain.relative_to(home)
+        flags.extend(['/usr/bin/bash', '-c', DRAIN, 'neko-provider', str(prefix)])
+    flags.extend(['/usr/local/bin/neko', 'run', '--profile', profile,
                   '--runtime', runtime, '--timeout', '155', '--cwd', '/work',
                   '--status', '/home/check/' + status.name, '--', *args])
     return flags
@@ -254,7 +273,9 @@ def providers(phase):
             require(digest(work / 'Classic.exe.config') == HASHES['managed/Classic.exe.config'], 'Changed config')
         status = home / (case + '.json')
         print('NEKO_PROVIDER_STEP', case, flush=True)
-        proc = subprocess.run(isolated(work, home, status, 'provider', ['/work/' + image, *args], runtime=runtime),
+        target = (managed if runtime == mono else plain) / 'prefix'
+        proc = subprocess.run(isolated(work, home, status, 'provider', ['/work/' + image, *args],
+                                       runtime=runtime, drain=target if kind == 'program' else None),
                               timeout=220, capture_output=True)
         require(status.is_file() and not status.is_symlink() and status.stat().st_size <= 256,
                 'Missing result ' + repr(proc.stderr[-160:]))
@@ -262,7 +283,9 @@ def providers(phase):
         output = proc.stdout.decode('utf-8-sig').splitlines()
         shell = code & 255 if kind == 'program' else 125
         require(value == dict(schema=1, kind=kind, win32=code, shell=shell) and proc.returncode == shell
-                and output == lines, 'Mismatch ' + repr((value, output, proc.stderr[-140:]))[:360])
+                and output == lines, 'Mismatch ' + repr((value, proc.returncode, output, proc.stderr[-140:]))[:360])
+        if kind == 'program':
+            require((target / 'system.reg').is_file(), 'Missing registry after ' + case)
         emit('provider', case=case, runtime=runtime, exe=digest(work / image), status=value, output=output)
 
     classic = 'managed/Classic.exe'
