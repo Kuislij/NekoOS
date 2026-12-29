@@ -16,8 +16,13 @@ META = json.loads((ROOT / 'docs/validation/components-inventory-2026-12-29.json'
 
 class ComponentEvidence(unittest.TestCase):
     def test_guest_requires_library_results_controls_and_offline_reopen(self):
+        import windows_components_report as report
         data = json.loads((ROOT / 'docs/validation/components-guest-2026-12-29.json').read_bytes())
         suite.verify(data)
+        self.assertEqual(report.summary(data), dict(suite='neko-components-1', boots=2,
+                         events=dict(denied=7, change=12, run=23, phase=4)))
+        with self.assertRaises(RuntimeError):
+            report.summary(data, check_sources=True)
         sha = '9' * 64
         edited = deepcopy(data)
         edited['inputs']['tools/arch_windows_components.py'] = sha

@@ -108,16 +108,18 @@ def expected_events(hashes, stages):
 def verify(result, root=vm.ROOT, *, current=False):
     catalog = review.catalog(root)
     hashes = json.loads((root / audit.CATALOG).read_bytes())['fixture']['outputs']
-    require(result['schema'] == 1 and result['suite'] == 'neko-providers-1'
+    require(type(result['schema']) is int and result['schema'] == 1 and result['suite'] == 'neko-providers-1'
             and result['result'] == ('running' if current else 'passed') and 'failure' not in result
             and result['network'] == 'none' and result['boots'] == ['bios', 'uefi']
-            and result['media'] == [True, False] and result['decisions'] == [
+            and result['media'] == [True, False] and all(type(value) is bool for value in result['media'])
+            and result['decisions'] == [
                 'wrong-signature-refused', 'signed-mono-added', 'mono-files-present-on-reboot', 'original-packages-restored']
             and result['verified'] == {n: sha for n, _, sha in EXTRA.values()}
             and result['inputs'][str(review.RUNTIMES)] == vm.sha256_file(root / review.RUNTIMES)
             and result['catalog'] == vm.sha256_file(root / audit.CATALOG)
             and set(result['inputs']) == set(components.SOURCES + components.PLANNER + SOURCES)
             and set(result['runner']['sources']) == set(runner.SOURCES)
+            and set(result['runner']['outputs']) == set(runner.OUTPUTS)
             and result['samples'] == {f: hashes[f] for f in review.CLIENTS}, 'Inconsistent inputs or package history')
     require(all(re.fullmatch('[a-f0-9]{64}', value) for value in [
         *result['inputs'].values(), *result['runner']['sources'].values(), result['worker'], result['system_sha256'],
@@ -130,7 +132,8 @@ def verify(result, root=vm.ROOT, *, current=False):
     observed = result['events']
     stages = [row for row in observed if row['kind'] == 'phase']
     require([e['name'] for e in stages] == [phase for _, pair in PHASES for phase in pair]
-            and all(e['uid'] == 1000 and e['runtime'] == 'wine 11.18-1'
+            and all(set(e) == {'kind', 'name', 'boot', 'uid', 'runtime'}
+                    and type(e['uid']) is int and e['uid'] == 1000 and e['runtime'] == 'wine 11.18-1'
                     and re.fullmatch('[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', e['boot']) for e in stages)
             and stages[0]['boot'] == stages[1]['boot'] != stages[2]['boot'] == stages[3]['boot'],
             'Wrong user or missing offline reboot')
