@@ -68,8 +68,11 @@ class Plan:
         return self.free >= self.needed
 
     def summary(self):
+        if self.enabled:
+            return (f'Установлено пакетов на {size(self.installed)}. Свободно {size(self.free)}.\n'
+                    f'Для удаления требуется {size(self.needed)} свободного места.')
         media = f'Пакеты с локального носителя {size(self.archive)}. Загрузка из сети 0 Б.'
-        space = f'Требуется {size(self.needed)} с запасом. Доступно {size(self.free)}.'
+        space = f'С запасом нужно {size(self.needed)}. Доступно {size(self.free)}.'
         return f'{media}\nПосле установки {size(self.installed)}. {space}'
 
 
@@ -111,7 +114,7 @@ def modify(plan, choices):
         except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
             raise RuntimeError('Компонент удалён. Проверьте выбор программ в Xfce. ' + str(error)) from error
     return ('Поддержка отключена. Сохранения и документы остались в вашей папке.' if plan.enabled
-            else 'Готово. Выберите ниже тип файла или откройте его через «Открыть с помощью».')
+            else 'Готово. Выберите тип файла или используйте «Открыть с помощью» в Thunar.')
 
 
 def inspect():

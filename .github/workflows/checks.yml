@@ -36,6 +36,16 @@ jobs:
           cc -std=c17 -O2 -Wall -Wextra -Wformat=2 -Werror \
             -o "$RUNNER_TEMP/neko-apps-gtk" arch/airootfs/usr/local/lib/nekoos/apps/catalog.c \
             $(pkg-config --cflags --libs gtk+-3.0 jansson)
+      - name: Check both sides of the optional Windows desktop component
+        run: |
+          desktop-file-validate compat/windows/desktop/org.nekoos.Windows.desktop
+          cc -std=c17 -O2 -Wall -Wextra -Wformat=2 -Werror -DNEKO_WINDOWS_PREVIEW \
+            -o "$RUNNER_TEMP/neko-apps-preview" arch/airootfs/usr/local/lib/nekoos/apps/catalog.c \
+            $(pkg-config --cflags --libs gtk+-3.0 jansson)
+          cc -std=c17 -O2 -Wall -Wextra -Werror -DNEKO_DESKTOP \
+            -o "$RUNNER_TEMP/neko-windows-open" compat/windows/runner/{open,install-ui,games-ui,frame}.c \
+            $(pkg-config --cflags --libs gtk+-3.0 jansson x11)
+          cargo test --locked --manifest-path compat/windows/Cargo.toml --no-default-features --features desktop --bin neko
       - name: Check Windows QA dialogs and isolated text saves
         run: |
           cargo test --locked --manifest-path compat/windows/components/Cargo.toml

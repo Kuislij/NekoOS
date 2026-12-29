@@ -184,15 +184,17 @@ def msi_observations(content, stage):
     require(observed == expected, 'Unexpected or missing MSI process observations')
 
 
-def collect(guest, stage, previews):
+def collect(guest, stage, previews, *, packaged=False):
     require(stage in SHOTS, 'Invalid local test stage')
+    observer = '/home/neko/.preview-local' if packaged else ROOT
+    prefix = 'arch-preview-local' if packaged else 'arch-local'
     script = 'set -euo pipefail\n' + vm.GUEST_HELPERS + '\ndesktop_environment\n' + (
-        f'python3 -IBu {ROOT}/local.py {stage}\n' + vm.marker_command('NEKO_LOCAL_DONE_' + stage))
+        f'python3 -IBu {observer}/local.py {stage}\n' + vm.marker_command('NEKO_LOCAL_DONE_' + stage))
     guest.send('bash -c ' + shlex.quote(script) + ' || ' + vm.marker_command('ARCH_GUEST_FAILED'))
     captured = []
     for label in SHOTS[stage]:
         guest.wait('NEKO_LOCAL_SHOT ' + label)
-        guest.qmp.screenshot(previews / f'arch-local-{label}.png')
+        guest.qmp.screenshot(previews / f'{prefix}-{label}.png')
         captured.append(label)
         print('NEKO_LOCAL_STEP', label, flush=True)
     guest.wait('NEKO_LOCAL_DONE_' + stage)
@@ -238,6 +240,11 @@ def verify(data, root=vm.ROOT, *, current=False):
         require(vm.sha256_file(root / 'compat/windows/probes/local/notebook.wxs') == build['msi_source']
                 and all(vm.sha256_file(root / path) == info['local']['installed'][name]
                         for name, path in HELPERS.items()), 'Scenario changed while testing')
+    verify_events(data)
+
+
+def verify_events(data, *, packaged=False):
+    """Apply identical acceptance criteria to the original and the packaged launcher."""
     require(len(data['events']) == 2, 'Expected exactly two Xfce logins')
     first, second = data['events']
     require(first['boot'] != second['boot'] and first['profiles'] == second['profiles']
@@ -248,9 +255,15 @@ def verify(data, root=vm.ROOT, *, current=False):
     refusals = ['changed_bytes', 'changed_set', 'damaged_msi', 'manifest', 'missing_isolation',
                 'missing_package', 'cancel_wizard']
     for stage, event in zip(SHOTS, data['events']):
+        if packaged:
+            screens = event['display']
+            require(isinstance(screens, list) and len(screens) == (6 if stage == 'install' else 4)
+                    and all(re.fullmatch(r':2[0-9]{2}', s) for s in screens), 'Missing private display')
+        else:
+            require(event['display'] == ':104', 'Unexpected desktop display')
         require(event['stage'] == stage and event['previews'] == list(SHOTS[stage])
                 and re.fullmatch('[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', event['boot'])
-                and event['uid'] == 1000 and event['display'] == ':104' and event['runtime'] == 'wine 11.18-1'
+                and event['uid'] == 1000 and event['runtime'] == 'wine 11.18-1'
                 and type(event['manual_runtime_settings']) is int and event['manual_runtime_settings'] == 0
                 and event['refusals'] == (refusals if stage == 'install' else []),
                 'Unexpected desktop, bypassed consent or missing negative control')

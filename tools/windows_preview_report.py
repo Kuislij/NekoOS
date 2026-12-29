@@ -79,7 +79,8 @@ def release(data, reviewed, *, verify_signature=False):
 
 
 def summary(data, *, check_sources=False, verify_signature=False):
-    require(data['schema'] == 1 and data['suite'] == 'windows-preview' and data['result'] == 'passed'
+    require(type(data['schema']) is int and data['schema'] in (1, 2)
+            and data['suite'] == 'windows-preview' and data['result'] == 'passed'
             and data['offline'] is True and data['acceleration'] in ('kvm', 'tcg')
             and data['boots'] == ['bios', 'uefi'], 'Expected two complete offline boots')
     checksums(data['images'], vm.IMAGE_NAMES)
@@ -92,26 +93,46 @@ def summary(data, *, check_sources=False, verify_signature=False):
     if check_sources:
         require(preview.sources(vm.ROOT) == data['inputs'] and component['inputs'] == {
             source: vm.sha256_file(vm.ROOT / source) for source in bundle.SOURCES}, 'Preview inputs changed')
-    expected = ['desktop-bios', 'media', 'denials', 'cancel', 'confirm', 'install', 'associate', 'profiles']
+    cycle = data['schema'] == 2
+    expected = ['desktop-bios', 'media', 'denials']
+    if cycle:
+        expected += ['low-space']
+    expected += ['cancel', 'confirm', 'install', 'associate', 'profiles']
     pictures = {'cancel', 'confirm', 'install', 'reopen'}
     games = 'games' in data
+    samples = 'local' in data
+    if samples:
+        require(cycle and not games, 'The local test requires its own clean profile')
+        expected += ['local-install']
+        result['local'] = preview.local.verify(data['local'], current=check_sources)
     require(games == ('reference' in data), 'Missing game test results')
     if games:
         expected += ['play']
-        require(list(sorted(data['games'])) == sorted(preview.CAPTURES), 'Missing game stages')
+        captures = preview.CYCLE if cycle else preview.CAPTURES
+        require(sorted(data['games']) == sorted(captures), 'Missing game stages')
         preview.game.verify(data['reference'], data['reference']['fixture'])
         preview.verify_games(data)
-        pictures.update(shot for shots in preview.CAPTURES.values() for shot in shots)
+        pictures.update(shot for shots in captures.values() for shot in shots)
     expected += ['desktop-uefi', 'reopen']
-    if games:
-        expected += ['close', 'resume', 'centre']
+    if games or samples:
+        expected += ['close', 'resume' if games else 'local-reopen', 'centre']
     expected += ['user-choice', 'remove', 'user-restored']
     if games:
         expected += ['after-removal']
+    if cycle:
+        expected += ['reinstall']
+        pictures.add('reinstall')
+        if games:
+            expected += ['second-close', 'again', 'second-centre']
+        expected += ['second-remove', 'services']
+        if samples:
+            expected += ['documents']
+        if games:
+            expected += ['final']
     require(data['checks'] == expected, 'Unexpected check sequence')
     checksums(data['captures'], pictures)
     require(len(set(data['captures'].values())) == len(pictures), 'Repeated capture')
-    return dict(result, boots=data['boots'], checked=len(expected), plays=5 if games else 0)
+    return dict(result, boots=data['boots'], checked=len(expected), plays=(7 if cycle else 5) if games else 0)
 
 
 if __name__ == '__main__':

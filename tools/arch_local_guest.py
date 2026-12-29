@@ -1,5 +1,6 @@
 """Ordinary Xfce input inside the disposable offline test VM only."""
 from concurrent.futures import ThreadPoolExecutor
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -10,17 +11,18 @@ import sys
 import threading
 import time
 
-TOOLS = Path('/usr/local/share/nekoos/windows-qa')
+PACKAGED = Path(__file__).parent == Path('/home/neko/.preview-local')
+TOOLS = Path(__file__).parent if PACKAGED else Path('/usr/local/share/nekoos/windows-qa')
 sys.path.insert(0, str(TOOLS))
 import boundary
 import integration as ui
 from exercise import BOOT, HOME, MENU, NEKO, digest, focus_frame, require, wait_for, x
 from integration import accept, cancel, focus, key, output, visible
 
-MEDIA = Path('/mnt/local')
+MEDIA = Path('/mnt/center/local') if PACKAGED else Path('/mnt/local')
 STATE = HOME / '.local-evidence'
 SECRET = STATE / 'neighbour.txt'
-BASE = HOME / '.local/share/nekoos/qa-local'
+BASE = HOME / '.local/share/nekoos' / ('windows' if PACKAGED else 'qa-local')
 LIBRARY = HOME / 'Windows Apps'
 DOWNLOADS = HOME / 'Downloads'
 PORTABLE = {'x86': DOWNLOADS / 'Карманный блокнот', 'x64': DOWNLOADS / 'Полевой блокнот'}
@@ -38,6 +40,31 @@ RESULTS = []
 CHECKS = {}
 NEGATIVE = []
 boundary.HELPER = HOME / '.local-window-check'
+if PACKAGED:
+    NEKO = '/usr/local/lib/nekoos/windows/neko'
+    ui.OPENER = 'org.nekoos.Windows.desktop'
+    boundary.HELPER = TOOLS / 'clipboard'
+SCREENS = []
+
+
+def displays():
+    pattern = 'X2[0-9][0-9]' if PACKAGED else 'X104'
+    return [s for s in Path('/tmp/.X11-unix').glob(pattern)
+            if not s.is_symlink() and s.is_socket() and s.stat().st_uid == os.getuid()]
+
+
+@contextlib.contextmanager
+def occupied():
+    # Reserve only the disposable guest's otherwise empty display range.
+    # This never connects to or replaces an existing X11 socket.
+    with contextlib.ExitStack() as stack:
+        for number in (range(200, 300) if PACKAGED else (104,)):
+            path = Path('/tmp/.X11-unix') / ('X' + str(number))
+            require(not os.path.lexists(path), 'Unexpected running test display')
+            guard = stack.enter_context(socket.socket(socket.AF_UNIX))
+            guard.bind(str(path))
+            stack.callback(path.unlink)
+        yield
 
 
 def passed(*names):
@@ -100,7 +127,7 @@ def thunar(file, *, first=False, expected=PLAN):
 def idle():
     wait_for(lambda: not list(BASE.glob('.session-*')) and not visible(RUNNING), 'Wine session not released', 55)
     require(not (BASE / 'stage').exists() and not (BASE / 'pending.json').exists()
-            and not Path('/tmp/.X11-unix/X104').exists() and SECRET.read_bytes() == b'Outside\n',
+            and not displays() and SECRET.read_bytes() == b'Outside\n',
             'Pending transaction, leaked display or changed neighbour')
 
 
@@ -117,8 +144,9 @@ def refused(reason, preview=None):
 def nested(caption):
     def locate():
         authority = list(BASE.glob('.session-*/authority'))
-        if len(authority) == 1:
-            env = dict(os.environ, DISPLAY=':104', XAUTHORITY=str(authority[0]))
+        sockets = displays()
+        if len(authority) == len(sockets) == 1:
+            env = dict(os.environ, DISPLAY=':' + sockets[0].name[1:], XAUTHORITY=str(authority[0]))
             handles = x('search', '--onlyvisible', '--name', '^Leaf', env=env, optional=True)
             for h in (handles or '').splitlines():
                 if x('getwindowname', h, env=env, optional=True) == caption:
@@ -126,6 +154,7 @@ def nested(caption):
         if visible('NekoOS'):
             raise RuntimeError('Controller error before ' + caption)
     env, handle = wait_for(locate, 'Missing ' + caption, 120)
+    SCREENS.append(env['DISPLAY'])
     frame = focus_frame()
     require(not x('search', '--onlyvisible', '--name', '^NekoOS QA Outside$', env=env, optional=True),
             'Shared desktop was visible inside the private display')
@@ -155,10 +184,12 @@ def separation(proc):
     require(all(os.readlink(proc / 'ns' / k) != os.readlink('/proc/self/ns/' + k) for k in namespaces),
             'Shared root, processes or network')
     caps = next(row for row in (proc / 'status').read_text().splitlines() if row.startswith('CapEff:'))
+    sockets = displays()
     require(int(caps.split()[1], 16) == 0 and os.listdir(root / 'home') == ['check']
-            and os.listdir(root / 'tmp/.X11-unix') == ['X104'] and not (root / 'home/neko').exists()
+            and len(sockets) == 1 and os.listdir(root / 'tmp/.X11-unix') == [sockets[0].name]
+            and not (root / 'home/neko').exists() and not (root / 'mnt/center').exists()
             and not (root / 'mnt/local').exists() and not (root / 'run/user').exists()
-            and not any((root / 'dev' / d).exists() for d in ('vda', 'vdb', 'input', 'dri', 'snd', 'kvm'))
+            and not any((root / 'dev' / d).exists() for d in ('vda', 'vdb', 'vdc', 'input', 'dri', 'snd', 'kvm'))
             and {s.split(':')[0].strip() for s in (proc / 'net/dev').read_text().splitlines()[2:]} <= {'lo'},
             'Unexpected privileges, devices, home, sockets or network')
     return {k: os.readlink(proc / 'ns' / k) for k in namespaces}
@@ -255,8 +286,9 @@ def preparation():
     SECRET.write_bytes(b'Outside\n')
     kinds = [ui.mime(MEDIA / 'x86/Leaf.exe'), ui.mime(MEDIA / 'x86/Notebook.msi')]
     ui.remember(kinds)
-    for kind in kinds:
-        output('gio', 'mime', kind, ui.OPENER)
+    if not PACKAGED:
+        for kind in kinds:
+            output('gio', 'mime', kind, ui.OPENER)
     ui.check_associations(kinds)
     (STATE / 'kinds').write_text(json.dumps(kinds))
     DOWNLOADS.mkdir(exist_ok=True)
@@ -319,19 +351,13 @@ def preparation():
     thunar(file)
     # Reserve the nested display address after the user has seen the plan.
     # No system helper, policy or user file is changed to simulate failure.
-    sock = Path('/tmp/.X11-unix/X104')
-    require(not os.path.lexists(sock), 'Unexpected running test display')
-    with socket.socket(socket.AF_UNIX) as guard:
-        guard.bind(str(sock))
-        try:
-            key('ctrl+Return')
-            focus('NekoOS', 55)
-            shot('blocked')
-            cancel('NekoOS')
-            require(not process_list(file.name) and not list((BASE / 'profiles').iterdir()),
-                    'Missing isolation fell back to the desktop')
-        finally:
-            sock.unlink()
+    with occupied():
+        key('ctrl+Return')
+        focus('NekoOS', 55)
+        shot('blocked')
+        cancel('NekoOS')
+        require(not process_list(file.name) and not list((BASE / 'profiles').iterdir()),
+                'Missing isolation fell back to the desktop')
     idle()
     NEGATIVE.append('missing_isolation')
     passed('missing_isolation')
@@ -517,9 +543,23 @@ def reopen():
 
 
 def run(stage):
-    require(stage in ('install', 'reopen') and os.getuid() == os.geteuid() == 1000
+    require(os.getuid() == os.geteuid() == 1000 and HOME == Path.home()
             and set(os.listdir('/sys/class/net')) == {'lo'} and TOOLS.resolve() == TOOLS,
             'Offline test session required')
+    if PACKAGED:
+        require(not Path('/usr/local/share/nekoos/windows-qa').exists()
+                and not Path('/usr/local/bin/neko').exists()
+                and Path('/usr/local/lib/nekoos/apps/windows-control').is_file(),
+                'Preview must use the installed worker only')
+        if stage == 'documents':
+            require(not Path(NEKO).exists() and not MEDIA.exists(), 'Component or media is still available')
+            profiles = json.loads((STATE / 'saved').read_bytes())['profiles']
+            for name, note in [('installed', 'West'), ('other', 'East'), ('x86', 'April'), ('x64', 'June')]:
+                require((BASE / 'profiles' / profiles[name] / 'note.txt').read_text() == note,
+                        'Lost data after removing Windows support')
+            idle()
+            return
+    require(stage in ('install', 'reopen'), 'Unknown test stage')
     if stage == 'install':
         setup()
     else:
@@ -529,7 +569,8 @@ def run(stage):
             'Leftover Windows process')
     passed('no_leaks')
     event = dict(stage=stage, boot=BOOT.read_text().strip(), profiles=PROFILES, edits=RESULTS, checks=CHECKS,
-                 refusals=NEGATIVE, uid=os.getuid(), display=':104', runtime=output('pacman', '-Q', 'wine'),
+                 refusals=NEGATIVE, uid=os.getuid(), display=SCREENS if PACKAGED else ':104',
+                 runtime=output('pacman', '-Q', 'wine'),
                  manual_runtime_settings=0)
     print('NEKO_LOCAL_EVENT_' + stage, json.dumps(event, separators=(',', ':')), flush=True)
 

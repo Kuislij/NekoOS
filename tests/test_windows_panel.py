@@ -24,6 +24,16 @@ HANDLERS = 'version=987:123\n' + ''.join(f'{name}=false\n' for name in panel.TYP
 
 
 class Panel(unittest.TestCase):
+    def test_removal_states_the_working_space_instead_of_another_download(self):
+        sample = PLAN.replace('5000', str(594 << 20)).replace('6000', str(32 << 20))
+        remove = panel.Plan.read(sample.replace('disabled', 'enabled')).summary()
+        self.assertIn('594,0 МиБ', remove)
+        self.assertIn('Для удаления требуется 32,0 МиБ', remove)
+        self.assertNotIn('Загрузка', remove)
+        install = panel.Plan.read(sample).summary()
+        self.assertIn('Загрузка из сети 0 Б', install)
+        self.assertIn('После установки 594,0 МиБ', install)
+
     def test_strict_controller_response(self):
         plan = panel.Plan.read(PLAN)
         self.assertTrue(plan.allowed)

@@ -80,7 +80,7 @@ def entry():
     return digest(item)
 
 
-def menu():
+def menu(*, capture=True):
     entry()
     key('alt+F3')
     finder = wait_for(lambda: x('search', '--onlyvisible', '--class', 'appfinder', optional=True),
@@ -89,7 +89,8 @@ def menu():
     key('ctrl+a')
     x('type', '--clearmodifiers', '--delay', '85', '984')
     time.sleep(1)
-    shot('menu')
+    if capture:
+        shot('menu')
     key('Return')
     focus(PLAN)
 
@@ -161,13 +162,19 @@ def play(case, file, start, end):
     arch, season = ('x86', 'Весна') if file == PORTABLE else ('x64', 'Зима')
     review = plan(file, arch)
     before = inventory(file.parent)
-    if case == 'menu':
-        menu()
+    if case in ('menu', 'again'):
+        menu(capture=case == 'menu')
     else:
         launch(file)
     prefix = 'Lantern 1.0 | ' + season + ' | '
     key('ctrl+Return')
     env, handle, frame = window(prefix + start + (' | OK' if start != '1.0' else ''), file)
+    if case == 'again':
+        subprocess.run(['/usr/bin/bash', str(CHECK / 'busy.sh')], check=True, timeout=160)
+        # Verify the original game survived, and can still save a change.
+        require(x('getwindowname', handle, env=env) == prefix + start + ' | OK', 'Lost running game')
+        x('windowactivate', '--sync', frame)
+        time.sleep(.5)
 
     def state(s):
         wait_for(lambda: x('getwindowname', handle, env=env, optional=True) == prefix + s,
@@ -178,12 +185,13 @@ def play(case, file, start, end):
         ('1.0', '1.2'): [('Right', '1.1'), ('Right', '1.2')],
         ('1.2', '2.3'): [('Return', '2.0'), ('Right', '2.1'), ('Right', '2.2'), ('Right', '2.3')],
         ('2.3', '2.2'): [('Left', '2.2')],
+        ('2.2', '2.1'): [('Left', '2.1')],
     }[start, end]:
         key(press)
         state(value)
     key('s')
     state(end + ' | OK')
-    if case in ('portable', 'menu'):
+    if case in ('portable', 'menu', 'again'):
         shot('play-' + case)
     key('Escape')
     idle()
@@ -284,7 +292,10 @@ def main(stage):
             play('folder', INSTALLED, '1.2', '2.3')
             play('menu', INSTALLED, '2.3', '2.2')
             play('portable-resumed', PORTABLE, '1.2', '2.3')
-        elif stage == 'after-removal':
+        elif stage == 'again':
+            play('again', INSTALLED, '2.2', '2.1')
+            play('archive-again', PORTABLE, '2.3', '2.2')
+        elif stage in ('after-removal', 'final'):
             require(not Path(WORKER).exists() and not MARKER.exists(), 'Worker still present')
         else:
             raise RuntimeError('Unknown preview stage')
