@@ -36,6 +36,46 @@ class LiveManifestTests(unittest.TestCase):
         self.assertEqual(selected, self.directory / iso.NAMES[0])
         self.assertFalse(metadata['live_persistence'])
 
+    def artifact(self, **changes):
+        image = b'\0' * 32768 + b'\x01CD001\x01'
+        (self.directory / iso.NAMES[0]).write_bytes(image)
+        info = dict(format=1, snapshot='2026/09/29', archiso='90-1', live_persistence=False, secure_boot=False,
+                    source_dirty=False, git_commit='a' * 40, profile_sha256='b' * 64)
+        (self.directory / 'build-info.json').write_text(json.dumps({**info, **changes}))
+        (self.directory / 'archiso-version.txt').write_bytes(b'archiso 90-1\n')
+        self.manifest()
+        return hashlib.sha256(image).hexdigest(), info['git_commit'], self.root
+
+    def test_artifact_must_be_the_booted_image_even_with_a_valid_manifest(self):
+        expected = self.artifact()
+        iso.verify_artifact(*expected)
+        with iso.vm.file_lock(self.root / 'build/arch/.build.lock'):
+            with self.assertRaisesRegex(RuntimeError, 'Another build'):
+                iso.verify_artifact(*expected)
+        with (self.directory / iso.NAMES[0]).open('ab') as stream:
+            stream.write(b'a different build')
+        self.manifest()
+        iso.verify_iso(self.root)
+        with self.assertRaisesRegex(RuntimeError, 'boot-tested'):
+            iso.verify_artifact(*expected)
+
+    def test_published_bundle_must_match_the_windows_downloader(self):
+        for defect in (dict(source_dirty=True), dict(source_dirty=0), dict(git_commit='c' * 40),
+                       dict(profile_sha256='bad'), dict(snapshot=1), dict(secure_boot=True), dict(format=True),
+                       dict(archiso='91-1')):
+            with self.subTest(defect=defect), self.assertRaises(RuntimeError):
+                iso.verify_artifact(*self.artifact(**defect))
+        expected = self.artifact()
+        extra = self.directory / 'stale.iso'
+        extra.write_bytes(b'old')
+        with self.assertRaisesRegex(RuntimeError, 'Unexpected files'):
+            iso.verify_artifact(*expected)
+        extra.unlink()
+        (self.directory / iso.NAMES[0]).write_bytes(b'wrong format')
+        self.manifest()
+        with self.assertRaisesRegex(RuntimeError, '9660'):
+            iso.verify_artifact(hashlib.sha256(b'wrong format').hexdigest(), *expected[1:])
+
     def test_modified_image_is_rejected(self):
         (self.directory / iso.NAMES[0]).write_bytes(b'corrupt')
         with self.assertRaisesRegex(RuntimeError, 'checksum'):

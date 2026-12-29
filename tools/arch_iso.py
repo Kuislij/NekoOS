@@ -21,7 +21,7 @@ NAMES = ('nekoos-live-x86_64.iso', 'packages.lock', 'build-info.json', 'archiso-
 MODES = ('bios-cd', 'uefi-cd', 'bios-usb', 'uefi-usb')
 
 
-def verify_iso(root=ROOT):
+def verified_files(root=ROOT):
     directory = vm.safe_directory(root / 'out/arch/iso')
     manifest = vm.read_regular(directory / 'SHA256SUMS').decode('ascii')
     hashes = {}
@@ -42,7 +42,36 @@ def verify_iso(root=ROOT):
     info = json.loads(vm.read_regular(directory / 'build-info.json'))
     if not isinstance(info, dict) or info.get('format') != 1 or info.get('live_persistence') is not False:
         raise RuntimeError('Invalid live ISO metadata')
-    return directory / NAMES[0], info
+    return directory / NAMES[0], info, hashes
+
+
+def verify_iso(root=ROOT):
+    image, info, _ = verified_files(root)
+    return image, info
+
+
+def verify_artifact(iso_sha256, commit, root=ROOT):
+    """Require the tested image and the six files accepted by Get-NekoOSLive."""
+    with vm.file_lock(root / 'build/arch/.build.lock', shared=True):
+        image, info, hashes = verified_files(root)
+        if {path.name for path in image.parent.iterdir()} != {*NAMES, 'SHA256SUMS'}:
+            raise RuntimeError('Unexpected files in the Live ISO artifact')
+        if hashes[image.name] != iso_sha256:
+            raise RuntimeError('The Live ISO artifact differs from the boot-tested image')
+        if (type(info['format']) is not int or info.get('source_dirty') is not False
+                or not re.fullmatch('[a-f0-9]{40}(?:[a-f0-9]{24})?', commit) or info.get('git_commit') != commit
+                or info.get('secure_boot') is not False or not vm.valid_digest(info.get('profile_sha256'))
+                or not isinstance(info.get('snapshot'), str)
+                or not re.fullmatch('[0-9]{4}/[0-9]{2}/[0-9]{2}', info['snapshot'])):
+            raise RuntimeError('The Live ISO artifact does not match the clean build commit or profile')
+        tool = info.get('archiso')
+        if (not isinstance(tool, str) or not re.fullmatch(r'[0-9.]+-[0-9]+', tool)
+                or vm.read_regular(image.parent / 'archiso-version.txt') != f'archiso {tool}\n'.encode('ascii')):
+            raise RuntimeError('The Live ISO artifact has inconsistent archiso versions')
+        with os.fdopen(os.open(image, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
+            stream.seek(32768)
+            if stream.read(7) != b'\x01CD001\x01':
+                raise RuntimeError('The Live ISO artifact lacks the expected ISO 9660 header')
 
 
 def qemu_command(iso, headless=False, usb=False, firmware=None, qmp=None, probe=None, test=False):

@@ -97,13 +97,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('report', type=Path)
     parser.add_argument('--commit', help='check the recorded scripts against this full Git commit')
+    parser.add_argument('--check-artifact', action='store_true',
+                        help='also verify the local ISO for publication, requires --commit')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args()
+    if args.check_artifact and not args.commit:
+        parser.error('--check-artifact requires --commit')
     result = replay(args.report, validate, lambda d: sources(d, args.commit), args.commit is not None)
+    if args.check_artifact:
+        arch_iso.verify_artifact(result['iso_sha256'], args.commit)
+        result['checked_artifact'] = True
     if args.json:
         print(json.dumps(result, indent=2))
     else:
         print('Live ISO · ' + result['iso_sha256'])
+        if args.check_artifact:
+            print('Образ проверен для публикации · ' + args.commit)
         print('Режимы · ' + ', '.join(result['boot_modes']))
         print('Сверок GPT-дисков после выключения ·', result['disk_checks'])
         print('Проверок разделов ·', result['partition_checks'])
