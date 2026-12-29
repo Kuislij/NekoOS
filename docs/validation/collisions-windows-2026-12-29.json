@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "suite": "neko-collisions-1",
+  "environment": "windows-host",
+  "filesystem": "NTFS",
+  "windows": "10.0.26300",
+  "independent": "distinct-names",
+  "fixture": {
+    "schema": 1,
+    "suite": "neko-collisions-1",
+    "compiler": "19.44.35228.0",
+    "sdk": "10.0.26100.0",
+    "sources": {
+      "pair/pair.h": "97215de87cca7558795ef538b15298d3ed1ecc028c8cb0adad61a99720cf7044",
+      "pair/desk.c": "31644abe82c94f4e456da1227b4315840c5818da804c4e857799f9b5e64389d9",
+      "pair/relay.c": "44736da449ee21b36f21574660442f5d519a811dfad171d613335e95584e9164",
+      "gauge/gauge.c": "0eed9387a7ee0c36c7f4de923b6205bdc8ed7fc86960eae129ca051a9c02b583"
+    },
+    "binaries": {
+      "x64": {
+        "Desk.exe": "86f85f1765cce3845316e8a0bf68e3a4cef0c91079f395968b4393ed52a4d271",
+        "Relay.exe": "01b836cd4b7e5a05ab3fa684539d270ced9901b2f884d42d14f7bf811a129068",
+        "Gauge.exe": "b6e3a403a527ec0c890b4a001e161951deebdbdd2a99b0d0413f1231eebef849"
+      }
+    }
+  },
+  "documents": [
+    436811746,
+    1542958618
+  ],
+  "steps": [
+    {
+      "role": "A",
+      "ready": 125,
+      "events": [
+        [
+          "missing",
+          2
+        ],
+        [
+          "before",
+          0
+        ],
+        [
+          "pending",
+          258
+        ],
+        [
+          "child",
+          37
+        ],
+        [
+          "finished",
+          0
+        ],
+        [
+          "readonly",
+          5
+        ],
+        [
+          "ready",
+          125
+        ]
+      ]
+    },
+    {
+      "role": "M",
+      "profile": "shared-event",
+      "exit": 74
+    },
+    {
+      "role": "M",
+      "profile": "independent",
+      "exit": 0
+    },
+    {
+      "role": "N",
+      "profile": "independent",
+      "exit": 0
+    },
+    {
+      "role": "R",
+      "exit": 0,
+      "events": [
+        [
+          "scale",
+          125
+        ]
+      ]
+    },
+    {
+      "role": "S",
+      "exit": 0,
+      "events": [
+        [
+          "scale",
+          125
+        ],
+        [
+          "ack",
+          0
+        ]
+      ]
+    },
+    {
+      "role": "A",
+      "exit": 0,
+      "events": [
+        [
+          "missing",
+          2
+        ],
+        [
+          "before",
+          0
+        ],
+        [
+          "pending",
+          258
+        ],
+        [
+          "child",
+          37
+        ],
+        [
+          "finished",
+          0
+        ],
+        [
+          "readonly",
+          5
+        ],
+        [
+          "ready",
+          125
+        ],
+        [
+          "wait",
+          0
+        ],
+        [
+          "document",
+          436811746
+        ]
+      ]
+    },
+    {
+      "role": "I",
+      "exit": 0,
+      "events": [
+        [
+          "released",
+          4
+        ]
+      ]
+    },
+    {
+      "role": "M",
+      "profile": "shared-key",
+      "exit": 66
+    },
+    {
+      "role": "R",
+      "exit": 0,
+      "events": [
+        [
+          "scale",
+          125
+        ]
+      ]
+    }
+  ]
+}

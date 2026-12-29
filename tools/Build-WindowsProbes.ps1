@@ -6,6 +6,7 @@ param(
     [switch] $Trace,
     [switch] $Native,
     [switch] $Pair,
+    [switch] $Collisions,
     [switch] $LocalFiles,
     [switch] $Documents,
     [switch] $Seamless,
@@ -17,7 +18,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'Use PowerShell on Windows with MSVC and the Windows SDK' }
-if (@($Games, $Trace, $Native, $Pair, $LocalFiles, $Documents, $Seamless | Where-Object { $_.IsPresent }).Count -gt 1) {
+if (@($Games, $Trace, $Native, $Pair, $Collisions, $LocalFiles, $Documents, $Seamless | Where-Object { $_.IsPresent }).Count -gt 1) {
     throw 'Use a separate directory for each suite'
 }
 $source = (Resolve-Path -LiteralPath $SourceDirectory).ProviderPath
@@ -29,13 +30,15 @@ foreach ($name in 'PATH','INCLUDE','LIB','CL','_CL_','LINK','_LINK_','TEMP','TMP
 }
 $report = [ordered]@{
     schema = 1
-    suite = $(if ($Pair) { 'neko-pair-1' } elseif ($Seamless) { 'neko-seamless-1' } elseif ($Documents) { 'neko-documents-1' } elseif ($LocalFiles) { 'neko-local-1' } elseif ($Native) { 'neko-native-1' } elseif ($Trace) { 'neko-trace-1' } elseif ($Games) { 'neko-lantern-1' } else { 'neko-win32-1' })
+    suite = $(if ($Collisions) { 'neko-collisions-1' } elseif ($Pair) { 'neko-pair-1' } elseif ($Seamless) { 'neko-seamless-1' } elseif ($Documents) { 'neko-documents-1' } elseif ($LocalFiles) { 'neko-local-1' } elseif ($Native) { 'neko-native-1' } elseif ($Trace) { 'neko-trace-1' } elseif ($Games) { 'neko-lantern-1' } else { 'neko-win32-1' })
     compiler = (Get-Item -LiteralPath "$Msvc\bin\Hostx64\x64\cl.exe").VersionInfo.FileVersion
     sdk = $SdkVersion
     sources = [ordered]@{}
     binaries = [ordered]@{}
 }
-$files = if ($Pair) {
+$files = if ($Collisions) {
+    [ordered]@{ 'Desk'='pair/desk'; 'Relay'='pair/relay'; 'Gauge'='gauge/gauge' }
+} elseif ($Pair) {
     [ordered]@{ 'Desk'='pair/desk'; 'Relay'='pair/relay' }
 } elseif ($Seamless) {
     [ordered]@{ 'Folio'='seamless/folio'; 'Tally'='seamless/tally'; 'Guide'='seamless/guide' }
@@ -52,7 +55,7 @@ $files = if ($Pair) {
 } else {
     [ordered]@{ 'Probe'='console'; 'NekoPad'='editor'; 'NekoPad2'='editor'; 'Game'='game'; 'Setup'='setup' }
 }
-$header = if ($Pair) { 'pair/pair.h' } elseif ($Seamless) { 'seamless/desk.h' } elseif ($Documents) { 'documents/document.h' } elseif ($LocalFiles) { 'local/common.h' } elseif ($Native) { 'native/io.h' } else { 'fixture.h' }
+$header = if ($Pair -or $Collisions) { 'pair/pair.h' } elseif ($Seamless) { 'seamless/desk.h' } elseif ($Documents) { 'documents/document.h' } elseif ($LocalFiles) { 'local/common.h' } elseif ($Native) { 'native/io.h' } else { 'fixture.h' }
 $sources = @($header) + @($files.Values | Select-Object -Unique | ForEach-Object { "$_.c" })
 foreach ($name in $sources) {
     $report.sources[$name] = (Get-FileHash -LiteralPath "$source\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -62,7 +65,7 @@ try {
     $env:CL = $env:_CL_ = $env:LINK = $env:_LINK_ = $null
     $env:INCLUDE = "$Msvc\include;$Sdk\Include\$SdkVersion\ucrt;$Sdk\Include\$SdkVersion\um;$Sdk\Include\$SdkVersion\shared"
     $env:TMP = $env:TEMP = $base
-    $noCrt = $Native -or $Pair
+    $noCrt = $Native -or $Pair -or $Collisions
     $targets = if ($noCrt) { 'x64' } else { 'x86','x64' }
     foreach ($arch in $targets) {
         $bin = "$Msvc\bin\Hostx64\$arch"
@@ -82,7 +85,7 @@ try {
             $link = if ($noCrt) {
                 '/NODEFAULTLIB','/ENTRY:probe_main','/SUBSYSTEM:CONSOLE','/FILEALIGN:4096','kernel32.lib'
             } else { '/GUARD:CF','user32.lib','gdi32.lib','shell32.lib' }
-            if ($Pair) { $link += 'advapi32.lib' }
+            if ($Pair -or $Collisions) { $link += 'advapi32.lib' }
             & "$bin\cl.exe" @flags "/Fo$out\$name.obj" "/Fe$exe" $inputFile /link /Brepro /INCREMENTAL:NO /DYNAMICBASE /NXCOMPAT @link
             if ($LASTEXITCODE -ne 0) { throw "Compilation failed for $arch/$name" }
             $data = [IO.File]::ReadAllBytes($exe)
