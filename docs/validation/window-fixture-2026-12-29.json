@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "suite": "neko-seamless-1",
+  "compiler": "19.44.35228.0",
+  "sdk": "10.0.26100.0",
+  "sources": {
+    "seamless/desk.h": "7e7afa952afebcfbae96e9fdfdaefa98683c536b38e6ff46fc9ceaabf6310f33",
+    "seamless/folio.c": "59f98411497d54ef7b12d1ce38a41a0f2c9e8b06087d6971f16395d0290d7e9b",
+    "seamless/tally.c": "cc8791aa98329ea3e9b20459eb40c5b43d910b9a26ca6894dbf2ac6658cbe7bf",
+    "seamless/guide.c": "7623b3aba79de081c975b8b7dc31e04bac656ae220443839ebd001c63eedfa0a"
+  },
+  "binaries": {
+    "x86": {
+      "Folio.exe": "dc030b4fc14878464cbc368919ac7efb69b5acff3a247fc078ef2b07cb777cb3",
+      "Tally.exe": "dd357150fc0cad0f16907d1199308fb20da63813e8414077bf6de029388f0ca4",
+      "Guide.exe": "269ffeaee3ccd252b4260d5142d006fd1e71571af896795be06bd2a4c63ef8d2"
+    },
+    "x64": {
+      "Folio.exe": "63c092c7c19802e2e57421e2684471666bbdaf5cf040c1841f5c0b836f648a6b",
+      "Tally.exe": "7c6a1b2e2bf575930d5f244f5d16ef454ea9f4c9ab2074e1db99bdc6a5a0f094",
+      "Guide.exe": "67f7e601891f90d5533ebf3e4266a5414e6d4274bf431b6305cd4d9afd5d9c46"
+    }
+  }
+}

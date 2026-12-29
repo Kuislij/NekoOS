@@ -37,6 +37,7 @@ jobs:
         run: |
           rustc --edition 2024 -D warnings --test compat/windows/seamless/transport.rs -o "$RUNNER_TEMP/window-tests"
           "$RUNNER_TEMP/window-tests"
+          desktop-file-validate compat/windows/seamless/*.desktop
           cc -std=c17 -O2 -Wall -Wextra -Wformat=2 -Werror -fsyntax-only \
             compat/windows/runner/{open,frame,install-ui,games-ui}.c \
             $(pkg-config --cflags gtk+-3.0 jansson x11)

@@ -184,8 +184,9 @@ class Presentation:
             self.withdraw_text()
             raise
 
-    def offer_file(self, path):
+    def offer_file(self, path, *, expected=None):
         data = file_copy(path)
+        require(expected is None or expected == data, 'Selected contents changed after review')
         # No user-supplied path appears in the guest namespace.
         tmp = self.root / 'pending'
         try:

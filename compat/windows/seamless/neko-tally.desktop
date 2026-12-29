@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tally
+Name[ru]=Калькулятор Tally
+Comment=Open a private Windows test application
+Comment[ru]=Открыть тестовое приложение Windows в отдельном окружении
+Exec=/usr/bin/python3 -IB /usr/local/share/nekoos/window-qa/desktop.py tally windows
+Icon=accessories-calculator
+Terminal=false
+Categories=Utility;Calculator;

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Folio (separate display)
+Name[ru]=Folio на отдельном экране
+Comment=Open a private Windows test application
+Comment[ru]=Открыть тестовое приложение Windows в отдельном окружении
+Exec=/usr/bin/python3 -IB /usr/local/share/nekoos/window-qa/desktop.py folio separate
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;

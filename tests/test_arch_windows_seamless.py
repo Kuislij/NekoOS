@@ -1,5 +1,8 @@
 """Verify the local X11 display policy without opening the real session."""
 import importlib.util
+import copy
+import hashlib
+import json
 import os
 from pathlib import Path
 import sys
@@ -10,6 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_windows_kit as kit
+import arch_windows_seamless as windows
 
 spec = importlib.util.spec_from_file_location('display_qa', ROOT / 'compat/windows/seamless/presentation.py')
 ui = importlib.util.module_from_spec(spec)
@@ -48,6 +52,8 @@ class DisplayTest(unittest.TestCase):
         original.write_text('Строка 1')
         self.display.offer_file(original)
         original.write_text('Строка 2')
+        with self.assertRaises(RuntimeError):
+            self.display.offer_file(original, expected='Строка 1'.encode())
         copy = self.display.inbox / 'selected.txt'
         self.assertEqual(copy.read_text(), 'Строка 1')
         self.display.revoke()
@@ -106,6 +112,48 @@ class DisplayTest(unittest.TestCase):
         for target in ('remote:5', ':117', ':11.1', 'user@host', ':0\n', '0'):
             with self.assertRaises(RuntimeError):
                 ui.auth(self.base, target)
+
+
+class WindowReportTest(unittest.TestCase):
+    def report(self):
+        manifest = json.loads((ROOT / windows.REFERENCE).read_bytes())
+        phases = []
+        for n, label in enumerate(('prepare', 'reopen')):
+            docs = ['hi привет!' + ('x' if n else ''), 'Выбрана только эта копия' + ('y' if n else '')]
+            phases.append(dict(phase=label, boot=str(n) * 8 + '-081a-48b0-9525-33a704dd1638', uid=1000,
+                               wine='wine 11.18-1', size=[400 + n * 100, 200 + n * 50],
+                               documents=[hashlib.sha256(text.encode()).hexdigest() for text in docs]))
+        return dict(schema=1, suite='neko-seamless-1', network='none', result='passed', remote=False,
+                    qa_packages=windows.PACKAGES.copy(), inputs=windows.sources(ROOT),
+                    binaries={arch + '/' + exe: manifest['binaries'][arch][exe]
+                              for arch, names in windows.PROGRAMS.items() for exe in names},
+                    boundary=[windows.BOUNDARY.copy()], shots=[*windows.SHOTS['prepare'], 'locked', 'large'],
+                    system_sha256='1'*64, packages_sha256='2'*64, transport='3'*64, media='4'*64,
+                    runner={'outputs': {name: {'sha256': '5'*64} for name in ('neko', 'neko-win32.exe')}},
+                    phases=phases, samples=[dict(mode=mode, events_us=[1200]*20, warmup_us=[1600]*2,
+                                               memory=[4000, 4200], peak=6000, elapsed_us=4000100, cpu_us=27000)
+                                           for mode in windows.ORDER])
+
+    def test_require_both_profiles_real_reopen_and_all_samples(self):
+        report = self.report()
+        windows.verify(report)
+        for change in (lambda d: d['phases'][1].update(boot=d['phases'][0]['boot']),
+                       lambda d: d['phases'][1].update(size=[400, 200]),
+                       lambda d: d['phases'][1]['documents'].pop(),
+                       lambda d: d['boundary'][0].remove('separate-input'),
+                       lambda d: d['shots'].remove('consent'),
+                       lambda d: d['qa_packages'].popitem(),
+                       lambda d: d['binaries'].popitem(),
+                       lambda d: d.update(remote=True),
+                       lambda d: d['samples'].pop(),
+                       lambda d: d['samples'][0].update(mode='windows'),
+                       lambda d: d['samples'][1]['events_us'].pop(),
+                       lambda d: d['samples'][2].update(elapsed_us=10),
+                       lambda d: d['samples'][3].update(peak=4000)):
+            altered = copy.deepcopy(report)
+            change(altered)
+            with self.assertRaises(RuntimeError):
+                windows.verify(altered)
 
 
 if __name__ == '__main__':

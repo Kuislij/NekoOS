@@ -7,6 +7,7 @@ param(
     [switch] $Native,
     [switch] $LocalFiles,
     [switch] $Documents,
+    [switch] $Seamless,
     [string] $SourceDirectory = "$PSScriptRoot\..\compat\windows\probes",
     [string] $Msvc = "$env:ProgramFiles\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207",
     [string] $Sdk = "${env:ProgramFiles(x86)}\Windows Kits\10",
@@ -15,7 +16,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'Use PowerShell on Windows with MSVC and the Windows SDK' }
-if (@($Games, $Trace, $Native, $LocalFiles, $Documents | Where-Object { $_.IsPresent }).Count -gt 1) {
+if (@($Games, $Trace, $Native, $LocalFiles, $Documents, $Seamless | Where-Object { $_.IsPresent }).Count -gt 1) {
     throw 'Use a separate directory for each suite'
 }
 $source = (Resolve-Path -LiteralPath $SourceDirectory).ProviderPath
@@ -27,13 +28,15 @@ foreach ($name in 'PATH','INCLUDE','LIB','CL','_CL_','LINK','_LINK_','TEMP','TMP
 }
 $report = [ordered]@{
     schema = 1
-    suite = $(if ($Documents) { 'neko-documents-1' } elseif ($LocalFiles) { 'neko-local-1' } elseif ($Native) { 'neko-native-1' } elseif ($Trace) { 'neko-trace-1' } elseif ($Games) { 'neko-lantern-1' } else { 'neko-win32-1' })
+    suite = $(if ($Seamless) { 'neko-seamless-1' } elseif ($Documents) { 'neko-documents-1' } elseif ($LocalFiles) { 'neko-local-1' } elseif ($Native) { 'neko-native-1' } elseif ($Trace) { 'neko-trace-1' } elseif ($Games) { 'neko-lantern-1' } else { 'neko-win32-1' })
     compiler = (Get-Item -LiteralPath "$Msvc\bin\Hostx64\x64\cl.exe").VersionInfo.FileVersion
     sdk = $SdkVersion
     sources = [ordered]@{}
     binaries = [ordered]@{}
 }
-$files = if ($Documents) {
+$files = if ($Seamless) {
+    [ordered]@{ 'Folio'='seamless/folio'; 'Tally'='seamless/tally'; 'Guide'='seamless/guide' }
+} elseif ($Documents) {
     [ordered]@{ 'Direct'='documents/direct'; 'Swap'='documents/swap' }
 } elseif ($LocalFiles) {
     [ordered]@{ 'Leaf'='local/leaf'; 'Wizard'='local/wizard' }
@@ -46,7 +49,7 @@ $files = if ($Documents) {
 } else {
     [ordered]@{ 'Probe'='console'; 'NekoPad'='editor'; 'NekoPad2'='editor'; 'Game'='game'; 'Setup'='setup' }
 }
-$header = if ($Documents) { 'documents/document.h' } elseif ($LocalFiles) { 'local/common.h' } elseif ($Native) { 'native/io.h' } else { 'fixture.h' }
+$header = if ($Seamless) { 'seamless/desk.h' } elseif ($Documents) { 'documents/document.h' } elseif ($LocalFiles) { 'local/common.h' } elseif ($Native) { 'native/io.h' } else { 'fixture.h' }
 $sources = @($header) + @($files.Values | Select-Object -Unique | ForEach-Object { "$_.c" })
 foreach ($name in $sources) {
     $report.sources[$name] = (Get-FileHash -LiteralPath "$source\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
