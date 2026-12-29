@@ -30,8 +30,23 @@ def active_window(model, root_set):
     root_set('_NET_ACTIVE_WINDOW', 'window', model.xid)
 
 
+def stale_window_size(model, proposed, counter, screen):
+    """A late windowed configure can undo the completed fullscreen transition."""
+    return (not counter and model.get_property('shown') and model.get_property('fullscreen')
+            and tuple(model.get_property('geometry')) == (0, 0, *screen)
+            and tuple(proposed[2:]) != tuple(screen))
+
+
 def window_server(app):
     init_wm = app.init_wm
+    configure = app.client_configure_window
+
+    def local_configure(win, geometry, resize_counter=0):
+        from xpra.x11.bindings.window import X11WindowBindings
+        if win.get_property('fullscreen') and stale_window_size(
+                win, geometry, resize_counter, X11WindowBindings().get_root_size()):
+            return
+        return configure(win, geometry, resize_counter)
 
     def start_wm():
         # Import X11 bindings only after Xpra has opened the private display.
@@ -44,6 +59,7 @@ def window_server(app):
         return init_wm()
 
     app.init_wm = start_wm
+    app.client_configure_window = local_configure
     return app
 
 

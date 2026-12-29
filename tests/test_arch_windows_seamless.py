@@ -34,6 +34,20 @@ class PrivateWindowProtocol(unittest.TestCase):
         desktop.active_window(mock.Mock(xid=42), send)
         send.assert_called_once_with('_NET_ACTIVE_WINDOW', 'window', 42)
 
+    def test_only_drop_late_unsequenced_sizes_in_fullscreen(self):
+        state = {'shown': True, 'fullscreen': True, 'geometry': (0, 0, 1280, 800)}
+        model = mock.Mock()
+        model.get_property.side_effect = state.get
+        screen = (1280, 800)
+        old = (0, 0, 486, 268)
+        self.assertTrue(desktop.stale_window_size(model, old, 0, screen))
+        self.assertFalse(desktop.stale_window_size(model, old, 1, screen))
+        self.assertFalse(desktop.stale_window_size(model, state['geometry'], 0, screen))
+        self.assertFalse(desktop.stale_window_size(model, old, 0, (1024, 640)))
+        for field in ('shown', 'fullscreen'):
+            with self.subTest(field=field), mock.patch.dict(state, {field: False}):
+                self.assertFalse(desktop.stale_window_size(model, old, 0, screen))
+
     def test_group_name_does_not_replace_a_real_document_title(self):
         hidden, document = mock.Mock(), mock.Mock()
         client = mock.Mock()

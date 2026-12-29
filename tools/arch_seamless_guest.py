@@ -153,8 +153,13 @@ def dialogs(first):
     foreground(FIRST)
     # Right-click the document margin. Shift+F10 in the text field
     # opens the standard EDIT menu owned by the control.
-    x('mousemove', '--sync', '--window', first, '6', '36')
-    x('click', '3')
+    x('mousemove', '--sync', '--window', first, '6', '80')
+    time.sleep(.35)
+    x('mousedown', '3')
+    time.sleep(.14)
+    x('mouseup', '3')
+    wait(lambda: (EDITOR / 'popup.txt').exists(), 'opening document menu', 8)
+    require((EDITOR / 'popup.txt').read_bytes() != b'0', 'Menu dismissed on open')
     marker(EDITOR / 'popup.txt', '1')
     shot('popup')
     key('Down', 'Return')
@@ -274,9 +279,11 @@ def unlock():
 
 def exercise():
     launch('folio')
-    first = foreground(FIRST, 100)
+    # Both documents are shown at startup. The second may take focus
+    # while the first is being mapped, before any user interaction.
+    wait(lambda: visible(FIRST) and visible(SECOND), 'both documents', 100)
     second = foreground(SECOND)
-    foreground(FIRST)
+    first = foreground(FIRST)
     panel([first, second])
     type_layouts()
     key('ctrl+s')
@@ -339,8 +346,8 @@ def replay():
     marker(EDITOR / 'second.txt', OFFERED)
     marker(SAMPLE, OFFERED)
     launch('large')
-    first = foreground(FIRST, 100)
-    wait(lambda: visible(SECOND), 'reopen second')
+    wait(lambda: visible(FIRST) and visible(SECOND), 'reopen both documents', 100)
+    first = foreground(FIRST)
     shot('large')
     width, height = dimensions(first)[2:]
     key('ctrl+End', 'x', 'ctrl+s')
@@ -403,7 +410,9 @@ def measure(mode):
                 wait(lambda: visible(SECOND), SECOND, 100)
                 target = foreground(FIRST)
             else:
-                target = foreground('NekoOS QA Project', 55)
+                # Xephyr maps its surface before the nested desktop has settled.
+                # Request focus once, after both documents are mapped.
+                wait(lambda: visible('NekoOS QA Project'), 'nested display', 55)
                 auth, = (STATE / 'folio').glob('screen-*/authority')
                 env = dict(os.environ, DISPLAY=':93', XAUTHORITY=str(auth))
                 window = wait(lambda: visible(FIRST, env), 'nested editor', 90)
