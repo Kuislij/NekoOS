@@ -1,0 +1,202 @@
+{
+  "base": {
+    "archlinux-keyring": "20260909-1",
+    "hwdata": "0.411-1",
+    "libdrm": "2.4.134-1",
+    "libglvnd": "1.7.0-3",
+    "linux": "7.2.7.arch1-1",
+    "mesa": "1:26.2.3-1",
+    "vulkan-icd-loader": "1.4.357.0-1"
+  },
+  "ids_sha256": "7839ac9304558fc04bd16676662a907683cce5e9f71b67c8c57c5cfedcdfcc08",
+  "module": {
+    "driver": "615.71.09",
+    "firmware": [
+      "nvidia/615.71.09/gsp_ga10x.bin",
+      "nvidia/615.71.09/gsp_tu10x.bin",
+      "nvidia/615.71.09/ucodes_ga10x.bin",
+      "nvidia/615.71.09/ucodes_tu10x.bin"
+    ],
+    "kernel": "7.2.7-arch1-1"
+  },
+  "packages": {
+    "egl-gbm": {
+      "download": 13738,
+      "filename": "egl-gbm-1.1.4-1-x86_64.pkg.tar.zst",
+      "installed": 28126,
+      "repo": "extra",
+      "sha256": "a05b572db0397e79e757d8177fd015016e78c7afc7f9c2e3631bc61ca38479e9",
+      "signature_sha256": "90f5f2663c56e987b5ab0081368ae4557ca16ae12d82d143dce6cdc8738cc685",
+      "signer": "8FC15A064950A99DD1BD14DD39E4B877E62EB915",
+      "version": "1.1.4-1"
+    },
+    "egl-wayland": {
+      "download": 39249,
+      "filename": "egl-wayland-4:1.1.22-1-x86_64.pkg.tar.zst",
+      "installed": 103983,
+      "repo": "extra",
+      "sha256": "2941e4a0290c16c3d831a45a77baf7eea8bf87ee3a86114104dfbed2973de08a",
+      "signature_sha256": "e24b3ce350b0910f9f7aa75f6fdc6cd3af8e9808dcd6a1ff88262c375c2b1b17",
+      "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+      "version": "4:1.1.22-1"
+    },
+    "egl-wayland2": {
+      "download": 40264,
+      "filename": "egl-wayland2-1.0.2-1-x86_64.pkg.tar.zst",
+      "installed": 92018,
+      "repo": "extra",
+      "sha256": "a891ac3f6c459185a54d463b87fc8924600893fd78d08b6e8bcd4a6b778c8d01",
+      "signature_sha256": "d822fc5ac90366aa09c6cc34035b598cd7704710a4c99315b46343e0fed8ba92",
+      "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+      "version": "1.0.2-1"
+    },
+    "egl-x11": {
+      "download": 42079,
+      "filename": "egl-x11-1.0.6-1-x86_64.pkg.tar.zst",
+      "installed": 159967,
+      "repo": "extra",
+      "sha256": "6baee009ba368501f52cdc48fbf9c45f9c8239d967cd41c2b225f2a7243f4efd",
+      "signature_sha256": "4c457d4173dfe18fd1fe99d73dd3937ae65492b3b55b760ca49659a99d3635c7",
+      "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+      "version": "1.0.6-1"
+    },
+    "eglexternalplatform": {
+      "download": 7665,
+      "filename": "eglexternalplatform-1.2.1-1-any.pkg.tar.zst",
+      "installed": 18303,
+      "repo": "extra",
+      "sha256": "70dc6d52f6941b37b859eda84bbf3664dde531803a97a5c84c739283aeb64b8f",
+      "signature_sha256": "dfe6115cadadddb51f96274866aa74932a44f941b31624e8edd3dcdfb07fddb5",
+      "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+      "version": "1.2.1-1"
+    },
+    "linux-firmware-amdgpu": {
+      "download": 28544611,
+      "filename": "linux-firmware-amdgpu-20260916-1-any.pkg.tar.zst",
+      "installed": 29461336,
+      "repo": "core",
+      "sha256": "b46584dd0ff792f80a84135e4a8e19e1980fde858ffc56e8f00292ca1a21dabb",
+      "signature_sha256": "76946bf31bbbc44e567eb22aa998a253e4b05665b0a81cf7bae587fa648f9fe3",
+      "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+      "version": "20260916-1"
+    },
+    "linux-firmware-intel": {
+      "download": 139959864,
+      "filename": "linux-firmware-intel-20260916-1-any.pkg.tar.zst",
+      "installed": 144674427,
+      "repo": "core",
+      "sha256": "23d158e5b1a906e06a1d9a26e636a556d32de5a22185eddf5746dfbdad49fc13",
+      "signature_sha256": "ef95984f51ed03122a9f8e23e80a1d010333b886344f845aba461c2c72c1a967",
+      "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+      "version": "20260916-1"
+    },
+    "linux-firmware-nvidia": {
+      "download": 103634349,
+      "filename": "linux-firmware-nvidia-20260916-1-any.pkg.tar.zst",
+      "installed": 108577531,
+      "repo": "core",
+      "sha256": "578bb880be4a0ed1fb6c30ef6199fa8557ee4e056e4343a48861901d725f6a34",
+      "signature_sha256": "5517b1394b9c486ebb728ccf4db7127f8cad9cba16b013b114c3909fb9f6cc89",
+      "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+      "version": "20260916-1"
+    },
+    "linux-firmware-whence": {
+      "download": 46416,
+      "filename": "linux-firmware-whence-20260916-1-any.pkg.tar.zst",
+      "installed": 474322,
+      "repo": "core",
+      "sha256": "02f3d8273e1b98a4e9f629fbaa5a703657846ad32b90d39a7c70b1f0e25df5db",
+      "signature_sha256": "e37115722b29d7f700db106d9c820108725df32d28e53fe1b43e2cd8a233f8fc",
+      "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+      "version": "20260916-1"
+    },
+    "nvidia-open": {
+      "download": 10159499,
+      "filename": "nvidia-open-615.71.09-4-x86_64.pkg.tar.zst",
+      "installed": 10180426,
+      "repo": "extra",
+      "sha256": "3e6cac6bb7c24cea068d1a987e7c40b68a094529c19720b3eb2db6008d281c97",
+      "signature_sha256": "968d099cdbfa14b737964bcfc1e8616d715f030fb0a8d2d7dc511afbfeb3f96b",
+      "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+      "version": "615.71.09-4"
+    },
+    "nvidia-prime": {
+      "download": 3406,
+      "filename": "nvidia-prime-1.0-6-any.pkg.tar.zst",
+      "installed": 758,
+      "repo": "extra",
+      "sha256": "6ebe2fc37854b7fe202edd2d362515116d7969b0ea9f6f6bcdfa301f24eba932",
+      "signature_sha256": "ed9a1f153de23517354acc8ee75e8eaed5efd0c4166fb4bfc922a50757d43306",
+      "signer": "ECCAC84C1BA08A6CC8E63FBBF22FB1D78A77AEAB",
+      "version": "1.0-6"
+    },
+    "nvidia-utils": {
+      "download": 329970574,
+      "filename": "nvidia-utils-615.71.09-1-x86_64.pkg.tar.zst",
+      "installed": 994062216,
+      "repo": "extra",
+      "sha256": "0e32f81f52ac7b9516faa5eeef79c277212f6c65df545eeb54d64257963352a5",
+      "signature_sha256": "d073884389972a7579a034375d3317eee3baa85bc053ed89e44f7db30f5a4833",
+      "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+      "version": "615.71.09-1"
+    },
+    "vulkan-intel": {
+      "download": 5348752,
+      "filename": "vulkan-intel-1:26.2.3-1-x86_64.pkg.tar.zst",
+      "installed": 46126520,
+      "repo": "extra",
+      "sha256": "a6be0d713fcc44a8ecbf10cf7da1879bd42d6c1c84d95e62325c4496bd07bbbe",
+      "signature_sha256": "b1d387e10c90901b1ac08c807df789bc21da02dc51563cae2a34b2653604e008",
+      "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+      "version": "1:26.2.3-1"
+    },
+    "vulkan-mesa-implicit-layers": {
+      "download": 57178,
+      "filename": "vulkan-mesa-implicit-layers-1:26.2.3-1-x86_64.pkg.tar.zst",
+      "installed": 134548,
+      "repo": "extra",
+      "sha256": "0e0e40cd25353f2b2edbd09c6abc7f4044d11863c892125047b53aa25fb8a8c4",
+      "signature_sha256": "44de017031fadbfada2a126ccccb0896d6ec07da1caffd7232e1c3f2ed444a65",
+      "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+      "version": "1:26.2.3-1"
+    },
+    "vulkan-nouveau": {
+      "download": 2748017,
+      "filename": "vulkan-nouveau-1:26.2.3-1-x86_64.pkg.tar.zst",
+      "installed": 16042027,
+      "repo": "extra",
+      "sha256": "fbe65fcd9bb39c3a7680d34c68eb09b6cb89f7d0af62cad608bbd0b119b67982",
+      "signature_sha256": "58605b37f00bc705ec7e72b94b97525a7c983c58d1d66a789c8f9a58d600eeba",
+      "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+      "version": "1:26.2.3-1"
+    },
+    "vulkan-radeon": {
+      "download": 3635887,
+      "filename": "vulkan-radeon-1:26.2.3-1-x86_64.pkg.tar.zst",
+      "installed": 19207172,
+      "repo": "extra",
+      "sha256": "9e38f3bc607dfe40ec9cb4df0ecc2cd1ceca11fee00cdeafa8cd1bf42a4e9e33",
+      "signature_sha256": "cbb9986818fab0b25b6222e47267146c161c1819ce4023a3dfd313ab9b7981f9",
+      "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+      "version": "1:26.2.3-1"
+    },
+    "xcb-util-keysyms": {
+      "download": 7729,
+      "filename": "xcb-util-keysyms-0.4.1-5-x86_64.pkg.tar.zst",
+      "installed": 17973,
+      "repo": "extra",
+      "sha256": "312213911881c0742e2a825432feac761e863945b74bb3a6daca97a99778d35e",
+      "signature_sha256": "5654b6055090b6bca7b8d581e9cf387c5fb509dfb253d9a4943c4cc9705e59e1",
+      "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+      "version": "0.4.1-5"
+    }
+  },
+  "pci_sha256": "52c37d78429df463be8aba3ad8a0fc795d22081084ef39ed48cf69b102fbde4e",
+  "repositories": {
+    "core": "bb477fc11a9f3c19f3da2eced7869ab98c84c7d33dece62807458fdca43d018a",
+    "extra": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1"
+  },
+  "schema": 1,
+  "snapshot": "2026/09/29",
+  "support_sha256": "70a740852347ad582a566e353de4d7768a789fc25ace0f064e1c495341e2a642"
+}
