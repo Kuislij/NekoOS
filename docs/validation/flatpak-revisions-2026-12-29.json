@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "origin": "https://dl.flathub.org/repo/",
+  "review": "2026-12-29",
+  "client": "Flatpak 1.16.6",
+  "keys": [
+    "6E5C05D979C76DAF93C081354184DD4D907A7CAE",
+    "54A6CDDD8919FB204200D8AC562702E9E3ED7EE8"
+  ],
+  "key_sha256": "8bdc20abc4e19c0796460beb5bfe0e7aa4138716999e19c6f2dbdd78cc41aeaa",
+  "verified_remotes": 1,
+  "network": true,
+  "application_executed": false,
+  "plan_applied": false,
+  "environment": "temporary-wsl-home",
+  "rows": [
+    {
+      "ref": "app/org.xfce.mousepad/x86_64/stable",
+      "version": "0.7.1",
+      "commit": "b8acef40af8747d3f107f7cbb301f8c4e8a1269544183e2ba58b3c7068873bd3",
+      "previous": "b97765084ffe28366e126533ebae38fc2420f5997c863c45548e5019df60964b",
+      "published_utc": "2026-12-29 19:59:28 +0000",
+      "metadata_sha256": "265e7ab2d56ec5ab10b7db956e2db5c2aff873f43a4e0fc1f9666c3d95464778",
+      "metadata": "[Application]\nname=org.xfce.mousepad\nruntime=org.freedesktop.Platform/x86_64/26.08\nsdk=org.freedesktop.Sdk/x86_64/26.08\ncommand=mousepad\n\n[Context]\nshared=ipc;\nsockets=fallback-x11;wayland;\nfilesystems=host;xdg-run/gvfs;\n\n[Extension org.xfce.mousepad.Locale]\ndirectory=share/runtime/locale\nautodelete=true\nlocale-subset=true\n\n[Extension org.xfce.mousepad.Debug]\ndirectory=lib/debug\nautodelete=true\nno-autodownload=true\n\n[Build]\nbuilt-extensions=org.xfce.mousepad.Locale;org.xfce.mousepad.Debug;org.xfce.mousepad.Sources;\n",
+      "previous_metadata_identical": true,
+      "subpaths": [],
+      "installed_bytes": 5623296
+    },
+    {
+      "ref": "runtime/org.xfce.mousepad.Locale/x86_64/stable",
+      "version": null,
+      "commit": "27930c1f01b1f88a304bc06f1ffa4bd8c9c2bc200db237ca7b248bef4aff2b5c",
+      "previous": "3808c4e0e714c3002d85da3592f1e8fa6dcb6e3753217fcaff7325cbf646346f",
+      "published_utc": "2026-12-29 19:59:31 +0000",
+      "metadata_sha256": "3acc4d01a007cae2682651693528cbc1ce01dae5187574178e7789855fc6a168",
+      "metadata": "[Runtime]\nname=org.xfce.mousepad.Locale\n\n[ExtensionOf]\nref=app/org.xfce.mousepad/x86_64/stable\n",
+      "previous_metadata_identical": true,
+      "subpaths": [
+        "/ru"
+      ],
+      "installed_bytes": 112128
+    },
+    {
+      "ref": "app/org.xfce.ristretto/x86_64/stable",
+      "version": "0.14.1",
+      "commit": "d802101658103969d8aa180c01df7014f7176c0881114d0cdaeff2c58f4126f9",
+      "previous": "4e3876b81b024de5d9a0837ef1d92f6b004f5d36fadf622fa5dd6a4fd58ab4b6",
+      "published_utc": "2026-12-29 09:31:19 +0000",
+      "metadata_sha256": "49dc9ac111198861f1500abbbbbe4f5c9d1853ed9734aafa5d8e755c5939d5a4",
+      "metadata": "[Application]\nname=org.xfce.ristretto\nruntime=org.freedesktop.Platform/x86_64/26.08\nsdk=org.freedesktop.Sdk/x86_64/26.08\ncommand=ristretto\n\n[Context]\nshared=ipc;\nsockets=fallback-x11;session-bus;wayland;\nfilesystems=host;xdg-run/gvfs;\n\n[Session Bus Policy]\norg.freedesktop.FileManager1=talk\n\n[Environment]\nGDK_PIXBUF_MODULE_FILE=/app/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache\n\n[Extension org.xfce.ristretto.Locale]\ndirectory=share/runtime/locale\nautodelete=true\nlocale-subset=true\n\n[Extension org.xfce.ristretto.Debug]\ndirectory=lib/debug\nautodelete=true\nno-autodownload=true\n\n[Build]\nbuilt-extensions=org.xfce.ristretto.Locale;org.xfce.ristretto.Debug;org.xfce.ristretto.Sources;\n",
+      "previous_metadata_identical": true,
+      "subpaths": [],
+      "installed_bytes": 9763840
+    },
+    {
+      "ref": "runtime/org.xfce.ristretto.Locale/x86_64/stable",
+      "version": null,
+      "commit": "b634cbb887a6baa156621476d3e3a2cf3524139ed1410f810b1bbc6274884e3b",
+      "previous": "08d28365603737b97766f697f43e7b4660f25ac11defbf02d9c22a50fd7d54de",
+      "published_utc": "2026-12-29 09:31:33 +0000",
+      "metadata_sha256": "ce2211887195dcf691425b1230ac9cf58923809faf1c4d8c35d3d344b3d88baf",
+      "metadata": "[Runtime]\nname=org.xfce.ristretto.Locale\n\n[ExtensionOf]\nref=app/org.xfce.ristretto/x86_64/stable\n",
+      "previous_metadata_identical": true,
+      "subpaths": [
+        "/ru"
+      ],
+      "installed_bytes": 85504
+    }
+  ]
+}

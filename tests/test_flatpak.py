@@ -47,6 +47,40 @@ def config(text):
 
 
 class TrustTests(unittest.TestCase):
+    def test_signed_rebuild_review_matches_the_client_and_permissions(self):
+        # Offline consistency check. Replaying a review cannot check remote signatures again.
+        path = ROOT / 'docs/validation/flatpak-revisions-2026-12-29.json'
+        report = json.loads(path.read_bytes())
+        self.assertEqual(report['schema'], 1)
+        self.assertEqual((report['origin'], report['keys'], report['key_sha256'], report['verified_remotes']),
+                         (store.ORIGIN, store.KEYS, store.KEY_SHA256, 1))
+        self.assertFalse(report['application_executed'] or report['plan_applied'])
+        rows = {r['ref']: r for r in report['rows']}
+        expected = {key for app in store.APPS for key in (store.ref(app), store.LANGUAGES[app])}
+        self.assertEqual(len(report['rows']), len(expected))
+        self.assertEqual(set(rows), expected)
+        self.assertEqual(len({r[k] for r in rows.values() for k in ('commit', 'previous')}), 2 * len(rows))
+        for r in rows.values():
+            self.assertIs(r['previous_metadata_identical'], True)
+            self.assertEqual(hashlib.sha256(r['metadata'].encode()).hexdigest(), r['metadata_sha256'])
+            self.assertGreater(r['installed_bytes'], 0)
+        for app in store.APPS:
+            program, lang = rows[store.ref(app)], rows[store.LANGUAGES[app]]
+            versions = store.BUILDS[app]
+            self.assertEqual((program['commit'], program['previous']), tuple(versions)[:2])
+            self.assertEqual(versions[program['previous']], versions[program['commit']])
+            self.assertEqual(program['version'], versions[program['commit']])
+            self.assertEqual(program['subpaths'], [])
+            store.parse_metadata(app, program['metadata'])
+            self.assertEqual(lang['previous'], store.PREVIOUS_RU[lang['ref']])
+            self.assertEqual((lang['commit'], lang['installed_bytes']), store.RUSSIAN[lang['ref']])
+            self.assertEqual(lang['subpaths'], ['/ru'])
+            self.assertIsNone(lang['version'])
+            metadata = config(lang['metadata'])
+            self.assertEqual(metadata.sections(), ['Runtime', 'ExtensionOf'])
+            self.assertEqual(dict(metadata['Runtime']), {'name': app + '.Locale'})
+            self.assertEqual(dict(metadata['ExtensionOf']), {'ref': store.ref(app)})
+
     def test_only_the_expected_key_from_the_exact_origin(self):
         blob = b'public-key'
         descriptor = b'[Flatpak Repo]\nUrl=' + store.ORIGIN.encode() + b'\nGPGKey=' + base64.b64encode(blob) + b'\n'
