@@ -1,11 +1,13 @@
 # Manage system generations of the separate NekoOS VM in the native WSL workspace.
 [CmdletBinding()]
 param(
-    [ValidateSet('init', 'center', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard', 'forget-previous', 'verify', 'test', 'test-boot', 'test-disks', 'test-chain', 'test-packages', 'cache-plan', 'clean-cache', 'test-cache', 'test-apps', 'test-center', 'test-window', 'apps')]
+    [ValidateSet('init', 'center', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard', 'forget-previous', 'verify', 'test', 'test-boot', 'test-disks', 'test-space', 'test-chain', 'test-packages', 'cache-plan', 'clean-cache', 'test-cache', 'test-apps', 'test-center', 'test-window', 'apps')]
     [string]$Action = 'status',
     [switch]$ReplacePrevious,
     [switch]$Json,
     [switch]$NoCache,
+    [ValidateScript({$_ -cmatch '\A[0-9a-f]{64}\z'})]
+    [string]$ConfirmCache,
     [ValidateRange(1, 86400)]
     [int]$BootTimeout,
     [string]$Distribution = 'Ubuntu',
@@ -18,6 +20,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($PSBoundParameters.ContainsKey('ConfirmCache') -and $Action -ne 'clean-cache') {
+    throw '-ConfirmCache is only valid for clean-cache.'
+}
+if ($Action -eq 'clean-cache' -and !$ConfirmCache) {
+    throw 'Check -Action cache-plan first. Pass the reviewed confirmation with -Action clean-cache -ConfirmCache.'
+}
 $nekoArguments = @('-d', $Distribution, '-u', $LinuxUser, '--cd', $LinuxPath,
     '--', 'bash', 'os', 'arch')
 if ($Action -eq 'apps') {
@@ -39,6 +47,7 @@ if ($Action -eq 'apps') {
 }
 if ($AppAction -or $App -or $PrepareCandidate) { throw 'Application flags require -Action apps.' }
 $nekoArguments += @('update', $Action.ToLowerInvariant())
+if ($ConfirmCache) { $nekoArguments += @('--confirm-cache', $ConfirmCache) }
 if ($PSBoundParameters.ContainsKey('BootTimeout')) {
     if ($Action -ne 'verify') { throw '-BootTimeout is only valid for verify.' }
     $nekoArguments += @('--timeout', "$BootTimeout")

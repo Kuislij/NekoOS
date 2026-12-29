@@ -227,6 +227,7 @@ def check(root, timeout, installed_client=False):
     if mode != 'grub':
         raise RuntimeError('This scenario requires a disk with GRUB')
     test_inputs = inputs(root)
+    samples = []
     with tempfile.TemporaryDirectory(prefix='app-', dir=root / 'build') as name:
         work = Path(name)
         disk = work / 'system.qcow2'
@@ -243,6 +244,7 @@ def check(root, timeout, installed_client=False):
                 guest.wait_for_shell()
                 guest.qmp = vm.QMP(qmp)
                 guest.check(vm.DESKTOP_CHECK, 'NEKO_APPS_DESKTOP_READY')
+                samples.append(vm.guest_storage(guest, tag + '-before'))
                 if tag == 'bios':
                     if not installed_client:
                         guest.check(DELIVER, 'NEKO_APPS_CLIENT_READY')
@@ -259,12 +261,14 @@ def check(root, timeout, installed_client=False):
                     guest.check(OPEN_AGAIN, 'NEKO_APPS_RESTART_READY')
                 guest.qmp.screenshot(previews / f'arch-apps-{tag}.png')
                 if tag == 'uefi':
+                    samples.append(vm.guest_storage(guest, 'uefi-opened'))
                     guest.check(REMOVE, 'NEKO_APPS_REMOVED')
+                samples.append(vm.guest_storage(guest, tag + '-after'))
                 guest.poweroff()
     if test_inputs != inputs(root) or vm.sha256_file(images / 'system-template.img') != hashes['system-template.img']:
         raise RuntimeError('Application test inputs changed')
     summary = {'result': 'passed', 'inputs_sha256': test_inputs, 'base_sha256': hashes['system-template.img'],
-               'source': 'extra', 'package': 'ristretto 0.14.0-1', 'download_bytes': 275178,
+               'guest_storage': samples, 'source': 'extra', 'package': 'ristretto 0.14.0-1', 'download_bytes': 275178,
                'preview_unchanged': True, 'invalid_input_refused': True, 'busy_refused': True,
                'installed_client': installed_client, 'conflicting_file_preserved': True,
                'preview_read_only_and_revoked': True, 'native_clipboard_filter': True,

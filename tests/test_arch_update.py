@@ -1,6 +1,7 @@
 """Managed updates must preserve the selected root and user data on failure."""
 import copy
 from contextlib import contextmanager
+import errno
 import importlib.util
 import json
 import os
@@ -464,6 +465,43 @@ class ManagedUpdateTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'lacks its verification'):
                     self.manager.activate()
                 self.assertEqual(self.manager.state_path.read_bytes(), before)
+
+    def test_failure_to_reserve_space_never_publishes_a_candidate(self):
+        state = self.manager.state_path.read_bytes()
+        denied = OSError(errno.ENOSPC, 'full')
+        with patch.object(update.os, 'posix_fallocate', side_effect=denied), \
+                patch.object(update, 'clone') as copying:
+            with self.assertRaises(OSError) as exc:
+                self.manager.prepare(use_cache=False)
+            self.assertEqual(exc.exception.errno, errno.ENOSPC)
+            copying.assert_not_called()
+        self.assertEqual(self.manager.state_path.read_bytes(), state)
+        self.assertIsNone(self.manager.load()['pending'])
+        self.assertEqual(self.manager.home.read_bytes(), b'current user files')
+
+    def test_reserve_is_released_before_writing_failure_without_native_fallocate(self):
+        start = self.manager.home.read_bytes()
+        reserve = tempfile.TemporaryFile(dir=self.manager.directory)
+        save = self.manager.save
+        seen = []
+
+        def watch(state):
+            phase = state['pending']['phase']
+            seen.append((phase, reserve.closed))
+            if phase == 'preparing':
+                self.assertGreaterEqual(os.fstat(reserve.fileno()).st_size, 256 * 1024)
+            save(state)
+
+        with reserve, patch.object(update.os, 'posix_fallocate', side_effect=OSError(errno.EOPNOTSUPP, 'fs')), \
+                patch.object(update.tempfile, 'TemporaryFile', return_value=reserve), \
+                patch.object(self.manager, 'save', side_effect=watch), \
+                patch.object(update, 'clone', side_effect=OSError(errno.ENOSPC, 'full')):
+            with self.assertRaises(OSError) as exc:
+                self.manager.prepare(use_cache=False)
+            self.assertEqual(exc.exception.errno, errno.ENOSPC)
+        self.assertEqual(seen, [('preparing', False), ('failed', True)])
+        self.manager.discard()
+        self.assertEqual(self.manager.home.read_bytes(), start)
 
     def test_copy_failure_and_missing_pending_disk_are_discardable(self):
         root_hash = update.vm.sha256_file(self.manager.disk(self.old))

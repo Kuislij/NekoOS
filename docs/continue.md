@@ -75,6 +75,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Два обновления, замена резерва и откат ядра | `bash os arch update test-chain` |
 | Отказы зеркал и проверка пакетов в одноразовых VM | `bash os arch update test-packages` |
 | Обрыв передачи, повторная проверка и очистка кэша | `bash os arch update test-cache` |
+| Нехватка места до и во время копирования на временной tmpfs | `bash os arch update test-space` |
 | Ошибки первого запуска и восстановление | `bash os arch update test-boot` |
 | Прерванная подготовка и блокировки дисков | `bash os arch update test-disks` |
 | Live ISO с каталогом и архивами | `bash os arch iso test --no-build --headless --timeout 900 --apps --archives` |
@@ -96,7 +97,8 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 Прогон `bash os arch personal test` проверяет роли, фокус и отрисовку
 формы входа, полное обновление, возврат, смену пароля и документы.
 Команда `bash os arch personal test-window` проверяет окно на отдельном
-дисплее. [Цикл запуска служб](validation-personal-2026-12-29.md)
+дисплее. Команда `bash os arch personal test-lock` блокирует сеанс с
+несохранённой правкой. [Цикл запуска служб](validation-personal-2026-12-29.md)
 мог проявиться лишь при шестой загрузке. Проверяйте и сообщения systemd,
 и код возврата. Старые профили сохраняют собственные файлы служб.
 

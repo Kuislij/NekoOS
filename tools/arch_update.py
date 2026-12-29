@@ -4,6 +4,7 @@ import argparse
 import base64
 from contextlib import contextmanager, ExitStack
 import datetime
+import errno
 import gzip
 import hashlib
 import json
@@ -529,11 +530,11 @@ class Manager:
     def approval_matches(pending, release, approval):
         return pending['release'] == release and pending.get('approval_sha256') == approval['sha256']
 
-    def cache_operation(self, clean=False):
+    def cache_operation(self, clean=False, reviewed=None):
         with self.locked_state() as (state, _, _):
             pending = state['pending'] is not None
             if clean:
-                return self.downloads.clean(pending)
+                return self.downloads.clean(pending, reviewed)
             return self.downloads.plan(pending)
 
     def staging_plan(self, state, release, use_cache=True, application=None):
@@ -834,7 +835,7 @@ class Manager:
                    'generations': {identifier: {'snapshot': 'imported', 'seal': None, 'facts': facts}}})
         print('NEKO_MANAGED_INIT_PASSED: copied system, separate home; original VM retained', flush=True)
 
-    def health(self, identifier, home, tag, uefi=False, extra='', home_format='raw', *, release=None):
+    def health(self, identifier, home, tag, uefi=False, extra='', home_format='raw', *, release=None, samples=None):
         with self.boot(self.disk(identifier), home, tag, uefi, offline=not release, home_format=home_format) as guest:
             guest.check(HOME_CHECK + vm.SYSTEM_CHECK + BOOT_CHECK + '\n' + extra,
                         'NEKO_MANAGED_HEALTH_READY')
@@ -844,6 +845,8 @@ class Manager:
                 vm.check_network(guest)
             guest.qmp.screenshot(self.previews / f'arch-update-{tag}.png')
             facts = self.facts(guest)
+            if samples is not None:
+                samples.append(vm.guest_storage(guest, tag))
             guest.poweroff()
         return facts
 
@@ -927,6 +930,34 @@ class Manager:
             raise RuntimeError('Unexpected packages after application transaction')
         return facts
 
+    @contextmanager
+    def staging_transaction(self, state):
+        # A partial clone may fill the filesystem. Discard must still be able
+        # to atomically save state *before* unlinking the failed generation.
+        # Reserve real blocks on the same filesystem. An anonymous fd is
+        # released even if this process is killed, without a stale lock file.
+        published = False
+        try:
+            with tempfile.TemporaryFile(dir=self.directory) as reserve:
+                size = max(256 * 1024, len(json.dumps(state, indent=2)) * 4)
+                try:
+                    os.posix_fallocate(reserve.fileno(), 0, size)
+                except OSError as error:
+                    if error.errno not in (errno.ENOSYS, errno.EOPNOTSUPP):
+                        raise
+                    for offset in range(0, size, 65536):
+                        reserve.write(os.urandom(min(65536, size - offset)))
+                    reserve.flush()
+                    os.fsync(reserve.fileno())
+                self.save(state)
+                published = True
+                yield
+        except BaseException:
+            if published:
+                state['pending']['phase'] = 'failed'
+                self.save(state)
+            raise
+
     def prepare(self, fault=None, use_cache=True, application=None, *, progress=None, reviewed_approval=None):
         def checkpoint(phase):
             # Never interrupt an in-flight ALPM operation or kill a running
@@ -972,8 +1003,7 @@ class Manager:
                             'source': {'id': state['active'], 'sha256': original_root}}
         if change:
             state['pending']['application'] = dict(application)
-        self.save(state)
-        try:
+        with self.staging_transaction(state):
             downloads, cache_id = self.downloads.prepare() if use_cache else (None, None)
             clone(self.disk(state['active']), self.disk(identifier))
             with self.staging_home(identifier) as private_home:
@@ -992,10 +1022,6 @@ class Manager:
             action = 'application candidate' if change else 'signed full upgrade'
             print(f'NEKO_UPDATE_READY: {action}, BIOS+UEFI {self.readiness_target} tested, '
                   'active system/home unchanged', flush=True)
-        except BaseException:
-            state['pending']['phase'] = 'failed'
-            self.save(state)
-            raise
 
     def activate(self, replace_previous=False):
         with self.locked_state() as (state, locks, _):
@@ -1094,7 +1120,7 @@ class Manager:
         print('NEKO_MANAGED_BOOT_VERIFIED', flush=True)
 
 
-def check_rollback(manager, before, checks):
+def check_rollback(manager, before, checks, *, samples=None):
     """Prove that the public guarded selection, including its next boot, works."""
     wanted, other = before['previous'], before['active']
     if not wanted or before['trial'] is not None or before['pending'] is not None:
@@ -1124,6 +1150,8 @@ def check_rollback(manager, before, checks):
             if facts != expected:
                 raise RuntimeError('Rollback did not restore the original kernel and package versions')
             guest.qmp.screenshot(manager.previews / f'arch-update-{tag}.png')
+            if samples is not None:
+                samples.append(vm.guest_storage(guest, tag))
             guest.poweroff()
         selected()
         evidence['uefi' if uefi else 'bios'] = {'selected': wanted, 'facts': facts,
@@ -1146,7 +1174,8 @@ def test_updates(root=ROOT, timeout=1200):
         digest = hashlib.sha256(NOTE.encode()).hexdigest()
         write = f'printf %s {shlex.quote(NOTE)} > {HOME_FILE}\n'
         check = f'test -O {HOME_FILE}; test "$(sha256sum {HOME_FILE} | cut -d\" \" -f1)" = {digest}\n'
-        manager.health(old, manager.home, 'data-before', extra=write + check)
+        samples = []
+        manager.health(old, manager.home, 'data-before', extra=write + check, samples=samples)
         root_hash, home_hash = vm.sha256_file(manager.disk(old)), vm.sha256_file(manager.home)
         expected_errors = {
             'offline': 'NEKO_UPDATE_ERROR: No network route;',
@@ -1191,13 +1220,17 @@ wmctrl -xa Thunar
             guest.check('attempt=0\nwhile ! test -d "$HOME/after-update"; do\n'
                         'attempt=$((attempt+1)); test "$attempt" -lt 30; sleep 1\ndone\n'
                         f'printf %s {shlex.quote(NOTE)} > {AFTER_FILE}\n', 'NEKO_AFTER_UPDATE_DATA_READY')
+            samples.append(vm.guest_storage(guest, 'activated'))
             guest.poweroff()
         selected = manager.load()
         if (selected['active'] != candidate or selected['previous'] != old
                 or selected['trial'] is not None or selected['last_recovery'] != staged['last_recovery']):
             raise RuntimeError('The updated generation did not confirm its first desktop boot')
         rollback = check_rollback(manager, selected, check +
-                                  f'test -O {AFTER_FILE}; test "$(sha256sum {AFTER_FILE} | cut -d\" \" -f1)" = {digest}\n')
+                                  f'test -O {AFTER_FILE}; test "$(sha256sum {AFTER_FILE} | cut -d\" \" -f1)" = {digest}\n',
+                                  samples=samples)
+        if any(s['shared_volume'] for s in samples):
+            raise RuntimeError('Expected an independent HOME during update and rollback')
         summary = {'result': 'passed', 'source_packages': staged['generations'][old]['facts'],
                    'updated_packages': staged['generations'][candidate]['facts'],
                    'snapshot': manager.release()['snapshot'], 'offline_preserved_active': True,
@@ -1205,7 +1238,7 @@ wmctrl -xa Thunar
                    'primary_archive_outage_updated': True, 'both_archives_down_preserved_active': True,
                    'wrong_database_pin_preserved_active': True,
                    'post_update_gui_file_survived_rollback': True, 'candidate_bios_uefi': True,
-                   'guarded_manual_rollback': rollback,
+                   'guarded_manual_rollback': rollback, 'guest_storage': samples,
                    'unchanged_active_sha256_after_failures': root_hash,
                    'unchanged_home_sha256_after_failures': home_hash,
                    'persistent_test_file_sha256': digest, 'validation_inputs_sha256': inputs}
@@ -1220,8 +1253,10 @@ def main(argv=None):
     parser.add_argument('action', choices=('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard',
                                         'forget-previous', 'run', 'verify', 'center', 'test', 'test-boot', 'test-disks', 'test-chain',
                                         'test-packages', 'test-apps', 'test-center', 'test-window', 'test-flatpak',
-                                        'cache-plan', 'clean-cache', 'test-cache'))
+                                        'cache-plan', 'clean-cache', 'test-cache', 'test-space'))
     parser.add_argument('--no-cache', action='store_true', help='skip the separate download image for this preparation')
+    parser.add_argument('--confirm-cache', metavar='CONFIRMATION',
+                        help='confirm exactly the download image shown by cache-plan')
     parser.add_argument('--replace-previous', action='store_true',
                         help='retire the oldest recovery disk only after committing activation')
     parser.add_argument('--summary', action='store_true', help='show the update plan in plain language')
@@ -1237,6 +1272,9 @@ def main(argv=None):
         parser.error('--timeout must be positive')
     if args.no_cache and args.action not in ('prepare', 'plan'):
         parser.error('--no-cache is valid only with prepare or plan')
+    if args.confirm_cache is not None and (args.action != 'clean-cache' or
+                                           not re.fullmatch('[a-f0-9]{64}', args.confirm_cache)):
+        parser.error('pass the confirmation from cache-plan only with clean-cache')
     if args.replace_previous and args.action != 'activate':
         parser.error('--replace-previous is valid only with activate')
     if args.summary and args.action != 'plan':
@@ -1246,6 +1284,10 @@ def main(argv=None):
     if args.action == 'check-release':
         release, approval = catalog.verify(ROOT)
         print(json.dumps({'release': release, 'approval': approval}, indent=2))
+        return
+    if args.action == 'test-space':
+        from arch_space_test import test_space
+        test_space(ROOT)
         return
     for tool in ('qemu-img', 'qemu-system-x86_64', 'mkfs.ext4'):
         if shutil.which(tool) is None:
@@ -1295,7 +1337,8 @@ def main(argv=None):
             plan = manager.plan(use_cache=not args.no_cache)
             print(storage.describe(plan) if args.summary else json.dumps(plan, indent=2, ensure_ascii=False))
         elif args.action in ('cache-plan', 'clean-cache'):
-            print(json.dumps(manager.cache_operation(clean=args.action == 'clean-cache'), indent=2))
+            print(json.dumps(manager.cache_operation(clean=args.action == 'clean-cache',
+                                                     reviewed=args.confirm_cache), indent=2))
         elif args.action == 'prepare':
             manager.prepare(use_cache=not args.no_cache)
         elif args.action == 'activate':

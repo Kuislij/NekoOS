@@ -1,8 +1,10 @@
 """Bounded package storage. Only the staging guest mounts this filesystem."""
 from contextlib import contextmanager
+import hashlib
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import uuid
@@ -12,6 +14,18 @@ import arch_vm as vm
 
 CAPACITY = 1024**3
 LABEL = 'NEKO_DOWNLOADS'
+
+
+def confirmation(image, fd):
+    """Bind the cleanup decision to one reviewed file, including its allocation.
+
+    This is a stale-plan check. Ownership, file locks and filesystem identity
+    still have to be checked independently on both sides of the prompt.
+    """
+    info = os.fstat(fd)
+    identity = (image.name, info.st_dev, info.st_ino, info.st_uid, info.st_size,
+                info.st_blocks, info.st_mtime_ns, info.st_ctime_ns)
+    return hashlib.sha256(repr(identity).encode('ascii')).hexdigest()
 
 
 class DownloadCache:
@@ -61,21 +75,32 @@ class DownloadCache:
 
     def plan(self, pending):
         image = self.find()
-        result = {'capacity_bytes': CAPACITY, 'allocated_bytes': 0, 'file': None,
+        result = {'capacity_bytes': CAPACITY, 'allocated_bytes': 0, 'file': None, 'owner_uid': None,
+                  'confirmation': None, 'estimated_reclaim_bytes': 0,
                   'blocked_by_candidate': pending, 'can_clean': False}
         if image is not None:
-            with self.locked(image) as (_, _, allocated):
-                result.update(allocated_bytes=allocated, file=image.name, can_clean=not pending)
+            with self.locked(image) as (fd, _, allocated):
+                result.update(allocated_bytes=allocated, file=image.name, owner_uid=os.fstat(fd).st_uid,
+                              can_clean=not pending)
+                if not pending:
+                    result.update(confirmation=confirmation(image, fd), estimated_reclaim_bytes=allocated)
         return result
 
-    def clean(self, pending):
+    def clean(self, pending, reviewed=None):
         if pending:
             raise RuntimeError('Preserving downloads while a candidate exists. Finish or discard it first.')
         image = self.find()
         if image is None:
             return {'removed': None, 'allocated_bytes': 0}
         with self.locked(image) as (fd, _, allocated):
+            if not reviewed:
+                raise RuntimeError('Review cache-plan first, then pass clean-cache --confirm-cache CONFIRMATION')
+            before = shutil.disk_usage(self.directory).free
+            owner = os.fstat(fd).st_uid
+            if reviewed != confirmation(image, fd):
+                raise RuntimeError('Download cache changed or confirmation differs. Review cache-plan again.')
             vm.verify_locked_path(image, fd)
             image.unlink()
             vm.sync_directory(self.directory)
-            return {'removed': image.name, 'allocated_bytes': allocated}
+        return {'removed': image.name, 'owner_uid': owner, 'allocated_bytes': allocated,
+                'linux_free_change_bytes': shutil.disk_usage(self.directory).free - before}

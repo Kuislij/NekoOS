@@ -171,6 +171,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False):
         subprocess.run(['mkfs.ext4', '-F', '-q', '-m', '0', '-L', 'NEKO_ISO_PROBE', str(probe)], check=True)
         before = vm.sha256_file(probe)
         network = {}
+        samples = []
         extracted = None
         for mode in MODES:
             firmware = vm.uefi_firmware(work) if mode.startswith('uefi') else None
@@ -189,6 +190,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False):
                     guest.wait_for_shell()
                     guest.check(LIVE_CHECK, 'NEKO_LIVE_ROOT_READY')
                     guest.check(vm.DESKTOP_CHECK, 'NEKO_LIVE_DESKTOP_READY')
+                    samples.append(vm.guest_storage(guest, mode + '-desktop'))
                     network[mode] = check_live_network(guest)
                     guest.check('test -s /usr/share/licenses/nekoos-archiso-templates/LICENSE\n'
                                 'test -s /usr/share/licenses/nekoos-archiso-templates/AUTHORS.rst\n'
@@ -232,6 +234,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False):
                         guest.qmp.screenshot(previews / 'arch-live-apps.png')
                     if archives and mode == 'uefi-usb':
                         extracted = archive_test.exercise(guest, previews, 'arch-live-archives')
+                    samples.append(vm.guest_storage(guest, mode + '-end'))
                     guest.poweroff()
                 except Exception:
                     if guest.qmp is not None and guest.process.poll() is None:
@@ -247,7 +250,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False):
         summary = {'result': 'passed', 'iso_sha256': iso_hash,
                    'boot_modes': list(MODES), 'internal_probe_sha256': before,
                    'internal_disk_unchanged': True, 'live_state_reset_between_boots': True,
-                   'catalog_search_bios_cd': apps, 'network': network}
+                   'catalog_search_bios_cd': apps, 'network': network, 'guest_storage': samples}
         if archives:
             if not extracted:
                 raise RuntimeError('Live USB archive check did not run')

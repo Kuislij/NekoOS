@@ -20,6 +20,7 @@ JOBS = {
     'build': ['build'],
     'reuse': ['build', '--reuse'],
     'iso-build': ['iso', 'build'],
+    'iso-test': ['iso', 'test', '--no-build', '--headless', '--timeout', '900', '--apps', '--archives'],
     'test-apps': ['test-apps', '--installed-client'],
     'test-center': ['test-center'],
     'test-managed-apps': ['update', 'test-apps'],
@@ -27,6 +28,12 @@ JOBS = {
     'test-update': ['update', 'test'],
     'test-boot': ['update', 'test-boot'],
     'test-cache': ['update', 'test-cache'],
+    'test-packages': ['update', 'test-packages'],
+    'test-disks': ['update', 'test-disks'],
+    'test-space': ['update', 'test-space'],
+    'test-flatpak': ['update', 'test-flatpak', '--timeout', '2700'],
+    'test-windows-update': ['test-windows-update', '--kit', 'build/probes-01', '--games', 'build/lantern-01',
+                            '--timeout', '1500', '--require-kvm'],
 }
 
 
@@ -43,7 +50,7 @@ def commit(root):
         return {'commit': None, 'source_dirty': None}
 
 
-def windows_host():
+def windows_command(stream=False):
     """Only collect volume, file allocation and power state. Do not mount or compact the VHD."""
     distro = os.environ.get('WSL_DISTRO_NAME')
     program = shutil.which('powershell.exe')
@@ -66,12 +73,18 @@ $info = [ordered]@{
     power_source=$null
     power_scheme=$null
 }
-$files = @(Get-ChildItem -LiteralPath $path -File -Filter '*.vhdx')
-if ($files.Count -eq 1 -and !($files[0].Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+try {
+    $definition = '[DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] public static extern uint GetCompressedFileSizeW(string file, out uint high);'
+    Add-Type -Namespace NekoStorage -Name Kernel -MemberDefinition $definition
+} catch { }
+function Read-NekoVolume {
+    $info.free_bytes=$drive.AvailableFreeSpace
+    $info.vhdx_allocated_bytes=$null
+    $info.vhdx_length_bytes=$null
+    $files = @(Get-ChildItem -LiteralPath $path -File -Filter '*.vhdx')
+    if ($files.Count -ne 1 -or ($files[0].Attributes -band [IO.FileAttributes]::ReparsePoint)) { return }
     $info.vhdx_length_bytes=$files[0].Length
     try {
-        $definition = '[DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] public static extern uint GetCompressedFileSizeW(string file, out uint high);'
-        Add-Type -Namespace NekoStorage -Name Kernel -MemberDefinition $definition
         [uint32]$high = 0
         $low = [NekoStorage.Kernel]::GetCompressedFileSizeW($files[0].FullName,[ref]$high)
         if ($low -ne [uint32]::MaxValue) {
@@ -85,12 +98,28 @@ try {
     $scheme = (powercfg.exe /getactivescheme) -join ' '
     if ($scheme -match '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}') { $info.power_scheme=$Matches[0] }
 } catch { }
-$info | ConvertTo-Json -Compress
-'''.replace('DISTRO_DATA', base64.b64encode(distro.encode()).decode())
+if (NEKO_STREAM) {
+    while ([Console]::ReadLine() -eq 'sample') {
+        Read-NekoVolume
+        [Console]::WriteLine(($info | ConvertTo-Json -Compress))
+        [Console]::Out.Flush()
+    }
+} else {
+    Read-NekoVolume
+    $info | ConvertTo-Json -Compress
+}
+'''.replace('NEKO_STREAM', '$true' if stream else '$false').replace(
+        'DISTRO_DATA', base64.b64encode(distro.encode()).decode())
     encoded = base64.b64encode(script.encode('utf-16le')).decode()
+    return [program, '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded]
+
+
+def windows_host():
+    command = windows_command()
+    if not command:
+        return None
     try:
-        data = subprocess.run([program, '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
-                              capture_output=True, check=True, timeout=20).stdout
+        data = subprocess.run(command, capture_output=True, check=True, timeout=20).stdout
         return json.loads(data)
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
@@ -246,22 +275,44 @@ def host_delta(before, after):
     return {'free_bytes': diff('free_bytes'), 'vhdx_allocated_bytes': diff('vhdx_allocated_bytes')}
 
 
-def peak(root, job):
+def peak(root, job, tag=None):
     if job not in JOBS:
         raise ValueError('Unknown QA command')
     logs = vm.safe_directory(root / 'build/logs', create=True)
-    target = logs / ('arch-peak-' + job + '.json')
+    if tag is not None and not re.fullmatch('[a-z0-9][a-z0-9-]{0,40}', tag):
+        raise ValueError('Invalid timeline tag')
+    suffix = '-' + tag if tag else ''
+    target = logs / ('arch-peak-' + job + suffix + '.json')
     cmd = ['bash', 'os', 'arch', *JOBS[job]]
     result = {'format': 1, 'started_utc': utc_now(), **commit(root), 'result': 'running',
               'command': cmd, 'scope': 'Linux filesystem containing the workspace, including concurrent writes',
               'windows_before': windows_host(), 'columns': ['elapsed_ms', 'additional_bytes', 'written_bytes']}
+    if tag:
+        import arch_footprint as footprint
+        volume = (result['windows_before'] or {}).get('volume')
+        # A named trace is evidence. Never silently replace another run.
+        with vm.file_lock(logs / '.arch-peak.lock'):
+            if os.path.lexists(target):
+                raise RuntimeError('Choose an unused timeline tag')
+            result.update(format=2, job=job, tag=tag, inputs_sha256={
+                path: vm.sha256_file(ROOT / path) for path in ('tools/arch_measure.py', 'tools/arch_footprint.py')})
+            with footprint.Timeline(root, windows_command(stream=True), volume) as trace:
+                trace.sample(0)
+                return measure_job(root, cmd, result, target, trace)
+    return measure_job(root, cmd, result, target)
+
+
+def measure_job(root, cmd, result, target, trace=None):
     with vm.open_guarded_log(target) as out:
         out.write((json.dumps(result) + '\n').encode())
     before = counters(root)
+    previous_write = before[1]
     previous = network_sample()
     totals = (0, 0) if previous else None
     traffic = [[0, *(totals or (None, None))]]
     start = time.monotonic()
+    if trace:
+        result['execution_start_unix_ms'] = time.time_ns() // 1_000_000
     samples = [[0, 0, 0 if before[1] is not None else None]]
     with subprocess.Popen(cmd, cwd=root) as process:
         while True:
@@ -270,7 +321,11 @@ def peak(root, job):
             except subprocess.TimeoutExpired:
                 pass
             used, writes = counters(root)
-            delta = None if writes is None or before[1] is None or writes < before[1] else writes - before[1]
+            if previous_write is None or writes is None or writes < previous_write:
+                previous_write = delta = None
+            else:
+                previous_write = writes
+                delta = writes - before[1]
             samples.append([round((time.monotonic() - start) * 1000), used - before[0], delta])
             current = network_sample()
             change = network_delta(previous, current)
@@ -278,8 +333,12 @@ def peak(root, job):
             totals = tuple(a + b for a, b in zip(totals, change)) if totals and change else None
             traffic.append([samples[-1][0], *(totals or (None, None))])
             previous = current
+            if trace:
+                trace.sample(samples[-1][0], final=process.returncode is not None)
             if process.returncode is not None:
                 break
+    if trace:
+        result['timeline'] = trace.report()
     result.update(result='passed' if process.returncode == 0 else 'failed', returncode=process.returncode,
                   duration_ms=samples[-1][0], linux_start_bytes=before[0], peak_extra_bytes=max(s[1] for s in samples),
                   written_bytes=samples[-1][2], samples=samples, windows_after=windows_host())
@@ -294,6 +353,14 @@ def peak(root, job):
         out.write((json.dumps(result, ensure_ascii=False) + '\n').encode())
     print(f"Отчёт {target.name} · время {result['duration_ms'] / 1000:g} с · "
           f"прирост занятого места до {result['peak_extra_bytes'] / 1024**3:.2f} ГиБ")
+    if trace:
+        def signed(delta):
+            return f'{delta:+,}'.replace(',', ' ') if delta is not None else 'нет данных'
+
+        host = result['windows_delta'] or {}
+        print(f"Байты после операции · занято в Linux {signed(result['linux_end_delta_bytes'])} · "
+              f"занято VHDX {signed(host.get('vhdx_allocated_bytes'))} · "
+              f"свободно на томе Windows {signed(host.get('free_bytes'))}")
     return process.returncode
 
 
@@ -328,7 +395,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     sub = parser.add_subparsers(dest='operation', required=True)
     sub.add_parser('storage').add_argument('--json', action='store_true')
-    sub.add_parser('peak').add_argument('job', choices=sorted(JOBS))
+    peak_cmd = sub.add_parser('peak', allow_abbrev=False)
+    peak_cmd.add_argument('job', choices=sorted(JOBS))
+    peak_cmd.add_argument('--timeline', metavar='TAG', help='record space by file type and the host volume')
     bench = sub.add_parser('desktop', allow_abbrev=False)
     bench.add_argument('--profile', choices=('nekoos', 'arch-xfce', 'both'), default='both')
     bench.add_argument('--pairs', type=int, default=5, help='fresh and repeat boots per profile')
@@ -376,7 +445,7 @@ def main(argv=None):
         import arch_benchmark
         arch_benchmark.main(args)
         return 0
-    return peak(ROOT, args.job)
+    return peak(ROOT, args.job, args.timeline)
 
 
 if __name__ == '__main__':

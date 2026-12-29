@@ -694,6 +694,48 @@ arch_guest_diagnostics() {
 '''
 
 
+# Invoked explicitly by disposable storage tests. Return numbers only, with
+# no account, volume, mount, directory or device names in the report.
+STORAGE_PROBE = r'''
+import os, pathlib, re
+def space(path):
+    fs = os.statvfs(path)
+    return (fs.f_frsize * fs.f_blocks, fs.f_frsize * fs.f_bavail)
+root = space('/')
+home = space('/home/neko')
+same = int(os.stat('/').st_dev == os.stat('/home/neko').st_dev)
+devices = reads = writes = 0
+for disk in pathlib.Path('/sys/block').iterdir():
+    if re.fullmatch(r'(?:[hsv]d[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)', disk.name):
+        counters = (disk / 'stat').read_text().split()
+        devices += 1
+        reads += 512 * int(counters[2])
+        writes += 512 * int(counters[6])
+uptime = round(float(pathlib.Path('/proc/uptime').read_text().split()[0]) * 1000)
+print('NEKO_SPACE_@ID@', uptime, *root, *home, same, devices, reads, writes)
+'''
+
+
+def guest_storage(guest, stage):
+    """Sample capacity at a named checkpoint, only with the serial shell idle."""
+    token = uuid.uuid4().hex
+    start = time.monotonic()
+    guest.check('python3 -IB -c ' + shlex.quote(STORAGE_PROBE.replace('@ID@', token)),
+                'NEKO_SPACE_READY_' + token)
+    rows = [line.split()[1:] for line in guest.content().splitlines() if line.startswith('NEKO_SPACE_' + token + ' ')]
+    if len(rows) != 1 or len(rows[0]) != 9 or not all(re.fullmatch(r'[0-9]{1,20}', s) for s in rows[0]):
+        raise RuntimeError('Invalid guest space measurement')
+    uptime, total, free, home_total, home_free, same, count, reads, writes = map(int, rows[0])
+    if (not total or not home_total or free > total or home_free > home_total or same not in (0, 1)
+            or (same and total != home_total) or (not count and (reads or writes)) or (reads | writes) % 512):
+        raise RuntimeError('Inconsistent guest space counters')
+    return dict(stage=stage, observed_unix_ms=time.time_ns() // 1_000_000,
+                collection_ms=round((time.monotonic() - start) * 1000), uptime_ms=uptime,
+                root_bytes=total, root_free_bytes=free, home_bytes=home_total, home_free_bytes=home_free,
+                shared_volume=bool(same), block_devices=count, read_bytes=reads if count else None,
+                written_bytes=writes if count else None)
+
+
 class Guest:
     def __init__(self, command, log, timeout=480):
         self.command = command

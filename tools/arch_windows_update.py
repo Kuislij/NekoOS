@@ -153,6 +153,7 @@ def exercise(stage, pair, media, checksum, timeout, logs, previews):
         guest.qmp = vm.QMP(qmp)
         try:
             guest.check(vm.DESKTOP_CHECK, 'NEKO_REVIEW_DESKTOP')
+            before = vm.guest_storage(guest, stage + '-before')
             guest.check(tests.MOUNT.replace('@SHA@', checksum) + MOUNT_DATA, 'NEKO_REVIEW_MEDIA')
             if stage == 'baseline':
                 guest.check(tests.RUNNER_INSTALL + profiles.package_command('prepare'), 'NEKO_REVIEW_INSTALL')
@@ -160,6 +161,7 @@ def exercise(stage, pair, media, checksum, timeout, logs, previews):
                 guest.check(profiles.package_command('switch'), 'NEKO_REVIEW_SWITCH')
             guest.check(tests.RUNNER_CHECK, 'NEKO_REVIEW_LAUNCHER')
             result = collect(guest, stage, previews)
+            result['guest_storage'] = [before, vm.guest_storage(guest, stage + '-after')]
         except (RuntimeError, ValueError, OSError):
             if guest.process.poll() is None:
                 guest.qmp.screenshot(previews / f'{PREFIX}-failed.png')

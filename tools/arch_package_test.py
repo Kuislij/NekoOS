@@ -31,10 +31,11 @@ def require(condition, reason):
 
 
 class FixtureManager(update.Manager):
-    def run_transaction(self, guest, command, interrupt=False):
+    def run_transaction(self, guest, command, interrupt=False, progress=None):
         require(command[:3] == ['sudo', '-n', '/usr/local/bin/neko-update'], 'Unexpected command')
         self.upload_script(guest, vm.read_regular(self.root / FIXTURE), '/run/neko-package-qa')
-        super().run_transaction(guest, command[:2] + ['/run/neko-package-qa', self.case] + command[2:])
+        super().run_transaction(guest, command[:2] + ['/run/neko-package-qa', self.case] + command[2:],
+                                interrupt=interrupt, progress=progress)
 
 
 def evaluate(manager, name, reason, routes):

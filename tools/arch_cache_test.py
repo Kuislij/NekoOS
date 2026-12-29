@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare a cold transfer with retrying a real mid-file interruption."""
 import json
+import os
 from pathlib import Path
 import re
 import shlex
@@ -19,7 +20,7 @@ vm = update.vm
 OBSERVE = r'''
 set -euo pipefail
 curl() {
-    local url="${!#}" out='' arg prev='' pid bytes
+    local url="${!#}" out='' arg prev='' pid bytes root_blocks cache_blocks
     if [[ "$url" != */firefox-[0-9]*.pkg.tar.* || "$url" == *.sig ]]; then
         /usr/bin/curl "$@"
         return
@@ -35,6 +36,9 @@ curl() {
         if [[ -s "$out" ]]; then
             bytes=$(stat -c %s "$out")
             if (( bytes > 262144 )); then
+                root_blocks=$(stat -f -c '%S %a' /)
+                cache_blocks=$(stat -f -c '%S %a' /run/neko-downloads.????????)
+                printf '\nNEKO_CUT_SPACE=%s %s\n' "$root_blocks" "$cache_blocks" >&2
                 printf '\nNEKO_PARTIAL_BYTES=%s\nNEKO_CACHE_CUT_READY\n' "$bytes" >&2
                 break
             fi
@@ -63,7 +67,15 @@ def measure(serial, elapsed):
                           serial, re.M)
     stored = re.findall(r'^NEKO_PACKAGE_STORED package=(\S+) bytes=(\d+)$', serial, re.M)
     partial = re.search(r'^NEKO_PARTIAL_BYTES=(\d+)$', serial, re.M)
+    if partial:
+        rows = re.findall(r'^NEKO_CUT_SPACE=(\d+) (\d+) (\d+) (\d+)$', serial, re.M)
+        require(len(rows) == 1, 'Expected one free-space reading at the interruption')
+        block, free, cache_block, cache_free = map(int, rows[0])
+        available = {'root_free_bytes': block * free, 'cache_free_bytes': cache_block * cache_free}
+    else:
+        available = None
     return {'successful_response_bytes': sum(int(size) for _, size in fetched),
+            'guest_at_cut': available,
             'received_at_cut': int(partial[1]) if partial else None,
             'stored': {name: int(size) for name, size in stored},
             'verified': {name: digest for name, _, digest in verified},
@@ -72,8 +84,11 @@ def measure(serial, elapsed):
 
 
 class Measurement(update.Manager):
-    def run_transaction(self, guest, command, interrupt=False):
+    def run_transaction(self, guest, command, interrupt=False, progress=None):
+        require(not interrupt and progress is None,
+                'Cache trials control the transfer cut and cannot serve an interactive update')
         test = self.case
+        self.samples.append(vm.guest_storage(guest, test + '-before'))
         if test == 'cut':
             command = command[:2] + ['bash', '-c', OBSERVE, 'observe'] + command[2:]
         completed = 'NEKO_FINISHED_' + uuid.uuid4().hex
@@ -86,6 +101,7 @@ class Measurement(update.Manager):
         if test == 'retry':
             guest.wait(completed)
             require('NEKO_UPDATE_PREPARED' in guest.content().splitlines(), 'Retry did not complete')
+            self.samples.append(vm.guest_storage(guest, 'retry-after'))
             return
         guest.qmp.execute('quit')
         guest.process.wait(timeout=10)
@@ -106,6 +122,7 @@ def compare(cold, cut, retry):
 
 def rehearse(manager, verified, report):
     manager.initialize(verified)
+    manager.samples = []
     selected = manager.load()['active']
 
     def protected():
@@ -125,7 +142,8 @@ def rehearse(manager, verified, report):
         expected = 'ready' if case == 'retry' else 'failed'
         require(state['active'] == selected and state['pending']['phase'] == expected, 'Unexpected cache trial state')
         after = manager.cache_operation()
-        require(after['blocked_by_candidate'] and not after['can_clean'], 'Cache cleanup allowed while staging')
+        require(after['blocked_by_candidate'] and not after['can_clean'] and after['confirmation'] is None
+                and not after['estimated_reclaim_bytes'], 'Cache cleanup allowed while staging')
         command(manager, 'clean-cache', error='Preserving downloads')
         candidate = manager.disk(state['pending']['id'])
         trials[case] = {**manager.trial, 'cache_before_bytes': before['allocated_bytes'],
@@ -136,11 +154,21 @@ def rehearse(manager, verified, report):
     saved = compare(**trials)
     preview = json.loads(command(manager, 'cache-plan'))
     require(preview['can_clean'] and preview['allocated_bytes'] > 0, 'No cache to clean')
-    cleaned = json.loads(command(manager, 'clean-cache'))
-    require(cleaned['removed'] == preview['file'] and cleaned['allocated_bytes'] == preview['allocated_bytes']
+    require(preview['owner_uid'] == os.getuid() and preview['estimated_reclaim_bytes'] == preview['allocated_bytes'],
+            'Unexpected download image owner or allocation')
+    command(manager, 'clean-cache', error='--confirm-cache')
+    wrong = ('1' if preview['confirmation'][0] == '0' else '0') + preview['confirmation'][1:]
+    command(manager, 'clean-cache', '--confirm-cache', wrong, error='confirmation differs')
+    require(json.loads(command(manager, 'cache-plan')) == preview, 'Cleanup without approval changed the cache')
+    require(protected() == original, 'Unapproved cleanup changed a protected disk')
+    cleaned = json.loads(command(manager, 'clean-cache', '--confirm-cache', preview['confirmation']))
+    require(cleaned['owner_uid'] == preview['owner_uid'] and cleaned['removed'] == preview['file']
+            and cleaned['allocated_bytes'] == preview['allocated_bytes']
             and manager.downloads.find() is None and protected() == original, 'Cleanup did not match preview')
     return {'trials': trials, 'bytes_saved_on_retry': saved, 'unchanged_sha256': original,
-            'cache_preview': preview, 'cleaned': cleaned, 'retry_bios_uefi': True}
+            'guest_storage': manager.samples,
+            'cache_preview': preview, 'cleaned': cleaned, 'retry_bios_uefi': True,
+            'refused_missing_and_wrong_confirmation': True}
 
 
 def test_cache(root, timeout):
