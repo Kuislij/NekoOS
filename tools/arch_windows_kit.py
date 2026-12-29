@@ -13,6 +13,7 @@ import tempfile
 import zipfile
 
 import arch_vm as vm
+from arch_window_packages import PACKAGES as WINDOW_PACKAGES
 
 SUITE = 'neko-win32-1'
 ARCHES = {'x86': (0x14c, 0x10b), 'x64': (0x8664, 0x20b)}
@@ -107,14 +108,16 @@ def programs(kit, dest, root=vm.ROOT):
     return reference
 
 
-def signatures(db, *, older=False, compiler=False, display=False):
-    require(sum((older, compiler, display)) <= 1, 'Expected one pinned package set')
+def signatures(db, *, older=False, compiler=False, display=False, seamless=False):
+    require(sum((older, compiler, display, seamless)) <= 1, 'Expected one pinned package set')
     data = vm.read_regular(db)
     expected, snapshot, versions = (OLDER_DB[2], OLDER, OLDER_PACKAGES) if older else (EXTRA, SNAPSHOT, PACKAGES)
     if compiler:
         versions = BUILD_PACKAGES
     elif display:
         versions = DISPLAY_PACKAGES
+    elif seamless:
+        versions = WINDOW_PACKAGES
     require(digest(data) == expected, 'Expected the reviewed extra.db from ' + snapshot)
     result = {}
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
@@ -140,7 +143,8 @@ def download(cache, name, size, expected, *, offline=False):
         paths = ('repos/' + OLDER + '/extra/os/x86_64/extra.db',)
     else:
         require(entry in PACKAGES.values() or entry in OLDER_PACKAGES.values()
-                or entry in BUILD_PACKAGES.values() or entry in DISPLAY_PACKAGES.values(), 'Unreviewed test package')
+                or entry in BUILD_PACKAGES.values() or entry in DISPLAY_PACKAGES.values()
+                or entry in WINDOW_PACKAGES.values(), 'Unreviewed test package')
         snapshot = OLDER if entry in OLDER_PACKAGES.values() else SNAPSHOT
         package = name.rsplit('-', 3)[0]
         paths = ('repos/' + snapshot + '/extra/os/x86_64/' + name,
@@ -166,13 +170,15 @@ def download(cache, name, size, expected, *, offline=False):
     raise RuntimeError('No verified archive for ' + name)
 
 
-def packages(root, dest, *, older=False, compiler=False, display=False, offline=False):
+def packages(root, dest, *, older=False, compiler=False, display=False, seamless=False, offline=False):
     cache = vm.safe_directory(root / 'cache/arch/windows', create=True)
     db = download(cache, *OLDER_DB, offline=offline) if older else root / 'build/arch/rootfs/var/lib/pacman/sync/extra.db'
-    sig = signatures(db, older=older, compiler=compiler, display=display)
+    sig = signatures(db, older=older, compiler=compiler, display=display, seamless=seamless)
     versions = BUILD_PACKAGES if compiler else (OLDER_PACKAGES if older else PACKAGES)
     if display:
         versions = DISPLAY_PACKAGES
+    if seamless:
+        versions = WINDOW_PACKAGES
     for name, size, sha in versions.values():
         cached = download(cache, name, size, sha, offline=offline)
         shutil.copyfile(cached, dest / name)
