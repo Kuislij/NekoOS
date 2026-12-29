@@ -46,6 +46,7 @@ jobs:
             -o "$RUNNER_TEMP/neko-windows-open" compat/windows/runner/{open,install-ui,games-ui,frame}.c \
             $(pkg-config --cflags --libs gtk+-3.0 jansson x11)
           cargo test --locked --manifest-path compat/windows/Cargo.toml --no-default-features --features desktop --bin neko
+          cargo test --locked --manifest-path compat/windows/Cargo.toml --no-default-features --features desktop --example transfer
       - name: Check Windows QA dialogs and isolated text saves
         run: |
           cargo test --locked --manifest-path compat/windows/components/Cargo.toml
