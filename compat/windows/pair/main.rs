@@ -1,4 +1,4 @@
-//! Two original QA executables only. Not a system handler or a shell.
+//! Three original QA executables only. Not a system handler or a shell.
 #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
 compile_error!("neko-pair-qa requires Linux on x86-64");
 mod abi;
@@ -18,6 +18,7 @@ const WORKER: &str = "neko-pair-qa";
 enum Program {
     Desk,
     Relay,
+    Gauge,
 }
 
 impl Program {
@@ -25,11 +26,12 @@ impl Program {
         match self {
             Self::Desk => "Desk.exe",
             Self::Relay => "Relay.exe",
+            Self::Gauge => "Gauge.exe",
         }
     }
     fn directory(self) -> &'static str {
         match self {
-            Self::Desk => "/Workspace",
+            Self::Desk | Self::Gauge => "/Workspace",
             Self::Relay => "/Workspace/Pages",
         }
     }
@@ -37,6 +39,7 @@ impl Program {
         match self {
             Self::Desk => sealed::DESK,
             Self::Relay => sealed::RELAY,
+            Self::Gauge => sealed::GAUGE,
         }
     }
     fn parse(name: &str, wire: &str) -> Result<Self, String> {
@@ -52,6 +55,7 @@ impl Program {
         match name {
             "Desk.exe" if b"ASRKPTUI".contains(&bytes[17]) => Ok(Self::Desk),
             "Relay.exe" if bytes[17] == b'H' => Ok(Self::Relay),
+            "Gauge.exe" if b"MN".contains(&bytes[17]) => Ok(Self::Gauge),
             _ => Err("invalid QA invocation".into()),
         }
     }
@@ -63,11 +67,11 @@ impl Program {
         let symbols = abi::symbols(self);
         let start = match self {
             Self::Desk => 0x3000,
-            Self::Relay => 0x2000,
+            Self::Relay | Self::Gauge => 0x2000,
         };
         let page = &bytes[start..start + sealed::PAGE];
         let mut table = Vec::new();
-        // These are the two fixed import lists of Desk and Relay, in link
+        // These are the fixed import lists for the three programs, in link
         // order. There is one terminator between ADVAPI32 and KERNEL32.
         for (i, (name, address)) in symbols.into_iter().enumerate() {
             let slot = u64::from_le_bytes(page[i * 8..(i + 1) * 8].try_into().unwrap()) as usize;
@@ -167,10 +171,17 @@ mod tests {
     #[test]
     fn roles_are_bound_to_one_exact_binary_and_scope() {
         const TOKEN: &str = "abcdef0123456789-";
-        for byte in b"ASRKPTUIH" {
+        for byte in b"ASRKPTUIHMN" {
             let arg = format!("{TOKEN}{}", *byte as char);
-            assert_eq!(Program::parse("Desk.exe", &arg).is_ok(), *byte != b'H');
+            assert_eq!(
+                Program::parse("Desk.exe", &arg).is_ok(),
+                b"ASRKPTUI".contains(byte)
+            );
             assert_eq!(Program::parse("Relay.exe", &arg).is_ok(), *byte == b'H');
+            assert_eq!(
+                Program::parse("Gauge.exe", &arg).is_ok(),
+                b"MN".contains(byte)
+            );
             assert!(Program::parse("../Desk.exe", &arg).is_err());
         }
         for arg in [
@@ -185,7 +196,7 @@ mod tests {
     }
     #[test]
     fn wrong_inputs_are_rejected_before_binding() {
-        for program in [Program::Desk, Program::Relay] {
+        for program in [Program::Desk, Program::Relay, Program::Gauge] {
             assert!(program.imports(b"MZ").is_err());
         }
     }
@@ -193,11 +204,19 @@ mod tests {
     #[ignore = "requires both approved programs from the Windows run"]
     fn check_imports_without_execution() {
         let folder = std::env::var_os("NEKO_PAIR_KIT").unwrap();
-        for program in [Program::Desk, Program::Relay] {
+        let mut programs = vec![(Program::Desk, 24), (Program::Relay, 10)];
+        if Path::new(&folder).join("x64/kit/Gauge.exe").exists() {
+            programs.push((Program::Gauge, 13));
+        }
+        for (program, slots) in programs {
             let path = Path::new(&folder).join("x64/kit").join(program.name());
             let mut data = std::fs::read(path).unwrap();
             let table = program.imports(&data).unwrap();
-            assert_eq!(table.len(), if program == Program::Desk { 24 } else { 10 });
+            assert_eq!(table.len(), slots);
+            assert_eq!(
+                Program::Gauge.imports(&data).is_ok(),
+                program == Program::Gauge
+            );
             data[0x1000] ^= 1;
             assert!(program.imports(&data).is_err());
         }

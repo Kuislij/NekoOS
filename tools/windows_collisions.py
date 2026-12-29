@@ -64,7 +64,7 @@ def exercise(editor, gauge):
 
     def meter(mode, source, code):
         command, options = gauge(mode, source)
-        result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=15, **options)
+        result = subprocess.run(command, input=b'', capture_output=True, timeout=15, **options)
         require(not result.stdout and not result.stderr and result.returncode == code,
                 f'Unexpected gauge result in {source} ({result.returncode} instead of {code})')
         steps.append(dict(role=mode, profile=source, exit=code))

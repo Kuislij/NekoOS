@@ -1,4 +1,4 @@
-//! Shared by two separate, closed QA workers. Each accepts exactly two
+//! Shared by two separate, closed QA workers. Each accepts only its own
 //! reviewed MSVC binaries. Layout and entry point are fixed by their
 //! full digests. Nothing here resolves a DLL or chooses a file to run.
 use crate::WORKER;
@@ -16,6 +16,7 @@ pub(super) const APPEND: &str = "90a30bf784981ccad9c40f189fd415df9b51e5ede681439
 
 pub(super) const DESK: &str = "86f85f1765cce3845316e8a0bf68e3a4cef0c91079f395968b4393ed52a4d271";
 pub(super) const RELAY: &str = "01b836cd4b7e5a05ab3fa684539d270ced9901b2f884d42d14f7bf811a129068";
+pub(super) const GAUGE: &str = "b6e3a403a527ec0c890b4a001e161951deebdbdd2a99b0d0413f1231eebef849";
 
 pub(super) fn confined(child: bool) -> Result<(), String> {
     let status = fs::read_to_string("/proc/self/status").map_err(|_| "missing procfs")?;
@@ -90,6 +91,7 @@ fn layout(worker: &str, hash: &str) -> Result<Layout, String> {
         ("neko-native-qa", APPEND) => Ok((5, 2, 9, 0x1210, false)),
         ("neko-pair-qa", DESK) => Ok((5, 3, 24, 0x1080, true)),
         ("neko-pair-qa", RELAY) => Ok((4, 2, 10, 0x1080, true)),
+        ("neko-pair-qa", GAUGE) => Ok((4, 2, 13, 0x1000, true)),
         _ => Err("unapproved fixture SHA-256".into()),
     }
 }

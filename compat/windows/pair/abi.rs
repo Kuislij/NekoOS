@@ -1,4 +1,4 @@
-//! Synchronous Win64 ABI for the two reviewed sources in probes/pair.
+//! Synchronous Win64 ABI for the reviewed sources in probes/pair and probes/gauge.
 //! The functions below are private import targets for those exact files.
 //! All pointers, lengths and structures correspond to their C call sites.
 #![allow(non_snake_case)]
@@ -105,14 +105,14 @@ pub(crate) fn call<T>(api: &'static str, op: impl FnOnce(&mut State) -> T) -> T 
 }
 
 /// Read only through the first terminator. All inputs are static literal
-/// strings or bounded WCHAR arrays in the two fixed, single-threaded EXEs.
+/// strings or bounded WCHAR arrays in the three fixed, single-threaded EXEs.
 pub(crate) fn wide(name: *const u16, max: usize) -> Result<String, u32> {
     if name.is_null() {
         return Err(87);
     }
     for n in 0..max {
-        // SAFETY: reviewed callers always supply a terminated literal or
-        // a buffer of at least max units, with no concurrent writer.
+        // SAFETY: the three reviewed programs supply a terminated literal,
+        // a terminated array or a buffer of max units, without concurrent writes.
         if unsafe { *name.add(n) } == 0 {
             return String::from_utf16(unsafe { std::slice::from_raw_parts(name, n) })
                 .map_err(|_| 87);
@@ -462,5 +462,25 @@ pub(crate) fn symbols(program: Program) -> Vec<(&'static str, usize)> {
             OpenEventW,
             ExitProcess
         ),
+        Program::Gauge => {
+            let mut rows = list!(
+                RegCreateKeyExW,
+                RegCloseKey,
+                RegSetValueExW,
+                RegQueryValueExW
+            );
+            rows.push(("", 0));
+            rows.extend(list!(
+                WaitForSingleObject,
+                ExitProcess,
+                SetEvent,
+                GetLastError,
+                CloseHandle,
+                OpenEventW,
+                CreateEventW,
+                GetCommandLineW
+            ));
+            rows
+        }
     }
 }

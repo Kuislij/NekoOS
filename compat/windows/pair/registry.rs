@@ -19,7 +19,7 @@ fn open(
     match wide(path, 80).and_then(|name| s.settings.key(&name, create, access).map_err(code)) {
         Ok(key) => {
             let handle = s.table.add(Object::Key(key), false);
-            // SAFETY: Desk passes the address of a live HKEY slot.
+            // SAFETY: Desk and Gauge pass the address of a live HKEY slot.
             unsafe {
                 *out = handle;
             }
@@ -115,7 +115,7 @@ pub(crate) extern "win64" fn RegQueryValueExW(
             }
             let (ty, bytes) = s.table.key(key)?.query(&wide(name, 16)?).map_err(code)?;
             // SAFETY: size and type use separate DWORD slots. Data, if
-            // present, is Desk's DWORD or WCHAR array; respect its capacity.
+            // present, is a DWORD or Desk's WCHAR array. Respect its capacity.
             let capacity = unsafe { *len } as usize;
             unsafe {
                 *len = bytes.len() as u32;
