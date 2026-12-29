@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -66,6 +67,43 @@ def paired(job='test-apps'):
 
 
 class GuestReplay(unittest.TestCase):
+    def test_signed_package_evidence_binds_both_disks_versions_sources_and_release(self):
+        prefix = ROOT / 'docs/validation/space-test-packages-signatures-2026-12-29'
+        receipt = prefix.with_name(prefix.name + '-result.json')
+        data = json.loads(receipt.read_bytes())
+        host = report.validate(json.loads(prefix.with_suffix('.json').read_bytes()))
+        host['checked_git'] = False
+        report.attach_scenario(host, receipt)
+        self.assertEqual(host['scenario_inputs'], len(data['inputs_sha256']))
+        for defect in ('home', 'active', 'fixture', 'version', 'unrelated', 'checksum', 'signature', 'release'):
+            changed = copy.deepcopy(data)
+            cases = changed['cases']
+            if defect == 'home':
+                del changed['unchanged_sha256_each_trial']['home']
+            elif defect == 'active':
+                changed['unchanged_sha256_each_trial']['active'] = 'truncated'
+            elif defect == 'fixture':
+                del changed['inputs_sha256']['tests/fixtures/arch-package-faults.sh']
+            elif defect == 'version':
+                cases['cache'].update(before='tzdata 1-1', after='tzdata 1-1')
+            elif defect == 'unrelated':
+                cases['valid']['after'] = 'other 1-2'
+            elif defect == 'checksum':
+                cases['valid']['verified_sha256'] = 'bad'
+            elif defect == 'signature':
+                cases['wrong-signature']['rejected'] = 'network'
+            else:
+                del changed['release']['databases']['core']
+            with self.subTest(defect=defect), self.assertRaises(ValueError):
+                report.scenario('test-packages', changed)
+        host['checked_git'] = True
+        with patch.object(report, 'verify_blob', return_value=json.dumps(data['release'])):
+            report.attach_scenario(host, receipt)
+        different = dict(data['release'], snapshot='2026/10/02')
+        with patch.object(report, 'verify_blob', return_value=json.dumps(different)), self.assertRaisesRegex(
+                ValueError, 'другой выпуск'):
+            report.attach_scenario(host, receipt)
+
     def test_recorded_retry_and_rollback_require_their_actual_outcomes(self):
         for job, tag, errors in (
             ('test-cache', 'retry', [

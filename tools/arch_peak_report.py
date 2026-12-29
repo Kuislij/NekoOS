@@ -4,6 +4,7 @@ import re
 
 import arch_footprint as space
 import arch_measure as measure
+import arch_release as catalog
 from arch_report import replay, require, same, verify_blob
 
 INPUTS = ('tools/arch_measure.py', 'tools/arch_footprint.py')
@@ -221,19 +222,35 @@ def scenario(job, data):
                 and all(integer(data[key]) and data[key] > 0 for key in ('partial_bytes', 'discard_free_change_bytes')),
                 'Не подтверждено восстановление после заполнения диска')
     elif job == 'test-packages':
-        from arch_package_test import CASES
+        from arch_package_test import CASES, FIXTURE
+        require({FIXTURE, catalog.CATALOG, catalog.APPROVAL, catalog.POLICY, 'tools/arch_update.py',
+                 'arch/airootfs/usr/local/lib/nekoos/packages.sh'} <= inputs.keys(),
+                'Нет источника для проверки подписей или обновления')
+        try:
+            catalog.release_record(data['release'])
+        except RuntimeError as error:
+            raise ValueError('Неизвестный выпуск в отчёте о пакетах') from error
+        protected = data['unchanged_sha256_each_trial']
+        require(set(protected) == {'active', 'home'} and all(measure.vm.valid_digest(v) for v in protected.values())
+                and protected['active'] != protected['home'], 'Не подтверждены контрольные суммы системы и HOME')
         cases = data['cases']
         require(set(cases) == set(CASES), 'Неполный набор отказов пакетов')
+        before = cases['valid']['before']
+        require(isinstance(before, str) and re.fullmatch(r'tzdata \S+', before), 'Неизвестная версия до проверки')
         for key, (reason, routes) in CASES.items():
             trial = cases[key]
-            require(routes == trial['routes'] and (trial['before'] == trial['after']) == bool(reason),
+            require(routes == trial['routes'] and trial['before'] == before
+                    and (before == trial['after']) == bool(reason),
                     'Не совпадает маршрут или состояние пакетов')
             if reason:
                 require(trial['rejected'] == reason and trial['activation_refused'] is True,
                         'Не подтверждён отказ установки')
             else:
-                require(all(trial[k] is True for k in ('pacman_key_verified', 'libalpm_trusted_install',
-                                                        'candidate_bios_uefi')), 'Пакет не проверен')
+                require(isinstance(trial['after'], str) and re.fullmatch(r'tzdata \S+', trial['after'])
+                        and measure.vm.valid_digest(trial['verified_sha256'])
+                        and all(trial[k] is True for k in ('pacman_key_verified', 'libalpm_trusted_install',
+                                                           'candidate_bios_uefi')), 'Пакет не проверен')
+        return dict(inputs=inputs, release=data['release'])
     return dict(inputs=inputs)
 
 
@@ -244,7 +261,9 @@ def attach_scenario(host, path):
     require(receipt['report_sha256'] == expected, 'Функциональная проверка относится к другому запуску')
     if host['checked_git']:
         for name, digest in receipt['inputs'].items():
-            verify_blob(host['commit'], name, digest)
+            raw = verify_blob(host['commit'], name, digest)
+            if host['job'] == 'test-packages' and name == catalog.CATALOG:
+                require(same(json.loads(raw), receipt['release']), 'В отчёте о пакетах другой выпуск')
     host['scenario_inputs'] = len(receipt['inputs'])
 
 

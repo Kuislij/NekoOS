@@ -29,6 +29,7 @@ def verify_blob(commit, name, expected):
     raw = subprocess.check_output(['git', 'cat-file', 'blob', f'{commit}:{name}'], cwd=vm.ROOT,
                                   stderr=subprocess.DEVNULL, timeout=15)
     require(hashlib.sha256(raw).hexdigest() == expected, f'Не совпадает входной файл {name}')
+    return raw
 
 
 def replay(path, validate, verify_sources, check_sources):

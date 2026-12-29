@@ -1,0 +1,157 @@
+{
+  "cases": {
+    "bad-packages": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "download-checksum",
+      "routes": [
+        "primary",
+        "secondary",
+        "packages"
+      ]
+    },
+    "bad-primary": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "download-checksum",
+      "routes": [
+        "primary"
+      ]
+    },
+    "bad-secondary": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "download-checksum",
+      "routes": [
+        "primary",
+        "secondary"
+      ]
+    },
+    "cache": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "cache-checksum",
+      "routes": []
+    },
+    "missing-signature": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "signature_missing",
+      "routes": [
+        "primary",
+        "secondary",
+        "packages",
+        "primary",
+        "secondary",
+        "packages"
+      ]
+    },
+    "network": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "network",
+      "routes": [
+        "primary",
+        "secondary",
+        "packages"
+      ]
+    },
+    "not-found": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "not_found",
+      "routes": [
+        "primary",
+        "secondary",
+        "packages"
+      ]
+    },
+    "space": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "space",
+      "routes": []
+    },
+    "valid": {
+      "after": "tzdata 2026e-1",
+      "before": "tzdata 2026d-1",
+      "candidate_bios_uefi": true,
+      "libalpm_trusted_install": true,
+      "pacman_key_verified": true,
+      "routes": [
+        "primary",
+        "secondary",
+        "packages"
+      ],
+      "verified_sha256": "921d75b3bdb810be4a917013fd2569912d0cc23dc718c591764f64ed83de26ea"
+    },
+    "wrong-signature": {
+      "activation_refused": true,
+      "after": "tzdata 2026d-1",
+      "before": "tzdata 2026d-1",
+      "rejected": "signature_invalid",
+      "routes": [
+        "primary",
+        "secondary",
+        "packages"
+      ]
+    }
+  },
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "arch/airootfs/usr/local/bin/neko-update": "a6a0e3322283eacfcaecf0bcc6a07422e2be28c459717b9405356604e0fe16fc",
+    "arch/airootfs/usr/local/lib/nekoos/apps/99-neko-update.rules": "ac5943f89da8b23aa903bdff48858c1ffda3a21fd719d9ccac9527596738de52",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "d3fed67b4ff83fcace21402c8d49f2095583b332b8d98ca4a33489011333f833",
+    "arch/airootfs/usr/local/lib/nekoos/apps/build.sh": "0bc753c829ecf1f837d3c340f77ed7312733277750a7f83f1e97af2ab7c503b7",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "894a561f599e2b05e068c0c9f19a18250e6402e2032fc894ffe15fee8c5b6fc4",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_store.py": "053d62ef5c3046d2c59513520e02dfa980375d9ffb2e5946c3d9e3c632bc9333",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_window.py": "e1e7c2883336a1337c9ccb3509c716a940b58180ab5bf9701e5d7dda5f307a6d",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "8726494f8bcb5b659d322dd1d86cb049d09a6cfc71fa51d7458f5856f2055815",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "52e688437047affb9196b52a51d4ebced43fb355a551c1d46ea0ab1ffaa6a0b0",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_flatpak.py": "97b31050301785a6f3558e8e15fe6f0d4edab21ddd2345dd41f4d9b125367486",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_managed.py": "5c321ba0c71ee320324c5c65107a50d4a329bc69a007af007a9c1c1e64600a27",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_session.py": "5c10e5c288606e2d9de5bfe7e3f564635da94b4d0b20b894eec97eae72769ff5",
+    "arch/airootfs/usr/local/lib/nekoos/apps/session.desktop": "625e4543c552d4180385e22be242f29a5c886256684bec2c8d18287a36a3aa17",
+    "arch/airootfs/usr/local/lib/nekoos/packages.sh": "78bcfeeec42ffb5be4a0fe5a24d59a7db298855c2a8c645978e0847b46b6706d",
+    "arch/airootfs/usr/share/applications/neko-apps.desktop": "10848210901caf54c03c0a78af1d82505d8936104a03f7447c9bece0dd94c7b8",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch-update.sh": "c09ddeb9ffa42001f1006aada08d7ab0eceb05efb63cebc3c56b3178d9a76641",
+    "scripts/arch.sh": "e4057badfffed7176260a4edf9b6e0b3943df840a112bfdcb9f08931cf003b6b",
+    "tests/fixtures/arch-package-faults.sh": "ff2912f088d5959ae59faa342df6dfa69492111dfc8fb0c539ef42b45293bc28",
+    "tools/arch_boot_test.py": "1f9d0b95fae12c25b9c7994a0545cb0df3dc545c4ad5708903b868ea79334caf",
+    "tools/arch_cache.py": "51b12a89fd822b3c359e961453316ed27c1b49797b93983fda1595571798e236",
+    "tools/arch_disk_test.py": "3c8fa92c6ac957f3f39921f3fb75782ffce617c50530278c053b92e0093dbc44",
+    "tools/arch_package_test.py": "1e1fc9bad605e58ce5b63235ea996b5de9069b30124122eb8e9e8e12f65b9d9b",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_storage.py": "e7ab8b5db88cb0061c65e7a509d665ec72056cd53dfb9b09971cf46b2fa38024",
+    "tools/arch_update.py": "448222bbf19de90c1c2fefca90e5ad8ddb8c80365b115644d193904d06318fc4",
+    "tools/arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a"
+  },
+  "release": {
+    "architecture": "x86_64",
+    "channel": "testing",
+    "databases": {
+      "core": "48984a2b5a339954dc1a7c21bce7ff651b6b0c7747d0545c36ca454bee005a73",
+      "extra": "b2c0d01420d9bc1da17589c622fbf12c49af15d60e54f46cad8f6c307b5497ba"
+    },
+    "format": 1,
+    "snapshot": "2026/10/01"
+  },
+  "result": "passed",
+  "unchanged_sha256_each_trial": {
+    "active": "d3575ea63039fc239c75262c5d01bc8f55e77198f0afe309095af699e74eb7cf",
+    "home": "d662e78d7971412ff006b4cb9ae861ff8fd8032fc44475bb79c22f1ba2751f97"
+  }
+}
