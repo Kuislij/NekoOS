@@ -159,6 +159,13 @@ BIOS/UEFI-проверка перед переключением, явный о�
 MSI, дополнительная DLL, прерывания, ремонт и откат (`--packages`).
 В [№32](docs/windows-desktop.md) проверены двойной щелчок по установщику
 в Thunar, выбор обработчика и управление из меню (`--setup-desktop`).
+В [№83](docs/windows-local.md) проверены незнакомые EXE и MSI на двух
+загрузках Xfce (`--local-files`). В [№84](docs/windows-components.md)
+прошли две версии NoteMath.dll обеих архитектур (`--components`).
+Тестовая DLL не подтверждает поставку сторонних Visual C++ и .NET.
+В [№82](docs/windows-trace.md) сопоставлены 936 событий. В [№90](docs/windows-native.md)
+два тестовых EXE x64 запущены без Wine. В [№91](docs/windows-pair.md)
+есть эталон Windows для проверки двух процессов и настроек.
 В [№75](docs/windows-games.md) проверены установка игры через Setup.exe
 и одно сохранение в папке и меню (`--games`). В №74 после [распаковки](docs/archives.md)
 проверены две сборки собственной игры. Ещё нужны оригинальные экспорты

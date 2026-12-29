@@ -66,42 +66,16 @@ class LocalFiles(unittest.TestCase):
 
     @staticmethod
     def example():
-        # Synthetic rows exercise only the validator, never contribute to a VM report.
-        pinned = local.approved(ROOT)
-        fixture = pinned['fixture']
-        make = lambda name: kit.digest(name.encode())
-        build = dict(controller=pinned['controller'], pinned_at=pinned['pinned_at'], msi_source=make('source'),
-                     installers={arch: make(arch + '-msi') for arch in kit.ARCHES})
-        ref = dict(fixture=fixture, build=build)
-        hashes = pinned['controller']
-        base = dict(sources={f: hashes['compat/windows/runner/' + f] for f in local.runner.SOURCES},
-                    outputs={'neko-win32.exe': {'sha256': make('bridge')}})
-        planner = dict(sources={f: hashes['compat/windows/' + f] for f in local.viewer.SOURCES
-                                if not f.startswith('probes/')}, files={'neko': {'sha256': make('neko')}})
-        installed = {'session.py': hashes[local.HELPERS['session.py']],
-                     'boundary.py': hashes[local.HELPERS['boundary.py']],
-                     'fixture.json': make(json.dumps(ref, indent=2) + '\n'),
-                     'local-enabled': make('NekoOS offline local application test 1\n')}
-        data = dict(schema=1, suite=local.SUITE, boots=['bios', 'uefi'], result='passed',
-                    binaries=fixture['binaries'], packages_sha256=make('lock'), system_sha256=make('disk'),
-                    execution='NekoOS on QEMU, local Wine, network disabled', remote=False, windows_guest='not-tested',
-                    qa_packages={n: sha for n, _, sha in (kit.PACKAGES | kit.DISPLAY_PACKAGES).values()},
-                    reference_sha256=make(json.dumps(ref, ensure_ascii=False, indent=2) + '\n'),
-                    runner={'base': base, 'with_planner': planner, 'local': {'installed': installed}},
-                    events=[], reference_build=build)
-        for i, stage in enumerate(('install', 'reopen')):
-            profiles = {key: make(key) for key in ('x86', 'x64', 'installed', 'other')}
-            edits = []
-            for case, arch, book, before, after in local.EXPECTED[stage]:
-                edits.append(dict(case=case, arch=arch, book=book, before=before, after=after,
-                                  profile=profiles[local.PROFILES[case]], exe=fixture['binaries'][arch]['Leaf.exe'],
-                                  note=make(after), processes=2))
-            data['events'].append(dict(stage=stage, boot=f'00000000-0000-0000-0000-00000000000{i}',
-                profiles=profiles, checks=dict.fromkeys(local.CHECKS[stage], True), previews=list(local.SHOTS[stage]),
-                edits=edits, uid=1000, display=':104', runtime='wine 11.18-1', manual_runtime_settings=0,
-                refusals=[] if i else ['changed_bytes', 'changed_set', 'damaged_msi', 'manifest', 'missing_isolation',
-                                      'missing_package', 'cancel_wizard']))
-        return data
+        return json.loads((ROOT / 'docs/validation/local-guest-2026-12-29.json').read_bytes())
+
+    def test_first_attempt_missing_the_child_is_not_evidence(self):
+        failed = json.loads((ROOT / 'docs/validation/local-guest-first-2026-12-29.json').read_bytes())
+        self.assertEqual(failed['result'], 'failed')
+        self.assertEqual(failed['failure']['steps'][-1], 'NEKO_LOCAL_SHOT wizard')
+        self.assertEqual(failed['binaries'], self.example()['binaries'])
+        self.assertEqual(failed['reference_build']['controller'], self.example()['reference_build']['controller'])
+        with self.assertRaises(RuntimeError):
+            local.verify(failed)
 
     def test_independent_inputs_reboot_negative_cases_child_and_shared_document_are_mandatory(self):
         example = self.example()
