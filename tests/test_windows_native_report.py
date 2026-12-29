@@ -167,7 +167,7 @@ class NativeEvidence(unittest.TestCase):
                     report.read(path)
 
     def test_distributed_sources_and_approved_fingerprints_are_consistent(self):
-        code = (ROOT / 'compat/windows/native/image.rs').read_text(encoding='utf-8')
+        code = (ROOT / 'compat/windows/native/sealed.rs').read_text(encoding='utf-8')
         for digest in report.APPROVED.values():
             self.assertEqual(code.count(digest), 1)
         self.assertEqual(self.ref['fixture']['binaries']['x64'], report.APPROVED)

@@ -1,14 +1,10 @@
 //! File-backed execution of two audited, page-aligned test programs only.
 //! No path to arbitrary PE files, relocation, code generation, DLL loading
 //! or globally registered handler. See docs/windows-native.md for limits.
+use crate::sealed::{APPEND, PAGE, UPPER, View};
 use crate::{formats, win32};
 use sha2::{Digest, Sha256};
 use std::fs::File;
-use std::os::fd::AsRawFd;
-
-const PAGE: usize = 4096;
-const UPPER: &str = "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529";
-const APPEND: &str = "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5";
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Fixture {
@@ -17,13 +13,6 @@ pub enum Fixture {
 }
 
 impl Fixture {
-    pub fn sha256(self) -> &'static str {
-        match self {
-            Self::Stream => UPPER,
-            Self::Document => APPEND,
-        }
-    }
-
     fn entry(self) -> usize {
         match self {
             Self::Stream => 0x1040,
@@ -102,96 +91,16 @@ fn check(bytes: &[u8]) -> Result<(Fixture, Vec<usize>), String> {
 
 pub struct Image {
     pub fixture: Fixture,
-    base: *mut u8,
-    size: usize,
-}
-
-impl Drop for Image {
-    fn drop(&mut self) {
-        // SAFETY: this object exclusively owns the complete file view.
-        unsafe {
-            libc::munmap(self.base.cast(), self.size);
-        }
-    }
+    pub view: View,
 }
 
 impl Image {
     pub fn open(file: &File, contents: &[u8]) -> Result<Self, String> {
         let (fixture, table) = check(contents)?;
-        // The guest supplies an immutable, root-owned file on a read-only
-        // bind mount. Check the same bytes via the same descriptor twice.
-        let size = contents.len();
-        if unsafe { libc::sysconf(libc::_SC_PAGESIZE) } != PAGE as libc::c_long {
-            return Err("requires 4 KiB pages".into());
-        }
-        // SAFETY: file length and immutability were checked by the caller.
-        let ptr = unsafe {
-            libc::mmap(
-                std::ptr::null_mut(),
-                size,
-                libc::PROT_READ,
-                libc::MAP_PRIVATE,
-                file.as_raw_fd(),
-                0,
-            )
-        };
-        if ptr == libc::MAP_FAILED {
-            return Err("could not map read-only QA file".into());
-        }
-        let image = Self {
+        Ok(Self {
             fixture,
-            base: ptr.cast(),
-            size,
-        };
-        if unsafe { std::slice::from_raw_parts(image.base, size) } != contents {
-            return Err("QA file changed".into());
-        }
-
-        // SAFETY: only non-executable private data is writable. The third
-        // page holds the exact 5 or 9 IAT slots. The fourth holds static
-        // program data. Upper has an uninitialised buffer at RVA 0x3000,
-        // so discard the file padding/unused unwind data in that page.
-        // Neither fixture raises exceptions or refers to .pdata.
-        image.protect(2, libc::PROT_READ | libc::PROT_WRITE)?;
-        image.protect(3, libc::PROT_READ | libc::PROT_WRITE)?;
-        unsafe {
-            std::ptr::copy_nonoverlapping(
-                table.as_ptr(),
-                image.base.add(2 * PAGE).cast(),
-                table.len(),
-            );
-            if fixture == Fixture::Stream {
-                image.base.add(3 * PAGE).write_bytes(0, PAGE);
-            }
-        }
-        image.protect(2, libc::PROT_READ)?;
-        image.protect(1, libc::PROT_READ | libc::PROT_EXEC)?;
-        Ok(image)
-    }
-
-    fn protect(&self, page: usize, flags: i32) -> Result<(), String> {
-        if page >= self.size / PAGE || flags & libc::PROT_EXEC != 0 && flags & libc::PROT_WRITE != 0
-        {
-            return Err("invalid page permission".into());
-        }
-        // SAFETY: aligned, inside our own file mapping.
-        if unsafe { libc::mprotect(self.base.add(page * PAGE).cast(), PAGE, flags) } != 0 {
-            return Err("QA file permission change refused".into());
-        }
-        Ok(())
-    }
-
-    pub fn entry_address(&self) -> usize {
-        self.base as usize + self.fixture.entry()
-    }
-
-    pub fn run(self) -> ! {
-        // SAFETY: exact allowlisted .text, Win64 signatures checked against
-        // the two C sources. Both probe_main(void) paths call ExitProcess.
-        // The image stays mapped until the single-use worker exits.
-        let entry: unsafe extern "win64" fn() -> ! =
-            unsafe { std::mem::transmute(self.base.add(self.fixture.entry())) };
-        unsafe { entry() }
+            view: View::open(file, contents, &table)?,
+        })
     }
 }
 

@@ -21,7 +21,7 @@ WORKERS = ('neko-native-qa', 'neko-usage-qa')
 CONTROL = '0181494ddd0e1e80ab02e8bc1767b5ce06a549f1aa867f2933d5b8b37787f7da'
 INPUTS = (['compat/windows/' + name for name in ('Cargo.toml', 'Cargo.lock', 'runner/formats.rs',
                                                    'native/main.rs', 'native/image.rs', 'native/win32.rs',
-                                                   'native/usage.rs')]
+                                                   'native/usage.rs', 'native/sealed.rs')]
           + ['compat/windows/probes/' + name for name in samples.SOURCES]
           + ['tools/' + name for name in ('arch_vm.py', 'arch_windows_kit.py', 'arch_windows_test.py',
                                           'arch_windows_runner.py', 'arch_windows_native.py', 'arch_native_guest.py',
