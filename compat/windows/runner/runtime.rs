@@ -15,9 +15,14 @@ use std::time::{Duration, Instant};
 const WINE: &str = "/usr/bin/wine";
 const BOOT: &str = "/usr/bin/wineboot";
 const BRIDGE: &str = "/usr/local/lib/nekoos/windows/neko-win32.exe";
+const MONO: &str = "wine-11.18-1-mono-11.3.0-1";
 static CANCELLED: AtomicBool = AtomicBool::new(false);
 
 fn select_runtime(request: &str, packages: &[u8]) -> Option<&'static str> {
+    if request == "wine-mono" {
+        return (packages == b"wine 11.18-1\nntsync-autoload 1-1\nwine-mono 11.3.0-1\n")
+            .then_some(MONO);
+    }
     let installed = match packages {
         b"wine 11.17-1\nntsync-autoload 1-1\n" => "wine-11.17-1",
         b"wine 11.18-1\nntsync-autoload 1-1\n" => "wine-11.18-1",
@@ -27,20 +32,51 @@ fn select_runtime(request: &str, packages: &[u8]) -> Option<&'static str> {
 }
 
 fn installed_runtime(request: &str) -> Option<&'static str> {
-    if !matches!(request, "wine" | "wine-11.17-1" | "wine-11.18-1") {
+    if !matches!(
+        request,
+        "wine" | "wine-11.17-1" | "wine-11.18-1" | "wine-mono"
+    ) {
         return None;
+    }
+    let mut args = vec!["-Q", "wine", "ntsync-autoload"];
+    if request == "wine-mono" {
+        args.push("wine-mono");
     }
     let output = Command::new("/usr/bin/pacman")
         .env_clear()
         .env("LC_ALL", "C")
-        .args(["-Q", "wine", "ntsync-autoload"])
+        .args(args)
         .stdin(Stdio::null())
         .output()
         .ok()?;
     if !output.status.success() {
         return None;
     }
-    select_runtime(request, &output.stdout)
+    let selected = select_runtime(request, &output.stdout)?;
+    // Missing files must stop the launch before Wine can initialise a
+    // prefix. This is a presence check after signed package installation.
+    if selected == MONO
+        && !Command::new("/usr/bin/pacman")
+            .env_clear()
+            .env("LC_ALL", "C")
+            .args(["-Qk", "wine-mono"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .status()
+            .ok()?
+            .success()
+    {
+        return None;
+    }
+    Some(selected)
+}
+
+fn overrides(mono: bool) -> &'static str {
+    if mono {
+        "mscoree=b;mshtml,winemenubuilder.exe="
+    } else {
+        "mscoree,mshtml,winemenubuilder.exe="
+    }
 }
 
 // Linux, x86_64. The handler only sets an atomic flag. No I/O inside a signal.
@@ -99,6 +135,7 @@ struct Profile {
     home: PathBuf,
     dir: PathBuf,
     prefix: PathBuf,
+    mono: bool,
     _lock: File,
 }
 
@@ -156,6 +193,7 @@ impl Profile {
             home,
             dir,
             prefix,
+            mono: version == MONO,
             _lock: lock,
         })
     }
@@ -169,7 +207,7 @@ impl Profile {
             .env("LC_ALL", "C.UTF-8")
             .env("WINEPREFIX", &self.prefix)
             .env("WINEDEBUG", "-all")
-            .env("WINEDLLOVERRIDES", "mscoree,mshtml,winemenubuilder.exe=")
+            .env("WINEDLLOVERRIDES", overrides(self.mono))
             .current_dir(cwd);
         for key in ["DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"] {
             if let Some(value) = env::var_os(key) {
@@ -343,6 +381,25 @@ pub fn run_image(mut cfg: Options, reviewed: Option<&[u8]>) -> Result<Outcome, S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mono_is_opt_in_and_bound_to_the_complete_runtime() {
+        let all = b"wine 11.18-1\nntsync-autoload 1-1\nwine-mono 11.3.0-1\n";
+        assert_eq!(select_runtime("wine-mono", all), Some(MONO));
+        assert_eq!(select_runtime("wine", all), None);
+        assert_eq!(
+            select_runtime("wine-mono", b"wine 11.18-1\nntsync-autoload 1-1\n"),
+            None
+        );
+        for item in [
+            "wine 11.17-1\nntsync-autoload 1-1\nwine-mono 11.3.0-1\n",
+            "wine 11.18-1\nntsync-autoload 1-1\nwine-mono 11.3.0-2\n",
+        ] {
+            assert_eq!(select_runtime("wine-mono", item.as_bytes()), None);
+        }
+        assert_eq!(overrides(false), "mscoree,mshtml,winemenubuilder.exe=");
+        assert_eq!(overrides(true), "mscoree=b;mshtml,winemenubuilder.exe=");
+    }
 
     #[test]
     fn reviewed_versions_never_fall_back_to_another_build() {

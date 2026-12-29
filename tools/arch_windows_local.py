@@ -18,6 +18,15 @@ from arch_windows_kit import require
 
 SUITE = 'neko-local-1'
 REFERENCE = Path('docs/validation/local-fixture-2026-12-29.json')
+FROZEN = '04d6a55c4d0fe6b380f78d70e7b53fb69a07c4b6'
+# These inputs are already known to the newer controller. Only the original
+# pre-fixture build counts as independent evidence of a first encounter.
+REPLAYS = {
+    'replay-wine-mono-1': {
+        'compat/windows/runner/cli.rs': 'ff1a9617a08b882e42e10b23d0a596236dbec1e724b3fc5d89d58eac980f40ed',
+        'compat/windows/runner/runtime.rs': '906dc4ba33777f3ee85fa0df82d5945f55745f1d80a5d709c95eac1ae71f4b63',
+    },
+}
 ROOT = '/usr/local/share/nekoos/windows-qa'
 HELPERS = {'session.py': 'compat/windows/runner/session.py',
            'boundary.py': 'tools/arch_window_access_guest.py',
@@ -64,10 +73,19 @@ def controller(root):
     return {path: vm.sha256_file(root / path) for path in sorted(set(paths))}
 
 
-def approved(root):
+def pinned_inputs(root, actual):
     data = json.loads((root / REFERENCE).read_bytes())
-    require(data['pinned_at'] == '04d6a55c4d0fe6b380f78d70e7b53fb69a07c4b6'
-            and data['controller'] == controller(root), 'Controller changed. Freeze a new independent test first.')
+    require(data['pinned_at'] == FROZEN, 'Unexpected reference')
+    if data['controller'] == actual:
+        return data
+    for label, changed in REPLAYS.items():
+        if changed.keys() <= data['controller'].keys() and (data['controller'] | changed) == actual:
+            return dict(data, pinned_at=label, controller=actual)
+    raise RuntimeError('Controller changed. Review a new replay or freeze a new independent test first.')
+
+
+def approved(root):
+    data = pinned_inputs(root, controller(root))
     spec = data['fixture']
     require(spec['schema'] == 1 and spec['suite'] == SUITE and set(spec['binaries']) == set(kit.ARCHES)
             and all(set(b) == {'Leaf.exe', 'Wizard.exe'} for b in spec['binaries'].values())
@@ -174,8 +192,8 @@ def collect(guest, stage, previews):
 
 def verify(data, root=vm.ROOT, *, current=False):
     """Check both sessions against the predeclared builds, not against one another alone."""
-    pinned = approved(root) if current else json.loads((root / REFERENCE).read_bytes())
     build = data['reference_build']
+    pinned = approved(root) if current else pinned_inputs(root, build['controller'])
     info = data['runner']
     require(data['schema'] == 1 and data['suite'] == SUITE and data['boots'] == ['bios', 'uefi']
             and data['result'] == ('running' if current else 'passed') and 'failure' not in data

@@ -55,6 +55,23 @@ class LocalFiles(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'Unexpected executable'):
                 local.prepare_images(src, path)
 
+    def test_replay_does_not_replace_the_frozen_controller(self):
+        baseline = self.example()['reference_build']
+        self.assertEqual(local.pinned_inputs(ROOT, baseline['controller'])['pinned_at'], local.FROZEN)
+        current = local.approved(ROOT)
+        self.assertEqual(current['pinned_at'], 'replay-wine-mono-1')
+        changed = {p for p, sha in current['controller'].items() if baseline['controller'][p] != sha}
+        self.assertEqual(changed, {'compat/windows/runner/runtime.rs', 'compat/windows/runner/cli.rs'})
+        invalid = dict(current['controller'])
+        invalid['compat/windows/runner/main.rs'] = '0' * 64
+        with self.assertRaises(RuntimeError):
+            local.pinned_inputs(ROOT, invalid)
+        for field in ('controller', 'pinned_at'):
+            data = self.example()
+            data['reference_build'][field] = current[field]
+            with self.assertRaises(RuntimeError):
+                local.verify(data)
+
     def test_frozen_sources_match_both_runner_inputs(self):
         files = local.approved(ROOT)['controller']
         self.assertIn('compat/windows/runner/local.rs', files)
