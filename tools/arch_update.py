@@ -224,12 +224,14 @@ def standalone(path):
     return info
 
 
-def clone(source, destination, source_format='qcow2'):
+def clone(source, destination, source_format='qcow2', *, compact=False):
     if os.path.lexists(destination):
         raise RuntimeError('Refusing to overwrite a generation')
     vm.safe_regular(source)
     vm.safe_directory(destination.parent)
-    subprocess.run(['qemu-img', 'convert', '-f', source_format, '-O', 'qcow2', str(source), str(destination)], check=True)
+    options = ['-c', '-o', 'compression_type=zstd'] if compact else []
+    subprocess.run(['qemu-img', 'convert', '-f', source_format, '-O', 'qcow2', *options,
+                    str(source), str(destination)], check=True)
     destination.chmod(0o600)
     standalone(destination)
 
