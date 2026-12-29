@@ -394,6 +394,19 @@ def describe(report):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     sub = parser.add_subparsers(dest='operation', required=True)
+    catalog = sub.add_parser('catalog', allow_abbrev=False,
+                             help='Measure real GTK frames, plan queries and memory during rapid navigation')
+    catalog.add_argument('--tag', required=True)
+    catalog.add_argument('--pairs', type=int, default=6)
+    comparison = catalog.add_mutually_exclusive_group()
+    comparison.add_argument('--compare', action='store_true')
+    comparison.add_argument('--compare-owner', action='store_true', help='try one owner/version query in QA')
+    catalog.add_argument('--timeout', type=int, default=1800)
+    review = sub.add_parser('catalog-report', allow_abbrev=False,
+                            help='Verify saved GTK frames, per-stage counters and paired catalog results')
+    review.add_argument('report', type=Path)
+    review.add_argument('--check-sources', action='store_true')
+    review.add_argument('--json', action='store_true')
     sub.add_parser('storage').add_argument('--json', action='store_true')
     peak_cmd = sub.add_parser('peak', allow_abbrev=False)
     peak_cmd.add_argument('job', choices=sorted(JOBS))
@@ -434,6 +447,9 @@ def main(argv=None):
         comparison.add_argument('--component', choices=('all', 'boot', 'applications', 'idle', 'latency'), default='all')
         comparison.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
+    if args.operation == 'catalog-report':
+        import arch_catalog_report
+        return arch_catalog_report.main(args)
     if args.operation == 'session-report':
         import arch_session_report
         return arch_session_report.main(args)
@@ -449,6 +465,10 @@ def main(argv=None):
     if args.operation == 'session':
         import arch_session
         arch_session.main(args)
+        return 0
+    if args.operation == 'catalog':
+        import arch_catalog_speed
+        arch_catalog_speed.main(args)
         return 0
     if args.operation in ('desktop', 'latency', 'countdown'):
         import arch_benchmark

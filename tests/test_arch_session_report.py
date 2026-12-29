@@ -105,7 +105,7 @@ class SessionReport(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Повторяющееся'):
             report.inspect(self.path)
         self.path.write_text(json.dumps(example()))
-        with patch.object(report.subprocess, 'check_output', return_value=b'unexpected file') as read:
+        with patch('arch_report.subprocess.check_output', return_value=b'unexpected file') as read:
             with self.assertRaisesRegex(ValueError, 'входной файл'):
                 report.inspect(self.path, True)
             self.assertEqual(read.call_count, 1)

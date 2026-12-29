@@ -44,6 +44,19 @@ focus_class() {
 viewer() {
     focus_title 'Ristretto — Приложения NekoOS'
 }
+check_pin() {
+    neko-apps plan org.xfce.ristretto --json --desktop | python3 -IB -c '
+import json, sys
+data = json.load(sys.stdin)
+pin = data["pin"]
+choice = data["selected"]
+assert (choice["provider"], choice["package"], choice["package_version"]) == ("arch", "ristretto", "0.14.0-1")
+assert bool(pin) == (sys.argv[1] == "yes")
+if pin:
+    assert pin["id"] == data["id"]
+    assert all(value == choice[key] for key, value in pin.items() if key not in ("id", "format"))
+' "$1"
+}
 plan_window() {
     key ctrl+i
     focus_title 'Подтверждение — Приложения NekoOS'
@@ -78,6 +91,52 @@ sleep 1
 key ctrl+f
 xdotool type --delay 80 'ristretto'
 viewer
+'''
+
+EMPTY = r'''
+key ctrl+f
+xdotool type --delay 20 'neko-no-matches'
+key ctrl+p ctrl+i
+test "$(xdotool getactivewindow getwindowname)" = 'Приложения NekoOS'
+key ctrl+3
+focus_title 'Обновления — Приложения NekoOS'
+key ctrl+1
+test "$(xdotool getactivewindow getwindowname)" = 'Приложения NekoOS'
+key ctrl+f
+xdotool type --delay 20 'ristretto'
+viewer
+check_pin no
+test ! -e /usr/bin/ristretto
+'''
+
+PIN = r'''
+check_pin no
+key ctrl+p
+focus_title 'Закрепить сборку — Приложения NekoOS'
+key Return
+viewer
+check_pin no
+key ctrl+p
+focus_title 'Закрепить сборку — Приложения NekoOS'
+accept_plan
+viewer
+check_pin yes
+test ! -e /usr/bin/ristretto
+'''
+
+UNPIN = r'''
+check_pin yes
+key ctrl+p
+focus_title 'Снять закрепление — Приложения NekoOS'
+key Escape
+viewer
+check_pin yes
+key ctrl+p
+focus_title 'Снять закрепление — Приложения NekoOS'
+accept_plan
+viewer
+check_pin no
+test ! -e /usr/bin/ristretto
 '''
 
 CANCEL = r'''
@@ -174,6 +233,8 @@ pkaction --action-id org.nekoos.apps.remove
         vm.check_network(guest, strict=True)
     stage('launch', LAUNCH)
     if name == 'offline':
+        stage('empty', EMPTY)
+
         def hardware(*keys):
             for key in keys:
                 guest.qmp.key(key)
@@ -189,18 +250,22 @@ pkaction --action-id org.nekoos.apps.remove
         stage('russian_shortcut', "focus_title 'Подтверждение — Приложения NekoOS'\n")
         hardware('esc', 'alt-shift')
         stage('english', 'viewer\n')
+        stage('pinned', PIN, True)
         stage('preview', CANCEL, True)
         stage('offline', OFFLINE, True)
         stage('updates', AFTER, True)
     elif name == 'install':
+        stage('saved_choice', 'check_pin yes\n')
         stage('plan', 'plan_window\n', True)
         stage('cancel', 'key Escape\nviewer\n')
         stage('installed', INSTALL, True)
+        stage('installed_choice', 'check_pin yes\n')
         stage('opened', OPEN)
     else:
         stage('repeat', OPEN)
         stage('declined', CANCEL_AUTH)
         stage('removed', REMOVE, True)
+        stage('unpinned', UNPIN, True)
     guest.check(UI + 'wmctrl -xc Neko-apps-gtk\n', 'NEKO_CENTER_CLOSED')
 
 
@@ -250,7 +315,9 @@ def run(timeout):
         raise RuntimeError('App Center base image changed')
     data.update(result='passed', viewer='ristretto 0.14.0-1', preflight_cancel=True, offline_retry=True,
                 polkit_approved=True, polkit_cancelled=True, installed_filter=True, launched_before_and_after_reboot=True,
-                updates_page=True, restored_packages=True, user_document_preserved=True,
+                updates_page=True, empty_filter_no_actions=True, restored_packages=True, user_document_preserved=True,
+                pin={'id': 'org.xfce.ristretto', 'provider': 'arch', 'version': '0.14.0-1',
+                     'default_cancel': True, 'after_install': True, 'after_remove': True, 'unpin': True},
                 physical_keyboard_search=['ristretto', 'текст', 'фото'], shortcuts_in_russian=True)
     save()
     print('NEKO_CENTER_PASSED')

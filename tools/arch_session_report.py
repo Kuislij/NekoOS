@@ -1,12 +1,10 @@
 """Replay a session series offline. A valid measurement can still rule out an optimization."""
-import hashlib
 import json
 import re
-import subprocess
 
 import arch_compare as limits
 import arch_session as session
-import arch_vm as vm
+from arch_report import replay, require, same, verify_blob
 
 STATUS = {'gain': 'устойчивый выигрыш', 'review': 'нужен повтор',
           'blocked': 'не применять', 'exploratory': 'предварительный замер'}
@@ -15,25 +13,8 @@ COLUMNS = ('input_ms', 'folder_ms', 'loaded_input_p95_ms', 'loaded_document_ms',
            'recovered_input_p95_ms', 'recovered_document_ms')
 
 
-def require(ok, message):
-    if not ok:
-        raise ValueError(message)
-
-
-def object_fields(items):
-    result = dict(items)
-    require(len(items) == len(result), 'Повторяющееся поле в отчёте')
-    return result
-
-
 def numeric(value):
     return type(value) in (float, int) and 0 <= value < 2 ** 63
-
-
-def same(left, right):
-    def canonical(value):
-        return json.dumps(value, sort_keys=True, allow_nan=False, separators=(',', ':'))
-    return canonical(left) == canonical(right)
 
 
 def validate(data):
@@ -97,24 +78,11 @@ def validate(data):
 def verify_sources(data):
     """Match the exact Git blobs. Never run or check out code from a report."""
     for name in session.inputs(data['profiles'][-1]):
-        ref = data['commit'] + ':' + name
-        raw = subprocess.check_output(['git', 'cat-file', 'blob', ref], cwd=vm.ROOT,
-                                      stderr=subprocess.DEVNULL, timeout=15)
-        require(hashlib.sha256(raw).hexdigest() == data['inputs_sha256'][name],
-                f'Не совпадает входной файл {name}')
+        verify_blob(data['commit'], name, data['inputs_sha256'][name])
 
 
 def inspect(path, check_sources=False):
-    try:
-        require(vm.safe_regular(path).st_size <= 16 * 1024**2, 'Слишком большой файл измерений')
-        raw = vm.read_regular(path)
-        data = json.loads(raw, object_pairs_hook=object_fields)
-        result = validate(data)
-        if check_sources:
-            verify_sources(data)
-        return dict(report_sha256=hashlib.sha256(raw).hexdigest(), checked_git=check_sources, **result)
-    except (AttributeError, IndexError, KeyError, TypeError, RecursionError, OverflowError) as error:
-        raise ValueError('Неверная структура отчёта о входе') from error
+    return replay(path, validate, verify_sources, check_sources)
 
 
 def describe(result):

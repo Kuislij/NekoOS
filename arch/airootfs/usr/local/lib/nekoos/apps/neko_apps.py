@@ -450,6 +450,16 @@ def preference(catalog, identity, operation, **options):
         return result
 
 
+def launcher_owner(path, package, version):
+    """Recheck the exact installed version and the owner on every use."""
+    for args, expected in ((['-Q', '--', package], package + ' ' + version),
+                           (['-Qqo', '--', str(path)], package)):
+        result = subprocess.run(['/usr/bin/pacman', *args], capture_output=True, text=True, timeout=5)
+        if result.returncode or result.stdout.strip() != expected:
+            return False
+    return True
+
+
 def installed_launcher(record):
     """Only allow packaged system launchers, independent of user-supplied desktop overrides."""
     spec = LAUNCHERS.get(record['id'])
@@ -464,11 +474,8 @@ def installed_launcher(record):
         info = path.lstat()
         if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
             return None
-        for args, expected in ((['-Q', '--', package], package + ' ' + variant['package_version']),
-                               (['-Qqo', '--', str(path)], package)):
-            result = subprocess.run(['/usr/bin/pacman', *args], capture_output=True, text=True, timeout=5)
-            if result.returncode or result.stdout.strip() != expected:
-                return None
+        if not launcher_owner(path, package, variant['package_version']):
+            return None
     except (OSError, subprocess.SubprocessError):
         return None
     return path

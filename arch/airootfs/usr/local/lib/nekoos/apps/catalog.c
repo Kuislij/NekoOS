@@ -14,7 +14,9 @@ typedef struct {
     GtkWidget *status, *details, *action, *stack, *open;
     json_t *record;
     const char *identity;
-    guint serial, page;
+    GStrv terms;
+    guint serial, page, pending_plan;
+    gint64 last_selection;
     gboolean changing, rebuilding, managed, compact;
 } Catalog;
 
@@ -64,6 +66,7 @@ static const char *icon_name(const char *app) {
 static void request(const char *operation);
 
 static void clear_record(void) {
+    g_clear_handle_id(&ui.pending_plan, g_source_remove);
     json_decref(ui.record);
     ui.record = NULL;
     gtk_window_set_title(GTK_WINDOW(ui.window), WINDOW_TITLE);
@@ -89,14 +92,12 @@ static void show_error(const char *message) {
     g_printerr("%s\n", message);
 }
 
-static gboolean filter_matches(GtkListBoxRow *row, gpointer data) {
+static gboolean filter_matches(GtkListBoxRow *row, gpointer unused) {
+    (void)unused;
     if (ui.page == 1 && !g_object_get_data(G_OBJECT(row), "installed")) return FALSE;
     const char *haystack = g_object_get_data(G_OBJECT(row), "terms");
-    const char *query = gtk_entry_get_text(GTK_ENTRY(data));
-    g_autofree char *normalized = g_utf8_casefold(query, -1);
-    g_auto(GStrv) words = g_strsplit_set(normalized, " \t\n", -1);
-    for (gsize n = 0; words[n]; n++)
-        if (*words[n] && !g_strstr_len(haystack, -1, words[n])) return FALSE;
+    for (gsize n = 0; ui.terms && ui.terms[n]; n++)
+        if (*ui.terms[n] && !g_strstr_len(haystack, -1, ui.terms[n])) return FALSE;
     return TRUE;
 }
 
@@ -122,6 +123,25 @@ static void search_changed(void) {
     gtk_stack_set_visible_child_name(GTK_STACK(ui.stack), "empty");
 }
 
+static void edited(GtkEditable *entry, gpointer unused) {
+    (void)unused;
+    /* A delayed search signal leaves the previous card actionable while the
+     * new text is already visible. Filter locally in this event, splitting
+     * the query once for all rows. Only the read-only plan may wait. */
+    g_autofree char *query = g_utf8_casefold(gtk_entry_get_text(GTK_ENTRY(entry)), -1);
+    g_strfreev(ui.terms);
+    ui.terms = g_strsplit_set(query, " \t\n", -1);
+    search_changed();
+}
+
+static gboolean plan_after_selection(gpointer token) {
+    ui.pending_plan = 0;
+    if (GPOINTER_TO_UINT(token) == ui.serial && ui.identity && ui.page != 2 &&
+        !ui.changing && !ui.rebuilding)
+        request("plan");
+    return G_SOURCE_REMOVE;
+}
+
 static void selected(GtkListBox *list, GtkListBoxRow *row, gpointer unused) {
     (void)list;
     (void)unused;
@@ -134,7 +154,16 @@ static void selected(GtkListBox *list, GtkListBoxRow *row, gpointer unused) {
     gtk_label_set_text(GTK_LABEL(ui.title), g_object_get_data(G_OBJECT(row), "name"));
     gtk_label_set_text(GTK_LABEL(ui.subtitle), g_object_get_data(G_OBJECT(row), "summary"));
     gtk_image_set_from_icon_name(GTK_IMAGE(ui.icon), icon_name(ui.identity), GTK_ICON_SIZE_DIALOG);
-    request("plan");
+    /* Ordinary clicks start immediately. During rapid navigation, invalidate
+     * the previous card now and ask for the last row once movement stops.
+     * Never delay a mutation or reuse a previous user's plan. */
+    gint64 now = g_get_monotonic_time();
+    gboolean rapid = ui.last_selection && now - ui.last_selection < 150 * G_TIME_SPAN_MILLISECOND;
+    ui.last_selection = now;
+    if (rapid)
+        ui.pending_plan = g_timeout_add(90, plan_after_selection, GUINT_TO_POINTER(ui.serial));
+    else
+        request("plan");
 }
 
 static void append_row(json_t *app) {
@@ -204,7 +233,7 @@ static void display_overview(json_t *response) {
     if (ui.page == 2) {
         gtk_window_set_title(GTK_WINDOW(ui.window), "Обновления — " WINDOW_TITLE);
         gtk_stack_set_visible_child_name(GTK_STACK(ui.stack), "updates");
-    } else if (wanted && filter_matches(wanted, ui.search)) {
+    } else if (wanted && filter_matches(wanted, NULL)) {
         gtk_list_box_select_row(GTK_LIST_BOX(ui.list), wanted);
         if (!ui.identity) selected(GTK_LIST_BOX(ui.list), wanted, NULL);
     } else search_changed();
@@ -420,7 +449,7 @@ static void package_dialog(void) {
 }
 
 static void confirm(void) {
-    if (!ui.record || ui.changing) return;
+    if (!ui.record || !ui.identity || ui.page == 2 || ui.changing) return;
     json_t *pin = json_object_get(ui.record, "pin");
     gboolean saved = json_is_object(pin);
     json_t *choice = saved ? pin : json_object_get(ui.record, "selected");
@@ -428,12 +457,15 @@ static void confirm(void) {
     GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(ui.window), GTK_DIALOG_MODAL,
         GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE, "%s %s?", saved ? "Снять закрепление" : "Закрепить",
         field(ui.record, "name"));
+    gtk_window_set_title(GTK_WINDOW(dialog), saved ? "Снять закрепление — " WINDOW_TITLE
+                                                  : "Закрепить сборку — " WINDOW_TITLE);
     gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dialog),
         "%s / %s %s\n\nИзменится только ваш выбор источника и версии. Установленные программы и файлы сохранятся.",
         field(choice, "provider"), field(choice, "package"), field(choice, "package_version"));
     gtk_dialog_add_buttons(GTK_DIALOG(dialog), "Отмена", GTK_RESPONSE_CANCEL,
                            saved ? "Снять" : "Закрепить", GTK_RESPONSE_ACCEPT, NULL);
     gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_CANCEL);
+    gtk_widget_grab_focus(gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog), GTK_RESPONSE_CANCEL));
     guint token = ui.serial;
     int response = gtk_dialog_run(GTK_DIALOG(dialog));
     gtk_widget_destroy(dialog);
@@ -452,11 +484,16 @@ static void switch_page(GtkToggleButton *button, gpointer data) {
         gtk_window_set_title(GTK_WINDOW(ui.window), "Обновления — " WINDOW_TITLE);
         gtk_stack_set_visible_child_name(GTK_STACK(ui.stack), "updates");
         /* Newly pinned versions can block the managed upgrade. */
-        if (ui.managed) {
+        /* Until the very first overview arrives, we do not even know the
+         * VM type. Switching pages must not drop that request forever. */
+        if (ui.managed || !ui.ticket) {
             gtk_label_set_text(GTK_LABEL(ui.updates), "Проверяю установленные и закреплённые версии…");
             request("overview");
         }
-    } else search_changed();
+    } else {
+        if (!ui.identity) gtk_window_set_title(GTK_WINDOW(ui.window), WINDOW_TITLE);
+        search_changed();
+    }
 }
 
 static GtkWidget *sidebar(void) {
@@ -478,14 +515,14 @@ static GtkWidget *sidebar(void) {
     pack(bar, ui.search, FALSE);
     ui.list = gtk_list_box_new();
     gtk_list_box_set_selection_mode(GTK_LIST_BOX(ui.list), GTK_SELECTION_SINGLE);
-    gtk_list_box_set_filter_func(GTK_LIST_BOX(ui.list), filter_matches, ui.search, NULL);
+    gtk_list_box_set_filter_func(GTK_LIST_BOX(ui.list), filter_matches, NULL, NULL);
     pack(bar, scroll(ui.list), TRUE);
     if (!ui.compact) pack(bar, label("NekoOS   /   Arch", "app-name"), FALSE);
     ui.target = label("Загрузка…", "dim-label");
     if (ui.compact) gtk_label_set_max_width_chars(GTK_LABEL(ui.target), 19);
     if (ui.compact) gtk_widget_set_no_show_all(ui.target, TRUE);
     pack(bar, ui.target, FALSE);
-    g_signal_connect(ui.search, "search-changed", G_CALLBACK(search_changed), NULL);
+    g_signal_connect(ui.search, "changed", G_CALLBACK(edited), NULL);
     g_signal_connect(ui.list, "row-selected", G_CALLBACK(selected), NULL);
     return bar;
 }
@@ -537,7 +574,7 @@ static GtkWidget *detail(void) {
     pack(view, gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE);
     GtkWidget *actions = box(GTK_ORIENTATION_HORIZONTAL, 14, 0);
     ui.action = gtk_button_new_with_label("Закрепить сборку");
-    gtk_widget_set_tooltip_text(ui.action, "Сохраняет выбор версии без установки");
+    gtk_widget_set_tooltip_text(ui.action, "Сохраняет выбор версии без установки   Ctrl+P");
     gtk_widget_set_sensitive(ui.action, FALSE);
     pack(actions, ui.action, FALSE);
     pack(actions, label("", NULL), TRUE);
@@ -598,6 +635,10 @@ static gboolean key_pressed(GtkWidget *widget, GdkEventKey *event, gpointer unus
     }
     if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_i) {
         package_dialog();
+        return TRUE;
+    }
+    if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_p) {
+        if (gtk_widget_is_sensitive(ui.action)) confirm();
         return TRUE;
     }
     if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_s) {
@@ -707,6 +748,8 @@ int main(int argc, char **argv) {
     gtk_widget_grab_focus(ui.search);
     request("overview");
     gtk_main();
+    g_clear_handle_id(&ui.pending_plan, g_source_remove);
+    g_strfreev(ui.terms);
     g_free(ui.ticket);
     json_decref(ui.record);
     return 0;
