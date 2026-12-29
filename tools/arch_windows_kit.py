@@ -62,7 +62,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def check_pe(data, arch, name):
+def check_pe(data, arch, name, *, gui_setup=False):
     """Sanity check for our pinned PE fixtures, not a general executable loader."""
     require(len(data) >= 64 and data[:2] == b'MZ' and arch in ARCHES, 'Not a supported DOS/PE header')
     offset, = struct.unpack_from('<I', data, 60)
@@ -74,7 +74,8 @@ def check_pe(data, arch, name):
     require((machine, magic) == ARCHES[arch] and flags & 2 and not flags & 0x2000, 'Unexpected PE target')
     require(0 < sections <= 96 and header >= 72 and offset + 24 + header + sections * 40 <= len(data),
             'Truncated PE section table')
-    require(subsystem == (3 if name in ('Probe.exe', 'Setup.exe') else 2), 'Unexpected PE subsystem')
+    console = name == 'Probe.exe' or (name == 'Setup.exe' and not gui_setup)
+    require(subsystem == (3 if console else 2), 'Unexpected PE subsystem')
 
 
 def programs(kit, dest, root=vm.ROOT):

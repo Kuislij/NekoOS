@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "environment": "windows-host",
+  "build": "10.0.26300.0",
+  "architecture": "X64",
+  "display": "hidden Win32 events and GDI memory surface",
+  "fixture": {
+    "schema": 1,
+    "suite": "neko-lantern-1",
+    "compiler": "19.44.35228.0",
+    "sdk": "10.0.26100.0",
+    "sources": {
+      "fixture.h": "38d2f41604ec03813867694f9ba02cc920e6e90a91f0fdaae6812f84bd2440a2",
+      "games/lantern.c": "804c64c4e1afaf9f4e875efebb67970f78fa0e506c1cad00eb6678b3af77227f",
+      "games/install.c": "f5297945e1b3b5002e97f234b1b4c7387199b4686ee4f998970cddbb3554ac62"
+    },
+    "binaries": {
+      "x86": {
+        "Game.exe": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241",
+        "Setup.exe": "9c4913395b0dbd94a92cb91bc77021cf321c07b906c0ed918b8538d89b3b9b6a"
+      },
+      "x64": {
+        "Game.exe": "61222dead630e1d3c51980583c50d22b43d5ff6005599538a39a45f893fb49f0",
+        "Setup.exe": "44e824a848b560e256f7b4c85d84631bcf8cbe6fe82d579481cc56f390f98daa"
+      }
+    }
+  },
+  "samples": {
+    "x86": {
+      "portable-first": {
+        "exit": 0,
+        "argument": "--first",
+        "save_sha256": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a"
+      },
+      "portable-second": {
+        "exit": 0,
+        "argument": "--second",
+        "save_sha256": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40"
+      },
+      "portable-reopen": {
+        "exit": 0,
+        "argument": "--verify",
+        "save_sha256": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40"
+      },
+      "missing-part": {
+        "exit": 2,
+        "argument": "--install"
+      },
+      "cancel": {
+        "exit": 1223,
+        "argument": "--cancel"
+      },
+      "install": {
+        "exit": 0,
+        "argument": "--install"
+      },
+      "installed-first": {
+        "exit": 0,
+        "argument": "--first",
+        "save_sha256": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a"
+      },
+      "installed-second": {
+        "exit": 0,
+        "argument": "--second",
+        "save_sha256": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40"
+      },
+      "installed-reopen": {
+        "exit": 0,
+        "argument": "--verify",
+        "save_sha256": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40"
+      }
+    },
+    "x64": {
+      "portable-first": {
+        "exit": 0,
+        "argument": "--first",
+        "save_sha256": "4ca9f8d00dc1742f1840c3ab5050a5d0f1526e7912719dab44db2c44502c8cd4"
+      },
+      "portable-second": {
+        "exit": 0,
+        "argument": "--second",
+        "save_sha256": "4105df711ed96a932329ccc38ecc2313c6ad238297a0dd41a88d2f6a78581274"
+      },
+      "portable-reopen": {
+        "exit": 0,
+        "argument": "--verify",
+        "save_sha256": "4105df711ed96a932329ccc38ecc2313c6ad238297a0dd41a88d2f6a78581274"
+      },
+      "missing-part": {
+        "exit": 2,
+        "argument": "--install"
+      },
+      "cancel": {
+        "exit": 1223,
+        "argument": "--cancel"
+      },
+      "install": {
+        "exit": 0,
+        "argument": "--install"
+      },
+      "installed-first": {
+        "exit": 0,
+        "argument": "--first",
+        "save_sha256": "4ca9f8d00dc1742f1840c3ab5050a5d0f1526e7912719dab44db2c44502c8cd4"
+      },
+      "installed-second": {
+        "exit": 0,
+        "argument": "--second",
+        "save_sha256": "4105df711ed96a932329ccc38ecc2313c6ad238297a0dd41a88d2f6a78581274"
+      },
+      "installed-reopen": {
+        "exit": 0,
+        "argument": "--verify",
+        "save_sha256": "4105df711ed96a932329ccc38ecc2313c6ad238297a0dd41a88d2f6a78581274"
+      }
+    }
+  },
+  "result": "passed"
+}

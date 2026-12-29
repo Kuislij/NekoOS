@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $OutputDirectory,
+    [switch] $Games,
     [string] $SourceDirectory = "$PSScriptRoot\..\compat\windows\probes",
     [string] $Msvc = "$env:ProgramFiles\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207",
     [string] $Sdk = "${env:ProgramFiles(x86)}\Windows Kits\10",
@@ -19,13 +20,19 @@ foreach ($name in 'PATH','INCLUDE','LIB','CL','_CL_','LINK','_LINK_','TEMP','TMP
 }
 $report = [ordered]@{
     schema = 1
-    suite = 'neko-win32-1'
+    suite = $(if ($Games) { 'neko-lantern-1' } else { 'neko-win32-1' })
     compiler = (Get-Item -LiteralPath "$Msvc\bin\Hostx64\x64\cl.exe").VersionInfo.FileVersion
     sdk = $SdkVersion
     sources = [ordered]@{}
     binaries = [ordered]@{}
 }
-foreach ($name in 'fixture.h','console.c','editor.c','game.c','setup.c') {
+$files = if ($Games) {
+    [ordered]@{ 'Game'='games/lantern'; 'Setup'='games/install' }
+} else {
+    [ordered]@{ 'Probe'='console'; 'NekoPad'='editor'; 'NekoPad2'='editor'; 'Game'='game'; 'Setup'='setup' }
+}
+$sources = @('fixture.h') + @($files.Values | Select-Object -Unique | ForEach-Object { "$_.c" })
+foreach ($name in $sources) {
     $report.sources[$name] = (Get-FileHash -LiteralPath "$source\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 try {
@@ -40,7 +47,6 @@ try {
         $out = "$base\$arch"
         [void] (New-Item -ItemType Directory -Path "$out\kit")
         $report.binaries[$arch] = [ordered]@{}
-        $files = [ordered]@{ 'Probe'='console'; 'NekoPad'='editor'; 'NekoPad2'='editor'; 'Game'='game'; 'Setup'='setup' }
         foreach ($name in $files.Keys) {
             $inputFile = "$source\$($files[$name]).c"
             $exe = "$out\kit\$name.exe"
