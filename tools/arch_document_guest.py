@@ -197,9 +197,12 @@ def exercise(phase):
         print('NEKO_DOCUMENT_CHECKS ' + json.dumps(checks), flush=True)
         FOLDER.mkdir(mode=0o700)
         FIRST.write_text('начало')
-        subprocess.run(['xdg-mime', 'default', ENTRY.name, 'text/plain'], check=True, timeout=12)
-        require(subprocess.check_output(['xdg-mime', 'query', 'default', 'text/plain']).decode().strip() == ENTRY.name,
-                'QA text handler did not register')
+        # Match Thunar's GIO association on the base desktop, before optional xdg-utils.
+        mime = ['gio', 'mime', 'text/plain']
+        subprocess.run([*mime, ENTRY.name], check=True, timeout=12)
+        association = subprocess.check_output(mime, env=dict(os.environ, LC_ALL='C.UTF-8'),
+                                              text=True, timeout=12).splitlines()
+        require(association and association[0].endswith(': ' + ENTRY.name), 'QA text handler did not register')
         launch(FIRST, 'thunar')
         key('Escape')
         require(finish('cancelled') == dict(result='cancelled') and FIRST.read_text() == 'начало', 'Cancel failed')
