@@ -1,0 +1,125 @@
+"""The offline media and the irreversible part of the preview have fixed inputs."""
+import copy
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch, call
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+DESKTOP = ROOT / 'compat/windows/desktop'
+sys.path[:0] = [str(ROOT / 'tools'), str(DESKTOP)]
+import windows_preview_bundle as bundle
+import panel
+
+
+PLAN = '\n'.join(['state=disabled', 'bytes=1000', 'installed=5000', 'needed=6000',
+                  'available=7000', 'release=' + 'a' * 64, 'ticket=' + 'b' * 64])
+HANDLERS = 'version=987:123\n' + ''.join(f'{name}=false\n' for name in panel.TYPES)
+
+
+class Panel(unittest.TestCase):
+    def test_strict_controller_response(self):
+        plan = panel.Plan.read(PLAN)
+        self.assertTrue(plan.allowed)
+        self.assertFalse(plan.enabled)
+        self.assertEqual((plan.archive, plan.installed, plan.needed, plan.free), (1000, 5000, 6000, 7000))
+        for changed in [PLAN + '\nstate=enabled', PLAN + '\nextra=foo', PLAN[:-1], PLAN.replace('a' * 64, 'A' * 64),
+                        PLAN.replace('disabled', 'maybe'), PLAN.replace('1000', '-1'), PLAN.replace('5000', '0')]:
+            with self.assertRaises(RuntimeError):
+                panel.Plan.read(changed)
+
+    @patch.object(panel, 'execute')
+    def test_no_consent_or_change_on_insufficient_space(self, execute):
+        with self.assertRaisesRegex(RuntimeError, 'места'):
+            panel.modify(panel.Plan.read(PLAN.replace('7000', '5999')), None)
+        execute.assert_not_called()
+
+    @patch.object(panel, 'execute')
+    def test_install_does_not_make_an_application_the_default(self, execute):
+        choices = panel.Choices('absent', (False, False), False)
+        panel.modify(panel.Plan.read(PLAN), choices)
+        execute.assert_called_once_with(panel.PKEXEC, '--disable-internal-agent', bundle.CONTROL, 'enable', 'b' * 64)
+        choices.change('enable', 'msi')
+        self.assertEqual(execute.call_args, call(panel.DEFAULTS, 'enable', 'msi', 'absent'))
+        with self.assertRaises(RuntimeError):
+            choices.change('enable', 'other')
+
+    @patch.object(panel, 'execute')
+    def test_other_user_preferences_are_never_passed_to_pkexec(self, execute):
+        execute.return_value = HANDLERS.replace('false', 'true', 1)
+        choices = panel.Choices.read()
+        self.assertTrue(choices.selected('exe'))
+        self.assertFalse(choices.selected('msi'))
+        plan = panel.Plan.read(PLAN.replace('disabled', 'enabled'))
+        execute.reset_mock()
+        execute.side_effect = RuntimeError('cancelled')
+        with self.assertRaisesRegex(RuntimeError, 'cancelled'):
+            panel.modify(plan, choices)
+        action = call(panel.PKEXEC, '--disable-internal-agent', bundle.CONTROL, 'disable', 'b' * 64)
+        self.assertEqual(execute.call_args_list, [action])
+        execute.reset_mock()
+        execute.side_effect = ['', RuntimeError('changed')]
+        with self.assertRaisesRegex(RuntimeError, 'удалён'):
+            panel.modify(plan, choices)
+        self.assertEqual(execute.call_args_list, [action, call(panel.DEFAULTS, 'disable', 'both', '987:123')])
+
+    @patch.object(panel, 'execute')
+    def test_an_unreadable_mimeapps_does_not_authorize_an_association(self, execute):
+        execute.side_effect = [PLAN, HANDLERS.replace(':', '/')]
+        plan, choices, warning = panel.inspect()
+        self.assertFalse(plan.enabled)
+        self.assertIsNone(choices)
+        self.assertIn('Xfce', warning)
+
+    def test_distinct_polkit_actions_without_retained_authorization(self):
+        policies = ET.parse(DESKTOP / 'org.nekoos.windows.policy').findall('action')
+        self.assertEqual(len(policies), 2)
+        for action, verb in zip(policies, ['enable', 'disable']):
+            self.assertEqual(action.get('id'), 'org.nekoos.windows.' + verb)
+            self.assertEqual({i.tag: i.text for i in action.find('defaults')}, {
+                'allow_any': 'no', 'allow_inactive': 'no', 'allow_active': 'auth_admin'})
+            self.assertEqual({i.get('key'): i.text for i in action.findall('annotate')}, {
+                'org.freedesktop.policykit.exec.path': bundle.CONTROL,
+                'org.freedesktop.policykit.exec.argv1': verb})
+
+
+class Supply(unittest.TestCase):
+    def test_unreviewed_local_outputs_cannot_be_signed_from_a_self_report(self):
+        original = json.loads((ROOT / bundle.REVIEW).read_bytes())
+        self.assertEqual(original['builds'][0], original['builds'][1])
+        self.assertEqual(original['inputs'], {str(name): bundle.sha(bundle.regular(ROOT / name))
+                                             for name in bundle.build.INPUTS})
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            report = copy.deepcopy(original)
+            for filename in (bundle.build.PKG, bundle.build.SOURCES):
+                payload = b'not the reviewed build'
+                (folder / filename).write_bytes(payload)
+                for build in report['builds']:
+                    build[filename] = dict(bytes=len(payload), sha256=bundle.sha(payload))
+            (folder / 'build.json').write_bytes(bundle.encode(report))
+            with self.assertRaisesRegex(RuntimeError, 'matching builds'):
+                bundle.verify_build(ROOT, folder)
+            (folder / 'build.json').write_bytes(bundle.encode(original))
+            with self.assertRaisesRegex(RuntimeError, 'Changed build output'):
+                bundle.verify_build(ROOT, folder)
+
+    @unittest.skipUnless(shutil.which('rustc'), 'rustc required')
+    def test_plan_and_transaction_guards(self):
+        with tempfile.TemporaryDirectory() as name:
+            binary = Path(name) / 'control'
+            env = dict(os.environ, NEKO_PREVIEW_KEY='d' * 64, NEKO_PREVIEW_SIGNER='A' * 40,
+                       NEKO_PREVIEW_RELEASE='e' * 64)
+            subprocess.run(['rustc', '--edition=2024', '-Dwarnings', '--test', DESKTOP / 'control.rs',
+                            '-o', binary], env=env, check=True, timeout=90)
+            subprocess.run([binary], check=True, timeout=30)
+
+
+if __name__ == '__main__':
+    unittest.main()

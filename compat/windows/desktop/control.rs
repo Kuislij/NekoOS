@@ -1,0 +1,598 @@
+//! Fixed, offline pacman transaction for the disposable Xfce preview.
+//! No caller-supplied paths, URLs, packages, accounts or environment settings.
+use std::env;
+use std::fs::{self, File, OpenOptions};
+use std::io::Write;
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
+use std::path::Path;
+use std::process::{Command, ExitCode, Stdio};
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+const AUTHORITY: &str = "/usr/local/share/nekoos/windows-preview/authority.gpg";
+const RELEASE: &str = "/usr/local/share/nekoos/windows-preview/release.tsv";
+const MEDIA: &str = "/var/cache/nekoos/windows-preview";
+const SERVICE: &str = "/usr/local/lib/nekoos/apps/windows-control";
+const LOCK: &str = "/run/nekoos-apps.lock";
+const OWNED: &str = "/var/lib/nekoos-windows-preview.receipt";
+const MARKER: &str = "/usr/local/share/nekoos/windows/local-enabled";
+const BASE: &str = "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33";
+const KEY: &str = env!("NEKO_PREVIEW_KEY");
+const RELEASE_SHA: &str = env!("NEKO_PREVIEW_RELEASE");
+const SIGNER: &str = env!("NEKO_PREVIEW_SIGNER");
+const MIB: u64 = 1024 * 1024;
+const EXPECTED: [(&str, &str); 8] = [
+    ("neko-windows", "0.1.0-1"),
+    ("ntsync-autoload", "1-1"),
+    ("wine", "11.18-1"),
+    ("xcb-util-image", "0.4.1-3"),
+    ("xcb-util-keysyms", "0.4.1-5"),
+    ("xcb-util-renderutil", "0.3.10-2"),
+    ("xcb-util-wm", "0.4.2-2"),
+    ("xorg-server-xephyr", "21.1.24-1"),
+];
+const WRONG: &str = "Состав системы изменился. Проверьте копию NekoOS.";
+const INVALID: &str = "Проверьте подписанный комплект приложений Windows.";
+const BUSY: &str = "Идёт другая операция с пакетами.";
+const RUNNING: &str = "Закройте приложения Windows во всех сеансах.";
+const STALE: &str = "План изменился. Обновите сведения и повторите выбор.";
+const SPACE: &str = "Недостаточно места для пакетов и рабочего запаса.";
+const PREVIEW: &str = "Доступно только в отдельной проверочной копии NekoOS.";
+
+unsafe extern "C" {
+    fn getuid() -> u32;
+    fn geteuid() -> u32;
+}
+
+fn require(condition: bool, message: &'static str) -> Result<()> {
+    if !condition {
+        return Err(message.into());
+    }
+    Ok(())
+}
+
+fn command(program: &str) -> Command {
+    let mut command = Command::new(format!("/usr/bin/{program}"));
+    command
+        .env_clear()
+        .env("PATH", "/usr/bin")
+        .env("LC_ALL", "C")
+        .env("HOME", "/")
+        .current_dir("/")
+        .stdin(Stdio::null());
+    command
+}
+
+fn read(program: &str, args: &[&str]) -> Result<String> {
+    let out = command(program).args(args).output()?;
+    require(out.status.success(), INVALID)?;
+    Ok(String::from_utf8(out.stdout)?)
+}
+
+fn digest(bytes: &[u8]) -> Result<String> {
+    let mut child = command("sha256sum")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let wrote = child.stdin.take().ok_or(INVALID)?.write_all(bytes);
+    let output = child.wait_with_output()?;
+    wrote?;
+    require(output.status.success(), INVALID)?;
+    let checksum = String::from_utf8(output.stdout)?;
+    Ok(checksum
+        .split_whitespace()
+        .next()
+        .ok_or(INVALID)?
+        .to_owned())
+}
+
+fn directory(path: &Path) -> Result<()> {
+    for parent in path.ancestors() {
+        let stat = parent.symlink_metadata()?;
+        require(
+            stat.is_dir() && stat.uid() == 0 && stat.mode() & 0o022 == 0,
+            INVALID,
+        )?;
+    }
+    Ok(())
+}
+
+fn trusted(path: &str, limit: u64) -> Result<u64> {
+    let p = Path::new(path);
+    directory(p.parent().ok_or(INVALID)?)?;
+    let stat = p.symlink_metadata()?;
+    require(
+        stat.is_file()
+            && stat.nlink() == 1
+            && stat.uid() == 0
+            && stat.mode() & 0o022 == 0
+            && (1..=limit).contains(&stat.len()),
+        INVALID,
+    )?;
+    Ok(stat.len())
+}
+
+fn checked(path: &str, limit: u64, hash: &str) -> Result<u64> {
+    let len = trusted(path, limit)?;
+    let result = read("sha256sum", &["--", path])?;
+    require(result.split_whitespace().next() == Some(hash), INVALID)?;
+    Ok(len)
+}
+
+fn verify(path: &str) -> Result<()> {
+    let sig = format!("{path}.sig");
+    trusted(&sig, 65536)?;
+    let out = read(
+        "gpgv",
+        &["--status-fd=1", "--keyring", AUTHORITY, &sig, path],
+    )?;
+    let mut valid = 0;
+    for line in out.lines() {
+        let fields = line.strip_prefix("[GNUPG:] ").ok_or(INVALID)?;
+        let mut words = fields.split_whitespace();
+        match words.next() {
+            Some("VALIDSIG") => {
+                valid += 1;
+                require(words.next() == Some(SIGNER), INVALID)?;
+            }
+            Some(
+                "EXPKEYSIG" | "EXPSIG" | "REVKEYSIG" | "BADSIG" | "ERRSIG" | "KEYREVOKED"
+                | "KEYEXPIRED",
+            ) => return Err(INVALID.into()),
+            _ => {}
+        }
+    }
+    require(valid == 1, INVALID)
+}
+
+struct Package {
+    path: String,
+    bytes: u64,
+    installed: u64,
+    hash: String,
+    signature: String,
+}
+
+fn sha(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn parse(data: &str) -> Result<Vec<Package>> {
+    let mut packages = Vec::new();
+    require(
+        data.ends_with('\n') && data.lines().count() == EXPECTED.len(),
+        INVALID,
+    )?;
+    for (row, (name, version)) in data.lines().zip(EXPECTED) {
+        let fields: Vec<&str> = row.split('\t').collect();
+        let arch = if name == "ntsync-autoload" {
+            "any"
+        } else {
+            "x86_64"
+        };
+        let file = format!("{name}-{version}-{arch}.pkg.tar.zst");
+        require(
+            fields.len() == 7
+                && fields[0] == name
+                && fields[1] == version
+                && fields[2] == file
+                && sha(fields[5])
+                && sha(fields[6]),
+            INVALID,
+        )?;
+        let bytes = fields[3].parse()?;
+        let installed = fields[4].parse()?;
+        require(
+            (1..=128 * MIB).contains(&bytes) && (1..=2048 * MIB).contains(&installed),
+            INVALID,
+        )?;
+        packages.push(Package {
+            path: format!("{MEDIA}/{file}"),
+            bytes,
+            installed,
+            hash: fields[5].into(),
+            signature: fields[6].into(),
+        });
+    }
+    Ok(packages)
+}
+
+fn classify(listing: &str, expected_base: &str) -> Result<bool> {
+    let mut base = String::new();
+    let mut seen = [false; EXPECTED.len()];
+    for line in listing.split_inclusive('\n') {
+        let (name, version) = line
+            .strip_suffix('\n')
+            .and_then(|row| row.split_once(' '))
+            .ok_or(WRONG)?;
+        if let Some(i) = EXPECTED.iter().position(|(id, _)| name == *id) {
+            require(!seen[i] && version == EXPECTED[i].1, WRONG)?;
+            seen[i] = true;
+        } else {
+            base.push_str(line);
+        }
+    }
+    require(
+        seen.iter().all(|&value| value == seen[0]) && digest(base.as_bytes())? == expected_base,
+        WRONG,
+    )?;
+    Ok(seen[0])
+}
+
+fn exists(name: &str) -> Result<bool> {
+    match fs::symlink_metadata(name) {
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(err) => Err(err.into()),
+        Ok(_) => Ok(true),
+    }
+}
+
+fn environment() -> Result<()> {
+    require(env::current_exe()? == Path::new(SERVICE), PREVIEW)?;
+    trusted(SERVICE, 8 * MIB)?;
+    let os = fs::read_to_string("/etc/os-release")?;
+    require(
+        os.lines().any(|s| s == "ID=nekoos")
+            && os.lines().any(|s| s == "BUILD_ID=arch-desktop-dev")
+            && matches!(
+                read("systemd-detect-virt", &["--vm"])?.trim(),
+                "kvm" | "qemu"
+            )
+            && read("findmnt", &["-n", "-o", "SOURCE,FSTYPE", "/"])?
+                .split_whitespace()
+                .eq(["/dev/vda3", "ext4"])
+            && read("findmnt", &["-n", "-o", "TARGET", "--target", "/home"])?.trim() == "/"
+            && !exists("/run/archiso")?,
+        PREVIEW,
+    )
+}
+
+fn state() -> Result<bool> {
+    require(!exists("/var/lib/pacman/db.lck")?, BUSY)?;
+    let installed = classify(&read("pacman", &["-Q"])?, BASE)?;
+    if exists(OWNED)? {
+        trusted(OWNED, 128)?;
+        require(
+            fs::read_to_string(OWNED)? == format!("{RELEASE_SHA}\n"),
+            WRONG,
+        )?;
+    } else {
+        require(!installed, WRONG)?;
+    }
+    if installed {
+        trusted(MARKER, 64)?;
+        require(fs::read(MARKER)? == b"NekoOS Windows desktop 1\n", WRONG)?;
+    } else {
+        require(!exists(MARKER)?, WRONG)?;
+    }
+    Ok(installed)
+}
+
+fn available() -> Result<u64> {
+    let stats = read("stat", &["-f", "-c", "%S %a", "/"])?;
+    let mut fields = stats.split_whitespace();
+    let block: u64 = fields.next().ok_or(SPACE)?.parse()?;
+    let count: u64 = fields.next().ok_or(SPACE)?.parse()?;
+    Ok(block.checked_mul(count).ok_or(SPACE)?)
+}
+
+struct Plan {
+    packages: Vec<Package>,
+    installed: bool,
+    bytes: u64,
+    footprint: u64,
+    needed: u64,
+    token: String,
+}
+
+impl Plan {
+    fn current() -> Result<Self> {
+        let installed = state()?;
+        checked(RELEASE, 16384, RELEASE_SHA)?;
+        let packages = parse(&fs::read_to_string(RELEASE)?)?;
+        // Never block removal of our own packages on missing/expired installation media.
+        if !installed {
+            checked(AUTHORITY, 65536, KEY)?;
+            verify(RELEASE)?;
+        }
+        let bytes = packages.iter().map(|p| p.bytes).sum::<u64>();
+        let footprint = packages.iter().map(|p| p.installed).sum::<u64>();
+        let needed = if installed {
+            32 * MIB
+        } else {
+            footprint + 1536 * MIB
+        };
+        let token = digest(
+            format!("neko-windows/1 {BASE} {RELEASE_SHA} {installed} {needed}\n").as_bytes(),
+        )?;
+        Ok(Self {
+            packages,
+            installed,
+            bytes,
+            footprint,
+            needed,
+            token,
+        })
+    }
+
+    fn print(&self) -> Result<()> {
+        println!(
+            "state={}",
+            if self.installed {
+                "enabled"
+            } else {
+                "disabled"
+            }
+        );
+        println!(
+            "bytes={}\ninstalled={}\nneeded={}\navailable={}",
+            self.bytes,
+            self.footprint,
+            self.needed,
+            available()?
+        );
+        println!("release={RELEASE_SHA}\nticket={}", self.token);
+        Ok(())
+    }
+
+    fn validate(&self, enable: bool, ticket: &str, free: u64) -> Result<()> {
+        require(enable != self.installed && ticket == self.token, STALE)?;
+        require(free >= self.needed, SPACE)
+    }
+
+    fn payloads(&self) -> Result<()> {
+        for p in &self.packages {
+            require(checked(&p.path, p.bytes, &p.hash)? == p.bytes, INVALID)?;
+            checked(&format!("{}.sig", p.path), 65536, &p.signature)?;
+        }
+        verify(&self.packages[0].path)
+    }
+}
+
+// The regular system keyring is never written to. Only keys shipped in the
+// approved Arch image and this component's one key enter this transaction.
+struct Work(String);
+
+impl Work {
+    fn new() -> Result<Self> {
+        directory(Path::new("/run"))?;
+        let path = format!("/run/neko-win-{}", std::process::id());
+        fs::DirBuilder::new().mode(0o700).create(&path)?;
+        Ok(Self(path))
+    }
+
+    fn ring(&self) -> String {
+        format!("{}/keys", self.0)
+    }
+
+    fn keyring(&self) -> Result<()> {
+        let home = self.ring();
+        fs::DirBuilder::new().mode(0o700).create(&home)?;
+        for args in [
+            &["--init"][..],
+            &["--populate", "archlinux"],
+            &["--add", AUTHORITY],
+            &["--lsign-key", SIGNER],
+        ] {
+            let status = command("pacman-key")
+                .args(["--gpgdir", &home])
+                .args(args)
+                .stdout(Stdio::null())
+                .status()?;
+            require(
+                status.success(),
+                "Не удалось подготовить отдельное хранилище ключей.",
+            )?;
+        }
+        Ok(())
+    }
+
+    fn change(&self, plan: &Plan) -> Result<()> {
+        let config = format!("{}/pacman.conf", self.0);
+        fs::write(
+            &config,
+            "[options]\nArchitecture = auto\nCheckSpace\nSigLevel = Required TrustedOnly\nLocalFileSigLevel = Required TrustedOnly\n",
+        )?;
+        let mut pacman = command("pacman");
+        pacman
+            .args(["--config", &config, "--noconfirm"])
+            .stdout(Stdio::null());
+        if plan.installed {
+            pacman
+                .args(["-R", "--"])
+                .args(EXPECTED.iter().map(|(name, _)| name));
+        } else {
+            plan.payloads()?;
+            self.keyring()?;
+            require(!state()?, STALE)?;
+            require(available()? >= plan.needed, SPACE)?;
+            if !exists(OWNED)? {
+                // A failed transaction on a still clean base may be retried
+                // only with the same, separately provisioned release.
+                directory(Path::new("/var/lib"))?;
+                let mut receipt = File::create_new(OWNED)?;
+                writeln!(receipt, "{RELEASE_SHA}")?;
+                receipt.sync_all()?;
+                receipt.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o644))?;
+            }
+            pacman
+                .args(["--gpgdir", &self.ring(), "-U", "--"])
+                .args(plan.packages.iter().map(|p| &p.path));
+        }
+        let status = pacman.status()?;
+        require(
+            status.success(),
+            "Pacman отклонил изменение. Проверьте подписи и журнал установки.",
+        )?;
+        require(state()? != plan.installed, WRONG)?;
+        if plan.installed {
+            fs::remove_file(OWNED)?;
+        } else {
+            let status = command("pacman")
+                .arg("-Qk")
+                .args(EXPECTED.iter().map(|(name, _)| name))
+                .stdout(Stdio::null())
+                .status()?;
+            require(status.success(), WRONG)?;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for Work {
+    fn drop(&mut self) {
+        let home = self.ring();
+        if Path::new(&home).is_dir() {
+            let _ = command("gpgconf")
+                .args(["--homedir", &home, "--kill", "all"])
+                .status();
+        }
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn apply(enable: bool, ticket: &str) -> Result<()> {
+    // Match the flock held by the other transactions in this centre.
+    directory(Path::new("/run"))?;
+    let lock = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .truncate(false)
+        .create(true)
+        .mode(0o600)
+        .custom_flags(0x20000 | 0x800)
+        .open(LOCK)?;
+    require(
+        lock.metadata()?.is_file() && lock.metadata()?.uid() == 0,
+        BUSY,
+    )?;
+    lock.try_lock().map_err(|_| BUSY)?;
+    let plan = Plan::current()?;
+    plan.validate(enable, ticket, available()?)?;
+    let _session = if !enable {
+        let marker = File::open(MARKER)?;
+        marker.try_lock().map_err(|_| RUNNING)?;
+        Some(marker)
+    } else {
+        None
+    };
+    Work::new()?.change(&plan)
+}
+
+fn run() -> Result<()> {
+    let args: Vec<_> = env::args().skip(1).collect();
+    // SAFETY: Linux uid accessors are pure observations.
+    let (uid, effective) = unsafe { (getuid(), geteuid()) };
+    require(uid == effective, PREVIEW)?;
+    environment()?;
+    if args == ["status"] {
+        return Plan::current()?.print();
+    }
+    let [verb, ticket] = &args[..] else {
+        return Err(STALE.into());
+    };
+    require(uid == 0 && sha(ticket), STALE)?;
+    match verb.as_str() {
+        "enable" => apply(true, ticket),
+        "disable" => apply(false, ticket),
+        _ => Err(STALE.into()),
+    }
+}
+
+fn main() -> ExitCode {
+    if let Err(problem) = run() {
+        eprintln!("windows-control: {problem}");
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn catalog() -> String {
+        EXPECTED
+            .iter()
+            .map(|(name, version)| {
+                let arch = if *name == "ntsync-autoload" {
+                    "any"
+                } else {
+                    "x86_64"
+                };
+                format!(
+                    "{name}\t{version}\t{name}-{version}-{arch}.pkg.tar.zst\t1\t2\t{}\t{}\n",
+                    "a".repeat(64),
+                    "b".repeat(64)
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn exact_filenames_and_members_only() {
+        let valid = catalog();
+        let data = parse(&valid).unwrap();
+        assert_eq!(data.len(), 8);
+        assert!(
+            data.iter()
+                .all(|p| p.path.starts_with(&format!("{MEDIA}/")))
+        );
+        for other in [
+            valid.replacen("11.18", "11.17", 1),
+            valid.replace("wine-11", "../wine-11"),
+            valid.replace("ntsync-autoload", "wine"),
+            valid.replace("-any.pkg", "-x86_64.pkg"),
+            valid.replace("\t1\t2", "\t1\t0"),
+            valid.replace("\t1\t2", "\t18446744073709551615\t2"),
+            valid.replace("aaaa", "aabz"),
+            valid.lines().skip(1).map(|s| format!("{s}\n")).collect(),
+            valid.clone() + &valid,
+        ] {
+            assert!(parse(&other).is_err());
+        }
+    }
+
+    #[test]
+    fn only_a_complete_and_known_set_can_be_removed() {
+        let base = "example 10-1\n";
+        let hash = digest(base.as_bytes()).unwrap();
+        let full = String::from(base)
+            + &EXPECTED
+                .iter()
+                .map(|(name, version)| format!("{name} {version}\n"))
+                .collect::<String>();
+        assert!(!classify(base, &hash).unwrap());
+        assert!(classify(&full, &hash).unwrap());
+        for other in [
+            full.replace("10-1", "9-1"),
+            full.replace("wine 11.18", "wine 11.17"),
+            full.replace("wine 11.18-1\n", ""),
+            full.clone() + "wine 11.18-1\n",
+            full.clone() + "other 11.18-1\n",
+            base.to_owned() + "wine 11.18-1\n",
+        ] {
+            assert!(classify(&other, &hash).is_err());
+        }
+    }
+
+    #[test]
+    fn approval_depends_on_direction_space_and_exact_release() {
+        let plan = Plan {
+            packages: vec![],
+            installed: false,
+            bytes: 42,
+            footprint: 900,
+            needed: 1337,
+            token: "c".repeat(64),
+        };
+        assert!(plan.validate(true, &plan.token, 1337).is_ok());
+        assert!(plan.validate(true, &plan.token, 1336).is_err());
+        assert!(plan.validate(false, &plan.token, 1337).is_err());
+        assert!(plan.validate(true, &"d".repeat(64), 1337).is_err());
+        assert!(plan.validate(true, "", 1337).is_err());
+    }
+}

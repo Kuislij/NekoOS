@@ -496,6 +496,21 @@ static void switch_page(GtkToggleButton *button, gpointer data) {
     }
 }
 
+#ifdef NEKO_WINDOWS_PREVIEW
+static void windows_panel(void) {
+    if (ui.changing) return;
+    GError *error = NULL;
+    GSubprocess *child = g_subprocess_new(G_SUBPROCESS_FLAGS_NONE, &error,
+        "/usr/bin/python3", "-IB", "/usr/local/lib/nekoos/apps/windows-panel.py", NULL);
+    if (!child) {
+        gtk_label_set_text(GTK_LABEL(ui.status), "Не удалось открыть «Программы Windows».");
+        g_clear_error(&error);
+        return;
+    }
+    g_object_unref(child);
+}
+#endif
+
 static GtkWidget *sidebar(void) {
     GtkWidget *bar = box(GTK_ORIENTATION_VERTICAL, ui.compact ? 7 : 12, ui.compact ? 7 : 12);
     gtk_widget_set_size_request(bar, ui.compact ? 182 : 228, -1);
@@ -517,6 +532,12 @@ static GtkWidget *sidebar(void) {
     gtk_list_box_set_selection_mode(GTK_LIST_BOX(ui.list), GTK_SELECTION_SINGLE);
     gtk_list_box_set_filter_func(GTK_LIST_BOX(ui.list), filter_matches, NULL, NULL);
     pack(bar, scroll(ui.list), TRUE);
+#ifdef NEKO_WINDOWS_PREVIEW
+    GtkWidget *windows = gtk_button_new_with_label(ui.compact ? "Windows   Ctrl+4" : "Программы Windows");
+    gtk_widget_set_tooltip_text(windows, "Запуск EXE и MSI   Ctrl+4");
+    g_signal_connect_swapped(windows, "clicked", G_CALLBACK(windows_panel), NULL);
+    pack(bar, windows, FALSE);
+#endif
     if (!ui.compact) pack(bar, label("NekoOS   /   Arch", "app-name"), FALSE);
     ui.target = label("Загрузка…", "dim-label");
     if (ui.compact) gtk_label_set_max_width_chars(GTK_LABEL(ui.target), 19);
@@ -633,6 +654,12 @@ static gboolean key_pressed(GtkWidget *widget, GdkEventKey *event, gpointer unus
         gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui.tabs[key - GDK_KEY_1]), TRUE);
         return TRUE;
     }
+#ifdef NEKO_WINDOWS_PREVIEW
+    if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_4) {
+        windows_panel();
+        return TRUE;
+    }
+#endif
     if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_i) {
         package_dialog();
         return TRUE;
