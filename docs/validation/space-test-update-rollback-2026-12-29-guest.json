@@ -1,0 +1,128 @@
+{
+  "both_archives_down_preserved_active": true,
+  "candidate_bios_uefi": true,
+  "guarded_manual_rollback": {
+    "bios": {
+      "both_files_verified": true,
+      "confirmed": true,
+      "facts": {
+        "KERNEL": "7.2.7-arch1-1",
+        "PACKAGES": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33"
+      },
+      "selected": "gen-7ec9f9d76ddf4c42ba5bb562d440f263"
+    },
+    "uefi": {
+      "both_files_verified": true,
+      "confirmed": true,
+      "facts": {
+        "KERNEL": "7.2.7-arch1-1",
+        "PACKAGES": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33"
+      },
+      "selected": "gen-7ec9f9d76ddf4c42ba5bb562d440f263"
+    }
+  },
+  "guest_storage": [
+    {
+      "block_devices": 2,
+      "collection_ms": 403,
+      "home_bytes": 8350298112,
+      "home_free_bytes": 8328806400,
+      "observed_unix_ms": 1798581337194,
+      "read_bytes": 697133568,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 9081974784,
+      "shared_volume": false,
+      "stage": "data-before",
+      "uptime_ms": 16010,
+      "written_bytes": 1151488
+    },
+    {
+      "block_devices": 2,
+      "collection_ms": 506,
+      "home_bytes": 8350298112,
+      "home_free_bytes": 8328712192,
+      "observed_unix_ms": 1798581894069,
+      "read_bytes": 703977984,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 8891822080,
+      "shared_volume": false,
+      "stage": "activated",
+      "uptime_ms": 23420,
+      "written_bytes": 5804544
+    },
+    {
+      "block_devices": 2,
+      "collection_ms": 408,
+      "home_bytes": 8350298112,
+      "home_free_bytes": 8328675328,
+      "observed_unix_ms": 1798581939340,
+      "read_bytes": 540240384,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 9081974784,
+      "shared_volume": false,
+      "stage": "rollback",
+      "uptime_ms": 17190,
+      "written_bytes": 1053184
+    },
+    {
+      "block_devices": 2,
+      "collection_ms": 406,
+      "home_bytes": 8350298112,
+      "home_free_bytes": 8328712192,
+      "observed_unix_ms": 1798581971524,
+      "read_bytes": 541456896,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 9081970688,
+      "shared_volume": false,
+      "stage": "rollback-repeat",
+      "uptime_ms": 17780,
+      "written_bytes": 885248
+    }
+  ],
+  "home_survived_update_and_rollback": true,
+  "interrupted_alpm_preserved_active": true,
+  "offline_preserved_active": true,
+  "persistent_test_file_sha256": "92fd501fc1f6e70aa423f3f53afbb945c8c21bb9af2e3ccbf0a6ddbb99cfcca1",
+  "post_update_gui_file_survived_rollback": true,
+  "primary_archive_outage_updated": true,
+  "result": "passed",
+  "snapshot": "2026/10/01",
+  "source_packages": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33"
+  },
+  "unchanged_active_sha256_after_failures": "aa0d682d65d1bc780fcb2bfa0fd38e5386f150e0f7595adebd82cc3437c5d930",
+  "unchanged_home_sha256_after_failures": "8cf74bba2a88e25152a3700f096cbba8e8987511b49935148f93b8822de3b501",
+  "updated_packages": {
+    "KERNEL": "7.2.7-arch1-1",
+    "PACKAGES": "03dfd0d8cde9d4b5c0ffe68462561773383d34fc45865b69679d392191a010e9"
+  },
+  "validation_inputs_sha256": {
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "arch/airootfs/usr/local/bin/neko-update": "a6a0e3322283eacfcaecf0bcc6a07422e2be28c459717b9405356604e0fe16fc",
+    "arch/airootfs/usr/local/lib/nekoos/apps/99-neko-update.rules": "ac5943f89da8b23aa903bdff48858c1ffda3a21fd719d9ccac9527596738de52",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "d3fed67b4ff83fcace21402c8d49f2095583b332b8d98ca4a33489011333f833",
+    "arch/airootfs/usr/local/lib/nekoos/apps/build.sh": "0bc753c829ecf1f837d3c340f77ed7312733277750a7f83f1e97af2ab7c503b7",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "894a561f599e2b05e068c0c9f19a18250e6402e2032fc894ffe15fee8c5b6fc4",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_store.py": "053d62ef5c3046d2c59513520e02dfa980375d9ffb2e5946c3d9e3c632bc9333",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_window.py": "e1e7c2883336a1337c9ccb3509c716a940b58180ab5bf9701e5d7dda5f307a6d",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "8726494f8bcb5b659d322dd1d86cb049d09a6cfc71fa51d7458f5856f2055815",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "52e688437047affb9196b52a51d4ebced43fb355a551c1d46ea0ab1ffaa6a0b0",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_flatpak.py": "97b31050301785a6f3558e8e15fe6f0d4edab21ddd2345dd41f4d9b125367486",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_managed.py": "5c321ba0c71ee320324c5c65107a50d4a329bc69a007af007a9c1c1e64600a27",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_session.py": "5c10e5c288606e2d9de5bfe7e3f564635da94b4d0b20b894eec97eae72769ff5",
+    "arch/airootfs/usr/local/lib/nekoos/apps/session.desktop": "625e4543c552d4180385e22be242f29a5c886256684bec2c8d18287a36a3aa17",
+    "arch/airootfs/usr/local/lib/nekoos/packages.sh": "78bcfeeec42ffb5be4a0fe5a24d59a7db298855c2a8c645978e0847b46b6706d",
+    "arch/airootfs/usr/share/applications/neko-apps.desktop": "10848210901caf54c03c0a78af1d82505d8936104a03f7447c9bece0dd94c7b8",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "tools/arch_cache.py": "51b12a89fd822b3c359e961453316ed27c1b49797b93983fda1595571798e236",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_storage.py": "e7ab8b5db88cb0061c65e7a509d665ec72056cd53dfb9b09971cf46b2fa38024",
+    "tools/arch_update.py": "448222bbf19de90c1c2fefca90e5ad8ddb8c80365b115644d193904d06318fc4",
+    "tools/arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a"
+  },
+  "wrong_database_pin_preserved_active": true
+}

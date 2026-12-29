@@ -66,6 +66,39 @@ def paired(job='test-apps'):
 
 
 class GuestReplay(unittest.TestCase):
+    def test_recorded_retry_and_rollback_require_their_actual_outcomes(self):
+        for job, tag, errors in (
+            ('test-cache', 'retry', [
+                (('bytes_saved_on_retry',), 0),
+                (('trials', 'retry', 'reused'), ['firefox']),
+                (('trials', 'cut', 'verified', 'mesa'), '0' * 64),
+                (('cache_preview', 'owner_uid'), 0),
+                (('cleaned', 'allocated_bytes'), 1),
+                (('refused_missing_and_wrong_confirmation',), 1),
+            ]),
+            ('test-update', 'rollback', [
+                (('primary_archive_outage_updated',), False),
+                (('interrupted_alpm_preserved_active',), False),
+                (('unchanged_home_sha256_after_failures',), None),
+                (('guarded_manual_rollback', 'bios', 'both_files_verified'), False),
+                (('guarded_manual_rollback', 'uefi', 'selected'), 'other'),
+            ]),
+        ):
+            name = ROOT / f'docs/validation/space-{job}-{tag}-2026-12-29'
+            host = report.validate(json.loads(name.with_suffix('.json').read_bytes()))
+            host['checked_git'] = False
+            guest = name.with_name(name.name + '-guest.json')
+            report.attach_guest(host, guest)
+            self.assertEqual(len(host['guest_points']), 4)
+            for path, value in errors:
+                data = json.loads(guest.read_bytes())
+                item = data
+                for key in path[:-1]:
+                    item = item[key]
+                item[path[-1]] = value
+                with self.subTest(path=path), self.assertRaises(ValueError):
+                    report.managed_guest(job, data)
+
     def test_each_scenario_uses_its_own_boot_boundaries(self):
         for job in measure.GUEST_SUMMARIES:
             with self.subTest(job=job):

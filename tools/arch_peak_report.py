@@ -104,6 +104,60 @@ def guest_points(data, host):
     return dict(points=points)
 
 
+def source_set(inputs, required):
+    require(required in inputs and len(inputs) <= 256
+            and all(re.fullmatch('[a-zA-Z0-9._/-]{1,200}', path) and not path.startswith('/')
+                    and not {'.', '..', ''}.intersection(path.split('/')) and re.fullmatch('[0-9a-f]{64}', digest)
+                    for path, digest in inputs.items()), 'Неполный список исходных файлов')
+    return inputs
+
+
+def managed_guest(job, data):
+    """Reconcile the reported savings or rollback before printing its disk readings."""
+    digest = measure.vm.valid_digest
+    if job == 'test-cache':
+        cold, cut, retry = (data['trials'][name] for name in ('cold', 'cut', 'retry'))
+        stored = cut['stored']
+        saved = data['bytes_saved_on_retry']
+        require(bool(stored) and all(integer(n) and n > 0 for n in stored.values())
+                and 'firefox' not in stored and 'firefox' in retry['verified']
+                and integer(cut['received_at_cut']) and cut['received_at_cut'] > 0
+                and not cold['reused'] and retry['reused'] == sorted(stored)
+                and cold['verified'] == retry['verified'] and all(digest(v) for v in retry['verified'].values())
+                and cut['verified'] == {key: retry['verified'][key] for key in stored}
+                and all(integer(t['completed_file_bytes']) and t['completed_file_bytes'] > 0 for t in (cold, cut, retry))
+                and integer(saved) and saved == sum(stored.values()) == cut['completed_file_bytes']
+                and cold['completed_file_bytes'] - retry['completed_file_bytes'] == saved,
+                'Не подтверждён объём повторно использованных пакетов')
+        plan, done = data['cache_preview'], data['cleaned']
+        require(plan['can_clean'] is True and plan['blocked_by_candidate'] is False
+                and plan['blocked_by_trial'] is False and digest(plan['confirmation'])
+                and integer(plan['owner_uid']) and plan['owner_uid'] > 0
+                and same(plan['owner_uid'], done['owner_uid']) and plan['file'] == done['removed']
+                and integer(plan['allocated_bytes']) and plan['allocated_bytes'] > 0
+                and plan['estimated_reclaim_bytes'] == plan['allocated_bytes'] == done['allocated_bytes']
+                and retry['cache_after_bytes'] == plan['allocated_bytes']
+                and integer(done['linux_free_change_bytes'], True)
+                and data['refused_missing_and_wrong_confirmation'] is True and data['retry_bios_uefi'] is True
+                and all(digest(data['unchanged_sha256'][name]) for name in ('home', 'active')),
+                'Очистка или повтор обновления не соответствуют плану')
+        return source_set(data['inputs_sha256'], 'tools/arch_cache_test.py')
+    require(job == 'test-update', 'Неизвестный сценарий обновления')
+    flags = ('offline_preserved_active', 'both_archives_down_preserved_active', 'primary_archive_outage_updated',
+             'interrupted_alpm_preserved_active', 'wrong_database_pin_preserved_active', 'candidate_bios_uefi',
+             'home_survived_update_and_rollback', 'post_update_gui_file_survived_rollback')
+    hashes = ('unchanged_active_sha256_after_failures', 'unchanged_home_sha256_after_failures',
+              'persistent_test_file_sha256')
+    old, new = data['source_packages'], data['updated_packages']
+    states = data['guarded_manual_rollback']
+    require(all(data[flag] is True for flag in flags) and all(digest(data[key]) for key in hashes)
+            and all(digest(row['PACKAGES']) for row in (old, new)) and old['PACKAGES'] != new['PACKAGES']
+            and set(states) == {'bios', 'uefi'} and states['bios']['selected'] == states['uefi']['selected']
+            and all(row['facts'] == old and row['confirmed'] is True and row['both_files_verified'] is True
+                    for row in states.values()), 'Не подтверждён возврат системы с обоими файлами')
+    return source_set(data['validation_inputs_sha256'], 'tools/arch_update.py')
+
+
 def scenario(job, data):
     """Keep pass/fail checks distinct from measurements of guest block I/O."""
     required = {
@@ -125,11 +179,8 @@ def scenario(job, data):
         'test-managed-apps': 'managed_apps', 'test-managed-center': 'center', 'test-managed-window': 'update_window',
         'test-flatpak': 'flatpak', 'test-space': 'space', 'test-disks': 'disk', 'test-packages': 'package',
     }[job]
-    inputs = data['inputs_sha256']
-    require(data['result'] == 'passed' and f'tools/arch_{script}_test.py' in inputs and len(inputs) <= 256
-            and all(re.fullmatch('[a-zA-Z0-9._/-]{1,200}', path) and not path.startswith('/')
-                    and not {'.', '..', ''}.intersection(path.split('/')) and re.fullmatch('[0-9a-f]{64}', digest)
-                    for path, digest in inputs.items()) and all(data[flag] is True for flag in required[job]),
+    inputs = source_set(data['inputs_sha256'], f'tools/arch_{script}_test.py')
+    require(data['result'] == 'passed' and all(data[flag] is True for flag in required[job]),
             'Неполный результат функциональной проверки')
     if job.startswith('test-managed-') or job == 'test-flatpak':
         require(re.fullmatch('[0-9a-f]{64}', data['base_sha256']), 'Неизвестный исходный диск')
@@ -194,6 +245,11 @@ def attach_guest(host, path):
     require(digest, 'Укажите один замер с сохранённой суммой гостевого отчёта')
     def validate_summary(data):
         points = guest_points(data, host)
+        if host['job'] in ('test-cache', 'test-update'):
+            inputs = managed_guest(host['job'], data)
+            if host['checked_git']:
+                for name, value in inputs.items():
+                    verify_blob(host['commit'], name, value)
         if host['job'].startswith('test-windows-preview'):
             if host['job'] == 'test-windows-preview-upgrade':
                 import windows_preview_upgrade_report as policy
