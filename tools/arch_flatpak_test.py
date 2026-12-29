@@ -73,6 +73,11 @@ await_sources() {
         if (( (SECONDS - started) / 60 > reported )); then
             reported=$(((SECONDS - started) / 60))
             printf 'NEKO_SOURCE_WAIT %s %d\n' "$1" "$((SECONDS - started))"
+            # A user watching a long transfer in the disposable Xfce guest.
+            # Keep the display active without changing DPMS or the lock policy.
+            if ((found && reported > 0)); then
+                xdotool mousemove 350 "$((350 + reported % 2))"
+            fi
         fi
         sleep 2
     done
@@ -97,6 +102,9 @@ choose_file() {
     sleep 1
 }
 write_line() {
+    local attempt=0
+    LC_ALL=C xset q | grep -E 'Monitor is|DPMS is|DPMS Extension' || true
+    xdotool getactivewindow getwindowname | grep -F 'Source Test.txt'
     if test "$1" == flatpak; then
         wmctrl -lx | grep -E '/run/user/1000/doc/.+/Source Test.txt'
     else
@@ -106,7 +114,15 @@ write_line() {
     xdotool type --delay 50 "$2"
     key Return
     key ctrl+s
-    sleep .6
+    until grep -Fxq "$2" "$file"; do
+        attempt=$((attempt + 1))
+        if ((attempt >= 40)); then
+            wmctrl -lx
+            cat "$file"
+            return 1
+        fi
+        sleep .25
+    done
     grep -Fx "$2" "$file"
 }
 profiles() {
@@ -126,7 +142,7 @@ class Desktop:
         self.guest, self.manager = guest, manager
 
     def step(self, marker, script, screenshot=None):
-        print('NEKO_FLATPAK_STEP', marker, flush=True)
+        print('NEKO_FLATPAK_START', marker, flush=True)
         try:
             self.guest.check(UI + COMMON + '\n' + script, 'NEKO_FLATPAK_' + marker)
         except RuntimeError:
@@ -134,6 +150,7 @@ class Desktop:
             raise
         if screenshot:
             self.guest.qmp.screenshot(self.manager.previews / ('app-flatpak-' + screenshot + '.png'))
+        print('NEKO_FLATPAK_PASSED_STEP', marker, flush=True)
 
 
 @contextmanager
