@@ -195,3 +195,17 @@ bash os arch test-windows --collisions --kit build/collisions-02 --timeout 1000
 закрывается только после записи Desk. Теперь он принимает ровно эти два случая.
 При наличии записи Relay проверяются чтение, код ошибки и отсутствие ответа.
 В обычном обмене родитель по-прежнему должен дождаться дочерней программы.
+
+### Повторная проверка от 29 декабря
+
+После исправления [пять новых загрузок](validation/pair-recheck-2026-12-29.json)
+воспроизвели в том числе четыре записи раннего выхода. Совпали 26 шагов,
+прошли 58 вызовов основной программы, контроль Wine и проверка чистого
+профиля. На шестой загрузке для Gauge взяли [новую запись Windows](validation/collisions-next-windows-2026-12-29.json)
+с другими номерами документов. [Повтор в NekoOS](validation/collisions-next-guest-2026-12-29.json)
+подтвердил все десять шагов. Подстановка записи от первого опыта отклоняется.
+
+```bash
+python3 -IB tools/windows_pair_report.py docs/validation/pair-windows-2026-12-29.json docs/validation/pair-recheck-2026-12-29.json
+python3 -IB tools/windows_pair_report.py --collisions docs/validation/collisions-next-windows-2026-12-29.json docs/validation/collisions-next-guest-2026-12-29.json
+```

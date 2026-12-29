@@ -20,6 +20,14 @@ class Windows(unittest.TestCase):
     def setUp(self):
         self.ref = json.loads(REFERENCE.read_bytes())
 
+    def test_second_run_uses_the_second_windows_reference(self):
+        windows = REFERENCE.with_name('collisions-next-windows-2026-12-29.json')
+        guest = REFERENCE.with_name('collisions-next-guest-2026-12-29.json')
+        self.assertNotEqual(report.read(windows)['documents'], report.read(REFERENCE)['documents'])
+        self.assertEqual(report.replay_collisions(windows, guest), dict(observations=10, invocations=9, boots=1))
+        with self.assertRaises(ValueError):
+            report.replay_collisions(REFERENCE, guest)
+
     def test_guest_observations_require_real_calls_and_both_negative_controls(self):
         guest = REFERENCE.with_name('collisions-guest-2026-12-29.json')
         self.assertEqual(report.replay_collisions(REFERENCE, guest), dict(observations=10, invocations=9, boots=1))

@@ -38,6 +38,11 @@ class PairChecks(unittest.TestCase):
     def test_child_can_observe_eof_only_after_early_parent_exit(self):
         guest = report.read(ROOT / 'docs/validation/pair-guest-2026-12-29.json')
         extra = report.read(ROOT / 'docs/validation/pair-exit-2026-12-29.json')
+        recheck = ROOT / 'docs/validation/pair-recheck-2026-12-29.json'
+        self.assertEqual(report.replay(recheck.with_name('pair-windows-2026-12-29.json'), recheck),
+                         dict(observations=26, invocations=58, boots=5))
+        observed, = [e for e in report.read(recheck)['events']['initial'] if e.get('role') == 'P']
+        self.assertEqual(observed, extra['invocation'])
         self.assertEqual(extra['result'], 'mismatch')
         records = [row for row in guest['events']['initial'] if row['label'] == 'invocation']
         parent, = [rec for rec in records if rec['role'] == 'P']
