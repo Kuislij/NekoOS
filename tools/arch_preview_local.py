@@ -96,6 +96,7 @@ def verify(record, root=vm.ROOT, *, current=False):
             and set(provenance['installers']) == {'x86', 'x64'}
             and len(set(provenance['installers'].values())) == 2, 'Different Windows kit or installation source')
     require(set(record['inputs']) == set(SCENARIO) and set(record['captures']) == set(SHOTS)
+            and len(set(record['captures'].values())) == len(SHOTS)
             and all(vm.valid_digest(h) for h in [record['clipboard'], *record['inputs'].values(),
                                                  *provenance['installers'].values(), *record['captures'].values()]),
             'Missing observer checksums')

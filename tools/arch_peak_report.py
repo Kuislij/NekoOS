@@ -300,7 +300,10 @@ def attach_guest(host, path):
                 components = [data['component']]
             policy.summary(data)
             if host['checked_git']:
-                for hashes in [data['inputs'], *(row['inputs'] for row in components)]:
+                manifests = [data['inputs'], *(row['inputs'] for row in components)]
+                if host['job'] == 'test-windows-preview-local':
+                    manifests.append(data['local']['inputs'])
+                for hashes in manifests:
                     for name, value in hashes.items():
                         verify_blob(host['commit'], name, value)
         if host['job'] == 'iso-test-disks':

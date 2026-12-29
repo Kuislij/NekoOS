@@ -6,13 +6,16 @@ from pathlib import Path
 import shutil
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import windows_preview_report as report
+import arch_peak_report as peak
 
 EVIDENCE = ROOT / 'docs/validation/preview-guest-2026-12-29.json'
 CYCLE = EVIDENCE.with_name('space-test-windows-preview-games-2026-12-29-guest.json')
+LOCAL = EVIDENCE.with_name('space-test-windows-preview-local-files2-2026-12-29-guest.json')
 
 
 class PreviewReport(unittest.TestCase):
@@ -46,6 +49,37 @@ class PreviewReport(unittest.TestCase):
                 games['again']['events'][0]['active_lock'] = False
             else:
                 games['final'][defect] = games['play']['saves']
+            with self.subTest(defect=defect), self.assertRaises(RuntimeError):
+                report.summary(changed)
+
+    def test_published_editor_cycle_requires_the_independent_observers_and_actual_edits(self):
+        data = report.read(LOCAL)
+        expected = dict(edits=7, checks=26, refusals=7)
+        self.assertEqual(report.summary(data)['local'], expected)
+        for shot in ('review', 'x86', 'wizard', 'msi', 'resumed'):
+            picture = LOCAL.with_name(f'preview-local-{shot}-2026-12-29.png')
+            self.assertEqual(hashlib.sha256(picture.read_bytes()).hexdigest(), data['local']['captures'][shot])
+        host = peak.validate(report.read(LOCAL.with_name(LOCAL.name.replace('-guest', ''))))
+        host['checked_git'] = True
+        with patch.object(peak, 'verify_blob') as verify:
+            peak.attach_guest(host, LOCAL)
+        for name, digest in data['local']['inputs'].items():
+            verify.assert_any_call(host['commit'], name, digest)
+        for defect in ('capture', 'edit', 'refusal', 'clipboard', 'installers', 'documents'):
+            changed = copy.deepcopy(data)
+            local = changed['local']
+            if defect == 'capture':
+                local['captures']['msi'] = local['captures']['review']
+            elif defect == 'edit':
+                local['events'][1]['edits'][2]['before'] = 'North'
+            elif defect == 'refusal':
+                local['events'][0]['refusals'].remove('manifest')
+            elif defect == 'clipboard':
+                local['events'][0]['checks']['private_clipboard'] = False
+            elif defect == 'installers':
+                local['build']['installers']['x64'] = local['build']['installers']['x86']
+            else:
+                changed['checks'].remove('documents')
             with self.subTest(defect=defect), self.assertRaises(RuntimeError):
                 report.summary(changed)
 

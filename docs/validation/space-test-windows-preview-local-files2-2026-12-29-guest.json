@@ -1,0 +1,609 @@
+{
+  "acceleration": "kvm",
+  "boots": [
+    "bios",
+    "uefi"
+  ],
+  "captures": {
+    "cancel": "c2476ff050fbfa91ffae315c6213531223d65efc16157536238deb9faa2e8fd0",
+    "confirm": "5e1738b152042db6fc76159c5ccae35fcacf1f56cfa6880ab967a52b2984b546",
+    "install": "b8e507edae255d1d331f4dc97d60ba0891c241c2856bcae6df7607e6271790a1",
+    "reinstall": "8ca5338c6f3465a7bddbed4141f8eac206159a27634a1f5837f594f2a12711ab",
+    "reopen": "6018ad2c8629a4bafc089cfda7c47b9aec3c681abd4cb3eb9141a32fd7c8f0f5"
+  },
+  "checks": [
+    "desktop-bios",
+    "media",
+    "denials",
+    "low-space",
+    "cancel",
+    "confirm",
+    "install",
+    "associate",
+    "profiles",
+    "local-install",
+    "desktop-uefi",
+    "reopen",
+    "close",
+    "local-reopen",
+    "centre",
+    "user-choice",
+    "remove",
+    "user-restored",
+    "reinstall",
+    "second-remove",
+    "services",
+    "documents"
+  ],
+  "component": {
+    "base": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+    "inputs": {
+      "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "894a561f599e2b05e068c0c9f19a18250e6402e2032fc894ffe15fee8c5b6fc4",
+      "compat/windows/desktop/control.rs": "8b3458290fae24129869ed7397e639683b01ce722c93070fdff8cd507d50aca3",
+      "compat/windows/desktop/org.nekoos.windows.policy": "05f5761c1f275cdd3f66b358ff09fc5f2034b914538c056bdb8bee09a8fe4790",
+      "compat/windows/desktop/panel.py": "89def6ead4b2289c2d0a88886c53ce7938eb3ce5aabab681bf258673c072fe40",
+      "docs/validation/windows-package-2-2026-12-29.json": "a6eaa51082ed0e59e520df1c3a8d4195a22bb51de8c492f69b560b36b9d2cd7c",
+      "tools/arch_windows_kit.py": "d76586f3a987b46ef71adcec8453801626db7f40bf6299d6ca754f08f3e61da5",
+      "tools/windows_preview_bundle.py": "733651b933511c339a1d932be59012eab2b337497c242e8ddd1e9b9c9d10fce9"
+    },
+    "packages": {
+      "neko-windows": {
+        "bytes": 726134,
+        "filename": "neko-windows-0.1.0-2-x86_64.pkg.tar.zst",
+        "installed": 2123038,
+        "license": [
+          "LicenseRef-NekoOS-Local"
+        ],
+        "origin": "nekoos-local",
+        "sha256": "e2c90363e5a5f2f8e6c411cc15f800f454f61fc425a12a839156328c821f53e2",
+        "signature": "2d4bbf6a7b5ae07c6e6241d4270bf016506e91bed36dbc5f21afac00a38598c8",
+        "upstream": "https://github.com/Kuislij/NekoOS",
+        "version": "0.1.0-2"
+      },
+      "ntsync-autoload": {
+        "bytes": 3142,
+        "filename": "ntsync-autoload-1-1-any.pkg.tar.zst",
+        "installed": 653,
+        "license": [
+          "0BSD"
+        ],
+        "origin": "arch-2026/09/29",
+        "sha256": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+        "signature": "143a41a0058f40f5d2854e673b6f440de5a2a90a0457e1fe721741ed76df972b",
+        "upstream": "https://www.archlinux.org",
+        "version": "1-1"
+      },
+      "wine": {
+        "bytes": 81033011,
+        "filename": "wine-11.18-1-x86_64.pkg.tar.zst",
+        "installed": 617927213,
+        "license": [
+          "LGPL-2.1-or-later"
+        ],
+        "origin": "arch-2026/09/29",
+        "sha256": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53",
+        "signature": "21cca4866677b26a704af2df264d5f3a54409d2f3e9ccfe2ecba1f29a743f280",
+        "upstream": "https://www.winehq.org",
+        "version": "11.18-1"
+      },
+      "xcb-util-image": {
+        "bytes": 17724,
+        "filename": "xcb-util-image-0.4.1-3-x86_64.pkg.tar.zst",
+        "installed": 54318,
+        "license": [
+          "X11-distribute-modifications-variant"
+        ],
+        "origin": "arch-2026/09/29",
+        "sha256": "c77aec71c7fc172a8b6cf8af98ff9886fc290f7fc5715ec4cc9591842491e075",
+        "signature": "8e28d2453231eed888c7d1c28ef04b0e1999be22bedc7d162549d341d75f6c7f",
+        "upstream": "https://xcb.freedesktop.org",
+        "version": "0.4.1-3"
+      },
+      "xcb-util-keysyms": {
+        "bytes": 7729,
+        "filename": "xcb-util-keysyms-0.4.1-5-x86_64.pkg.tar.zst",
+        "installed": 17973,
+        "license": [
+          "X11-distribute-modifications-variant"
+        ],
+        "origin": "arch-2026/09/29",
+        "sha256": "312213911881c0742e2a825432feac761e863945b74bb3a6daca97a99778d35e",
+        "signature": "5654b6055090b6bca7b8d581e9cf387c5fb509dfb253d9a4943c4cc9705e59e1",
+        "upstream": "https://xcb.freedesktop.org",
+        "version": "0.4.1-5"
+      },
+      "xcb-util-renderutil": {
+        "bytes": 9522,
+        "filename": "xcb-util-renderutil-0.3.10-2-x86_64.pkg.tar.zst",
+        "installed": 26982,
+        "license": [
+          "X11-distribute-modifications-variant",
+          "HPND-sell-variant"
+        ],
+        "origin": "arch-2026/09/29",
+        "sha256": "4855eaf033ec72f27cce311ebf4b7c9bd8518c73ee3a372bd9b1cf7baaafa4dd",
+        "signature": "18970271d1dbfcf870ddf6763ea3467dbed48da5b837dfface7050cb504185ad",
+        "upstream": "https://xcb.freedesktop.org",
+        "version": "0.3.10-2"
+      },
+      "xcb-util-wm": {
+        "bytes": 33792,
+        "filename": "xcb-util-wm-0.4.2-2-x86_64.pkg.tar.zst",
+        "installed": 222132,
+        "license": [
+          "X11-distribute-modifications-variant"
+        ],
+        "origin": "arch-2026/09/29",
+        "sha256": "aa4becb215290dc33fcf2938b4e5604fceaf1189e4d2d5688861001413fc888c",
+        "signature": "02e6f21f6d3b6d15e51ddc33e69f7e666a005dd214ffa0fb3e6fe7a44911c975",
+        "upstream": "https://xcb.freedesktop.org",
+        "version": "0.4.2-2"
+      },
+      "xorg-server-xephyr": {
+        "bytes": 1037836,
+        "filename": "xorg-server-xephyr-21.1.24-1-x86_64.pkg.tar.zst",
+        "installed": 2471089,
+        "license": [
+          "LicenseRef-Adobe-Display-PostScript",
+          "BSD-3-Clause",
+          "LicenseRef-DEC-3-Clause",
+          "HPND",
+          "LicenseRef-HPND-sell-MIT-disclaimer-xserver",
+          "HPND-sell-variant",
+          "ICU",
+          "ISC",
+          "MIT",
+          "MIT-open-group",
+          "NTP",
+          "SGI-B-2.0",
+          "SMLNJ",
+          "X11",
+          "X11-distribute-modifications-variant"
+        ],
+        "origin": "arch-2026/09/29",
+        "sha256": "7df2a07fd8722b72e1bc0cb1ef957819289fc612d7a09c9e974e7f3c954b5828",
+        "signature": "8f2dfebce55ce1d7cff403e995388e132eceb786df7532466741fe7ae7002575",
+        "upstream": "https://xorg.freedesktop.org",
+        "version": "21.1.24-1"
+      }
+    },
+    "public": {
+      "authority.gpg": "mDMEazQ1VhYJKwYBBAHaRw8BAQdAtZxJocfG13f0XVhLuk8jPfXwu/SqBTpwwOO1xavZlky0J05la29PUyBkaXNwb3NhYmxlIGNvbXBvbmVudCBzaWduaW5nIGtleYiWBBMWCgA+FiEECpPtzXZclkyLOESnq1klVgJDhq4FAms0NVYCGwMFCQACowAFCwkIBwIGFQoJCAsCBBYCAwECHgECF4AACgkQq1klVgJDhq5PuAEA25iNTqnaolh1y2+rdsfWlz+0bjhHl+QyIAo3iATPhE8BAIpUb2bKWtj579uXhft4sGgZbdveoM1McGgDBxUyb+gL",
+      "release.tsv.sig": "iHUEABYKAB0WIQQKk+3NdlyWTIs4RKerWSVWAkOGrgUCazQ1VgAKCRCrWSVWAkOGrhlMAQDLjwASCllqtja4I8zfDQOwukOvWLP7zbcfV6ZTS+FpbgD/aHzlrFrgOX42mK7MghFzfEWh0tg87yXBUGSQk0fnzgk="
+    },
+    "schema": 1,
+    "signer": "0A93EDCD765C964C8B3844A7AB592556024386AE",
+    "snapshot": "2026/09/29",
+    "sources": "c0b39c54e02efe78f7c6ab466aee4c73c7aa8b66404e76c161c02202e1566e12",
+    "trust": {
+      "authority.gpg": "f08c4c3a3f0c65d16268b4ad105256dfb9ca0dbdc92f21dda3673477529bf67c",
+      "neko-apps-gtk": "f3c10980aad03a7e2306ff116756da9bf8a9d4ef6d4db289afe5097e5692c7e7",
+      "org.nekoos.windows.policy": "05f5761c1f275cdd3f66b358ff09fc5f2034b914538c056bdb8bee09a8fe4790",
+      "panel.py": "89def6ead4b2289c2d0a88886c53ce7938eb3ce5aabab681bf258673c072fe40",
+      "release.tsv": "36b7dabbe4887c525e5d026f920504bd2f2f7de45101d782e6c7832b9d050a52",
+      "release.tsv.sig": "afe6f899accbb9b1cb686a6089d7551ba5bd19096334a55e443d0d0e496ce264",
+      "windows-control": "6b2471cd532fc99d52ca2abe5e878b5548247565526fedd832c51bca87c3d866",
+      "windows-defaults": "36eea38041d97fd57986d7c6220daaac950eb59e3a3e892aba83bef434023d7d"
+    }
+  },
+  "guest_storage": [
+    {
+      "block_devices": 3,
+      "collection_ms": 604,
+      "home_bytes": 12306243584,
+      "home_free_bytes": 9081729024,
+      "observed_unix_ms": 1798583664080,
+      "read_bytes": 902321664,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 9081729024,
+      "shared_volume": true,
+      "stage": "bios-desktop",
+      "uptime_ms": 16360,
+      "written_bytes": 153068032
+    },
+    {
+      "block_devices": 3,
+      "collection_ms": 707,
+      "home_bytes": 12306243584,
+      "home_free_bytes": 8997711872,
+      "observed_unix_ms": 1798583666703,
+      "read_bytes": 989343232,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 8997711872,
+      "shared_volume": true,
+      "stage": "bios-media",
+      "uptime_ms": 18990,
+      "written_bytes": 154034688
+    },
+    {
+      "block_devices": 3,
+      "collection_ms": 305,
+      "home_bytes": 12306243584,
+      "home_free_bytes": 8364068864,
+      "observed_unix_ms": 1798583696763,
+      "read_bytes": 1013763584,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 8364068864,
+      "shared_volume": true,
+      "stage": "bios-installed",
+      "uptime_ms": 49100,
+      "written_bytes": 800887296
+    },
+    {
+      "block_devices": 3,
+      "collection_ms": 409,
+      "home_bytes": 12306243584,
+      "home_free_bytes": 8363069440,
+      "observed_unix_ms": 1798583870942,
+      "read_bytes": 2597572096,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 8363069440,
+      "shared_volume": true,
+      "stage": "bios-used",
+      "uptime_ms": 223230,
+      "written_bytes": 3472737280
+    },
+    {
+      "block_devices": 1,
+      "collection_ms": 503,
+      "home_bytes": 12306243584,
+      "home_free_bytes": 8360935424,
+      "observed_unix_ms": 1798583892959,
+      "read_bytes": 675296768,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 8360935424,
+      "shared_volume": true,
+      "stage": "uefi-desktop",
+      "uptime_ms": 13990,
+      "written_bytes": 5743104
+    },
+    {
+      "block_devices": 1,
+      "collection_ms": 405,
+      "home_bytes": 12306243584,
+      "home_free_bytes": 8361046016,
+      "observed_unix_ms": 1798583986526,
+      "read_bytes": 1931167232,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 8361046016,
+      "shared_volume": true,
+      "stage": "uefi-used",
+      "uptime_ms": 107630,
+      "written_bytes": 1247269888
+    },
+    {
+      "block_devices": 1,
+      "collection_ms": 509,
+      "home_bytes": 12306243584,
+      "home_free_bytes": 8994455552,
+      "observed_unix_ms": 1798583998386,
+      "read_bytes": 1946674688,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 8994455552,
+      "shared_volume": true,
+      "stage": "uefi-removed",
+      "uptime_ms": 119430,
+      "written_bytes": 1250333696
+    },
+    {
+      "block_devices": 1,
+      "collection_ms": 408,
+      "home_bytes": 12306243584,
+      "home_free_bytes": 8360812544,
+      "observed_unix_ms": 1798584017502,
+      "read_bytes": 2057094656,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 8360812544,
+      "shared_volume": true,
+      "stage": "uefi-reinstalled",
+      "uptime_ms": 138580,
+      "written_bytes": 1774633984
+    },
+    {
+      "block_devices": 1,
+      "collection_ms": 410,
+      "home_bytes": 12306243584,
+      "home_free_bytes": 8994226176,
+      "observed_unix_ms": 1798584027367,
+      "read_bytes": 2072212992,
+      "root_bytes": 12306243584,
+      "root_free_bytes": 8994226176,
+      "shared_volume": true,
+      "stage": "uefi-final",
+      "uptime_ms": 148490,
+      "written_bytes": 1787642880
+    }
+  ],
+  "images": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+    "snapshot.txt": "6dfa533ce2c4fa9a3784b4514905e3e95f53dcf3170f149593883cb85e8c48ed",
+    "system-template.img": "bb8047ca668f11aa395a11a512a408ea3983dfc0a7dfc8b061137fb49a59c000",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "inputs": {
+    "scripts/arch.sh": "4b5bdbb1d27acd9a9c978beae3e2ffc2510181d7c5483aec3eb4a60f499e099b",
+    "tools/arch_archive_guest.py": "f85bbed27a139031233fc652577dbcbd3b6b95123d4c2f1a49159ef143d2b6c3",
+    "tools/arch_center_test.py": "608c11a99a856653347b5c8fe4042b52d1be439d3a0afdfd144eb237f0e11ef5",
+    "tools/arch_integration_guest.py": "3246d840f792927132480f711512099c1d30ad7f644fb451684c01ad58528e1f",
+    "tools/arch_packages_guest.py": "8bee5699a719824d4a9e741fc042e775e62e8679f2b5a5e2ca9060bcebeff9d2",
+    "tools/arch_preview_guest.py": "85df2c2eebb1f5ca4f4cb677e12b04d1e56eae506f43ca090af94d040d78905d",
+    "tools/arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a",
+    "tools/arch_windows_lantern.py": "e98f3140e21600b1d3d5465d550027a2562d1573516cd34c4cd4a64f9a68943d",
+    "tools/arch_windows_preview.py": "1fc355d7ff95b2788e512e5ca4e4b1b76a50a7443a9b951eca7be715c7275892"
+  },
+  "local": {
+    "binaries": {
+      "x64": {
+        "Leaf.exe": "8b6cd7ad5c4d4dd718754a9ea0b7a6436f55400bda2e60595ebcbd8786d32be4",
+        "Wizard.exe": "95c0d7ff053149041d4887ee106c4534500da25cb7d781f1fb324d8d49e1efa4"
+      },
+      "x86": {
+        "Leaf.exe": "2c7a61714bf7198be49c3190fbdf293ae19de98801c13d206eeef87013c1026d",
+        "Wizard.exe": "1493e5b72fe7f5a6ef1892003a7e32503da905c8504f176c3b01c66074c9c085"
+      }
+    },
+    "build": {
+      "controller": {
+        "compat/windows/Cargo.lock": "77842200bf81494f8ad184f2e82747d3e3441b6c77aa1fc8f100c579555243d6",
+        "compat/windows/Cargo.toml": "816a23c06f8addcf0464f770abfb26206ec3b4caf2ba4889c4eaac8c917d2790",
+        "compat/windows/runner/bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+        "compat/windows/runner/cli.rs": "ff1a9617a08b882e42e10b23d0a596236dbec1e724b3fc5d89d58eac980f40ed",
+        "compat/windows/runner/formats.rs": "fb30692acca4561c7976e0f4e0fe52010206542c12be4349b2ab59b9f4e8012d",
+        "compat/windows/runner/frame.c": "ff5731cfef55069c29f47915886ec7d93a4dcb861de84586d5eab4c1d2d6ec8a",
+        "compat/windows/runner/game_tree.rs": "17e573e94766116ab2873bf305eb61fb45beec432cd4d6bcfbe20fe3414b501d",
+        "compat/windows/runner/games-ui.c": "cf285feeeabc79514be43741697e61ad5c21c561a3268b5de18079efcb752f39",
+        "compat/windows/runner/games.rs": "c09265222a04e89f68f5b0bfa61c848911e89297a6d01f11b4e3e959e7df72db",
+        "compat/windows/runner/install-ui.c": "ac267c2a3f0eb92ceaa4908edecc50a3d8b4415afdc1889114c6e8dcfbe7b3a3",
+        "compat/windows/runner/lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6",
+        "compat/windows/runner/local.rs": "5b54cd30b9dcdc9f94eea9f84b17c9905306ee0569c779613a820b7cca55750a",
+        "compat/windows/runner/main.rs": "d8da0aa722c590638d720dcb7696e702fb0a161fbf88e6827bbac7742c5d6cbc",
+        "compat/windows/runner/neko-windows-apps.desktop": "66284358c3fd1f12ce181c3bb5997d8bc659bf1c5abe05d9626317e8e9c777ad",
+        "compat/windows/runner/neko-windows-open.desktop": "2abfeaf8829cecf39f8fe41b2f2e4ebd1f2e10e4ee20d489a3ce360449074cf3",
+        "compat/windows/runner/open.c": "1bd5dd54f903f6803e0684efdfa956a246e6b3ab563ecc9d147a66a649e824f1",
+        "compat/windows/runner/packages.rs": "974550510e3a6d7cb0d587d9738bfbc3bf3527f5205d6a54c6c40dce26224158",
+        "compat/windows/runner/planner.rs": "3eb4ea74b3371daa48b42cf8557b8fa2de75aabd57950e1b5a48b0f2d910324a",
+        "compat/windows/runner/protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+        "compat/windows/runner/qa-rules.tsv": "bc8eccc2e5cfeb3aa19b7a9fdd9508d50070d4f82ebc532b8538554d27536c37",
+        "compat/windows/runner/runtime.rs": "906dc4ba33777f3ee85fa0df82d5945f55745f1d80a5d709c95eac1ae71f4b63",
+        "compat/windows/runner/session.py": "b854f5d492d8101ed9a43c78031b66271981a1908034b21cd61e4b321243bf89",
+        "compat/windows/runner/setup.rs": "8003ed3f0bf33346c6cbb62cab54832ff6bd9e3d58df8d67d443e6f29115be75",
+        "compat/windows/runner/store.rs": "34c8ea1fa4d3f9fce33abd95750bf2185aa72474f73326261513d36b6492a8fe",
+        "compat/windows/runner/viewer.h": "76bfba64d933e87e5c54cdccf6de1257cffea6c90c95fc58e4f8833730ccdfab",
+        "tools/arch_window_access_guest.py": "8416b2cea883356bd8318ef4fab895ade34c3a320c5acc49195d263771954fa5"
+      },
+      "installers": {
+        "x64": "516ec55385e9ee4971953b8e608a6637cc0a359d7bb0380d9d2c74460cdf1d25",
+        "x86": "d869172f4a86e7f12579c86a0edc5d296581a7d3aebf2b21e4391e3a0dc54a42"
+      },
+      "msi_source": "e08ed87a8555f2c82968fa0c0c3a4c58ddfe0787208ffeac08a7bb61da7af8c9",
+      "pinned_at": "replay-desktop-1"
+    },
+    "captures": {
+      "blocked": "93122f6160469024f792295589cd24ef9677217c4c606badb88b0d10e2c87f58",
+      "damaged": "b396284b644df922634771927526fa827be45ff900c51f64281df7bb269933fe",
+      "document": "9cd42a2cc3845ac95b35e1700f8843ff3018090bad93ff7638548275f8c39a2d",
+      "files": "f846ed3e55fda4d74f2243a89515828a662ecdfdccb1fe19a4cc900036edbb4c",
+      "folder": "628b1dfc6ad69c099691289439295688982e4fc97f967614fb765533fbee4497",
+      "install": "62a039214e8509129acdb7e11fafa078ba44230a760e965549be66e76c5c1ceb",
+      "installed": "c6d702ec2985a865d97b698c6f6e219d5b4beda360654d0cc166f5b045dec30f",
+      "menu": "d27c6324cd685e64e7d3cc0efd308debc06e4a60634ece1143eb93044dba4408",
+      "msi": "aab593a3bd16aee2df0284699a3e07b0d578f442409fe719d7d9a14469b3a429",
+      "remove": "81bf5aa5b85895691b45460b3cbe44553e7834fda06481a0b77e35a9fc87e1fd",
+      "renamed": "aad6ad5a77c82265531f12d31f284a42a8b584406688e636e8459f0eafd4fcf3",
+      "resumed": "e64f86d356135f9afb4654a2c9e826d8f180a305c74cff31e5a72a8ba5cac828",
+      "review": "7909fd49393f10554bad9ead5be48505b5f9c92bb096dfd4478e50f77f7188d6",
+      "stale": "9de87a2ed1d1c402fdf0c042fd870cc35b749e25e89a44ae04b638a2c105ac40",
+      "thunar": "637a004c541e570d16ee0e512f9e7753ad1a861854d69079412d836b2a657a5d",
+      "wizard": "635f5b71c934e69263bef4832f152b348ece05657d8368c351d1512f0ade9f79",
+      "x64": "ffd1794046fe24a3f8cfb601c4425b76643c6a10ac579de61051bb9cb19cbba2",
+      "x86": "39d79240f40dc13caaa747e0c24a139abda39786d0c49bce583ba0f62a5cfd0f"
+    },
+    "clipboard": "6c8b72d349b40fa4040f4fd91ed25db96397923b0a5394b409700715285d174b",
+    "events": [
+      {
+        "boot": "018a5575-df95-4ce3-8b7e-6f237accdae4",
+        "checks": {
+          "cancel": true,
+          "cancel_wizard": true,
+          "changed_bytes": true,
+          "changed_set": true,
+          "damaged_msi": true,
+          "different_arch": true,
+          "direct_msi": true,
+          "drop_media": true,
+          "manifest": true,
+          "missing_isolation": true,
+          "missing_package": true,
+          "no_leaks": true,
+          "private_clipboard": true,
+          "private_window": true,
+          "same_name": true,
+          "single": true,
+          "wizard_msi": true
+        },
+        "display": [
+          ":224",
+          ":279",
+          ":204",
+          ":293",
+          ":283",
+          ":271"
+        ],
+        "edits": [
+          {
+            "after": "March",
+            "arch": "x86",
+            "before": "",
+            "book": "Pocket",
+            "case": "x86",
+            "exe": "2c7a61714bf7198be49c3190fbdf293ae19de98801c13d206eeef87013c1026d",
+            "note": "9d95a2cf0d7180b5089691163b188a7203b0cde179346b8cfaa8ab6c2c3e6414",
+            "processes": 2,
+            "profile": "9017aaf2f4393c7023d13d1001e2ff94a83ef900738b5ec16fcceb84c3e8d4f4"
+          },
+          {
+            "after": "June",
+            "arch": "x64",
+            "before": "",
+            "book": "Field",
+            "case": "x64",
+            "exe": "8b6cd7ad5c4d4dd718754a9ea0b7a6436f55400bda2e60595ebcbd8786d32be4",
+            "note": "d5808c0e0a479813fafc659ded78dcd18372dd71f3d0d5d52efdc940e6a384e8",
+            "processes": 2,
+            "profile": "5fac021c95672b1f15deec98153c516442366e9800526ec0ee8a2bb829ea41d6"
+          },
+          {
+            "after": "North",
+            "arch": "x64",
+            "before": "",
+            "book": "Station",
+            "case": "installed",
+            "exe": "8b6cd7ad5c4d4dd718754a9ea0b7a6436f55400bda2e60595ebcbd8786d32be4",
+            "note": "43f853bbb592860098a76140c1770ee2add66f4720453d64dcf225178e238e57",
+            "processes": 2,
+            "profile": "5238d09917a671caca7f6e3bc4cf64b11700632b71aa125c698ed9aecef84833"
+          }
+        ],
+        "manual_runtime_settings": 0,
+        "previews": [
+          "thunar",
+          "review",
+          "files",
+          "stale",
+          "damaged",
+          "blocked",
+          "x86",
+          "x64",
+          "install",
+          "wizard",
+          "installed",
+          "document",
+          "msi"
+        ],
+        "profiles": {
+          "installed": "5238d09917a671caca7f6e3bc4cf64b11700632b71aa125c698ed9aecef84833",
+          "other": "1e76a47e13887af962341688d2511feae03262e8960fe4c56bfe122654dc94c9",
+          "x64": "5fac021c95672b1f15deec98153c516442366e9800526ec0ee8a2bb829ea41d6",
+          "x86": "9017aaf2f4393c7023d13d1001e2ff94a83ef900738b5ec16fcceb84c3e8d4f4"
+        },
+        "refusals": [
+          "changed_bytes",
+          "changed_set",
+          "damaged_msi",
+          "manifest",
+          "missing_isolation",
+          "missing_package",
+          "cancel_wizard"
+        ],
+        "runtime": "wine 11.18-1",
+        "stage": "install",
+        "uid": 1000
+      },
+      {
+        "boot": "088fed2f-aaea-4fe0-ae07-69728407f788",
+        "checks": {
+          "menu_then_folder": true,
+          "no_leaks": true,
+          "no_media": true,
+          "other_install": true,
+          "removal_cancel": true,
+          "removed": true,
+          "renamed": true,
+          "restored_handler": true,
+          "saves_kept": true
+        },
+        "display": [
+          ":219",
+          ":264",
+          ":233",
+          ":255"
+        ],
+        "edits": [
+          {
+            "after": "April",
+            "arch": "x86",
+            "before": "March",
+            "book": "Pocket",
+            "case": "renamed",
+            "exe": "2c7a61714bf7198be49c3190fbdf293ae19de98801c13d206eeef87013c1026d",
+            "note": "4afe6ea150d532c17693519cac32da104f47073d500d2507272d294d8590d3f8",
+            "processes": 2,
+            "profile": "9017aaf2f4393c7023d13d1001e2ff94a83ef900738b5ec16fcceb84c3e8d4f4"
+          },
+          {
+            "after": "South",
+            "arch": "x64",
+            "before": "North",
+            "book": "Station",
+            "case": "menu",
+            "exe": "8b6cd7ad5c4d4dd718754a9ea0b7a6436f55400bda2e60595ebcbd8786d32be4",
+            "note": "0dd2dae4dd83ae3085cd80ac1bfc28e8d76ba51ddfd972c269fe9f98a85c099a",
+            "processes": 2,
+            "profile": "5238d09917a671caca7f6e3bc4cf64b11700632b71aa125c698ed9aecef84833"
+          },
+          {
+            "after": "West",
+            "arch": "x64",
+            "before": "South",
+            "book": "Station",
+            "case": "folder",
+            "exe": "8b6cd7ad5c4d4dd718754a9ea0b7a6436f55400bda2e60595ebcbd8786d32be4",
+            "note": "41a6741e9a0faee34fec1fce082d6c634d48b44aee0d15bee819d12917073df8",
+            "processes": 2,
+            "profile": "5238d09917a671caca7f6e3bc4cf64b11700632b71aa125c698ed9aecef84833"
+          },
+          {
+            "after": "East",
+            "arch": "x86",
+            "before": "",
+            "book": "Station",
+            "case": "other",
+            "exe": "2c7a61714bf7198be49c3190fbdf293ae19de98801c13d206eeef87013c1026d",
+            "note": "4e2cd851cfdab8b554b71408d984989127f1db0430f647c711863c42d20f39e7",
+            "processes": 2,
+            "profile": "1e76a47e13887af962341688d2511feae03262e8960fe4c56bfe122654dc94c9"
+          }
+        ],
+        "manual_runtime_settings": 0,
+        "previews": [
+          "renamed",
+          "menu",
+          "resumed",
+          "folder",
+          "remove"
+        ],
+        "profiles": {
+          "installed": "5238d09917a671caca7f6e3bc4cf64b11700632b71aa125c698ed9aecef84833",
+          "other": "1e76a47e13887af962341688d2511feae03262e8960fe4c56bfe122654dc94c9",
+          "x64": "5fac021c95672b1f15deec98153c516442366e9800526ec0ee8a2bb829ea41d6",
+          "x86": "9017aaf2f4393c7023d13d1001e2ff94a83ef900738b5ec16fcceb84c3e8d4f4"
+        },
+        "refusals": [],
+        "runtime": "wine 11.18-1",
+        "stage": "reopen",
+        "uid": 1000
+      }
+    ],
+    "fixture": "994ca0ffbd3198997e1ae6e972df160048932d7a2f05a29377d12c37ed74c0a5",
+    "inputs": {
+      "compat/windows/probes/boundary.c": "7781a6ab8a562fb7940d146aed4aa72ea5275cf4fab3949f129b4e1a39fccfc5",
+      "compat/windows/probes/local/notebook.wxs": "e08ed87a8555f2c82968fa0c0c3a4c58ddfe0787208ffeac08a7bb61da7af8c9",
+      "tools/arch_integration_guest.py": "3246d840f792927132480f711512099c1d30ad7f644fb451684c01ad58528e1f",
+      "tools/arch_local_guest.py": "16b83fb64bd614f9bfa47b4c244231395c0ce962de427c3ce5aaa832551f91b7",
+      "tools/arch_packages_guest.py": "8bee5699a719824d4a9e741fc042e775e62e8679f2b5a5e2ca9060bcebeff9d2",
+      "tools/arch_preview_local.py": "66db3d9b086635e4d01851667f2fee96659d3bba23361ad7cef962dfe29bbfc6",
+      "tools/arch_window_access_guest.py": "8416b2cea883356bd8318ef4fab895ade34c3a320c5acc49195d263771954fa5",
+      "tools/arch_windows_local.py": "42eee65806a0a3c7ea527d3782eb55b242fae3b9e8cb60d819058266a832c373"
+    }
+  },
+  "media": {
+    "anchor": "97ab436039c1573597626cbc98b9c70a84930b65286fa342e93ff2e71f9cc440",
+    "packages": "09600e4ac9f4e0f332038cb81ef82e264a526ae16fce59f22fac06f31a91d817"
+  },
+  "offline": true,
+  "result": "passed",
+  "schema": 2,
+  "suite": "windows-preview"
+}
