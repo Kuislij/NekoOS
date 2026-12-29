@@ -16,6 +16,46 @@ import arch_catalog_report as report
 import neko_apps as apps
 
 
+class InstalledCatalogue(unittest.TestCase):
+    def test_published_desktop_and_cli_use_the_same_image_package_and_client(self):
+        import arch_peak_report as peak
+        folder = ROOT / 'docs/validation'
+
+        def path(name):
+            return folder / (name + '-2026-12-29.json')
+
+        center = json.loads(path('catalog-xfce').read_bytes())
+        archives = json.loads(path('catalog-archives').read_bytes())
+        install = folder / 'space-test-apps-install-2026-12-29-guest.json'
+        cli = json.loads(install.read_bytes())
+        for data in (center, archives, cli):
+            self.assertEqual(data['result'], 'passed')
+        self.assertEqual(archives['system_sha256'], center['system_sha256'])
+        self.assertEqual(center['system_sha256'], cli['base_sha256'])
+        for name, digest in cli['inputs_sha256'].items():
+            self.assertEqual(center['inputs_sha256'][name], digest, name)
+        self.assertEqual(center['viewer'], cli['package'])
+        self.assertEqual(center['pin'], dict(id='org.xfce.ristretto', provider='arch',
+                         version=cli['package'].split()[1], default_cancel=True, after_install=True,
+                         after_remove=True, unpin=True))
+        self.assertEqual(center['network']['http_status'], 200)
+        self.assertEqual([r['curl_exit'] for r in center['network']['previous_failures']], [28])
+        for key in ('restored_packages', 'user_document_preserved', 'launched_before_and_after_reboot',
+                    'polkit_approved', 'polkit_cancelled', 'offline_retry'):
+            self.assertIs(center[key], True, key)
+        for key in ('modified_partial_file_preserved', 'retried_after_reboot', 'reopened_file_offline_uefi',
+                    'removed_without_changing_explicit_packages_or_user_file'):
+            self.assertIs(cli[key], True, key)
+        self.assertEqual(archives['files'], archives['reopened'])
+        self.assertEqual([(r['format'], r['game_mode']) for r in archives['files']], [('zip', 0o644), ('7z', 0o644)])
+        host = peak.validate(json.loads(path('space-test-apps-install').read_bytes()))
+        ui = peak.validate(json.loads(path('space-test-center-pins').read_bytes()))
+        self.assertEqual(host['commit'], ui['commit'])
+        self.assertEqual((host['job'], ui['job']), ('test-apps', 'test-center'))
+        peak.attach_guest(host, install)
+        self.assertEqual(len(host['guest_points']), 7)
+
+
 class CatalogWorkload(unittest.TestCase):
     def test_owner_prototype_accepts_exactly_one_successful_untranslated_answer(self):
         path = Path('/usr/share/applications/thunar.desktop')
