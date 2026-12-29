@@ -198,7 +198,7 @@ def editor_window(app, title):
     return env, handle, outer
 
 
-def focus_frame():
+def focus_frame(*, packaged=False):
     outer = wait_for(lambda: x('search', '--onlyvisible', '--class', '^NekoWindow$', optional=True),
                      'Missing Xfce application frame', 10)
     require(len(outer.split()) == 1, 'Duplicate Xfce window')
@@ -206,8 +206,10 @@ def focus_frame():
     time.sleep(.25)
     require(x('getactivewindow') == outer, 'Xfce did not focus the application')
     focused = x('getwindowfocus', '-f')
-    require(focused != outer and x('getwindowname', focused, optional=True) == 'NekoOS QA Project',
-            'Focus was not delivered to the nested application')
+    expected = 'NekoOS' if packaged else 'NekoOS QA Project'
+    title = x('getwindowname', focused, optional=True)
+    require(focused != outer and title == expected,
+            f'Focus was not delivered to the nested application, expected {expected!r}, found {title!r}')
     return outer
 
 

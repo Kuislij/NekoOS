@@ -155,7 +155,7 @@ def nested(caption):
             raise RuntimeError('Controller error before ' + caption)
     env, handle = wait_for(locate, 'Missing ' + caption, 120)
     SCREENS.append(env['DISPLAY'])
-    frame = focus_frame()
+    frame = focus_frame(packaged=PACKAGED)
     require(not x('search', '--onlyvisible', '--name', '^NekoOS QA Outside$', env=env, optional=True),
             'Shared desktop was visible inside the private display')
     return env, handle, frame

@@ -5,14 +5,29 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_windows_kit as kit
 import arch_windows_local as local
+import arch_packages_guest as exercise
 
 
 class LocalFiles(unittest.TestCase):
+    def test_require_the_expected_nested_window_for_each_delivery(self):
+        for packaged, title, child, valid in (
+                (True, 'NekoOS', '2', True), (False, 'NekoOS QA Project', '2', True),
+                (True, 'NekoOS QA Project', '2', False), (False, 'NekoOS', '2', False),
+                (True, 'NekoOS', '1', False), (True, 'Программа Windows', '2', False)):
+            with self.subTest(packaged=packaged, title=title, child=child), patch.object(
+                    exercise, 'x', side_effect=['1', '', '1', child, title]), patch.object(exercise.time, 'sleep'):
+                if valid:
+                    self.assertEqual(exercise.focus_frame(packaged=packaged), '1')
+                else:
+                    with self.assertRaisesRegex(RuntimeError, 'Focus was not delivered'):
+                        exercise.focus_frame(packaged=packaged)
+
     def test_require_the_two_private_msi_processes_before_reboot(self):
         wizard = 'NEKO_LOCAL_MSI private wizard'
         direct = 'NEKO_LOCAL_MSI private direct'
