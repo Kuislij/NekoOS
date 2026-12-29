@@ -8,6 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import windows_pair as pair
+import windows_pair_report as report
 
 
 class PairChecks(unittest.TestCase):
@@ -23,6 +24,29 @@ class PairChecks(unittest.TestCase):
         self.assertEqual(self.ref['fixture']['sources'],
                          {name: pair.sha((sources / name).read_bytes()) for name in pair.SOURCES})
         self.assertEqual(pair.compare(self.ref['steps'], self.ref['documents']), 26)
+        self.assertEqual(report.check_reference(self.ref), self.ref['documents'])
+        sealed = (ROOT / 'compat/windows/native/sealed.rs').read_text(encoding='utf-8')
+        for value in pair.APPROVED.values():
+            self.assertEqual(sealed.count(value), 1)
+
+    def test_require_the_pid_namespace_and_only_three_standard_pipes(self):
+        image = dict(sha256=pair.APPROVED['Relay.exe'], pid=2, modules=sorted(report.MODULES),
+                     entry_in_file=True, text_offset=4096, text_permissions='r-xp',
+                     no_new_privs=True, interfaces='loopback-only')
+        row = dict(kind='entry', role='H', image=image, inherited=[0, 1, 2],
+                   cwd='/Workspace/Pages', generation=1)
+        report.entry(row, 'H', 1)
+        for field, value in [('pid', 1), ('sha256', pair.APPROVED['Desk.exe']),
+                             ('modules', image['modules'] + ['wine']), ('text_permissions', 'rwxp'),
+                             ('no_new_privs', False), ('entry_in_file', False)]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                report.entry({**row, 'image': {**image, field: value}}, 'H', 1)
+        for field, value in [('generation', 2), ('inherited', [0, 1, 2, 4]), ('cwd', '/Workspace')]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                report.entry({**row, field: value}, 'H', 1)
+        for stage in ('initial', 'upgrade', 'return'):
+            with self.assertRaises(ValueError):
+                report.invocations(stage, [])
 
     def test_reject_early_handoff_leaked_signal_and_stale_settings(self):
         source = self.ref['steps']
