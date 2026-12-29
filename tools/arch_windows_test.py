@@ -401,8 +401,9 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('--kit', type=Path, required=True, help='trusted output directory of Test-WindowsProbes.ps1')
+    parser.add_argument('--kit', type=Path, required=True, help='trusted test kit with its Windows reference')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--trace', action='store_true', help='compare ReplaceFileW and two-process waits against Windows')
     mode.add_argument('--runner', action='store_true', help='build and exercise the local neko run launcher')
     mode.add_argument('--profiles', action='store_true', help='check versioned profiles and switch back offline')
     mode.add_argument('--desktop', action='store_true', help='inspect MSI and EXE files, then use Thunar twice')
@@ -424,6 +425,9 @@ if __name__ == '__main__':
         parser.error('use the regular Linux user, native workspace and positive timeout')
     try:
         with vm.file_lock(ROOT / 'build/arch/.test.lock'), vm.file_lock(ROOT / 'build/arch/.build.lock', shared=True):
+            if args.trace:
+                import arch_windows_trace
+                sys.exit(arch_windows_trace.run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout))
             run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout,
                 runner=args.runner, compare=args.profiles, desktop=args.desktop, archive=args.legacy_archive,
                 rebuild=args.rebuild, access=args.access, window_access=args.window_access, installers=args.packages,

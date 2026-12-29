@@ -1,6 +1,6 @@
 # Собственные EXE и эталон Windows
 
-[№28](https://github.com/Kuislij/NekoOS/issues/28) · [Критерии совместимости](windows-compatibility.md)
+[№28](https://github.com/Kuislij/NekoOS/issues/28) · [Критерии совместимости](windows-compatibility.md) · [Сравнение отдельных вызовов Win32](windows-trace.md)
 
 Набор `neko-win32-1` написан в [NekoOS](../compat/windows/probes/).
 Он проверяет заранее известные действия на одинаковых файлах PE32 и PE32+.

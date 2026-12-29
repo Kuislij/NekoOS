@@ -74,7 +74,7 @@ def check_pe(data, arch, name, *, gui_setup=False):
     require((machine, magic) == ARCHES[arch] and flags & 2 and not flags & 0x2000, 'Unexpected PE target')
     require(0 < sections <= 96 and header >= 72 and offset + 24 + header + sections * 40 <= len(data),
             'Truncated PE section table')
-    console = name == 'Probe.exe' or (name == 'Setup.exe' and not gui_setup)
+    console = name in ('Probe.exe', 'Trace.exe') or (name == 'Setup.exe' and not gui_setup)
     require(subsystem == (3 if console else 2), 'Unexpected PE subsystem')
 
 
@@ -248,12 +248,18 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
                 (dest / 'build-tools').mkdir()
                 packages(root, dest / 'build-tools', compiler=True)
                 runner_info['native_source'] = rebuild_test.prepare(root, dest, work)
+    size = '320M' if rebuild else ('224M' if profiles or history or installers else '144M')
+    image, checksum = pack(work, dest, size=None if compare_only else size)
+    return image, checksum, reference, runner_info
+
+
+def pack(work, dest, size='144M'):
     files = sorted(f for f in dest.rglob('*') if f.is_file())
     checks = ''.join(f'{vm.sha256_file(f)}  {f.relative_to(dest)}\n' for f in files)
     (dest / 'checksums').write_text(checks, encoding='ascii')
-    if compare_only:
-        return None, vm.sha256_file(dest / 'checksums'), reference, runner_info
+    if size is None:
+        return None, vm.sha256_file(dest / 'checksums')
     image = work / 'test.img'
     subprocess.run(['mkfs.ext4', '-q', '-F', '-m', '0', '-d', str(dest), '-L', 'NEKOWINQA',
-                    str(image), '320M' if rebuild else ('224M' if profiles or history or installers else '144M')], check=True)
-    return image, vm.sha256_file(dest / 'checksums'), reference, runner_info
+                    str(image), size], check=True)
+    return image, vm.sha256_file(dest / 'checksums')
