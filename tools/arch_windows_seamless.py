@@ -141,6 +141,14 @@ def session(phase, media, disk, work, logs, previews, timeout, data):
             script = 'set -euo pipefail\n' + vm.GUEST_HELPERS + '\ndesktop_environment\n' + (
                 f'python3 -IBu {DEST}/exercise.py {phase}\n' + vm.marker_command('NEKO_WINDOW_COMPLETE'))
             guest.send('bash -c ' + shlex.quote(script) + ' || ' + vm.marker_command('ARCH_GUEST_FAILED'))
+            if phase == 'prepare':
+                # Exercise the keyboard device used by Xfce. Require confirmation
+                # of the active XKB group before sending each run of key positions.
+                for layout, keys in (('us', 'hi '), ('ru', 'ghbdtn')):
+                    guest.wait('NEKO_WIN_DESK_INPUT ' + layout)
+                    guest.qmp.type_ascii(keys)
+                    guest.qmp.key('alt-shift')
+                    time.sleep(.2)
             for label in SHOTS[phase]:
                 guest.wait('NEKO_WIN_DESK_SHOT ' + label)
                 guest.qmp.screenshot(previews / f'arch-window-{label}.png')

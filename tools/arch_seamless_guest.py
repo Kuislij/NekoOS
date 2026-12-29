@@ -120,14 +120,6 @@ def type_layouts():
     lib.XOpenDisplay.restype = c.c_void_p
     display = c.c_void_p(lib.XOpenDisplay(None))
     require(display.value, 'No test display')
-    test = c.CDLL('libXtst.so.6')
-
-    def hit(*keys):
-        for state, codes in ((1, keys), (0, reversed(keys))):
-            for code in codes:
-                require(test.XTestFakeKeyEvent(display, code, state, c.c_ulong(0)), 'Test input unavailable')
-                lib.XSync(display, 0)
-                time.sleep(.038)
 
     def layout():
         result = c.create_string_buffer(32)
@@ -136,16 +128,10 @@ def type_layouts():
 
     try:
         require(layout() == 0, 'Expected English')
-        for code in (43, 31, 65):
-            hit(code)
-        hit(64, 50)
-        time.sleep(.22)
-        require(layout() == 1, 'Expected Russian')
-        for code in (42, 43, 56, 40, 28, 57):
-            hit(code)
-        hit(64, 50)
-        time.sleep(.28)
-        require(layout() == 0, 'Did not restore English')
+        print('NEKO_WIN_DESK_INPUT us', flush=True)
+        wait(lambda: layout() == 1, 'Russian keyboard group', timeout=12)
+        print('NEKO_WIN_DESK_INPUT ru', flush=True)
+        wait(lambda: layout() == 0, 'restored English keyboard group', timeout=12)
     finally:
         lib.XCloseDisplay(display)
 
