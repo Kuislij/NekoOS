@@ -1,0 +1,550 @@
+{
+  "schema": 1,
+  "suite": "neko-components-1",
+  "result": "passed",
+  "network": "none",
+  "system_sha256": "bb8047ca668f11aa395a11a512a408ea3983dfc0a7dfc8b061137fb49a59c000",
+  "packages_sha256": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+  "inputs": {
+    "tools/arch_windows_components.py": "cb8dbf0adac363d8eff35521a24f4b06a31d14f4f6a0ca554046ce1c05715bcd",
+    "tools/arch_components_guest.py": "2beada321f1ff452b2240aec1ee4ddc29f879f17455869f7526cacff94e42c12",
+    "tools/check_windows_components.py": "cd4b47ce257ad6c943039c07a15d3d166abb0da2f499226466b6d0b5b2f82816",
+    "compat/windows/runner/store.rs": "140b35422295cdd200ff92a696f6e93e0da25e5fd6b9a8711020b2c6f39e0d53",
+    "tools/Build-ComponentSamples.ps1": "040f627771711d414ce365e204323d194e832825f945d6095f8b1408d7f66480",
+    "compat/windows/components/Cargo.toml": "ae315e67a181fd044f04a220cf234b3b32c4177164a9dcfddb126e45f31f8a09",
+    "compat/windows/components/Cargo.lock": "ba9da7bcc2d98b7fd09e226e979719657f3c11002cedb49ef7fb9e8cfea03311",
+    "compat/windows/components/src/main.rs": "a806f4f14f1ba2d5967e28843d4bc656e01b683ad74b4b70ed9ce640f8a2b691",
+    "compat/windows/components/src/provider.rs": "f9da6928fcd9daf09b3c0d437c24fd61e15c9c516237b6f6117a0eea1b66b79a",
+    "compat/windows/components/src/image.rs": "e49b82c2522c643c6481c1e9f8c6c419fdf2166ae93a94dfb13d229817ca45c6",
+    "compat/windows/components/src/declarations.rs": "b8c2957fd4e8bbb1ccbf11c76e106d8f763a2f672bb9a61fe819cff54e4a8934",
+    "compat/windows/components/fixtures/approved.json": "68f9e3dde0e9ce74dbcf2646b815de6e501912848a3fdca705f806fd05e21c01"
+  },
+  "catalog": "68f9e3dde0e9ce74dbcf2646b815de6e501912848a3fdca705f806fd05e21c01",
+  "qa_packages": {
+    "ntsync-autoload-1-1-any.pkg.tar.zst": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+    "wine-11.18-1-x86_64.pkg.tar.zst": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53"
+  },
+  "events": [
+    {
+      "kind": "denied",
+      "reason": "space"
+    },
+    {
+      "kind": "phase",
+      "name": "space",
+      "boot": "075f9e94-0c43-4dd5-addd-846a6fbe07a8",
+      "uid": 1000,
+      "runtime": "wine 11.18-1"
+    },
+    {
+      "kind": "denied",
+      "reason": "terms"
+    },
+    {
+      "kind": "denied",
+      "reason": "action"
+    },
+    {
+      "kind": "denied",
+      "reason": "source"
+    },
+    {
+      "kind": "phase",
+      "name": "bad-media",
+      "boot": "075f9e94-0c43-4dd5-addd-846a6fbe07a8",
+      "uid": 1000,
+      "runtime": "wine 11.18-1"
+    },
+    {
+      "kind": "denied",
+      "reason": "interrupted"
+    },
+    {
+      "kind": "run",
+      "arch": "x86",
+      "case": "ready",
+      "exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "dll": null,
+      "launcher": null,
+      "profile": "x86-clean",
+      "win32": 0,
+      "lines": [
+        "READY"
+      ]
+    },
+    {
+      "kind": "run",
+      "arch": "x86",
+      "case": "missing",
+      "exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "dll": null,
+      "launcher": null,
+      "profile": "x86-clean",
+      "win32": 126,
+      "lines": [
+        "OPENED",
+        "MISSING"
+      ]
+    },
+    {
+      "kind": "run",
+      "arch": "x86",
+      "case": "manual1",
+      "exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "dll": "9aa23f466f3c23d1e7931c08d7c723db5c7b8df5f06a7b4601cd4e7cd3f4b775",
+      "launcher": null,
+      "profile": "x86-manual",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 1 BITS 32"
+      ]
+    },
+    {
+      "kind": "change",
+      "arch": "x86",
+      "slot": "a",
+      "action": "v1",
+      "source": "offline-qa-media",
+      "version": "v1",
+      "transfer": 85504
+    },
+    {
+      "kind": "run",
+      "arch": "x86",
+      "case": "initial",
+      "exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "dll": "9aa23f466f3c23d1e7931c08d7c723db5c7b8df5f06a7b4601cd4e7cd3f4b775",
+      "launcher": null,
+      "profile": "x86-a",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 1 BITS 32"
+      ]
+    },
+    {
+      "kind": "run",
+      "arch": "x86",
+      "case": "manual2",
+      "exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "dll": "caee6ee57a021967606a81c881bc9d23a9e7b13a5101bd2af4cee164a52f91c3",
+      "launcher": null,
+      "profile": "x86-manual",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 32"
+      ]
+    },
+    {
+      "kind": "change",
+      "arch": "x86",
+      "slot": "a",
+      "action": "v2",
+      "source": "offline-qa-media",
+      "version": "v2",
+      "transfer": 85504
+    },
+    {
+      "kind": "run",
+      "arch": "x86",
+      "case": "update",
+      "exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "dll": "caee6ee57a021967606a81c881bc9d23a9e7b13a5101bd2af4cee164a52f91c3",
+      "launcher": null,
+      "profile": "x86-a",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 32"
+      ]
+    },
+    {
+      "kind": "change",
+      "arch": "x86",
+      "slot": "b",
+      "action": "v2",
+      "source": "cache",
+      "version": "v2",
+      "transfer": 0
+    },
+    {
+      "kind": "change",
+      "arch": "x86",
+      "slot": "a",
+      "action": "rollback",
+      "source": "cache",
+      "version": "v1",
+      "transfer": 0
+    },
+    {
+      "kind": "run",
+      "arch": "x86",
+      "case": "rollback",
+      "exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "dll": "9aa23f466f3c23d1e7931c08d7c723db5c7b8df5f06a7b4601cd4e7cd3f4b775",
+      "launcher": null,
+      "profile": "x86-a",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 1 BITS 32"
+      ]
+    },
+    {
+      "kind": "run",
+      "arch": "x86",
+      "case": "independent",
+      "exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "dll": "caee6ee57a021967606a81c881bc9d23a9e7b13a5101bd2af4cee164a52f91c3",
+      "launcher": null,
+      "profile": "x86-b",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 32"
+      ]
+    },
+    {
+      "kind": "change",
+      "arch": "x86",
+      "slot": "a",
+      "action": "remove",
+      "source": "none",
+      "version": null,
+      "transfer": 0
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "ready",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": null,
+      "launcher": null,
+      "profile": "x64-clean",
+      "win32": 0,
+      "lines": [
+        "READY"
+      ]
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "missing",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": null,
+      "launcher": null,
+      "profile": "x64-clean",
+      "win32": 126,
+      "lines": [
+        "OPENED",
+        "MISSING"
+      ]
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "manual1",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": "7fa98eb9b3d13d03091a863b18719200667a340107bc262a9314872fc8905ae8",
+      "launcher": null,
+      "profile": "x64-manual",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 1 BITS 64"
+      ]
+    },
+    {
+      "kind": "change",
+      "arch": "x64",
+      "slot": "a",
+      "action": "v1",
+      "source": "offline-qa-media",
+      "version": "v1",
+      "transfer": 103936
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "initial",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": "7fa98eb9b3d13d03091a863b18719200667a340107bc262a9314872fc8905ae8",
+      "launcher": null,
+      "profile": "x64-a",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 1 BITS 64"
+      ]
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "manual2",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": "af139cd7e36bfff4b4d677dc4cf08f619e20c00ee14d38e972eca923aca9b975",
+      "launcher": null,
+      "profile": "x64-manual",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 64"
+      ]
+    },
+    {
+      "kind": "change",
+      "arch": "x64",
+      "slot": "a",
+      "action": "v2",
+      "source": "offline-qa-media",
+      "version": "v2",
+      "transfer": 103936
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "update",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": "af139cd7e36bfff4b4d677dc4cf08f619e20c00ee14d38e972eca923aca9b975",
+      "launcher": null,
+      "profile": "x64-a",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 64"
+      ]
+    },
+    {
+      "kind": "change",
+      "arch": "x64",
+      "slot": "b",
+      "action": "v2",
+      "source": "cache",
+      "version": "v2",
+      "transfer": 0
+    },
+    {
+      "kind": "change",
+      "arch": "x64",
+      "slot": "a",
+      "action": "rollback",
+      "source": "cache",
+      "version": "v1",
+      "transfer": 0
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "rollback",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": "7fa98eb9b3d13d03091a863b18719200667a340107bc262a9314872fc8905ae8",
+      "launcher": null,
+      "profile": "x64-a",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 1 BITS 64"
+      ]
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "independent",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": "af139cd7e36bfff4b4d677dc4cf08f619e20c00ee14d38e972eca923aca9b975",
+      "launcher": null,
+      "profile": "x64-b",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 64"
+      ]
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "cross",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": "7fa98eb9b3d13d03091a863b18719200667a340107bc262a9314872fc8905ae8",
+      "launcher": "be702ee4e9506de1deef6a15b042edeb5623d7865011240c9b0da962a396e640",
+      "profile": "x64-a",
+      "win32": 0,
+      "lines": [
+        "START 32",
+        "OPENED",
+        "WORDS 4 COMPONENT 1 BITS 64"
+      ]
+    },
+    {
+      "kind": "change",
+      "arch": "x64",
+      "slot": "a",
+      "action": "remove",
+      "source": "none",
+      "version": null,
+      "transfer": 0
+    },
+    {
+      "kind": "phase",
+      "name": "install",
+      "boot": "075f9e94-0c43-4dd5-addd-846a6fbe07a8",
+      "uid": 1000,
+      "runtime": "wine 11.18-1"
+    },
+    {
+      "kind": "run",
+      "arch": "x86",
+      "case": "reopen",
+      "exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "dll": "caee6ee57a021967606a81c881bc9d23a9e7b13a5101bd2af4cee164a52f91c3",
+      "launcher": null,
+      "profile": "x86-b",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 32"
+      ]
+    },
+    {
+      "kind": "change",
+      "arch": "x86",
+      "slot": "c",
+      "action": "v1",
+      "source": "cache",
+      "version": "v1",
+      "transfer": 0
+    },
+    {
+      "kind": "run",
+      "arch": "x86",
+      "case": "from-cache",
+      "exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "dll": "9aa23f466f3c23d1e7931c08d7c723db5c7b8df5f06a7b4601cd4e7cd3f4b775",
+      "launcher": null,
+      "profile": "x86-c",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 1 BITS 32"
+      ]
+    },
+    {
+      "kind": "denied",
+      "reason": "cache-x86"
+    },
+    {
+      "kind": "run",
+      "arch": "x86",
+      "case": "after-damage",
+      "exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "dll": "caee6ee57a021967606a81c881bc9d23a9e7b13a5101bd2af4cee164a52f91c3",
+      "launcher": null,
+      "profile": "x86-b",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 32"
+      ]
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "reopen",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": "af139cd7e36bfff4b4d677dc4cf08f619e20c00ee14d38e972eca923aca9b975",
+      "launcher": null,
+      "profile": "x64-b",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 64"
+      ]
+    },
+    {
+      "kind": "change",
+      "arch": "x64",
+      "slot": "c",
+      "action": "v1",
+      "source": "cache",
+      "version": "v1",
+      "transfer": 0
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "from-cache",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": "7fa98eb9b3d13d03091a863b18719200667a340107bc262a9314872fc8905ae8",
+      "launcher": null,
+      "profile": "x64-c",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 1 BITS 64"
+      ]
+    },
+    {
+      "kind": "denied",
+      "reason": "cache-x64"
+    },
+    {
+      "kind": "run",
+      "arch": "x64",
+      "case": "after-damage",
+      "exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "dll": "af139cd7e36bfff4b4d677dc4cf08f619e20c00ee14d38e972eca923aca9b975",
+      "launcher": null,
+      "profile": "x64-b",
+      "win32": 0,
+      "lines": [
+        "OPENED",
+        "WORDS 4 COMPONENT 2 BITS 64"
+      ]
+    },
+    {
+      "kind": "phase",
+      "name": "reopen",
+      "boot": "616f2f1a-28ca-45aa-82d8-190aeb0e1282",
+      "uid": 1000,
+      "runtime": "wine 11.18-1"
+    }
+  ],
+  "boots": [
+    "bios",
+    "uefi"
+  ],
+  "media": [
+    true,
+    false
+  ],
+  "runner": {
+    "sources": {
+      "main.rs": "3e46f0b5b9e994a0cc625719ad51a4c9cf0d06ca57ea8698fc4d83e81f34ef19",
+      "cli.rs": "8873c8626055cd399f35835a16e41b7f84a4fd397f9f8a602349bf88f91dbb72",
+      "protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+      "runtime.rs": "c8a330d4a5b2a80649da17b8d0227145c3b14b0d5b310cc19a66db4f04cf5a4b",
+      "bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+      "lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6"
+    },
+    "build_ms": 2099,
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+    "mingw": "13-win32",
+    "outputs": {
+      "neko": {
+        "size": 504664,
+        "sha256": "ac6d6a0f86ea44884a67cc9f1de919a560289720529bc20766f21be23400fbd3"
+      },
+      "neko-win32.exe": {
+        "size": 16384,
+        "sha256": "b9159937582da8f05161a69edfac7fe8fb39b8ca6b0759becd1bc1c2e60a67e9"
+      },
+      "Lifecycle.exe": {
+        "size": 16896,
+        "sha256": "5e6fd66516d8e03e0154f4ace94086cf3d29865a61ed8ca0555e847ccd936f3a"
+      }
+    }
+  },
+  "worker": "33fe8146327c66796d39cd6310861f191e55a89c49f94f78408063f26c21eb8b"
+}

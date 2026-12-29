@@ -1,4 +1,4 @@
-"""Replay the source-only component inventory. Binaries do not ship in this tree."""
+"""Replay the static inventory and observations from both offline boots."""
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -16,25 +16,19 @@ META = json.loads((ROOT / 'docs/validation/components-inventory-2026-12-29.json'
 
 class ComponentEvidence(unittest.TestCase):
     def test_guest_requires_library_results_controls_and_offline_reopen(self):
-        catalog = json.loads((ROOT / inspect.CATALOG).read_bytes())
-        sha = '9' * 64
-        # Construct only a unit-test input for the validator. It is never a VM report.
-        data = dict(schema=1, suite=catalog['fixture']['suite'], result='passed',
-                    catalog=vm.sha256_file(ROOT / inspect.CATALOG), network='none',
-                    boots=['bios', 'uefi'], media=[True, False], packages_sha256=sha, system_sha256=sha,
-                    inputs=suite.sources(ROOT), worker=sha, runner={'outputs': {
-                        'neko': {'sha256': sha}, 'neko-win32.exe': {'sha256': sha}}},
-                    qa_packages={n: h for n, _, h in suite.kit.PACKAGES.values()})
-        rows = suite.expected(catalog)
-        last = next(i for i, row in enumerate(rows) if row.get('case') == 'reopen')
-
-        def finish(phase):
-            return dict(kind='phase', name=phase, uid=1000, runtime='wine 11.18-1',
-                        boot='00000000-0000-0000-0000-00000000000' + ('1' if phase == 'reopen' else '0'))
-
-        data['events'] = [rows[0], finish('space'), *rows[1:4], finish('bad-media'), *rows[4:last],
-                          finish('install'), *rows[last:], finish('reopen')]
+        data = json.loads((ROOT / 'docs/validation/components-guest-2026-12-29.json').read_bytes())
         suite.verify(data)
+        sha = '9' * 64
+        for key, wrong in [('boot', data['events'][1]['boot']), ('uid', 0), ('runtime', 'unknown')]:
+            changed = deepcopy(data)
+            changed['events'][-1][key] = wrong
+            with self.subTest(field=key), self.assertRaises(RuntimeError):
+                suite.verify(changed)
+        for key, wrong in [('transfer', 1), ('source', 'offline-qa-media')]:
+            changed = deepcopy(data)
+            next(r for r in changed['events'] if r.get('slot') == 'c')[key] = wrong
+            with self.subTest(field=key), self.assertRaises(RuntimeError):
+                suite.verify(changed)
         for case, field, wrong in [('missing', 'win32', 0), ('cross', 'launcher', None),
                                    ('update', 'dll', None), ('manual2', 'lines', []),
                                    ('rollback', 'lines', ['READY']), ('after-damage', 'exe', sha),

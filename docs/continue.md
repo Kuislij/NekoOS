@@ -152,9 +152,13 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 
 Сверьтесь с [планом развития совместимости](windows-compatibility.md#что-nekoos-добавляет-к-wine-и-proton).
 По [собственной подсистеме](adr/0030-native-windows.md) в [№90](windows-native.md)
-прошли два собственных EXE x64 без Wine и Proton. Дальше [№91](https://github.com/Kuislij/NekoOS/issues/91)
-с процессами, повторным открытием документа и настройками.
+прошли два собственных EXE x64 без Wine и Proton. В [№91](windows-pair.md)
+записаны 26 шагов на Windows. Проверьте два процесса, передачу документа
+и настройки в NekoOS с теми же файлами.
 В [№82](windows-trace.md) совпали 936 событий на Windows, Wine и через `neko run`.
+В [№84](windows-components.md) проверены две версии NoteMath.dll в x86
+и x64, раздельные профили, откат, отказ при порче кэша и повтор без сети.
+Остаётся выбор проверенного поставщика для сторонних зависимостей.
 Для незнакомого EXE продолжайте с [№83](https://github.com/Kuislij/NekoOS/issues/83).
 Сохраните исходные результаты для [№89](https://github.com/Kuislij/NekoOS/issues/89).
 
