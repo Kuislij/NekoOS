@@ -132,6 +132,16 @@ class NativeEvidence(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 report.check_wine_prefix(dict(control, **change), first)
 
+    def test_shared_loader_keeps_original_results_and_refusals(self):
+        source = REFERENCE.with_name('native-sealed-2026-12-29.json')
+        data = report.read(source)
+        self.assertIn('compat/windows/native/sealed.rs', data['inputs'])
+        self.assertEqual(len(data['controls']), 4)
+        self.assertTrue(data['restored'] and data['native_without_wine'])
+        for result in report.replay(REFERENCE, source).values():
+            self.assertEqual(result['differences'], [])
+            self.assertEqual((result['reference_runs'], result['fresh_inputs']), (8, 2))
+
     def test_guest_observations_and_failed_prefix_probe_cannot_be_interchanged(self):
         source = REFERENCE.with_name('native-guest-2026-12-29.json')
         rows = report.replay(REFERENCE, source)
