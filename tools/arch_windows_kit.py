@@ -99,7 +99,9 @@ def programs(kit, dest, root=vm.ROOT):
             check_pe(data, arch, name)
             if name == 'Game.exe':
                 with zipfile.ZipFile(folder.parent / 'Orbit.zip', 'x') as archive:
-                    archive.writestr(name, data)
+                    # The review binds the full medium. Wall-clock ZIP timestamps
+                    # would make identical binaries look like different builds.
+                    archive.writestr(zipfile.ZipInfo(name, (2026, 12, 28, 0, 0, 0)), data)
             (folder / name).write_bytes(data)
     (dest / 'reference.json').write_text(json.dumps(reference, ensure_ascii=False), encoding='utf-8')
     return reference
@@ -132,7 +134,7 @@ def signatures(db, *, older=False, compiler=False, display=False):
     return result
 
 
-def download(cache, name, size, expected):
+def download(cache, name, size, expected, *, offline=False):
     entry = (name, size, expected)
     if entry == OLDER_DB:
         paths = ('repos/' + OLDER + '/extra/os/x86_64/extra.db',)
@@ -148,6 +150,7 @@ def download(cache, name, size, expected):
         require(vm.safe_regular(target).st_size == size and vm.sha256_file(target) == expected,
                 'Invalid cached package: ' + name)
         return target
+    require(not offline, 'Missing cached test input: ' + name)
     for host in ('archive.archlinux.org', 'umea.archive.pkgbuild.com'):
         for sub in paths:
             url = 'https://' + host + '/' + sub
@@ -163,15 +166,15 @@ def download(cache, name, size, expected):
     raise RuntimeError('No verified archive for ' + name)
 
 
-def packages(root, dest, *, older=False, compiler=False, display=False):
+def packages(root, dest, *, older=False, compiler=False, display=False, offline=False):
     cache = vm.safe_directory(root / 'cache/arch/windows', create=True)
-    db = download(cache, *OLDER_DB) if older else root / 'build/arch/rootfs/var/lib/pacman/sync/extra.db'
+    db = download(cache, *OLDER_DB, offline=offline) if older else root / 'build/arch/rootfs/var/lib/pacman/sync/extra.db'
     sig = signatures(db, older=older, compiler=compiler, display=display)
     versions = BUILD_PACKAGES if compiler else (OLDER_PACKAGES if older else PACKAGES)
     if display:
         versions = DISPLAY_PACKAGES
     for name, size, sha in versions.values():
-        cached = download(cache, name, size, sha)
+        cached = download(cache, name, size, sha, offline=offline)
         shutil.copyfile(cached, dest / name)
         require(vm.sha256_file(dest / name) == sha, 'Archive changed during staging')
         (dest / (name + '.sig')).write_bytes(sig[name])
@@ -179,7 +182,10 @@ def packages(root, dest, *, older=False, compiler=False, display=False):
 
 def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=False, archive=None,
            rebuild=False, access=False, history=None, window_access=False, installers=False, integration=False,
-           games=False):
+           games=False, review=None, compare_only=False):
+    require(not compare_only or review is not None, 'Offline comparison requires a runtime review')
+    require(review is None or (runner and profiles and not any((access, rebuild, desktop, archive, history,
+            window_access, installers, integration, games))), 'Runtime review requires two dedicated test kits')
     require(not games or (runner and not any((access, rebuild, profiles, desktop, archive, history, window_access,
                                              installers, integration))), 'Games need a separate offline image')
     require(not integration or not installers, 'Separate graphical and fault-injection tests')
@@ -199,17 +205,21 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
         reference = arch_windows_lantern.prepare(kit, dest, root)
     else:
         reference = programs(kit, dest, root)
-    packages(root, dest)
+    packages(root, dest, offline=compare_only)
     if profiles:
         require(runner, 'Runtime comparison requires the local runner')
         (dest / 'older').mkdir()
-        packages(root, dest / 'older', older=True)
+        packages(root, dest / 'older', older=True, offline=compare_only)
         shutil.copyfile(root / 'tools/arch_profiles_guest.py', dest / 'profiles.py')
     shutil.copyfile(root / 'tools/arch_windows_guest.py', dest / 'exercise.py')
     runner_info = None
     if runner:
         import arch_windows_runner
         runner_info = arch_windows_runner.build(root, dest / 'runner', work)
+        if review is not None:
+            import arch_windows_lantern
+            runner_info['review'] = arch_windows_lantern.prepare(review, dest, root)
+            shutil.copyfile(root / 'tools/arch_windows_update_guest.py', dest / 'review.py')
         if history:
             import arch_windows_history
             runner_info['history'] = arch_windows_history.prepare(root, history, dest, reference)
@@ -241,6 +251,8 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
     files = sorted(f for f in dest.rglob('*') if f.is_file())
     checks = ''.join(f'{vm.sha256_file(f)}  {f.relative_to(dest)}\n' for f in files)
     (dest / 'checksums').write_text(checks, encoding='ascii')
+    if compare_only:
+        return None, vm.sha256_file(dest / 'checksums'), reference, runner_info
     image = work / 'test.img'
     subprocess.run(['mkfs.ext4', '-q', '-F', '-m', '0', '-d', str(dest), '-L', 'NEKOWINQA',
                     str(image), '320M' if rebuild else ('224M' if profiles or history or installers else '144M')], check=True)

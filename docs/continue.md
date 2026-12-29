@@ -26,7 +26,7 @@ git status --short --branch
 git log -5 --oneline
 gh issue list --repo Kuislij/NekoOS --state open --limit 100 --json number,title,labels,milestone
 gh issue view 73 --repo Kuislij/NekoOS
-gh issue view 25 --repo Kuislij/NekoOS --comments
+gh issue view 44 --repo Kuislij/NekoOS --comments
 wsl -d Ubuntu -u neko --cd /home/neko/src/NekoOS -- git status --short --branch
 ```
 
@@ -117,9 +117,11 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 
 ## Если выбраны Windows, игры или видеокарты
 
-Начните с [критериев проверки](windows-compatibility.md). Для Windows
-продолжайте [№60](https://github.com/Kuislij/NekoOS/issues/60) с проверки
-смены среды и возврата предыдущего профиля. В [№75](windows-games.md)
+Начните с [критериев проверки](windows-compatibility.md). В [№60](windows-updates.md)
+проверены переход Wine 11.17 → 11.18 и возврат прежних профилей с последним
+документом и сохранением. Для изменённой сборки повторите
+`bash os arch test-windows-update --kit build/probes-01 --games build/lantern-01`.
+В [№75](windows-games.md)
 пройдены установка игры, продолжение из меню и удаление с сохранением прогресса.
 Для повтора соберите [комплект на Windows](windows-lantern.md) и выполните
 `bash os arch test-windows --kit build/lantern-01 --games --timeout 1500`.

@@ -155,8 +155,10 @@ MSI, дополнительная DLL, прерывания, ремонт и о�
 В [№75](docs/windows-games.md) проверены установка игры через Setup.exe
 и одно сохранение в папке и меню (`--games`). В №74 после [распаковки](docs/archives.md)
 проверены две сборки собственной игры. Ещё нужны оригинальные экспорты
-двух поколений RPG Maker. Продолжайте [№60](https://github.com/Kuislij/NekoOS/issues/60)
-с обновления среды на копии и возврата старого профиля со свежими данными.
+двух поколений RPG Maker. В [№60](docs/windows-updates.md) проверены
+смена Wine, отказ при порче сохранения и возврат старых профилей с новыми
+данными (`test-windows-update`). Продолжайте [№44](https://github.com/Kuislij/NekoOS/issues/44)
+и [№34](https://github.com/Kuislij/NekoOS/issues/34) с проверки управления и экрана.
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client`, `bash os arch test-archives` и
