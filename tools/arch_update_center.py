@@ -77,6 +77,8 @@ class Review:
     approval: dict | None = None
     plan: dict = field(default_factory=dict)
     applications: dict = field(default_factory=dict)
+    allocated_bytes: dict = field(default_factory=dict)
+    downloads: dict | None = None
     warning: str = ''
     actions: set = field(default_factory=set)
 
@@ -93,11 +95,12 @@ def inspect(manager):
     """Call under the normal host locks. Keep recovery accessible without a trusted release."""
     if not os.path.lexists(manager.state_path):
         return Review(actions={'init'})
-    status = manager.status()
+    status = manager.status(include_allocations=True)
     allowed, issues = status.pop('run_allowed'), status.pop('disk_issues')
     # A legacy v1 file with a reserve produces a fresh, unsaved trial nonce
     # each time it is read. Bind consent to the actual bytes under the lock.
-    result = Review(state=status, state_sha256=vm.sha256_file(manager.state_path))
+    allocations = status.pop('allocated_bytes', {})
+    result = Review(state=status, state_sha256=vm.sha256_file(manager.state_path), allocated_bytes=allocations)
     pending = status['pending']
     if not allowed:
         result.warning = 'busy' if any('Image busy' in i['reason'] for i in issues) else 'disk'
@@ -111,6 +114,17 @@ def inspect(manager):
     if issues:
         result.warning = 'stale' if all(i['role'] == 'pending' for i in issues) else 'disk'
         return result
+    if result.allocated_bytes:
+        # Disk sizes come from the already locked descriptors in status(). Do
+        # not hash multi-GiB reserves a second time just to preview downloads.
+        result.actions.add('storage')
+        try:
+            result.downloads = manager.downloads.plan(pending is not None, trial=status['trial'] is not None)
+            if result.downloads['can_clean'] and not status['trial'] and not pending:
+                result.actions.add('clean-cache')
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            # An unknown or busy download is never a reason to block recovery.
+            pass
     try:
         result.release, result.approval = manager.approved_release()
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
@@ -181,6 +195,15 @@ def perform(manager, review, action, *, retire=None, progress=None):
             if any(review.applications[action].get(k) != v for k, v in current.items()):
                 raise Changed('План приложения изменился.')
         manager.prepare(application=request, reviewed_approval=review.approval['sha256'], progress=progress)
+    elif action == 'clean-cache':
+        plan = review.downloads
+        if (state['pending'] or state['trial'] or not plan or not plan['can_clean']
+                or not plan['confirmation']):
+            raise Changed('Нужен новый план очистки.')
+        result = manager.cache_operation(clean=True, reviewed=plan['confirmation'])
+        if not result['removed']:
+            raise Changed('Кэш уже удалён.')
+        return result
     elif action == 'activate':
         if state['previous'] != retire:
             raise Changed('Для замены этого резерва нужно отдельное подтверждение.')

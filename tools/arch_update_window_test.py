@@ -6,6 +6,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 import arch_managed_apps_test as qa
@@ -16,7 +17,7 @@ from arch_vm import open_guarded_log
 INPUTS = ('tools/arch_update_center.py', 'tools/arch_update_window.py', 'tools/arch_update_window_test.py')
 
 
-def test_window(root, timeout, *, flatpak=False):
+def test_window(root, timeout, *, flatpak=False, cache=False):
     for tool in ('xvfb-run', 'Xvfb', 'xauth', 'xdotool'):
         if not shutil.which(tool):
             raise RuntimeError(f'Missing window test dependency: {tool}')
@@ -25,7 +26,7 @@ def test_window(root, timeout, *, flatpak=False):
         env.pop(variable, None)
     subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 1366x850x24 -nolisten tcp',
                     sys.executable, '-B', str(root / 'tools/arch_update_window_test.py'), str(timeout),
-                    'flatpak' if flatpak else 'window'],
+                    'cache' if cache else 'flatpak' if flatpak else 'window'],
                    cwd=root, env=env, check=True)
 
 
@@ -85,8 +86,17 @@ class Driver:
         values = dict(line.split('=') for line in geometry.splitlines() if '=' in line)
         x, y, width, height = (int(values[k]) for k in ('X', 'Y', 'WIDTH', 'HEIGHT'))
         root = Gdk.get_default_root_window()
+        # With no window manager Xvfb keeps the top-left corner fixed when
+        # GTK reveals actions after a refresh. Move the window, never resize it.
+        if (width <= root.get_width() and height <= root.get_height()
+                and (x < 0 or y < 0 or x + width > root.get_width() or y + height > root.get_height())):
+            xdo('windowmove', '--sync', window, '0', '0')
+            time.sleep(.2)
+            geometry = xdo('getwindowgeometry', '--shell', window)
+            values = dict(line.split('=') for line in geometry.splitlines() if '=' in line)
+            x, y = (int(values[k]) for k in ('X', 'Y'))
         qa.require(x >= 0 and y >= 0 and x + width <= root.get_width() and y + height <= root.get_height(),
-                   'Managed window exceeds the test screen')
+                   f'Managed window exceeds the test screen: {x} {y} {width} {height}')
         pixels = Gdk.pixbuf_get_from_window(root, x, y, width, height)
         pixels.savev(str(self.manager.previews / ('app-window-' + tag + '.png')), 'png', [], [])
 
@@ -261,6 +271,78 @@ def scenario(manager, verified):
             'scope': 'GTK on Xvfb, Xfce inside QEMU, isolated BIOS and UEFI checks'}
 
 
+def cache_scenario(root):
+    """Use only the disposable ENOSPC fixture and an empty sparse ext4 cache."""
+    from arch_space_test import FILES, make_fixture
+    vm = update.vm
+    report = vm.safe_directory(root / 'build/logs', create=True) / 'arch-cache-window-summary.json'
+    update.atomic_json(report, {'result': 'running'})
+    inputs = {f: vm.sha256_file(root / f) for f in (*FILES, *qa.INPUTS, *INPUTS)}
+    with tempfile.TemporaryDirectory(prefix='cache-ui-', dir=root / 'build') as temporary:
+        work = Path(temporary)
+        manager, state = make_fixture(work)
+        for path in inputs.keys() - set(FILES):
+            (work / path).parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(root / path, work / path)
+        protected = (manager.home, manager.state_path, manager.disk(state['active']), manager.disk(state['previous']))
+        before = [vm.sha256_file(p) for p in protected]
+        image, _ = manager.downloads.prepare()
+        plan = manager.cache_operation()
+        qa.require(plan['can_clean'] and 0 < plan['allocated_bytes'] < plan['capacity_bytes'],
+                   'Expected a sparse cache with a cleanup plan')
+        dialog, key = ui.BUTTONS['storage']
+        with Driver(manager) as driver:
+            driver.wait()
+            driver.press(ui.TITLE, 'ctrl+' + key)
+            driver.capture('storage', dialog)
+            driver.press(dialog, 'Return')
+            qa.require(manager.cache_operation() == plan, 'Default response did not preserve the cache')
+            driver.press(ui.TITLE, 'ctrl+' + key)
+            driver.press(dialog, 'Escape')
+            qa.require(manager.cache_operation() == plan, 'Escape did not preserve the cache')
+            driver.press(ui.TITLE, 'ctrl+' + key)
+            driver.wait(dialog)
+            # Same name, same filesystem, different reviewed contents/metadata.
+            stamp = image.stat().st_mtime_ns - 1_000_000_000
+            os.utime(image, ns=(stamp, stamp))
+            driver.press(dialog, 'Tab', 'Return')
+            driver.wait()
+            current = manager.cache_operation()
+            qa.require(current['confirmation'] != plan['confirmation'] and current['can_clean']
+                       and 'Download cache changed' in driver.log.read_text(), 'Old consent did not expire')
+            driver.press(ui.TITLE, 'ctrl+' + key)
+            driver.wait(dialog)
+            with vm.exclusive_image(image):
+                driver.press(dialog, 'Tab', 'Return')
+                driver.wait()
+                qa.require(image.exists() and 'Image busy' in driver.log.read_text(), 'A live cache was not refused')
+            driver.refresh()
+            qa.require(manager.cache_operation() == current, 'Unexpected cache change')
+            driver.action('storage')
+            driver.wait()
+            driver.capture('storage-done')
+            qa.require(not image.exists() and manager.downloads.find() is None, 'Selected cache was not removed')
+            driver.press(ui.TITLE, 'ctrl+' + key)
+            driver.press(dialog, 'Return')
+        removed = re.findall(r'^NEKO_CENTER_CACHE_REMOVED (\d+) (-?\d+)$', driver.log.read_text(), re.M)
+        qa.require(len(removed) == 1 and int(removed[0][0]) == current['allocated_bytes'],
+                   'Expected one cleanup receipt with the reviewed allocation')
+        qa.require([vm.sha256_file(p) for p in protected] == before, 'Cleanup changed a protected file')
+        qa.require(all(vm.sha256_file(root / path) == digest for path, digest in inputs.items()),
+                   'Window test inputs changed')
+        previews = vm.safe_directory(root / 'out/previews', create=True)
+        for name in ('app-window-storage.png', 'app-window-storage-done.png'):
+            with open_guarded_log(previews / name) as out:
+                out.write((manager.previews / name).read_bytes())
+    update.atomic_json(report, dict(result='passed', inputs_sha256=inputs, display='private Xvfb',
+                                    fixture='two synthetic qcow2 images, document and sparse ext4',
+                                    protected_sha256=before, default_cancel=True, escape_cancel=True,
+                                    stale_refused=True, busy_refused=True, removed_count=len(removed),
+                                    allocated_bytes=plan['allocated_bytes'], capacity_bytes=plan['capacity_bytes'],
+                                    linux_free_change_bytes=int(removed[0][1])))
+    print('NEKO_CACHE_WINDOW_PASSED')
+
+
 if __name__ == '__main__':
     auth = Path(os.environ.get('XAUTHORITY', ''))
     if (not auth.parent.name.startswith('xvfb-run.') or auth.name != 'Xauthority' or not auth.is_file()
@@ -271,4 +353,8 @@ if __name__ == '__main__':
     gi.require_version('Gdk', '3.0')
     from gi.repository import Gdk
     Gdk.init([])
-    qa.test_managed_apps(update.ROOT, int(sys.argv[1]), center=True, window=True, flatpak=sys.argv[2:] == ['flatpak'])
+    if sys.argv[2:] == ['cache']:
+        cache_scenario(update.ROOT)
+    else:
+        qa.test_managed_apps(update.ROOT, int(sys.argv[1]), center=True, window=True,
+                             flatpak=sys.argv[2:] == ['flatpak'])

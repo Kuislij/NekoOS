@@ -9,6 +9,7 @@ from arch_update_center import shared
 TITLE = 'Управление NekoOS'
 PREPARE = ('update', 'install', 'remove', 'system', 'flatpak')
 BUTTONS = {
+    'storage': ('Хранилище', 'k'),
     'init': ('Создать VM', 'n'), 'run': ('Запустить NekoOS', 'r'),
     'install': ('Установить LibreWolf', 'i'), 'remove': ('Удалить LibreWolf', 'd'),
     'flatpak': ('Включить Flatpak', 'f'),
@@ -18,6 +19,7 @@ BUTTONS = {
 }
 PHASES = {
     'inspect': 'Проверяю диски и подпись выпуска…',
+    'clean-cache': 'Проверяю выбранный кэш перед удалением…',
     'init': 'Копирую систему и готовлю отдельную домашнюю папку…',
     'run': 'Запускаю NekoOS и проверяю рабочий стол…',
     'running': 'NekoOS запущена. Чтобы вернуться сюда, выключите её через меню Xfce.',
@@ -58,7 +60,7 @@ WARNINGS = {
 
 
 def problem(error):
-    if isinstance(error, center.Changed):
+    if isinstance(error, (center.Changed, update.cache.Changed)):
         return 'changed'
     if isinstance(error, update.PrepareCancelled):
         return 'cancelled'
@@ -103,6 +105,46 @@ def capacity(storage):
     elif storage['windows_unavailable']:
         result += '  ·  место в Windows неизвестно'
     return result + f"  ·  нужно {storage['required_free_bytes'] / 2**30:g} ГиБ"
+
+
+def size(value):
+    for scale, unit in ((2**30, 'ГиБ'), (2**20, 'МиБ'), (2**10, 'КиБ')):
+        if abs(value) >= scale:
+            return f'{value / scale:.2f} {unit}'
+    return f'{value} Б'
+
+
+def storage_rows(view):
+    roles = {'active': 'Текущая система', 'previous': 'Резерв', 'home': 'Домашняя папка',
+             'pending': 'Подготовленная копия', 'scratch': 'Копия домашней папки'}
+    disks = [(name, size(view.allocated_bytes[key])) for key, name in roles.items() if key in view.allocated_bytes]
+    cache = []
+    plan = view.downloads
+    if plan and plan['file']:
+        cache = [('Занято на диске', size(plan['allocated_bytes'])), ('Лимит', size(plan['capacity_bytes'])),
+                 ('Владелец', f"UID {plan['owner_uid']}")]
+    return disks, cache
+
+
+def storage_detail(view):
+    plan = view.downloads
+    if plan is None:
+        return 'Не удалось проверить кэш. Возможно, он занят. Закройте окно и повторите проверку клавишей F5.'
+    if plan['file'] is None:
+        return 'Кэш загрузок пуст.'
+    if 'clean-cache' in view.actions:
+        return (f"В Linux освободится до {size(plan['estimated_reclaim_bytes'])}. "
+                'Размер файла WSL в Windows может остаться прежним.\n\n'
+                'Удалить кэш? Пакеты может потребоваться скачать заново. '
+                'Документы, приложения и резерв сохранятся.')
+    if view.state['trial']:
+        return 'Кэш сохранён до проверки первого запуска выбранной системы.'
+    return 'Кэш сохранён для повтора. Сначала включите или удалите подготовленную копию.'
+
+
+def cleanup_notice(result):
+    delta = result['linux_free_change_bytes']
+    return 'Кэш удалён. Свободное место в Linux   ' + ('+' if delta > 0 else '') + size(delta)
 
 
 def description(item):
@@ -213,15 +255,23 @@ class Window:
         self.window.add(root)
         row = Gtk.Box(spacing=16)
         root.pack_start(row, False, False, 0)
-        row.pack_start(self.label('Система NekoOS', 'heading'), True, True, 0)
+        name = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        row.pack_start(name, True, True, 0)
+        name.pack_start(self.label('Система NekoOS', 'heading'), False, False, 0)
         self.channel = self.label('Управляемая VM', 'dim-label')
-        row.pack_start(self.channel, False, False, 0)
+        name.pack_start(self.channel, False, False, 0)
+        storage = Gtk.Button.new_with_label(BUTTONS['storage'][0])
+        storage.set_tooltip_text('Ctrl+K')
+        storage.set_no_show_all(True)
+        storage.connect('clicked', lambda *_: self.choose('storage'))
+        row.pack_start(storage, False, False, 0)
         self.refresh = Gtk.Button.new_with_label('Обновить   F5')
         self.refresh.connect('clicked', lambda *_: self.start('inspect'))
         row.pack_start(self.refresh, False, False, 0)
         row = Gtk.Box(spacing=20, homogeneous=True)
         self.current, self.previous = self.label(), self.label()
         for text, value in (('Текущая система', self.current), ('Резерв', self.previous)):
+            value.set_width_chars(32)
             group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
             group.pack_start(self.label(text, 'strong'), False, False, 0)
             group.pack_start(value, False, False, 0)
@@ -241,11 +291,14 @@ class Window:
         root.pack_start(scroll, True, True, 0)
         self.space = self.label('', 'dim-label')
         root.pack_start(self.space, False, False, 0)
+        self.receipt = self.label('', 'strong')
+        self.receipt.set_no_show_all(True)
+        root.pack_start(self.receipt, False, False, 0)
         row = Gtk.Box(spacing=10)
         self.spinner = Gtk.Spinner()
         self.spinner.set_no_show_all(True)
         self.status = self.label('', 'strong')
-        self.status.set_width_chars(28)
+        self.status.set_width_chars(54)
         row.pack_start(self.spinner, False, False, 0)
         row.pack_start(self.status, True, True, 0)
         self.stop = Gtk.Button.new_with_label('Отменить')
@@ -254,7 +307,7 @@ class Window:
         row.pack_end(self.stop, False, False, 0)
         root.pack_start(row, False, False, 0)
         root.pack_start(Gtk.Separator(), False, False, 0)
-        self.buttons = {}
+        self.buttons = {'storage': storage}
         row = Gtk.Box(spacing=10)
         for action in ('init', 'run', 'rollback', 'discard', 'remove', 'install', 'flatpak',
                        'system', 'update', 'activate'):
@@ -303,21 +356,55 @@ class Window:
                     return True
         return False
 
-    def confirm(self, title, detail, accept, destructive=False):
-        dialog = Gtk.MessageDialog(transient_for=self.window, modal=True, title=title, text=title,
-                                   message_type=Gtk.MessageType.WARNING if destructive else Gtk.MessageType.QUESTION)
-        dialog.format_secondary_text(detail)
-        dialog.add_button('Отмена', Gtk.ResponseType.CANCEL)
-        button = dialog.add_button(accept, Gtk.ResponseType.ACCEPT)
-        if destructive:
-            button.get_style_context().add_class('destructive-action')
+    @staticmethod
+    def ask(dialog, accept, destructive):
+        cancel = dialog.add_button('Отмена' if accept else 'Закрыть', Gtk.ResponseType.CANCEL)
+        if accept:
+            button = dialog.add_button(accept, Gtk.ResponseType.ACCEPT)
+            if destructive:
+                button.get_style_context().add_class('destructive-action')
         dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        cancel.grab_focus()
         result = dialog.run()
         dialog.destroy()
         return result == Gtk.ResponseType.ACCEPT
 
+    def confirm(self, title, detail, accept, destructive=False):
+        dialog = Gtk.MessageDialog(transient_for=self.window, modal=True, title=title, text=title,
+                                   message_type=Gtk.MessageType.WARNING if destructive else Gtk.MessageType.QUESTION)
+        dialog.format_secondary_text(detail)
+        return self.ask(dialog, accept, destructive)
+
+    def storage(self):
+        dialog = Gtk.Dialog(title=BUTTONS['storage'][0], transient_for=self.window, modal=True)
+        dialog.set_default_size(488, -1)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=18)
+        dialog.get_content_area().pack_start(box, True, True, 0)
+        disks, cache = storage_rows(self.view)
+        for title, items in (('Диски NekoOS в Linux', disks), ('Кэш загрузок', cache)):
+            if items is cache:
+                box.pack_start(Gtk.Separator(), False, False, 4)
+            box.pack_start(self.label(title, 'section'), False, False, 0)
+            for name, value in items:
+                row = Gtk.Box(spacing=16)
+                row.pack_start(self.label(name), True, True, 0)
+                row.pack_end(self.label(value, 'strong'), False, False, 0)
+                box.pack_start(row, False, False, 0)
+        if cache:
+            box.pack_start(self.label(self.view.downloads['file'], 'dim-label'), False, False, 0)
+        explanation = self.label(storage_detail(self.view))
+        explanation.set_width_chars(50)
+        box.pack_start(explanation, False, False, 0)
+        box.show_all()
+        clean = 'clean-cache' in self.view.actions
+        if self.ask(dialog, 'Удалить кэш' if clean else None, clean) and clean:
+            self.start('clean-cache')
+
     def choose(self, action):
         if self.busy or not self.view or action not in self.view.actions:
+            return
+        if action == 'storage':
+            self.storage()
             return
         retire = None
         if action != 'run':
@@ -345,6 +432,7 @@ class Window:
         if self.busy:
             return
         self.busy = True
+        self.receipt.hide()
         self.cancel.clear()
         self.refresh.set_sensitive(False)
         for button in self.buttons.values():
@@ -376,12 +464,18 @@ class Window:
             return self.cancel.is_set()
 
         notice = ''
-        result = port = None
+        result = port = cleanup = None
         try:
             with center.locked(self.manager):
                 if action != 'inspect':
                     try:
-                        port = center.perform(self.manager, view, action, retire=retire, progress=progress)
+                        outcome = center.perform(self.manager, view, action, retire=retire, progress=progress)
+                        if action == 'clean-cache':
+                            cleanup = outcome
+                            print('NEKO_CENTER_CACHE_REMOVED', cleanup['allocated_bytes'],
+                                  cleanup['linux_free_change_bytes'], flush=True)
+                        else:
+                            port = outcome
                     except update.PrepareCancelled:
                         notice = 'cancelled'
                         print('NEKO_CENTER_CANCELLED', action, flush=True)
@@ -398,9 +492,9 @@ class Window:
         except Exception as error:
             notice = problem(error)
             print('NEKO_CENTER_REVIEW_FAILED', str(error), file=sys.stderr, flush=True)
-        GLib.idle_add(self.ready, result, notice)
+        GLib.idle_add(self.ready, result, notice, cleanup)
 
-    def ready(self, view, notice):
+    def ready(self, view, notice, cleanup=None):
         self.view = view
         self.busy = False
         self.spinner.stop()
@@ -434,12 +528,16 @@ class Window:
                 self.space.set_text(capacity(view.plan['storage']))
                 if 'insufficient_space' in view.plan['prepare_blockers'] and not state['pending']:
                     notice = notice or 'space'
-            notice = view.warning or notice
+            if notice not in ('changed', 'busy', 'failed'):
+                notice = view.warning or notice
         else:
             self.heading.set_text('Не удалось проверить состояние VM')
             self.body.set_text('После устранения причины нажмите F5.')
         if notice and notice not in ('requested', 'cancelled'):
             self.status.get_style_context().add_class('problem')
+        if cleanup:
+            self.receipt.set_text(cleanup_notice(cleanup))
+            self.receipt.show()
         self.status.set_text(WARNINGS.get(notice, ''))
         self.window.set_title(TITLE)
         if notice == 'requested':

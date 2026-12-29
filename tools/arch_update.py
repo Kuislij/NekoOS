@@ -441,8 +441,8 @@ class Manager:
                     issues.append({'role': role, 'id': identifier, 'reason': problem, 'actions': actions})
             yield state, descriptors, issues
 
-    def status(self):
-        with self.locked_state(report=True) as (state, _, issues):
+    def status(self, *, include_allocations=False):
+        with self.locked_state(report=True) as (state, descriptors, issues):
             allowed = all(problem['actions'] for problem in issues)
             pending = state['pending']
             if not allowed:
@@ -453,7 +453,11 @@ class Manager:
                 if not self.source_matches(state):
                     issues.append({'role': 'pending', 'id': pending['id'],
                                    'reason': 'Missing or stale source digest', 'actions': ['discard', 'prepare']})
-            return {**state, 'disk_issues': issues, 'run_allowed': allowed}
+            result = {**state, 'disk_issues': issues, 'run_allowed': allowed}
+            if include_allocations and not issues:
+                result['allocated_bytes'] = {
+                    role: os.fstat(fd).st_blocks * 512 for role, fd in descriptors.items() if fd is not None}
+            return result
 
     def source_matches(self, state):
         proof = state['pending'].get('source')
@@ -533,9 +537,10 @@ class Manager:
     def cache_operation(self, clean=False, reviewed=None):
         with self.locked_state() as (state, _, _):
             pending = state['pending'] is not None
+            trial = state['trial'] is not None
             if clean:
-                return self.downloads.clean(pending, reviewed)
-            return self.downloads.plan(pending)
+                return self.downloads.clean(pending, reviewed, trial=trial)
+            return self.downloads.plan(pending, trial=trial)
 
     def staging_plan(self, state, release, use_cache=True, application=None):
         active = state['active']
@@ -1253,7 +1258,7 @@ def main(argv=None):
     parser.add_argument('action', choices=('init', 'status', 'plan', 'check-release', 'prepare', 'activate', 'rollback', 'discard',
                                         'forget-previous', 'run', 'verify', 'center', 'test', 'test-boot', 'test-disks', 'test-chain',
                                         'test-packages', 'test-apps', 'test-center', 'test-window', 'test-flatpak',
-                                        'cache-plan', 'clean-cache', 'test-cache', 'test-space'))
+                                        'cache-plan', 'clean-cache', 'test-cache', 'test-space', 'test-cache-window'))
     parser.add_argument('--no-cache', action='store_true', help='skip the separate download image for this preparation')
     parser.add_argument('--confirm-cache', metavar='CONFIRMATION',
                         help='confirm exactly the download image shown by cache-plan')
@@ -1320,9 +1325,10 @@ def main(argv=None):
             from arch_managed_apps_test import test_managed_apps
             test_managed_apps(ROOT, args.timeout, center=args.action == 'test-center')
             return
-        if args.action in ('test-window', 'test-flatpak'):
+        if args.action in ('test-window', 'test-flatpak', 'test-cache-window'):
             from arch_update_window_test import test_window
-            test_window(ROOT, args.timeout, flatpak=args.action == 'test-flatpak')
+            test_window(ROOT, args.timeout, flatpak=args.action == 'test-flatpak',
+                        cache=args.action == 'test-cache-window')
             return
         if args.action == 'test-cache':
             from arch_cache_test import test_cache

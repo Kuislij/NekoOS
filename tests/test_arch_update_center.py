@@ -123,6 +123,70 @@ class RequestTests(unittest.TestCase):
             self.assertNotIn('private', window.WARNINGS[status])
 
 
+class StorageTests(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.manager = Mock()
+        self.manager.state_path = Path(work.name) / 'state.json'
+        self.state = {'active': GEN, 'previous': None, 'trial': None, 'pending': None}
+        self.manager.state_path.write_text(json.dumps(self.state))
+        self.manager.load.return_value = self.state
+        self.manager.status.side_effect = lambda **_: {
+            **self.state, 'run_allowed': True, 'disk_issues': [],
+            'allocated_bytes': {'active': 2**30, 'home': 4096}}
+        self.manager.approved_release.side_effect = RuntimeError('No signed release')
+        self.plan = dict(can_clean=True, file='downloads-' + 'a' * 32 + '.img', owner_uid=1000,
+                         capacity_bytes=2**30, allocated_bytes=2**22, estimated_reclaim_bytes=2**22,
+                         confirmation='a' * 64)
+        self.manager.downloads.plan.return_value = self.plan
+
+    def test_preview_independent_of_release_and_bound_to_one_reviewed_image(self):
+        view = center.inspect(self.manager)
+        self.assertIn('clean-cache', view.actions)
+        self.assertNotIn('allocated_bytes', view.state)
+        disks, cache = window.storage_rows(view)
+        self.assertEqual(disks, [('Текущая система', '1.00 ГиБ'), ('Домашняя папка', '4.00 КиБ')])
+        self.assertEqual(cache, [('Занято на диске', '4.00 МиБ'), ('Лимит', '1.00 ГиБ'), ('Владелец', 'UID 1000')])
+        details = str((disks, cache, view.downloads['file'], window.storage_detail(view)))
+        for value in ('4.00 МиБ', '1.00 ГиБ', '4.00 КиБ', 'UID 1000', self.plan['file'], 'WSL'):
+            self.assertIn(value, details)
+        self.assertNotIn(self.plan['confirmation'], details)
+        with self.assertRaises(center.Changed):
+            center.perform(self.manager, view, 'storage')
+        self.manager.cache_operation.assert_not_called()
+        self.manager.cache_operation.return_value = {'removed': None}
+        with self.assertRaises(center.Changed):
+            center.perform(self.manager, view, 'clean-cache')
+        self.manager.cache_operation.assert_called_once_with(clean=True, reviewed=self.plan['confirmation'])
+        self.manager.cache_operation.side_effect = update.cache.Changed('cache changed')
+        with self.assertRaises(update.cache.Changed) as error:
+            center.perform(self.manager, view, 'clean-cache')
+        self.assertEqual('changed', window.problem(error.exception))
+        self.assertIn('-1.00 МиБ', window.cleanup_notice({'linux_free_change_bytes': -2**20}))
+
+    def test_no_cleanup_on_changed_state_trial_candidate_or_busy_cache(self):
+        reviewed = center.inspect(self.manager)
+        for key in ('trial', 'pending'):
+            self.state[key] = {'phase': 'preparing'}
+            view = center.inspect(self.manager)
+            self.assertNotIn('clean-cache', view.actions)
+            self.assertNotIn('Удалить', window.storage_detail(view))
+            with self.assertRaises(center.Changed):
+                center.perform(self.manager, reviewed, 'clean-cache')
+            self.state[key] = None
+        self.manager.state_path.write_text('{}')
+        with self.assertRaises(center.Changed):
+            center.perform(self.manager, reviewed, 'clean-cache')
+        self.manager.downloads.plan.side_effect = RuntimeError('private path')
+        view = center.inspect(self.manager)
+        self.assertIn('run', view.actions)
+        self.assertIn('storage', view.actions)
+        self.assertNotIn('clean-cache', view.actions)
+        self.assertNotIn('private path', window.storage_detail(view))
+        self.manager.cache_operation.assert_not_called()
+
+
 class ReleaseNetworkTests(unittest.TestCase):
     def probe(self, first, second, *, contents='core'):
         digest = hashlib.sha256(b'core').hexdigest()

@@ -16,6 +16,10 @@ CAPACITY = 1024**3
 LABEL = 'NEKO_DOWNLOADS'
 
 
+class Changed(RuntimeError):
+    """The cache no longer matches the image presented for approval."""
+
+
 def confirmation(image, fd):
     """Bind the cleanup decision to one reviewed file, including its allocation.
 
@@ -73,22 +77,24 @@ class DownloadCache:
         with self.locked(image) as (_, identifier, _):
             return image, identifier
 
-    def plan(self, pending):
+    def plan(self, pending, *, trial=False):
         image = self.find()
         result = {'capacity_bytes': CAPACITY, 'allocated_bytes': 0, 'file': None, 'owner_uid': None,
                   'confirmation': None, 'estimated_reclaim_bytes': 0,
-                  'blocked_by_candidate': pending, 'can_clean': False}
+                  'blocked_by_candidate': pending, 'blocked_by_trial': trial, 'can_clean': False}
         if image is not None:
             with self.locked(image) as (fd, _, allocated):
                 result.update(allocated_bytes=allocated, file=image.name, owner_uid=os.fstat(fd).st_uid,
-                              can_clean=not pending)
-                if not pending:
+                              can_clean=not (pending or trial))
+                if result['can_clean']:
                     result.update(confirmation=confirmation(image, fd), estimated_reclaim_bytes=allocated)
         return result
 
-    def clean(self, pending, reviewed=None):
+    def clean(self, pending, reviewed=None, *, trial=False):
         if pending:
             raise RuntimeError('Preserving downloads while a candidate exists. Finish or discard it first.')
+        if trial:
+            raise RuntimeError('Preserving downloads until the first boot of the selected system is confirmed.')
         image = self.find()
         if image is None:
             return {'removed': None, 'allocated_bytes': 0}
@@ -98,7 +104,7 @@ class DownloadCache:
             before = shutil.disk_usage(self.directory).free
             owner = os.fstat(fd).st_uid
             if reviewed != confirmation(image, fd):
-                raise RuntimeError('Download cache changed or confirmation differs. Review cache-plan again.')
+                raise Changed('Download cache changed or confirmation differs. Review cache-plan again.')
             vm.verify_locked_path(image, fd)
             image.unlink()
             vm.sync_directory(self.directory)

@@ -100,6 +100,15 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(locked['estimated_reclaim_bytes'], 0)
         with self.assertRaisesRegex(RuntimeError, 'candidate'):
             self.storage.clean(True, reviewed)
+        awaiting_boot = self.storage.plan(False, trial=True)
+        self.assertTrue(awaiting_boot['blocked_by_trial'])
+        self.assertFalse(awaiting_boot['blocked_by_candidate'])
+        self.assertFalse(awaiting_boot['can_clean'])
+        self.assertIsNone(awaiting_boot['confirmation'])
+        self.assertEqual(awaiting_boot['estimated_reclaim_bytes'], 0)
+        with self.assertRaisesRegex(RuntimeError, 'first boot'):
+            self.storage.clean(False, reviewed, trial=True)
+        self.assertEqual(self.storage.plan(False)['confirmation'], reviewed)
         with cache.vm.exclusive_image(image):
             with self.assertRaises(cache.vm.ImageBusy):
                 self.storage.clean(False, reviewed)

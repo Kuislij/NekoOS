@@ -23,6 +23,7 @@ Test-NekoRefusedArguments 'clean-cache' 'abc'
 Test-NekoRefusedArguments 'clean-cache' ($token + 'x')
 Test-NekoRefusedArguments 'clean-cache' ($token.ToUpperInvariant())
 Test-NekoRefusedArguments 'cache-plan' $token
+Test-NekoRefusedArguments 'test-cache-window' $token
 Test-NekoRefusedArguments 'activate' $token
 Test-NekoRefusedArguments 'apps' $token
 $plan = & $entry -Distribution $distro -Action cache-plan -Json
@@ -33,4 +34,6 @@ if (!$clean.EndsWith("-- bash os arch update clean-cache --confirm-cache $token"
 }
 $qa = & $entry -Distribution $distro -Action test-space
 if (!$qa.EndsWith('-- bash os arch update test-space')) { throw 'Unexpected space test arguments' }
+$storage = & $entry -Distribution $distro -Action test-cache-window
+if (!$storage.EndsWith('-- bash os arch update test-cache-window')) { throw 'Unexpected cache window test arguments' }
 Write-Host 'NEKO_CACHE_SETTINGS_PASSED'
