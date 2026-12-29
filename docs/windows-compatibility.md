@@ -152,6 +152,8 @@ Win32 и NT. [Решение и критерии успеха](adr/0029-windows-
 
 Для эталонов учитывать [ограничения 16-битных программ в Windows x64](https://learn.microsoft.com/en-us/windows/win32/winprog64/running-32-bit-applications).
 Исходная сборка для FPGA — [Quartus Prime Lite 25.1 для Windows](https://www.altera.com/downloads/fpga-development-tools/quartus-prime-lite-edition-design-software-version-25-1-windows).
+В [дополнительном эталоне 24.1](windows-quartus.md) проверены три сборки
+счётчика и отказ на пути с кириллицей в самой Windows. Проверка в NekoOS впереди.
 В [демоверсии Proteus](https://www.labcenter.com/free-trial/) сохранение работы недоступно.
 Для Steam сверять [документацию Proton](https://github.com/ValveSoftware/Proton)
 и [условия совместимости античитов](https://partner.steamgames.com/doc/steamhardware/proton).

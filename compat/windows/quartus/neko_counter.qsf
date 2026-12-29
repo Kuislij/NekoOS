@@ -1,0 +1,15 @@
+# Compiler fixture only. These synthetic assignments do not target a board.
+set_global_assignment -name FAMILY "Cyclone IV E"
+set_global_assignment -name DEVICE EP4CE6E22C8
+set_global_assignment -name TOP_LEVEL_ENTITY neko_counter
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name NUM_PARALLEL_PROCESSORS 2
+set_global_assignment -name SEED 1
+set_global_assignment -name VERILOG_FILE neko_counter.v
+set_global_assignment -name SDC_FILE neko_counter.sdc
+set_location_assignment PIN_23 -to clk_50
+set_location_assignment PIN_28 -to pulse_out
+set_instance_assignment -name IO_STANDARD "2.5 V" -to clk_50
+set_instance_assignment -name IO_STANDARD "2.5 V" -to pulse_out
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to pulse_out
+set_instance_assignment -name SLEW_RATE 2 -to pulse_out

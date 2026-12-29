@@ -1,0 +1,207 @@
+{
+  "build": 26300,
+  "cases": [
+    {
+      "case": "first",
+      "elapsed_ms": 34910,
+      "exit_code": 0,
+      "inputs": {
+        "neko_counter.qpf": "c639d7240b9bd16f114b8e4b0ca6da8b9beb70dd213168723d032779e9bb2fea",
+        "neko_counter.qsf": "92365db3e63b1d3a7ed3140307af95fe964d1c97812888d44286ce20d6b671e1",
+        "neko_counter.sdc": "6bec9598764305b022b001cb453ac481b6de2c2d95b00bc6b0b0583333c23cc5",
+        "neko_counter.v": "2f307562e1541f5e2f6b156de0f4a676c0fda1349d67f4ee146f872799305766"
+      },
+      "log_sha256": "022869011cf255b50968a3c61e90b9b2360946793ee77f6c87352e9f1574b8e5",
+      "metrics": {
+        "clock_period_ps": 20000,
+        "device": "EP4CE6E22C8",
+        "logic_elements": 26,
+        "peak_virtual_mb": {
+          "Analysis & Synthesis": 4761,
+          "Assembler": 4718,
+          "Fitter": 5244,
+          "Timing Analyzer": 4780
+        },
+        "slack_ps": {
+          "Fast 1200mV 0C": {
+            "Hold": 186,
+            "Minimum Pulse Width": 9436,
+            "Setup": 14612
+          },
+          "Slow 1200mV 0C": {
+            "Hold": 401,
+            "Minimum Pulse Width": 9772,
+            "Setup": 11818
+          },
+          "Slow 1200mV 85C": {
+            "Hold": 453,
+            "Minimum Pulse Width": 9784,
+            "Setup": 11080
+          }
+        },
+        "sof_bytes": 358723,
+        "sof_sha256": "2e41bef37af8f98d8acfcf77cd6b7b8baa8b7fc5f88bacce79e363f2e0aba2e3",
+        "tns_ps": 0,
+        "unconstrained": 0,
+        "warnings": [
+          "292013"
+        ]
+      },
+      "status": "compiled"
+    },
+    {
+      "case": "edit",
+      "elapsed_ms": 29549,
+      "exit_code": 0,
+      "inputs": {
+        "neko_counter.qpf": "c639d7240b9bd16f114b8e4b0ca6da8b9beb70dd213168723d032779e9bb2fea",
+        "neko_counter.qsf": "92365db3e63b1d3a7ed3140307af95fe964d1c97812888d44286ce20d6b671e1",
+        "neko_counter.sdc": "6bec9598764305b022b001cb453ac481b6de2c2d95b00bc6b0b0583333c23cc5",
+        "neko_counter.v": "db5d614b778d22b78f4dac3e00ec212c7e0cb5aa45f78b7bb788954f58af01f2"
+      },
+      "log_sha256": "91ec8f0002985ccda29bb7ff0be78d5fc99029d63deced3807c8ff7e50dda47d",
+      "metrics": {
+        "clock_period_ps": 20000,
+        "device": "EP4CE6E22C8",
+        "logic_elements": 25,
+        "peak_virtual_mb": {
+          "Analysis & Synthesis": 4758,
+          "Assembler": 4718,
+          "Fitter": 5244,
+          "Timing Analyzer": 4780
+        },
+        "slack_ps": {
+          "Fast 1200mV 0C": {
+            "Hold": 186,
+            "Minimum Pulse Width": 9436,
+            "Setup": 14612
+          },
+          "Slow 1200mV 0C": {
+            "Hold": 401,
+            "Minimum Pulse Width": 9772,
+            "Setup": 11818
+          },
+          "Slow 1200mV 85C": {
+            "Hold": 453,
+            "Minimum Pulse Width": 9784,
+            "Setup": 11080
+          }
+        },
+        "sof_bytes": 358723,
+        "sof_sha256": "13fbaa0c774c364695c2bcf1405e4b3511adaac7b4fa9686e0951f30f32c5db0",
+        "tns_ps": 0,
+        "unconstrained": 0,
+        "warnings": [
+          "292013"
+        ]
+      },
+      "status": "compiled"
+    },
+    {
+      "case": "spaces",
+      "elapsed_ms": 20867,
+      "exit_code": 0,
+      "inputs": {
+        "neko_counter.qpf": "c639d7240b9bd16f114b8e4b0ca6da8b9beb70dd213168723d032779e9bb2fea",
+        "neko_counter.qsf": "92365db3e63b1d3a7ed3140307af95fe964d1c97812888d44286ce20d6b671e1",
+        "neko_counter.sdc": "6bec9598764305b022b001cb453ac481b6de2c2d95b00bc6b0b0583333c23cc5",
+        "neko_counter.v": "2f307562e1541f5e2f6b156de0f4a676c0fda1349d67f4ee146f872799305766"
+      },
+      "log_sha256": "e9218d42fdf2021e8e18c67ae2a0436578aeb47ecf6d30e0ecda5c5b7e93215a",
+      "metrics": {
+        "clock_period_ps": 20000,
+        "device": "EP4CE6E22C8",
+        "logic_elements": 26,
+        "peak_virtual_mb": {
+          "Analysis & Synthesis": 4761,
+          "Assembler": 4718,
+          "Fitter": 5244,
+          "Timing Analyzer": 4780
+        },
+        "slack_ps": {
+          "Fast 1200mV 0C": {
+            "Hold": 186,
+            "Minimum Pulse Width": 9436,
+            "Setup": 14612
+          },
+          "Slow 1200mV 0C": {
+            "Hold": 401,
+            "Minimum Pulse Width": 9772,
+            "Setup": 11818
+          },
+          "Slow 1200mV 85C": {
+            "Hold": 453,
+            "Minimum Pulse Width": 9784,
+            "Setup": 11080
+          }
+        },
+        "sof_bytes": 358723,
+        "sof_sha256": "cb035ea6c80868176498732099f12479d17b8764ac7dc1d771afab9eeee9d7b7",
+        "tns_ps": 0,
+        "unconstrained": 0,
+        "warnings": [
+          "292013"
+        ]
+      },
+      "status": "compiled"
+    },
+    {
+      "case": "unicode",
+      "diagnostic": "project-name-23031",
+      "elapsed_ms": 435,
+      "exit_code": 3,
+      "inputs": {
+        "neko_counter.qpf": "c639d7240b9bd16f114b8e4b0ca6da8b9beb70dd213168723d032779e9bb2fea",
+        "neko_counter.qsf": "92365db3e63b1d3a7ed3140307af95fe964d1c97812888d44286ce20d6b671e1",
+        "neko_counter.sdc": "6bec9598764305b022b001cb453ac481b6de2c2d95b00bc6b0b0583333c23cc5",
+        "neko_counter.v": "2f307562e1541f5e2f6b156de0f4a676c0fda1349d67f4ee146f872799305766"
+      },
+      "log_sha256": "ca71d2343f9a132e78b38fabb9a20958e995cb04f4cfd7aed7f656dae2a97334",
+      "status": "refused"
+    }
+  ],
+  "gui": "untested",
+  "hardware": "untested",
+  "host": "Windows",
+  "installer": "untested",
+  "launch": [
+    "quartus_sh.exe",
+    "--flow",
+    "compile",
+    "neko_counter"
+  ],
+  "suite": "quartus-windows-reference-1",
+  "tools": {
+    "quartus": {
+      "machine": "x64",
+      "sha256": "64f196a10569274c070b64a0aec7f0b498e5ebc2aecf62059a0a70527109d684",
+      "signer": "Intel Corporation"
+    },
+    "quartus_asm": {
+      "machine": "x64",
+      "sha256": "18db19500fe817a9eba015e0c99bebca01627e87efd976375b660a479690e708",
+      "signer": "Intel Corporation"
+    },
+    "quartus_fit": {
+      "machine": "x64",
+      "sha256": "b2ceb4c0d5819aa0e2504017eb6f4ef554fd490e653e9cf6b96367a9113fd019",
+      "signer": "Intel Corporation"
+    },
+    "quartus_map": {
+      "machine": "x64",
+      "sha256": "4306f24e0cfce14d2af73471de3a168d33038f6aec73416069d90f119fa2a935",
+      "signer": "Intel Corporation"
+    },
+    "quartus_sh": {
+      "machine": "x64",
+      "sha256": "e8e63ed9212f1279d3a50cacd3b29a1e72a670404c8b879d33c5b0ba3bc4e55e",
+      "signer": "Intel Corporation"
+    },
+    "quartus_sta": {
+      "machine": "x64",
+      "sha256": "cb233b3206a7cf965547a79b9152fdb70c86e52735c79ff5013c16f97880ae4e",
+      "signer": "Intel Corporation"
+    }
+  },
+  "version": "24.1std.0 Build 1077 03/04/2025 SC Lite Edition"
+}

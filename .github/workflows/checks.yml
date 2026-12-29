@@ -18,7 +18,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             qemu-utils qemu-system-x86 e2fsprogs openssh-client makepkg \
             gcc pkg-config libgtk-3-dev libjansson-dev desktop-file-utils \
-            xvfb xauth xdotool dosfstools fdisk
+            xvfb xauth xdotool dosfstools fdisk iverilog
       - name: Check shell syntax
         run: bash scripts/check-shell.sh
       - name: Parse PowerShell launchers and test offline Live downloads

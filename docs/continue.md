@@ -161,6 +161,11 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 установку из Thunar и продолжение из меню. Результаты отдельных тестовых
 стендов не заменяют этот прогон. Первые сбои записывайте до доработки.
 
+В [№56](windows-quartus.md) есть собственный счётчик для Cyclone IV E
+и эталон командной сборки на Windows в Quartus 24.1. Проверьте
+`python3 -IB tests/test_windows_quartus.py -v` с Icarus Verilog. Для сравнения
+с NekoOS требуется та же версия. Цель для испытания установщика — 25.1.
+
 Сверьтесь с [планом развития совместимости](windows-compatibility.md#что-nekoos-добавляет-к-wine-и-proton).
 По [собственной подсистеме](adr/0030-native-windows.md) в [№90](windows-native.md)
 прошли два собственных EXE x64 без Wine и Proton. В [№91](windows-pair.md)
