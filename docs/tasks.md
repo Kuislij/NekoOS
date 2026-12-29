@@ -3,10 +3,10 @@
 [Закреплённая очередь в GitHub](https://github.com/Kuislij/NekoOS/issues/73) · [Открытые P0](https://github.com/Kuislij/NekoOS/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [Порядок работы](continue.md) · [План дистрибутива](roadmap.md)
 
 **Продолжить сейчас** — [№79](https://github.com/Kuislij/NekoOS/issues/79).
-Для [№79](validation-storage-2026-12-29.md) измерены холодная и повторная
-сборки и проверка шаблона. Продолжить с установки, обновления, обрыва,
-возврата и Live. В [№81](validation-catalog-2026-12-29.md) закончены 48 запусков.
-Остались установка через Xfce, смена источника и возврат.
+Для [№79](validation-storage-2026-12-29.md) измерены сборки, установка
+и возврат с документом, проверена докачка при обрыве. Продолжить с
+отказов, обновления системы и Live. В [№81](validation-catalog-2026-12-29.md)
+завершены 48 запусков и сверка плана Xfce с CLI. Осталась смена источника.
 По №78 после [40 загрузок с Thunar](validation-session-2026-12-29.md) и
 [120 с двумя initramfs](validation-session-initrd-2026-12-29.md) оставлены
 штатные настройки. Исправлена тишина на первом виртуальном выходе QEMU.
@@ -90,12 +90,16 @@
 
 В [№82](windows-trace.md) совпали 936 событий с файлами и процессами.
 В [№90](windows-native.md) выполнены два собственных EXE x64 без Wine.
-Для собственной подсистемы продолжить с [№91](windows-pair.md).
+В [№91](windows-pair.md) проверены запуск помощника, возврат настроек
+и независимая программа с одинаковыми именами ключа и события.
+В [№86](windows-seamless.md) проверены две загрузки Xfce с отдельными
+окнами, русским вводом, явным доступом к данным и сравнением с Xephyr.
 В [№85](windows-documents.md) проверены сохранение из тестовых редакторов,
 два варианта документа при конфликте и возврат старой среды.
 В [№83](windows-local.md) проверены новые переносимые EXE, мастер и MSI
-из Thunar. Для [№84](windows-components.md) остаётся выбор стороннего
-поставщика. До включения в основной системе пройти №88. Параллельно
+из Thunar. В [№84](windows-components.md) проверены выбор среды, две версии
+DLL, подпись, запуск C# с Wine Mono и удаление. До включения в основной системе пройти
+[№88](windows-preview.md). Параллельно
 проверить Quartus и Proteus. При сбое Win32 или NT перейти к №53 и №76.
 В №89 сравнить результаты с Wine и Proton по отдельности.
 
@@ -103,9 +107,6 @@
 
 | Задача | Приоритет | После |
 | --- | --- | --- |
-| [#84 · Подбирать проверенные компоненты Visual C++ и .NET для Windows-программ](https://github.com/Kuislij/NekoOS/issues/84) | P1 | 50, 52, 60 |
-| [#86 · Интегрировать отдельные окна и диалоги Windows-программ в Xfce с сохранением изоляции](https://github.com/Kuislij/NekoOS/issues/86) | P1 | 32, 51 |
-| [#91 · Поддержать совместную работу Windows-процессов и реестр в собственной подсистеме NekoOS](https://github.com/Kuislij/NekoOS/issues/91) | P1 | 51, 60, 82, 90 |
 | [#88 · Устанавливать и обновлять поддержку Windows-программ из центра приложений NekoOS](https://github.com/Kuislij/NekoOS/issues/88) | P1 | 25, 32, 51, 52, 60, 83 |
 | [#56 · Установить Windows-версию Quartus Prime Lite из Thunar и собрать проект FPGA](https://github.com/Kuislij/NekoOS/issues/56) | P1 | 32, 52 |
 | [#58 · Установить Proteus для Windows и проверить результаты симуляции схемы](https://github.com/Kuislij/NekoOS/issues/58) | P1 | 32, 52 |
@@ -234,8 +235,11 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#78 · Ускорить готовность Xfce и сохранить отзывчивость при фоновой нагрузке](https://github.com/Kuislij/NekoOS/issues/78) | P1 | 35, 36 |
 | [#82 · Находить первый расходящийся шаг Win32 и NT на одном EXE в Windows и NekoOS](https://github.com/Kuislij/NekoOS/issues/82) | P1 | 28, 30 |
 | [#83 · Запускать незнакомые EXE и MSI по общему плану без правила для конкретной программы](https://github.com/Kuislij/NekoOS/issues/83) | P1 | 32, 50, 51, 52 |
+| [#84 · Подбирать проверенные компоненты Visual C++ и .NET для Windows-программ](https://github.com/Kuislij/NekoOS/issues/84) | P1 | 50, 52, 60 |
 | [#85 · Сохранять правки Windows-редактора в выбранный документ NekoOS без доступа ко всему HOME](https://github.com/Kuislij/NekoOS/issues/85) | P1 | 32, 51 |
+| [#86 · Интегрировать отдельные окна и диалоги Windows-программ в Xfce с сохранением изоляции](https://github.com/Kuislij/NekoOS/issues/86) | P1 | 32, 51 |
 | [#90 · Запустить неизменённый EXE x64 на собственной подсистеме NekoOS без Wine и Proton](https://github.com/Kuislij/NekoOS/issues/90) | P1 | 28, 29, 30, 50, 51 |
+| [#91 · Поддержать совместную работу Windows-процессов и реестр в собственной подсистеме NekoOS](https://github.com/Kuislij/NekoOS/issues/91) | P1 | 51, 60, 82, 90 |
 
 ## Результаты и ограничения
 
