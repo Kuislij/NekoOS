@@ -1,0 +1,1529 @@
+{
+  "schema": 1,
+  "result": "passed",
+  "events": [
+    {
+      "stage": "baseline",
+      "previous": {},
+      "active": {
+        "x64": {
+          "system": "1c3e641b53bf61bb888bc615a976f8b3f1a870b055b7e103f31811e810fff59f",
+          "user": "34c66ca02634c3bd63caac98918728239ae4f7f3d22dab290bf30fcafe9bfc4c",
+          "canary": "0eb6086bf156886688290325f8e018533de1a83bc1fb9db07e75591cb34e6bb1"
+        },
+        "x86": {
+          "system": "19a9d3d085734bd547c4011c5fc2645e658e343a70204935dec71ad47a84931d",
+          "user": "53cc6ecb55d0793af2ee595ee428f3bf9ea86aa59d9b2e71d3ce310ecd7ac125",
+          "canary": "0c1fd6da4d7035f1759fa8b96013ee67077d9b53343e1f22a0588530f1ea8c27"
+        }
+      },
+      "boot": "011c7c72-ba4e-49ca-9852-71a8d6ede511",
+      "guest_storage": [
+        {
+          "stage": "baseline-before",
+          "observed_unix_ms": 1798586397606,
+          "collection_ms": 504,
+          "uptime_ms": 21170,
+          "root_bytes": 12306243584,
+          "root_free_bytes": 9081753600,
+          "home_bytes": 12306243584,
+          "home_free_bytes": 9081753600,
+          "shared_volume": true,
+          "block_devices": 3,
+          "read_bytes": 906335744,
+          "written_bytes": 161808896
+        },
+        {
+          "stage": "baseline-after",
+          "observed_unix_ms": 1798586436057,
+          "collection_ms": 303,
+          "uptime_ms": 59640,
+          "root_bytes": 12306243584,
+          "root_free_bytes": 7636901888,
+          "home_bytes": 12306243584,
+          "home_free_bytes": 7636901888,
+          "shared_volume": true,
+          "block_devices": 3,
+          "read_bytes": 1665601024,
+          "written_bytes": 1641075712
+        }
+      ],
+      "firmware": "bios",
+      "allocated_bytes": {
+        "system": 1505472512,
+        "data": 8712192
+      },
+      "pair": {
+        "system": "f9c0b4bddf45f556cb62dbe63f1457f3b379d051ceda2c6a93dff79d1dc654ad",
+        "data": "24a6d277c9aa61a0928010b807890f91c71534a6ad0649325a4243b2ee5f8af8"
+      },
+      "decision": {
+        "schema": 1,
+        "stage": "baseline",
+        "inputs_sha256": "18d0870b8c41d2fc7a5b27e633a160f1d67b5e903d0d90219e0f4890a451362d",
+        "pair": {
+          "system": "f9c0b4bddf45f556cb62dbe63f1457f3b379d051ceda2c6a93dff79d1dc654ad",
+          "data": "24a6d277c9aa61a0928010b807890f91c71534a6ad0649325a4243b2ee5f8af8"
+        },
+        "result": "verified",
+        "checks": [
+          {
+            "step": "after_document",
+            "expected": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+            "actual": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+            "result": "match"
+          },
+          {
+            "step": "after_save",
+            "expected": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a",
+            "actual": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a",
+            "result": "match"
+          },
+          {
+            "step": "association",
+            "expected": "text/plain",
+            "actual": "text/plain",
+            "result": "match"
+          },
+          {
+            "step": "association_exit",
+            "expected": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "actual": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "result": "match"
+          },
+          {
+            "step": "association_write",
+            "expected": true,
+            "actual": true,
+            "result": "match"
+          },
+          {
+            "step": "before_document",
+            "expected": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+            "actual": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+            "result": "match"
+          },
+          {
+            "step": "before_save",
+            "expected": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a",
+            "actual": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a",
+            "result": "match"
+          },
+          {
+            "step": "case/arguments",
+            "expected": {
+              "exit": 0,
+              "stdout": "6090c394962a4cc06f7f13b79c86f7505723d643fe9827fb68ca061a94316c76",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "6090c394962a4cc06f7f13b79c86f7505723d643fe9827fb68ca061a94316c76",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/binary",
+            "expected": {
+              "exit": 37,
+              "stdout": "785b0751fc2c53dc14a4ce3d800e69ef9ce1009eb327ccf458afe09c242c26c9",
+              "stderr": "534975fdca9bced69167491f2187304812301efbb98444b363891d6a56ff9e31"
+            },
+            "actual": {
+              "exit": 37,
+              "stdout": "785b0751fc2c53dc14a4ce3d800e69ef9ce1009eb327ccf458afe09c242c26c9",
+              "stderr": "534975fdca9bced69167491f2187304812301efbb98444b363891d6a56ff9e31"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/create",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/edit",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/install",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/load",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/no-clobber",
+            "expected": {
+              "exit": 72,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 72,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/original",
+            "expected": {
+              "exit": 0,
+              "stdout": "cf21146ab35480858408b6f4de1eae453528dfc10af2caf1a622de3561ff6034",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "cf21146ab35480858408b6f4de1eae453528dfc10af2caf1a622de3561ff6034",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/play",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/read",
+            "expected": {
+              "exit": 0,
+              "stdout": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/reopen",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/update",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/wide",
+            "expected": {
+              "exit": 4660,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 4660,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "desktop",
+            "expected": "xfce",
+            "actual": "xfce",
+            "result": "match"
+          },
+          {
+            "step": "editor_image",
+            "expected": "c4869942cb177b717cf71ab39d3671fa0266887a68f5483195fbbc94d3df337b",
+            "actual": "c4869942cb177b717cf71ab39d3671fa0266887a68f5483195fbbc94d3df337b",
+            "result": "match"
+          },
+          {
+            "step": "kernel",
+            "expected": "7.2.7-arch1-1",
+            "actual": "7.2.7-arch1-1",
+            "result": "match"
+          },
+          {
+            "step": "menu_exit",
+            "expected": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "actual": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "result": "match"
+          },
+          {
+            "step": "menu_write",
+            "expected": true,
+            "actual": true,
+            "result": "match"
+          },
+          {
+            "step": "network",
+            "expected": [
+              "lo"
+            ],
+            "actual": [
+              "lo"
+            ],
+            "result": "match"
+          },
+          {
+            "step": "ntsync",
+            "expected": "ntsync-autoload 1-1",
+            "actual": "ntsync-autoload 1-1",
+            "result": "match"
+          },
+          {
+            "step": "open_save",
+            "expected": 0,
+            "actual": 0,
+            "result": "match"
+          },
+          {
+            "step": "orbit_open",
+            "expected": 0,
+            "actual": 0,
+            "result": "match"
+          },
+          {
+            "step": "orbit_save",
+            "expected": "60b195c517f48b30b3fbd0c67eb35e7421a746d0ad9c7d8920e3db3d771e0fce",
+            "actual": "60b195c517f48b30b3fbd0c67eb35e7421a746d0ad9c7d8920e3db3d771e0fce",
+            "result": "match"
+          },
+          {
+            "step": "profile_version",
+            "expected": "wine-11.17-1",
+            "actual": "wine-11.17-1",
+            "result": "match"
+          },
+          {
+            "step": "profiles",
+            "expected": [
+              "run-x64",
+              "run-x86"
+            ],
+            "actual": [
+              "run-x64",
+              "run-x86"
+            ],
+            "result": "match"
+          },
+          {
+            "step": "puzzle_image",
+            "expected": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241",
+            "actual": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241",
+            "result": "match"
+          },
+          {
+            "step": "registry_preserved",
+            "expected": true,
+            "actual": true,
+            "result": "match"
+          },
+          {
+            "step": "shortcut",
+            "expected": "neko-return.desktop",
+            "actual": "neko-return.desktop",
+            "result": "match"
+          },
+          {
+            "step": "uid",
+            "expected": 1000,
+            "actual": 1000,
+            "result": "match"
+          },
+          {
+            "step": "verify_save",
+            "expected": 0,
+            "actual": 0,
+            "result": "match"
+          },
+          {
+            "step": "wine",
+            "expected": "wine 11.17-1",
+            "actual": "wine 11.17-1",
+            "result": "match"
+          },
+          {
+            "step": "wine_binary",
+            "expected": "wine-11.17",
+            "actual": "wine-11.17",
+            "result": "match"
+          }
+        ],
+        "eligible": true,
+        "approval": "189681f67f2661b903205470910fa7ec3f4e195a83acaf70649a7ed173a91d64"
+      },
+      "baseline_unchanged": true,
+      "selected": "baseline",
+      "parent_system": null,
+      "source_data": null
+    },
+    {
+      "stage": "damaged",
+      "previous": {
+        "x64": {
+          "system": "1c3e641b53bf61bb888bc615a976f8b3f1a870b055b7e103f31811e810fff59f",
+          "user": "34c66ca02634c3bd63caac98918728239ae4f7f3d22dab290bf30fcafe9bfc4c",
+          "canary": "0eb6086bf156886688290325f8e018533de1a83bc1fb9db07e75591cb34e6bb1"
+        },
+        "x86": {
+          "system": "19a9d3d085734bd547c4011c5fc2645e658e343a70204935dec71ad47a84931d",
+          "user": "53cc6ecb55d0793af2ee595ee428f3bf9ea86aa59d9b2e71d3ce310ecd7ac125",
+          "canary": "0c1fd6da4d7035f1759fa8b96013ee67077d9b53343e1f22a0588530f1ea8c27"
+        }
+      },
+      "active": {},
+      "boot": "d4b16e6c-e61f-458d-abdd-7cd4b18b5c75",
+      "guest_storage": [
+        {
+          "stage": "damaged-before",
+          "observed_unix_ms": 1798586465568,
+          "collection_ms": 604,
+          "uptime_ms": 15900,
+          "root_bytes": 12306243584,
+          "root_free_bytes": 7636922368,
+          "home_bytes": 12306243584,
+          "home_free_bytes": 7636922368,
+          "shared_volume": true,
+          "block_devices": 3,
+          "read_bytes": 679867904,
+          "written_bytes": 1585664
+        },
+        {
+          "stage": "damaged-after",
+          "observed_unix_ms": 1798586489857,
+          "collection_ms": 404,
+          "uptime_ms": 40170,
+          "root_bytes": 12306243584,
+          "root_free_bytes": 7253778432,
+          "home_bytes": 12306243584,
+          "home_free_bytes": 7253778432,
+          "shared_volume": true,
+          "block_devices": 3,
+          "read_bytes": 1201720832,
+          "written_bytes": 968851968
+        }
+      ],
+      "firmware": "uefi",
+      "allocated_bytes": {
+        "system": 1059729408,
+        "data": 67108864
+      },
+      "pair": {
+        "system": "1a04cd93ef9b4dfb220a80208cc30399d9d6adeab609a82f4a9b1c8dd8fad10c",
+        "data": "1bfc9e6c8cd9ae97a67d137d29978b312143c5e4c3007a86e31e80d7240b3c77"
+      },
+      "decision": {
+        "schema": 1,
+        "stage": "damaged",
+        "inputs_sha256": "18d0870b8c41d2fc7a5b27e633a160f1d67b5e903d0d90219e0f4890a451362d",
+        "pair": {
+          "system": "1a04cd93ef9b4dfb220a80208cc30399d9d6adeab609a82f4a9b1c8dd8fad10c",
+          "data": "1bfc9e6c8cd9ae97a67d137d29978b312143c5e4c3007a86e31e80d7240b3c77"
+        },
+        "result": "regression",
+        "checks": [
+          {
+            "step": "before_document",
+            "expected": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+            "actual": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+            "result": "match"
+          },
+          {
+            "step": "before_save",
+            "expected": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a",
+            "actual": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a",
+            "result": "match"
+          },
+          {
+            "step": "desktop",
+            "expected": "xfce",
+            "actual": "xfce",
+            "result": "match"
+          },
+          {
+            "step": "kernel",
+            "expected": "7.2.7-arch1-1",
+            "actual": "7.2.7-arch1-1",
+            "result": "match"
+          },
+          {
+            "step": "network",
+            "expected": [
+              "lo"
+            ],
+            "actual": [
+              "lo"
+            ],
+            "result": "match"
+          },
+          {
+            "step": "ntsync",
+            "expected": "ntsync-autoload 1-1",
+            "actual": "ntsync-autoload 1-1",
+            "result": "match"
+          },
+          {
+            "step": "open_save",
+            "expected": 0,
+            "actual": 72,
+            "result": "different"
+          },
+          {
+            "step": "profiles",
+            "expected": [
+              "run-x64",
+              "run-x86"
+            ],
+            "actual": [
+              "run-x64",
+              "run-x86"
+            ],
+            "result": "match"
+          },
+          {
+            "step": "registry_preserved",
+            "expected": true,
+            "actual": true,
+            "result": "match"
+          },
+          {
+            "step": "uid",
+            "expected": 1000,
+            "actual": 1000,
+            "result": "match"
+          },
+          {
+            "step": "wine",
+            "expected": "wine 11.18-1",
+            "actual": "wine 11.18-1",
+            "result": "match"
+          },
+          {
+            "step": "wine_binary",
+            "expected": "wine-11.18",
+            "actual": "wine-11.18",
+            "result": "match"
+          }
+        ],
+        "eligible": false,
+        "approval": null
+      },
+      "baseline_unchanged": true,
+      "selected": "baseline",
+      "parent_system": "f9c0b4bddf45f556cb62dbe63f1457f3b379d051ceda2c6a93dff79d1dc654ad",
+      "source_data": "24a6d277c9aa61a0928010b807890f91c71534a6ad0649325a4243b2ee5f8af8"
+    },
+    {
+      "stage": "candidate",
+      "previous": {
+        "x64": {
+          "system": "1c3e641b53bf61bb888bc615a976f8b3f1a870b055b7e103f31811e810fff59f",
+          "user": "34c66ca02634c3bd63caac98918728239ae4f7f3d22dab290bf30fcafe9bfc4c",
+          "canary": "0eb6086bf156886688290325f8e018533de1a83bc1fb9db07e75591cb34e6bb1"
+        },
+        "x86": {
+          "system": "19a9d3d085734bd547c4011c5fc2645e658e343a70204935dec71ad47a84931d",
+          "user": "53cc6ecb55d0793af2ee595ee428f3bf9ea86aa59d9b2e71d3ce310ecd7ac125",
+          "canary": "0c1fd6da4d7035f1759fa8b96013ee67077d9b53343e1f22a0588530f1ea8c27"
+        }
+      },
+      "active": {
+        "x64": {
+          "system": "8560409146648a1579a118dfaddeea18572b0858a0a2dc96ccecc0d05e8ef34d",
+          "user": "bf3f431e425669b2a8193f725549dde1be700ef4c6de9cd0bafc5c19161dfc75",
+          "canary": "d67352bc7b6e36b31c5732b68e8d199c38b6d105ba999515010a93c9517d6743"
+        },
+        "x86": {
+          "system": "f063db8a89de765afaffa0b5c8a887b04cea16eaee8fd18ef901042aa95d00ff",
+          "user": "958ee8f56808bf40fd139cb8d8d5811a0e75bc0f8d68347804d422e31687c59c",
+          "canary": "84ab94eea97b42c7e3ff6a78b06a6470647248bc0908aacd790deadad359ab57"
+        }
+      },
+      "boot": "a18bdbe8-0252-4098-bde2-841a99e035ec",
+      "guest_storage": [
+        {
+          "stage": "candidate-before",
+          "observed_unix_ms": 1798586521241,
+          "collection_ms": 403,
+          "uptime_ms": 13410,
+          "root_bytes": 12306243584,
+          "root_free_bytes": 7636922368,
+          "home_bytes": 12306243584,
+          "home_free_bytes": 7636922368,
+          "shared_volume": true,
+          "block_devices": 3,
+          "read_bytes": 679863808,
+          "written_bytes": 1462784
+        },
+        {
+          "stage": "candidate-after",
+          "observed_unix_ms": 1798586593889,
+          "collection_ms": 303,
+          "uptime_ms": 86040,
+          "root_bytes": 12306243584,
+          "root_free_bytes": 6858539008,
+          "home_bytes": 12306243584,
+          "home_free_bytes": 6858539008,
+          "shared_volume": true,
+          "block_devices": 3,
+          "read_bytes": 1536249344,
+          "written_bytes": 1442087936
+        }
+      ],
+      "firmware": "uefi",
+      "allocated_bytes": {
+        "system": 1464766464,
+        "data": 67108864
+      },
+      "pair": {
+        "system": "419b696f0511b03b28cb0e92046fc575ebe71d1886eb5c5630a5f25b3acf8514",
+        "data": "138e02241a88f1ceac0fe1ff811aadb185fdb7af0b02e3ba224ffd7ec3504215"
+      },
+      "decision": {
+        "schema": 1,
+        "stage": "candidate",
+        "inputs_sha256": "18d0870b8c41d2fc7a5b27e633a160f1d67b5e903d0d90219e0f4890a451362d",
+        "pair": {
+          "system": "419b696f0511b03b28cb0e92046fc575ebe71d1886eb5c5630a5f25b3acf8514",
+          "data": "138e02241a88f1ceac0fe1ff811aadb185fdb7af0b02e3ba224ffd7ec3504215"
+        },
+        "result": "verified",
+        "checks": [
+          {
+            "step": "after_document",
+            "expected": "323c0da269666b4d32b58bfe5a1b71f4d8ce5d29ceca44d003533087b17c555d",
+            "actual": "323c0da269666b4d32b58bfe5a1b71f4d8ce5d29ceca44d003533087b17c555d",
+            "result": "match"
+          },
+          {
+            "step": "after_save",
+            "expected": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40",
+            "actual": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40",
+            "result": "match"
+          },
+          {
+            "step": "association",
+            "expected": "text/plain",
+            "actual": "text/plain",
+            "result": "match"
+          },
+          {
+            "step": "association_exit",
+            "expected": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "actual": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "result": "match"
+          },
+          {
+            "step": "association_write",
+            "expected": true,
+            "actual": true,
+            "result": "match"
+          },
+          {
+            "step": "before_document",
+            "expected": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+            "actual": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+            "result": "match"
+          },
+          {
+            "step": "before_save",
+            "expected": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a",
+            "actual": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a",
+            "result": "match"
+          },
+          {
+            "step": "case/arguments",
+            "expected": {
+              "exit": 0,
+              "stdout": "6090c394962a4cc06f7f13b79c86f7505723d643fe9827fb68ca061a94316c76",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "6090c394962a4cc06f7f13b79c86f7505723d643fe9827fb68ca061a94316c76",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/binary",
+            "expected": {
+              "exit": 37,
+              "stdout": "785b0751fc2c53dc14a4ce3d800e69ef9ce1009eb327ccf458afe09c242c26c9",
+              "stderr": "534975fdca9bced69167491f2187304812301efbb98444b363891d6a56ff9e31"
+            },
+            "actual": {
+              "exit": 37,
+              "stdout": "785b0751fc2c53dc14a4ce3d800e69ef9ce1009eb327ccf458afe09c242c26c9",
+              "stderr": "534975fdca9bced69167491f2187304812301efbb98444b363891d6a56ff9e31"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/create",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/edit",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/install",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/load",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/no-clobber",
+            "expected": {
+              "exit": 72,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 72,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/original",
+            "expected": {
+              "exit": 0,
+              "stdout": "cf21146ab35480858408b6f4de1eae453528dfc10af2caf1a622de3561ff6034",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "cf21146ab35480858408b6f4de1eae453528dfc10af2caf1a622de3561ff6034",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/play",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/read",
+            "expected": {
+              "exit": 0,
+              "stdout": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/reopen",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/update",
+            "expected": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "case/wide",
+            "expected": {
+              "exit": 4660,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "actual": {
+              "exit": 4660,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "result": "match"
+          },
+          {
+            "step": "desktop",
+            "expected": "xfce",
+            "actual": "xfce",
+            "result": "match"
+          },
+          {
+            "step": "editor_image",
+            "expected": "c4869942cb177b717cf71ab39d3671fa0266887a68f5483195fbbc94d3df337b",
+            "actual": "c4869942cb177b717cf71ab39d3671fa0266887a68f5483195fbbc94d3df337b",
+            "result": "match"
+          },
+          {
+            "step": "kernel",
+            "expected": "7.2.7-arch1-1",
+            "actual": "7.2.7-arch1-1",
+            "result": "match"
+          },
+          {
+            "step": "menu_exit",
+            "expected": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "actual": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "result": "match"
+          },
+          {
+            "step": "menu_write",
+            "expected": true,
+            "actual": true,
+            "result": "match"
+          },
+          {
+            "step": "network",
+            "expected": [
+              "lo"
+            ],
+            "actual": [
+              "lo"
+            ],
+            "result": "match"
+          },
+          {
+            "step": "ntsync",
+            "expected": "ntsync-autoload 1-1",
+            "actual": "ntsync-autoload 1-1",
+            "result": "match"
+          },
+          {
+            "step": "open_save",
+            "expected": 0,
+            "actual": 0,
+            "result": "match"
+          },
+          {
+            "step": "orbit_open",
+            "expected": 0,
+            "actual": 0,
+            "result": "match"
+          },
+          {
+            "step": "orbit_save",
+            "expected": "60b195c517f48b30b3fbd0c67eb35e7421a746d0ad9c7d8920e3db3d771e0fce",
+            "actual": "60b195c517f48b30b3fbd0c67eb35e7421a746d0ad9c7d8920e3db3d771e0fce",
+            "result": "match"
+          },
+          {
+            "step": "profile_version",
+            "expected": "wine-11.18-1",
+            "actual": "wine-11.18-1",
+            "result": "match"
+          },
+          {
+            "step": "profiles",
+            "expected": [
+              "run-x64",
+              "run-x86"
+            ],
+            "actual": [
+              "run-x64",
+              "run-x86"
+            ],
+            "result": "match"
+          },
+          {
+            "step": "puzzle_image",
+            "expected": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241",
+            "actual": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241",
+            "result": "match"
+          },
+          {
+            "step": "registry_preserved",
+            "expected": true,
+            "actual": true,
+            "result": "match"
+          },
+          {
+            "step": "shortcut",
+            "expected": "neko-return.desktop",
+            "actual": "neko-return.desktop",
+            "result": "match"
+          },
+          {
+            "step": "uid",
+            "expected": 1000,
+            "actual": 1000,
+            "result": "match"
+          },
+          {
+            "step": "verify_save",
+            "expected": 0,
+            "actual": 0,
+            "result": "match"
+          },
+          {
+            "step": "wine",
+            "expected": "wine 11.18-1",
+            "actual": "wine 11.18-1",
+            "result": "match"
+          },
+          {
+            "step": "wine_binary",
+            "expected": "wine-11.18",
+            "actual": "wine-11.18",
+            "result": "match"
+          }
+        ],
+        "eligible": true,
+        "approval": "369053fdcccc7e249e6256186abeda686a2de2b3c562dc8119ffe3cd9ac3a0b5"
+      },
+      "baseline_unchanged": true,
+      "selected": "candidate",
+      "parent_system": "f9c0b4bddf45f556cb62dbe63f1457f3b379d051ceda2c6a93dff79d1dc654ad",
+      "source_data": "24a6d277c9aa61a0928010b807890f91c71534a6ad0649325a4243b2ee5f8af8"
+    },
+    {
+      "stage": "restored",
+      "previous": {
+        "x64": {
+          "system": "1c3e641b53bf61bb888bc615a976f8b3f1a870b055b7e103f31811e810fff59f",
+          "user": "34c66ca02634c3bd63caac98918728239ae4f7f3d22dab290bf30fcafe9bfc4c",
+          "canary": "0eb6086bf156886688290325f8e018533de1a83bc1fb9db07e75591cb34e6bb1"
+        },
+        "x86": {
+          "system": "19a9d3d085734bd547c4011c5fc2645e658e343a70204935dec71ad47a84931d",
+          "user": "53cc6ecb55d0793af2ee595ee428f3bf9ea86aa59d9b2e71d3ce310ecd7ac125",
+          "canary": "0c1fd6da4d7035f1759fa8b96013ee67077d9b53343e1f22a0588530f1ea8c27"
+        }
+      },
+      "active": {
+        "x64": {
+          "system": "a8f79a72f92f4bfe97d9e260f4b54cd9f1b36e6a2168ca415bb5151cedaa0b42",
+          "user": "3c26b8d8b789b8c7796245fbe69c417691c44f9637e3b9d87e6ebd4d2e509cd2",
+          "canary": "0eb6086bf156886688290325f8e018533de1a83bc1fb9db07e75591cb34e6bb1"
+        },
+        "x86": {
+          "system": "86d360d5aa0731272dc8c8203ffcfa83076ba4d7bc0bb6b5bd56916d30a4eb3a",
+          "user": "572f3454a20102eee49afad8d47b1ab180c2f904b861b4e26c1a1f588b93e542",
+          "canary": "0c1fd6da4d7035f1759fa8b96013ee67077d9b53343e1f22a0588530f1ea8c27"
+        }
+      },
+      "boot": "13c925a6-9741-439e-855d-02b34be73456",
+      "guest_storage": [
+        {
+          "stage": "restored-before",
+          "observed_unix_ms": 1798586626435,
+          "collection_ms": 402,
+          "uptime_ms": 14330,
+          "root_bytes": 12306243584,
+          "root_free_bytes": 7636922368,
+          "home_bytes": 12306243584,
+          "home_free_bytes": 7636922368,
+          "shared_volume": true,
+          "block_devices": 3,
+          "read_bytes": 682735104,
+          "written_bytes": 1438208
+        },
+        {
+          "stage": "restored-after",
+          "observed_unix_ms": 1798586646299,
+          "collection_ms": 303,
+          "uptime_ms": 34240,
+          "root_bytes": 12306243584,
+          "root_free_bytes": 7636910080,
+          "home_bytes": 12306243584,
+          "home_free_bytes": 7636910080,
+          "shared_volume": true,
+          "block_devices": 3,
+          "read_bytes": 955678208,
+          "written_bytes": 15286784
+        }
+      ],
+      "firmware": "uefi",
+      "allocated_bytes": {
+        "system": 30154752,
+        "data": 67108864
+      },
+      "pair": {
+        "system": "ef6365d1d6c60b741c7cdb9fb98f1efba8e3777c220113722afbb79cc89a7134",
+        "data": "c0c6a75c187be0dcbd404f89215c6ef37053c1b5677995b337e146a5a987db01"
+      },
+      "decision": {
+        "schema": 1,
+        "stage": "restored",
+        "inputs_sha256": "18d0870b8c41d2fc7a5b27e633a160f1d67b5e903d0d90219e0f4890a451362d",
+        "pair": {
+          "system": "ef6365d1d6c60b741c7cdb9fb98f1efba8e3777c220113722afbb79cc89a7134",
+          "data": "c0c6a75c187be0dcbd404f89215c6ef37053c1b5677995b337e146a5a987db01"
+        },
+        "result": "verified",
+        "checks": [
+          {
+            "step": "after_document",
+            "expected": "323c0da269666b4d32b58bfe5a1b71f4d8ce5d29ceca44d003533087b17c555d",
+            "actual": "323c0da269666b4d32b58bfe5a1b71f4d8ce5d29ceca44d003533087b17c555d",
+            "result": "match"
+          },
+          {
+            "step": "after_save",
+            "expected": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40",
+            "actual": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40",
+            "result": "match"
+          },
+          {
+            "step": "association",
+            "expected": "text/plain",
+            "actual": "text/plain",
+            "result": "match"
+          },
+          {
+            "step": "association_exit",
+            "expected": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "actual": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "result": "match"
+          },
+          {
+            "step": "association_write",
+            "expected": true,
+            "actual": true,
+            "result": "match"
+          },
+          {
+            "step": "before_document",
+            "expected": "323c0da269666b4d32b58bfe5a1b71f4d8ce5d29ceca44d003533087b17c555d",
+            "actual": "323c0da269666b4d32b58bfe5a1b71f4d8ce5d29ceca44d003533087b17c555d",
+            "result": "match"
+          },
+          {
+            "step": "before_save",
+            "expected": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40",
+            "actual": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40",
+            "result": "match"
+          },
+          {
+            "step": "desktop",
+            "expected": "xfce",
+            "actual": "xfce",
+            "result": "match"
+          },
+          {
+            "step": "editor_image",
+            "expected": "c4869942cb177b717cf71ab39d3671fa0266887a68f5483195fbbc94d3df337b",
+            "actual": "c4869942cb177b717cf71ab39d3671fa0266887a68f5483195fbbc94d3df337b",
+            "result": "match"
+          },
+          {
+            "step": "kernel",
+            "expected": "7.2.7-arch1-1",
+            "actual": "7.2.7-arch1-1",
+            "result": "match"
+          },
+          {
+            "step": "menu_exit",
+            "expected": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "actual": {
+              "schema": 1,
+              "kind": "program",
+              "win32": 0,
+              "shell": 0
+            },
+            "result": "match"
+          },
+          {
+            "step": "menu_write",
+            "expected": true,
+            "actual": true,
+            "result": "match"
+          },
+          {
+            "step": "network",
+            "expected": [
+              "lo"
+            ],
+            "actual": [
+              "lo"
+            ],
+            "result": "match"
+          },
+          {
+            "step": "ntsync",
+            "expected": "ntsync-autoload 1-1",
+            "actual": "ntsync-autoload 1-1",
+            "result": "match"
+          },
+          {
+            "step": "open_save",
+            "expected": 0,
+            "actual": 0,
+            "result": "match"
+          },
+          {
+            "step": "orbit_open",
+            "expected": 0,
+            "actual": 0,
+            "result": "match"
+          },
+          {
+            "step": "orbit_save",
+            "expected": "60b195c517f48b30b3fbd0c67eb35e7421a746d0ad9c7d8920e3db3d771e0fce",
+            "actual": "60b195c517f48b30b3fbd0c67eb35e7421a746d0ad9c7d8920e3db3d771e0fce",
+            "result": "match"
+          },
+          {
+            "step": "profile_version",
+            "expected": "wine-11.17-1",
+            "actual": "wine-11.17-1",
+            "result": "match"
+          },
+          {
+            "step": "profiles",
+            "expected": [
+              "run-x64",
+              "run-x86"
+            ],
+            "actual": [
+              "run-x64",
+              "run-x86"
+            ],
+            "result": "match"
+          },
+          {
+            "step": "puzzle_image",
+            "expected": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241",
+            "actual": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241",
+            "result": "match"
+          },
+          {
+            "step": "registry_preserved",
+            "expected": true,
+            "actual": true,
+            "result": "match"
+          },
+          {
+            "step": "shortcut",
+            "expected": "neko-return.desktop",
+            "actual": "neko-return.desktop",
+            "result": "match"
+          },
+          {
+            "step": "uid",
+            "expected": 1000,
+            "actual": 1000,
+            "result": "match"
+          },
+          {
+            "step": "verify_save",
+            "expected": 0,
+            "actual": 0,
+            "result": "match"
+          },
+          {
+            "step": "wine",
+            "expected": "wine 11.17-1",
+            "actual": "wine 11.17-1",
+            "result": "match"
+          },
+          {
+            "step": "wine_binary",
+            "expected": "wine-11.17",
+            "actual": "wine-11.17",
+            "result": "match"
+          }
+        ],
+        "eligible": true,
+        "approval": "368646c92d4520d3944dbb99372a1af4c446b5bf9f01ff3b1060f74dbe6e26b1"
+      },
+      "baseline_unchanged": true,
+      "selected": "restored",
+      "parent_system": "f9c0b4bddf45f556cb62dbe63f1457f3b379d051ceda2c6a93dff79d1dc654ad",
+      "source_data": "138e02241a88f1ceac0fe1ff811aadb185fdb7af0b02e3ba224ffd7ec3504215"
+    }
+  ],
+  "stage": "finished",
+  "repeat": "bash os arch test-windows-update --kit build/probes-01 --games build/lantern-01",
+  "inputs": {
+    "schema": 1,
+    "suite": "neko-runtime-review-1",
+    "system": "NekoOS Arch development desktop x86_64",
+    "kernel": "7.2.7-arch1-1",
+    "inventory": {
+      "linux": "7.2.7.arch1-1",
+      "glibc": "2.44+r50+g1848099f063e-1",
+      "xfce4-session": "4.20.4-1",
+      "thunar": "4.20.10-1",
+      "xorg-server": "21.1.24-1"
+    },
+    "packages_sha256": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+    "system_sha256": "a178e3d50a023c571bb99ccb802c5e2a7ba93c0b96e07fc6954fdab4f1a829d1",
+    "snapshots": {
+      "2026/09/29": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1",
+      "2026/09/19": "10193e9c50bbd53c15bee70e0297f78a9f399f12e2799cd05e8d3980d5f2b0a5"
+    },
+    "packages": {
+      "ntsync-autoload-1-1-any.pkg.tar.zst": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+      "wine-11.18-1-x86_64.pkg.tar.zst": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53",
+      "wine-11.17-1-x86_64.pkg.tar.zst": "d251b09f2c7a46b5c434b3b3830c8e0632aeadfff4de9ce7aa0ea0a887f89285"
+    },
+    "sources": {
+      "arch_windows_update.py": "21ecb1413e796d8208274382ab5dc8ccef9a20a683b22bc63c1878d0512acfb7",
+      "arch_windows_update_guest.py": "c303a88a9dc2cecc08b082b5f5e7b4db19a1a83d4ab664c9c8c363ec972017a4",
+      "arch_compatibility.py": "6d7a61631ee53efaf98668cdd922efc1cce13e515bbd21d26c64d1e48134c8dd",
+      "arch_windows_test.py": "06683293c31c4f51f12e050fe41d37708007fdbe5252f0e06723166466936581",
+      "arch_windows_kit.py": "d76586f3a987b46ef71adcec8453801626db7f40bf6299d6ca754f08f3e61da5",
+      "arch_snapshot.py": "a237813520a98abd3e3d58a1826707569d7049a17c01f9386479b57cbfafabcd",
+      "arch_window_packages.py": "347bc83c96dc57d6c2d71aa98c14b14df603442c36623e242a7ee3dc80fe50c0",
+      "arch_windows_lantern.py": "e98f3140e21600b1d3d5465d550027a2562d1573516cd34c4cd4a64f9a68943d",
+      "arch_windows_runner.py": "cc6b8c3c65916329327fb759ee2d1090387cf81de727b86a07dc18e05fb1a384",
+      "arch_windows_guest.py": "e34d3eaedd23334fbc12531e7b5228b46fb586fcc6f905d6ac8122133e2f19d5",
+      "arch_runner_guest.py": "dcf98f278f1686e5239e14e530971f4822a72d36bc0e992fc005d3f723318bf1",
+      "arch_windows_profiles.py": "9e6aacb0cbeb7ca9c15219a235144797a4bd8152208240ce76a4bf0fe3dc4548",
+      "arch_profiles_guest.py": "01622d2f00a825d2aab5aff72efd0dc259adb2dbc0939b6ef875a851f78a19b4",
+      "arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a"
+    },
+    "media_manifest": "7301ae0f8fd7bdcfc9050ed9d51d9a8ee84369f51f010f1934d1d8fec522be7b",
+    "runner": {
+      "sources": {
+        "main.rs": "d8da0aa722c590638d720dcb7696e702fb0a161fbf88e6827bbac7742c5d6cbc",
+        "cli.rs": "ff1a9617a08b882e42e10b23d0a596236dbec1e724b3fc5d89d58eac980f40ed",
+        "protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+        "runtime.rs": "906dc4ba33777f3ee85fa0df82d5945f55745f1d80a5d709c95eac1ae71f4b63",
+        "bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+        "lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6"
+      },
+      "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+      "mingw": "13-win32",
+      "outputs": {
+        "neko": {
+          "size": 504664,
+          "sha256": "3d72cec8047bc73832fe50f1a44a52467ac59192cb4e738929bee2d2a841e3bc"
+        },
+        "neko-win32.exe": {
+          "size": 16384,
+          "sha256": "b9159937582da8f05161a69edfac7fe8fb39b8ca6b0759becd1bc1c2e60a67e9"
+        },
+        "Lifecycle.exe": {
+          "size": 16896,
+          "sha256": "5e6fd66516d8e03e0154f4ace94086cf3d29865a61ed8ca0555e847ccd936f3a"
+        }
+      }
+    },
+    "runtime": {
+      "baseline": "11.17-1",
+      "damaged": "11.18-1",
+      "candidate": "11.18-1",
+      "restored": "11.17-1"
+    },
+    "execution": "local neko run, Wine, shared X11 and Z:/, offline",
+    "windows_guest": false,
+    "remote": false,
+    "acceleration": "kvm",
+    "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)",
+    "apps": {
+      "x64": [
+        "NekoPad 1.0 -> 1.1",
+        "Orbit Tiles 1.0",
+        "run-x64"
+      ],
+      "x86": [
+        "Lantern 1.0",
+        "run-x86"
+      ]
+    },
+    "reference": {
+      "build": "10.0.26300.0",
+      "sha256": "cb41daf5cadd3c1d135cf68f751f4321d58c5feb3b58428416cc534b796488a0",
+      "fixture": {
+        "binaries": {
+          "x64": {
+            "Probe.exe": "d44c19d0646ce4455538ba9a18ff1555184377702b8f8a5692169c3a1549269f",
+            "NekoPad.exe": "3500d19a731c77dfd88fced51bf984afbc804338922203225da52b469fb61820",
+            "NekoPad2.exe": "c4869942cb177b717cf71ab39d3671fa0266887a68f5483195fbbc94d3df337b",
+            "Game.exe": "cc0c2b8169a03ae34ee6370f50dab6e56a4f7285274facf52097d0c977aa477a",
+            "Setup.exe": "34bf3e6c3f7abf29b0d899f1cd1503549fd2306064f186a51944f9c881e7ac16"
+          }
+        }
+      },
+      "samples": {
+        "x64": {
+          "cases": {
+            "arguments": {
+              "exit": 0,
+              "stdout": "6090c394962a4cc06f7f13b79c86f7505723d643fe9827fb68ca061a94316c76",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "binary": {
+              "exit": 37,
+              "stdout": "785b0751fc2c53dc14a4ce3d800e69ef9ce1009eb327ccf458afe09c242c26c9",
+              "stderr": "534975fdca9bced69167491f2187304812301efbb98444b363891d6a56ff9e31"
+            },
+            "wide": {
+              "exit": 4660,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "create": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "no-clobber": {
+              "exit": 72,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "original": {
+              "exit": 0,
+              "stdout": "cf21146ab35480858408b6f4de1eae453528dfc10af2caf1a622de3561ff6034",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "install": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "edit": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "read": {
+              "exit": 0,
+              "stdout": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "play": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "load": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "update": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "reopen": {
+              "exit": 0,
+              "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "document_sha256": "4e157d173248919eca9f5c223821de2cefb40772f8af4433d41db4cca6e36cfd",
+          "save_sha256": "60b195c517f48b30b3fbd0c67eb35e7421a746d0ad9c7d8920e3db3d771e0fce"
+        }
+      }
+    },
+    "game_reference": {
+      "build": "10.0.26300.0",
+      "sha256": "fc9e994f18536e2f6493d09e1f0a72703bf23f431a9835daa1c6c9db01e1cbdf",
+      "fixture": {
+        "binaries": {
+          "x86": {
+            "Game.exe": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241"
+          }
+        }
+      },
+      "samples": {
+        "x86": {
+          "portable-first": {
+            "save_sha256": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a"
+          },
+          "portable-second": {
+            "save_sha256": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40"
+          }
+        }
+      }
+    }
+  },
+  "temporary_disks_removed": true
+}
