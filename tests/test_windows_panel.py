@@ -47,13 +47,13 @@ class Panel(unittest.TestCase):
     @patch.object(panel, 'execute')
     def test_no_consent_or_change_on_insufficient_space(self, execute):
         with self.assertRaisesRegex(RuntimeError, 'места'):
-            panel.modify(panel.Plan.read(PLAN.replace('7000', '5999')), None)
+            panel.modify(panel.Plan.read(PLAN.replace('7000', '5999')))
         execute.assert_not_called()
 
     @patch.object(panel, 'execute')
     def test_install_does_not_make_an_application_the_default(self, execute):
         choices = panel.Choices('absent', (False, False), False)
-        panel.modify(panel.Plan.read(PLAN), choices)
+        panel.modify(panel.Plan.read(PLAN))
         execute.assert_called_once_with(panel.PKEXEC, '--disable-internal-agent', bundle.CONTROL, 'enable', 'b' * 64)
         choices.change('enable', 'msi')
         self.assertEqual(execute.call_args, call(panel.DEFAULTS, 'enable', 'msi', 'absent'))
@@ -70,14 +70,20 @@ class Panel(unittest.TestCase):
         execute.reset_mock()
         execute.side_effect = RuntimeError('cancelled')
         with self.assertRaisesRegex(RuntimeError, 'cancelled'):
-            panel.modify(plan, choices)
+            panel.modify(plan)
         action = call(panel.PKEXEC, '--disable-internal-agent', bundle.CONTROL, 'disable', 'b' * 64)
         self.assertEqual(execute.call_args_list, [action])
         execute.reset_mock()
-        execute.side_effect = ['', RuntimeError('changed')]
+        status = call(panel.DEFAULTS, 'status')
+        execute.side_effect = ['', RuntimeError('unreadable')]
         with self.assertRaisesRegex(RuntimeError, 'удалён'):
-            panel.modify(plan, choices)
-        self.assertEqual(execute.call_args_list, [action, call(panel.DEFAULTS, 'disable', 'both', '987:123')])
+            panel.modify(plan)
+        self.assertEqual(execute.call_args_list, [action, status])
+        execute.reset_mock()
+        execute.side_effect = ['', HANDLERS.replace('987:123', '988:456'), RuntimeError('changed again')]
+        with self.assertRaisesRegex(RuntimeError, 'удалён.*changed again'):
+            panel.modify(plan)
+        self.assertEqual(execute.call_args_list, [action, status, call(panel.DEFAULTS, 'disable', 'both', '988:456')])
 
     @patch.object(panel, 'execute')
     def test_an_unreadable_mimeapps_does_not_authorize_an_association(self, execute):

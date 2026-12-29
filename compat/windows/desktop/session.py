@@ -19,6 +19,8 @@ ROOT = Path('/usr/local/share/nekoos/windows')
 MARKER = ROOT / 'local-enabled'
 WORKER = '/usr/local/lib/nekoos/windows/neko'
 RUNTIME = 'wine-11.18-1'
+DATABASE = '/var/lib/pacman/local'
+RECORDS = ('ALPM_DB_VERSION', RUNTIME, 'ntsync-autoload-1-1')
 MSI = '/usr/lib/wine/x86_64-windows/msiexec.exe'
 BASE = Path('.local/share/nekoos/windows')
 
@@ -39,7 +41,8 @@ def validate(phase, app, version):
 
 def identity_files(uid, gid):
     return {'passwd': f'check:x:{uid}:{gid}:Windows:/home/check:/bin/sh\n'.encode('ascii'),
-            'group': f'check:x:{gid}:\n'.encode('ascii')}
+            'group': f'check:x:{gid}:\n'.encode('ascii'),
+            'pacman.conf': b'[options]\nArchitecture = auto\n'}
 
 
 def command(work, home, phase, app, address, sock, auth, stack):
@@ -53,7 +56,10 @@ def command(work, home, phase, app, address, sock, auth, stack):
              '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', '--tmpfs', '/run',
              '--ro-bind', str(auth), '/run/authority', '--ro-bind', str(MARKER), '/run/neko-windows-session',
              '--ro-bind', str(sock), str(sock), '--bind', checked(home), '/home/check', '--chdir', '/home/check']
-    for name in ('/etc/pacman.conf', '/etc/pacman.d/mirrorlist', '/var/lib/pacman/local',
+    # The worker queries the actual installed Wine and ntsync versions.
+    # Do not expose configured mirrors or unrelated pacman records to the
+    # Windows application. Missing pinned records must stop the launch.
+    for name in (*[f'{DATABASE}/{entry}' for entry in RECORDS],
                  '/etc/ld.so.cache', '/etc/fonts', '/etc/nsswitch.conf'):
         flags.extend(['--ro-bind', name, name])
     fds = []

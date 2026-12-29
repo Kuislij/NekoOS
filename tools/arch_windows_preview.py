@@ -317,6 +317,9 @@ LC_ALL=C gio mime application/x-msi | sed -n '1p' | grep -F 'org.xfce.mousepad.d
 second gio mime application/x-msi | sed -n '1p' | grep -F 'org.xfce.mousepad.desktop'
 second "$defs" status | grep -Fx 'application/x-msi=false'
 test "$("$defs" status | grep -c '=false$')" = 3
+# A missing .desktop file can hide an obsolete association until reinstall.
+test -r "$HOME/.config/mimeapps.list"
+if grep -F 'org.nekoos.Windows.desktop' "$HOME/.config/mimeapps.list"; then exit 1; fi
 test ! -e /usr/local/share/nekoos/windows/local-enabled
 test ! -e /usr/local/lib/nekoos/windows/neko
 services | cmp "$HOME/.preview-services" -

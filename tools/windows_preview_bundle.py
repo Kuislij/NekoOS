@@ -18,17 +18,38 @@ from windows_desktop_build import require, regular, sha, encode
 
 BASE = 'f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33'
 COMPONENT = 'neko-windows'
-VERSION = '0.1.0-1'
+VERSION = build.VERSION
+PREVIOUS = '0.1.0-1'
 ARCH = kit.PACKAGES | kit.DISPLAY_PACKAGES
 LIMIT = 8 * 2**20
 TRUST = '/usr/local/share/nekoos/windows-preview'
 MEDIA = '/var/cache/nekoos/windows-preview'
 CONTROL = '/usr/local/lib/nekoos/apps/windows-control'
-REVIEW = 'docs/validation/windows-package-2026-12-29.json'
+REVIEW = 'docs/validation/windows-package-2-2026-12-29.json'
+OLD_REVIEW = 'docs/validation/windows-package-2026-12-29.json'
+OLD_REVIEW_SHA = '0fbcd3d6ba2e1c1850fcce5a806d3762affd65a6c6675b28774419b638bcec47'
 SOURCES = ['tools/windows_preview_bundle.py', 'tools/arch_windows_kit.py',
            REVIEW,
            'compat/windows/desktop/control.rs', 'compat/windows/desktop/panel.py',
            'compat/windows/desktop/org.nekoos.windows.policy', 'arch/airootfs/usr/local/lib/nekoos/apps/catalog.c']
+
+
+def reviewed(repo, version):
+    require(version in (PREVIOUS, VERSION), 'Unknown component release')
+    historical = version == PREVIOUS
+    data = regular(repo / (OLD_REVIEW if historical else REVIEW))
+    require(not historical or sha(data) == OLD_REVIEW_SHA, 'Changed historical review')
+    record = json.loads(data)
+    require(record['schema'] == 1 and record['package'] == f'{COMPONENT}-{version}-x86_64.pkg.tar.zst'
+            and record['sources'] == f'{COMPONENT}-{version}-sources.tar.zst'
+            and len(record['builds']) == 2 and record['builds'][0] == record['builds'][1],
+            'Invalid reproducible build record')
+    return record
+
+
+def sources_for(version):
+    require(version in (PREVIOUS, VERSION), 'Unknown component release')
+    return [OLD_REVIEW if version == PREVIOUS and path == REVIEW else path for path in SOURCES]
 
 
 def inventory(db):
@@ -60,18 +81,20 @@ def text(rows):
                    for name, entry in sorted(rows.items())).encode('ascii')
 
 
-def package_info(archive, rootfs, scratch):
+def package_info(archive, rootfs, scratch, version=VERSION):
+    require(version in (PREVIOUS, VERSION) and archive.name == f'{COMPONENT}-{version}-x86_64.pkg.tar.zst',
+            'Unexpected archive name')
     source = scratch / 'verify'
     source.mkdir(mode=0o700)
     details = build.arch(rootfs, archive.parent, source,
-                         f'bsdtar -xOf /tmp/input/{build.PKG} .PKGINFO')
+                         f'bsdtar -xOf /tmp/input/{archive.name} .PKGINFO')
     fields = {}
     for line in details.splitlines():
         if line.startswith('#'):
             continue
         key, value = line.split(' = ', 1)
         fields.setdefault(key, []).append(value)
-    require(fields['pkgname'] == [COMPONENT] and fields['pkgver'] == [VERSION]
+    require(fields['pkgname'] == [COMPONENT] and fields['pkgver'] == [version]
             and fields['arch'] == ['x86_64'] and fields['license'] == ['LicenseRef-NekoOS-Local']
             and len(fields['size']) == 1 and 0 < int(fields['size'][0]) < LIMIT
             and set(fields['depend']) == {'wine=11.18-1', 'ntsync-autoload=1-1', 'xorg-server-xephyr=21.1.24-1',
@@ -80,21 +103,20 @@ def package_info(archive, rootfs, scratch):
     return int(fields['size'][0])
 
 
-def verify_build(repo, folder):
+def verify_build(repo, folder, version=VERSION):
     report = json.loads(regular(folder / 'build.json'))
-    require(report == json.loads(regular(repo / REVIEW))
-            and report['schema'] == 1 and report['package'] == build.PKG and report['sources'] == build.SOURCES
-            and report['inputs'] == {str(name): sha(regular(repo / name)) for name in build.INPUTS}
-            and len(report['builds']) == 2 and report['builds'][0] == report['builds'][1],
-            'Need matching builds from reviewed inputs')
-    for key in (build.PKG, build.SOURCES):
+    require(report == reviewed(repo, version), 'Need matching builds from reviewed inputs')
+    if version == VERSION:
+        require(report['inputs'] == {str(name): sha(regular(repo / name)) for name in build.INPUTS},
+                'Current build inputs changed')
+    for key in (report['package'], report['sources']):
         data = regular(folder / key)
         require(report['builds'][0][key] == dict(bytes=len(data), sha256=sha(data)),
                 'Changed build output')
     return report
 
 
-def signing(home, media, anchor, rows, archive, installed):
+def signing(home, media, anchor, rows, archive, installed, version=VERSION):
     def gpg(*args):
         return subprocess.check_output(['gpg', '--no-options', '--homedir', home, '--batch', '--no-tty',
                                         '--pinentry-mode', 'loopback', '--passphrase', '', *args],
@@ -114,7 +136,7 @@ def signing(home, media, anchor, rows, archive, installed):
     public.write_bytes(gpg('--export', fingerprint))
     require(public.stat().st_size > 0, 'Missing signer')
     sign(archive)
-    rows[COMPONENT] = dict(version=VERSION, filename=archive.name, bytes=archive.stat().st_size, installed=installed,
+    rows[COMPONENT] = dict(version=version, filename=archive.name, bytes=archive.stat().st_size, installed=installed,
                            sha256=sha(regular(archive)), signature=sha(regular(media / (archive.name + '.sig'))),
                            license=['LicenseRef-NekoOS-Local'], upstream='https://github.com/Kuislij/NekoOS',
                            origin='nekoos-local')
@@ -130,8 +152,8 @@ def stop(home):
                    stdin=subprocess.DEVNULL, check=True, timeout=20)
 
 
-def control(repo, rootfs, stage, anchor, fingerprint):
-    env = dict(os.environ, NEKO_PREVIEW_KEY=sha(regular(anchor / 'authority.gpg')),
+def control(repo, rootfs, stage, anchor, fingerprint, record):
+    env = dict(os.environ, NEKO_PREVIEW_VERSION=record['version'], NEKO_PREVIEW_KEY=sha(regular(anchor / 'authority.gpg')),
                NEKO_PREVIEW_RELEASE=sha(regular(anchor / 'release.tsv')), NEKO_PREVIEW_SIGNER=fingerprint)
     subprocess.run(['rustc', '--edition=2024', '-Dwarnings', '-Copt-level=s', '-Cstrip=symbols',
                     '-Cpanic=abort', '--remap-path-prefix', f'{repo}=/source', 'compat/windows/desktop/control.rs',
@@ -149,39 +171,41 @@ cc -std=c17 -O2 -Wall -Wextra -Wformat=2 -Werror -fPIE -pie -Wl,-z,relro,-z,now 
     # Keep the unprivileged undo path available to a second account even
     # after pacman has removed the handler. Extract only this verified file.
     build.arch(rootfs, stage / 'packages', anchor, f'''
-bsdtar -xOf /tmp/input/{build.PKG} {build.FILES['neko-windows-defaults']} > windows-defaults
+bsdtar -xOf /tmp/input/{record["filename"]} {build.FILES['neko-windows-defaults']} > windows-defaults
 test -s windows-defaults && chmod 755 windows-defaults
 ''')
 
 
-def stage(repo, folder, work):
+def stage(repo, folder, work, *, version=VERSION):
     require(0 < os.geteuid() and not str(work.resolve()).startswith('/mnt/')
             and work.resolve() == work and not any(work.iterdir()), 'Use a new Linux workspace')
     rootfs = repo / 'build/arch/rootfs'
     require(sha(regular(repo / 'out/arch/images/packages.lock')) == BASE, 'Different desktop package set')
-    report = verify_build(repo, folder)
-    inputs = {path: sha(regular(repo / path)) for path in SOURCES}
+    report = verify_build(repo, folder, version)
+    sources = sources_for(version)
+    inputs = {path: sha(regular(repo / path)) for path in sources}
     rows = inventory(rootfs / 'var/lib/pacman/sync/extra.db')
     media, anchor = work / 'packages', work / 'trust'
     for dest in (media, anchor):
         dest.mkdir()
     kit.packages(repo, media, offline=True)
     kit.packages(repo, media, display=True, offline=True)
-    installed = package_info(folder / build.PKG, rootfs, work)
-    archive = media / build.PKG
-    shutil.copyfile(folder / build.PKG, archive)
-    require(sha(regular(archive)) == report['builds'][0][build.PKG]['sha256'], 'Changed before signing')
+    name = report['package']
+    installed = package_info(folder / name, rootfs, work, version)
+    archive = media / name
+    shutil.copyfile(folder / name, archive)
+    require(sha(regular(archive)) == report['builds'][0][name]['sha256'], 'Changed before signing')
     # Short Linux socket paths, independent of the length of the repository path.
     with tempfile.TemporaryDirectory(prefix='win-signer-', dir='/dev/shm') as name:
         home = Path(name)
         try:
-            fingerprint = signing(home, media, anchor, rows, archive, installed)
+            fingerprint = signing(home, media, anchor, rows, archive, installed, version)
         finally:
             stop(home)
-    control(repo, rootfs, work, anchor, fingerprint)
-    require(inputs == {path: sha(regular(repo / path)) for path in SOURCES}, 'Preview sources changed')
+    control(repo, rootfs, work, anchor, fingerprint, rows[COMPONENT])
+    require(inputs == {path: sha(regular(repo / path)) for path in sources}, 'Preview sources changed')
     record = dict(schema=1, base=BASE, snapshot=kit.SNAPSHOT, signer=fingerprint, inputs=inputs,
-                  sources=report['builds'][0][build.SOURCES]['sha256'], packages=rows,
+                  sources=report['builds'][0][report['sources']]['sha256'], packages=rows,
                   public={name: base64.b64encode(regular(anchor / name)).decode('ascii')
                           for name in ('authority.gpg', 'release.tsv.sig')},
                   trust={file.name: sha(regular(file)) for file in sorted(anchor.iterdir())})

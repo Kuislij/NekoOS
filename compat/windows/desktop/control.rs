@@ -19,9 +19,13 @@ const BASE: &str = "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f
 const KEY: &str = env!("NEKO_PREVIEW_KEY");
 const RELEASE_SHA: &str = env!("NEKO_PREVIEW_RELEASE");
 const SIGNER: &str = env!("NEKO_PREVIEW_SIGNER");
+const VERSION: &str = match option_env!("NEKO_PREVIEW_VERSION") {
+    Some(value) => value,
+    None => "0.1.0-2",
+};
 const MIB: u64 = 1024 * 1024;
 const EXPECTED: [(&str, &str); 8] = [
-    ("neko-windows", "0.1.0-1"),
+    ("neko-windows", VERSION),
     ("ntsync-autoload", "1-1"),
     ("wine", "11.18-1"),
     ("xcb-util-image", "0.4.1-3"),
@@ -160,6 +164,7 @@ fn sha(value: &str) -> bool {
 }
 
 fn parse(data: &str) -> Result<Vec<Package>> {
+    require(matches!(VERSION, "0.1.0-1" | "0.1.0-2"), INVALID)?;
     let mut packages = Vec::new();
     require(
         data.ends_with('\n') && data.lines().count() == EXPECTED.len(),

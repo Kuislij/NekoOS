@@ -3,7 +3,7 @@
 # into the read-only compiler tree.
 pkgname=neko-windows
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Local EXE and MSI review for Xfce'
 url='https://github.com/Kuislij/NekoOS'
 arch=('x86_64')

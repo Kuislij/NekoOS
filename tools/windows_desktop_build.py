@@ -17,8 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = Path('compat/windows')
 DESKTOP = APP / 'desktop'
 RUNNER = APP / 'runner'
-PKG = 'neko-windows-0.1.0-1-x86_64.pkg.tar.zst'
-SOURCES = 'neko-windows-0.1.0-1-sources.tar.zst'
+VERSION = '0.1.0-2'
+PKG = f'neko-windows-{VERSION}-x86_64.pkg.tar.zst'
+SOURCES = f'neko-windows-{VERSION}-sources.tar.zst'
 EPOCH = 1798502400
 INPUTS = (APP / 'Cargo.toml', APP / 'Cargo.lock', Path('tools/windows_desktop_build.py'),
           *(RUNNER / n for n in ('bridge.c', 'open.c', 'install-ui.c', 'frame.c', 'games-ui.c', 'viewer.h',

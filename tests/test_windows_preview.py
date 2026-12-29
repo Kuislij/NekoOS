@@ -87,6 +87,7 @@ class Desktop(unittest.TestCase):
             info = session.identity_files(uid, gid)
             self.assertIn(f':{uid}:{gid}:'.encode(), info['passwd'])
             self.assertIn(f':{gid}:'.encode(), info['group'])
+            self.assertEqual(info['pacman.conf'], b'[options]\nArchitecture = auto\n')
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
             root = Path(tmp)
             home, work = root / 'home', root / 'work'
@@ -95,7 +96,15 @@ class Desktop(unittest.TestCase):
             for stage in ('local-app', 'local-setup'):
                 cmd, fds = session.command(work, home, stage, 'приложение 1.exe', ':255',
                                            Path('/tmp/.X11-unix/X255'), root / 'authority', stack)
-                self.assertEqual(len(fds), 2)
+                self.assertEqual(len(fds), 3)
+                self.assertNotIn('/etc/pacman.d/mirrorlist', cmd)
+                self.assertEqual(cmd[cmd.index('/etc/pacman.conf') - 2], '--ro-bind-data')
+                self.assertNotIn('/var/lib/pacman/local', cmd)
+                visible = {n for n in cmd if isinstance(n, str) and n.startswith('/var/lib/pacman/local/')}
+                self.assertEqual(visible, {'/var/lib/pacman/local/' + n for n in
+                                           ('ALPM_DB_VERSION', 'wine-11.18-1', 'ntsync-autoload-1-1')})
+                for path in visible:
+                    self.assertEqual(cmd[cmd.index(path) - 1], '--ro-bind')
                 self.assertEqual(cmd[-1], '/work/приложение 1.exe')
                 self.assertNotIn(str(Path.home()), cmd)
                 self.assertNotIn('/tmp/.X11-unix', cmd)

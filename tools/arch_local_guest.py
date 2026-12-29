@@ -16,7 +16,7 @@ TOOLS = Path(__file__).parent if PACKAGED else Path('/usr/local/share/nekoos/win
 sys.path.insert(0, str(TOOLS))
 import boundary
 import integration as ui
-from exercise import BOOT, HOME, MENU, NEKO, digest, focus_frame, require, wait_for, x
+from exercise import BOOT, HOME, MENU, NEKO, digest, focus_frame, package_view, require, wait_for, x
 from integration import accept, cancel, focus, key, output, visible
 
 MEDIA = Path('/mnt/center/local') if PACKAGED else Path('/mnt/local')
@@ -180,6 +180,8 @@ def process_list(name):
 
 def separation(proc):
     root = proc / 'root'
+    if PACKAGED:
+        package_view(root)
     namespaces = ('net', 'mnt', 'pid', 'ipc', 'user')
     require(all(os.readlink(proc / 'ns' / k) != os.readlink('/proc/self/ns/' + k) for k in namespaces),
             'Shared root, processes or network')

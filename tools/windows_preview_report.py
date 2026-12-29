@@ -31,7 +31,9 @@ def release(data, reviewed, *, verify_signature=False):
             and re.fullmatch('[A-F0-9]{40}', data['signer']), 'Unexpected signing identity or snapshot')
     rows = data['packages']
     checksums(data['trust'], TRUST)
-    checksums(data['inputs'], bundle.SOURCES)
+    version = rows[bundle.COMPONENT]['version']
+    checksums(data['inputs'], bundle.sources_for(version))
+    require(reviewed == bundle.reviewed(vm.ROOT, version), 'Different release review')
     require(set(data['public']) == PUBLIC, 'Expected exactly a public key and detached signature')
     public = {}
     for key in PUBLIC:
@@ -42,10 +44,10 @@ def release(data, reviewed, *, verify_signature=False):
     own = rows[name]
     result = reviewed['builds'][0]
     require(len(reviewed['builds']) == 2 and result == reviewed['builds'][1]
-            and own['filename'] == bundle.build.PKG and own['version'] == bundle.VERSION
+            and own['filename'] == reviewed['package']
             and own['license'] == ['LicenseRef-NekoOS-Local'] and own['origin'] == 'nekoos-local'
-            and result[bundle.build.PKG] == {'bytes': own['bytes'], 'sha256': own['sha256']}
-            and data['sources'] == result[bundle.build.SOURCES]['sha256'], 'Different local build')
+            and result[reviewed['package']] == {'bytes': own['bytes'], 'sha256': own['sha256']}
+            and data['sources'] == result[reviewed['sources']]['sha256'], 'Different local build')
     for package, row in rows.items():
         require(re.fullmatch('[a-z0-9-]+', package) and 0 < row['installed'] < 2**31
                 and type(row['installed']) is int and type(row['bytes']) is int and vm.valid_digest(row['signature'])
@@ -89,10 +91,11 @@ def summary(data, *, check_sources=False, verify_signature=False):
     checksums(data['media'], {'anchor', 'packages'})
     require(data['media']['anchor'] != data['media']['packages'], 'Trust and package media must be distinct')
     component = data['component']
-    result = release(component, read(vm.ROOT / bundle.REVIEW), verify_signature=verify_signature)
+    version = component['packages'][bundle.COMPONENT]['version']
+    result = release(component, bundle.reviewed(vm.ROOT, version), verify_signature=verify_signature)
     if check_sources:
         require(preview.sources(vm.ROOT) == data['inputs'] and component['inputs'] == {
-            source: vm.sha256_file(vm.ROOT / source) for source in bundle.SOURCES}, 'Preview inputs changed')
+            source: vm.sha256_file(vm.ROOT / source) for source in bundle.sources_for(version)}, 'Preview inputs changed')
     cycle = data['schema'] == 2
     expected = ['desktop-bios', 'media', 'denials']
     if cycle:

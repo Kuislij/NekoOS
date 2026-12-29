@@ -12,7 +12,7 @@ CHECK = Path(__file__).resolve().parent
 sys.path.insert(0, str(CHECK))
 import archive
 import integration as ui
-from exercise import HOME, MENU, digest, require, wait_for, x
+from exercise import HOME, MENU, digest, package_view, require, wait_for, x
 from integration import accept, cancel, focus, key, output, visible
 
 WORKER = '/usr/local/lib/nekoos/windows/neko'
@@ -145,6 +145,7 @@ def window(caption, file):
 
     proc = wait_for(process, 'Missing mapped Windows executable', 10)
     root = proc / 'root'
+    package_view(root)
     require(os.path.samefile(root / 'work' / file.name, work)
             and os.readlink(proc / 'ns/net') != os.readlink('/proc/self/ns/net')
             and os.readlink(proc / 'ns/mnt') != os.readlink('/proc/self/ns/mnt')

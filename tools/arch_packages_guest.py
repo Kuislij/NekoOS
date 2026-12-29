@@ -44,6 +44,19 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def package_view(root):
+    """Observe the running desktop package through /proc/PID/root."""
+    db = Path('/var/lib/pacman/local')
+    local = root / 'var/lib/pacman/local'
+    records = ('wine-11.18-1', 'ntsync-autoload-1-1')
+    require(set(os.listdir(local)) == {'ALPM_DB_VERSION', *records}
+            and os.listdir(local.parent) == ['local']
+            and all(os.path.samefile(local / name / 'desc', db / name / 'desc') for name in records)
+            and (root / 'etc/pacman.conf').read_bytes() == b'[options]\nArchitecture = auto\n'
+            and not (root / 'etc/pacman.d').exists(),
+            'Unexpected pacman configuration or packages visible from the application')
+
+
 def preview(name):
     time.sleep(.45)
     print('NEKO_SETUP_PREVIEW', name, flush=True)

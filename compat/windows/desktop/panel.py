@@ -103,14 +103,18 @@ def size(value):
     return f'{value / 2**20:.1f}'.replace('.', ',') + ' МиБ'
 
 
-def modify(plan, choices):
+def modify(plan):
     if not plan.allowed:
         raise RuntimeError('Недостаточно места. Закройте окно и освободите место в системе.')
     verb = 'disable' if plan.enabled else 'enable'
     execute(PKEXEC, '--disable-internal-agent', CONTROL, verb, plan.ticket)
-    if plan.enabled and choices:
+    if plan.enabled:
         try:
-            choices.change('disable', 'both')
+            # A different handler may have been chosen while the panel or
+            # polkit prompt was open. Merge just our ID out of the latest
+            # preference lists, even if GIO now hides the removed handler.
+            # The helper still checks that version before writing anything.
+            Choices.read().change('disable', 'both')
         except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
             raise RuntimeError('Компонент удалён. Проверьте выбор программ в Xfce. ' + str(error)) from error
     return ('Поддержка отключена. Сохранения и документы остались в вашей папке.' if plan.enabled
@@ -278,7 +282,7 @@ def main():
             response = prompt.run()
             prompt.destroy()
             if response == Gtk.ResponseType.ACCEPT:
-                self.reload(lambda: modify(plan, choices), 'Ждём подтверждения и проверяем пакеты…')
+                self.reload(lambda: modify(plan), 'Ждём подтверждения и проверяем пакеты…')
 
         def choose(self, button, key):
             if self.busy or not button.get_sensitive():

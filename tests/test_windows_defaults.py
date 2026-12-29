@@ -7,8 +7,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from compat.windows.desktop import panel
+
 EXE = 'application/vnd.microsoft.portable-executable'
 LEGACY = 'application/x-msdownload'
 MSI = 'application/x-msi'
@@ -109,6 +113,33 @@ class WindowsDefaults(unittest.TestCase):
         self.change('disable', 'both')
         self.default(EXE, NEW)
         self.assertNotIn(APP, self.file.read_text())
+
+    def test_removal_updates_only_our_entry_after_user_changed_msi_during_authorization(self):
+        for kind in TYPES:
+            self.cmd('/usr/bin/gio', 'mime', kind, OLD)
+        self.change('enable', 'both')
+        handler = Path(self.first['XDG_DATA_HOME']) / 'applications' / APP
+        contents = handler.read_bytes()
+        execute = panel.execute
+
+        def transact(*args):
+            if args[0] != panel.PKEXEC:
+                self.assertEqual(args[0], str(self.tool))
+                return execute(*args)
+            self.assertEqual(args[1:], ('--disable-internal-agent', panel.CONTROL, 'disable', 'b' * 64))
+            self.cmd('/usr/bin/gio', 'mime', MSI, NEW)
+            handler.unlink()
+            return ''
+
+        with patch.dict(os.environ, self.first, clear=True), patch.object(panel, 'DEFAULTS', str(self.tool)), \
+                patch.object(panel, 'execute', side_effect=transact):
+            self.assertTrue(panel.Choices.read().msi)
+            panel.modify(panel.Plan(True, 1, 2, 3, 4, 'a' * 64, 'b' * 64))
+        self.assertNotIn(APP, self.file.read_text())
+        handler.write_bytes(contents)
+        self.default(EXE, OLD)
+        self.default(LEGACY, OLD)
+        self.default(MSI, NEW)
 
     def test_missing_handler_and_desktop_override_are_not_success(self):
         self.cmd('/usr/bin/gio', 'mime', MSI, OLD)
