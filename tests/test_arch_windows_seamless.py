@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_windows_kit as kit
 import arch_windows_seamless as windows
+import windows_seamless_report as replay
 
 spec = importlib.util.spec_from_file_location('display_qa', ROOT / 'compat/windows/seamless/presentation.py')
 ui = importlib.util.module_from_spec(spec)
@@ -156,6 +157,20 @@ class DisplayTest(unittest.TestCase):
 
 
 class WindowReportTest(unittest.TestCase):
+    def test_recorded_guest_both_transports_and_distinct_documents(self):
+        data = replay.read(ROOT / 'docs/validation/window-guest-2026-12-29.json')
+        summary = replay.summary(data)
+        self.assertEqual([(v['events'], v['median_us'], v['p95_us']) for v in summary.values()],
+                         [(80, 1327, 2693), (80, 2714.5, 7321)])
+        for change in (lambda d: d['phases'][0]['documents'].reverse(),
+                       lambda d: d['boundary'][0].remove('crash-cleanup'),
+                       lambda d: d['samples'][3]['events_us'].clear(),
+                       lambda d: d['shots'].remove('locked')):
+            trial = copy.deepcopy(data)
+            change(trial)
+            with self.assertRaises(RuntimeError):
+                replay.summary(trial)
+
     def report(self):
         manifest = json.loads((ROOT / windows.REFERENCE).read_bytes())
         phases = []
@@ -174,6 +189,21 @@ class WindowReportTest(unittest.TestCase):
                     phases=phases, samples=[dict(mode=mode, events_us=[1200]*20, warmup_us=[1600]*2,
                                                memory=[4000, 4200], peak=6000, elapsed_us=4000100, cpu_us=27000)
                                            for mode in windows.ORDER])
+
+    def test_summary_excludes_warmup_and_uses_nearest_rank_for_each_path(self):
+        data = self.report()
+        for i, sample in enumerate(r for r in data['samples'] if r['mode'] == 'windows'):
+            sample['warmup_us'] = [4100000, 4200000]
+            sample['events_us'] = list(range(20 * i + 1, 20 * i + 21))
+        values = replay.summary(data, check_sources=True)
+        self.assertEqual(values['windows'], dict(runs=4, events=80, median_us=40.5, p95_us=76,
+                         run_medians_us=[10.5, 30.5, 50.5, 70.5], idle_median_bytes=4100,
+                         peak_median_bytes=6000, idle_median_core_pct=0.675))
+        self.assertEqual(values['separate']['p95_us'], 1200)
+        data['inputs']['tools/arch_seamless_guest.py'] = '8' * 64
+        self.assertEqual(replay.summary(data), values)
+        with self.assertRaises(RuntimeError):
+            replay.summary(data, check_sources=True)
 
     def test_require_both_profiles_real_reopen_and_all_samples(self):
         report = self.report()

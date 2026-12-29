@@ -1,0 +1,445 @@
+{
+  "schema": 1,
+  "suite": "neko-seamless-1",
+  "result": "passed",
+  "network": "none",
+  "remote": false,
+  "system_sha256": "a178e3d50a023c571bb99ccb802c5e2a7ba93c0b96e07fc6954fdab4f1a829d1",
+  "packages_sha256": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+  "inputs": {
+    "docs/validation/window-fixture-2026-12-29.json": "49eedd019e5dc6eb7bf06a8d5eae3b88c564ae32606195aea564b8beab0e9ec2",
+    "compat/windows/seamless/transport.rs": "0ed2ba49da6bf38f77fe602319c73c9c7d86e7580870260f0905e3da5596085d",
+    "compat/windows/seamless/xpra_session.py": "75701aa22bfba7c116630286ac4beed8d8f4ef70a2c859bcaf757328b400dc30",
+    "compat/windows/seamless/presentation.py": "bd4bdf34580dde6304bd7a05227d35eac49212d223192fd1f822fcb4fc75c9dd",
+    "compat/windows/seamless/desktop.py": "211dc4e6712cd96017e5e6231f4e0ac21b533a0a091714a87745a73dd821fad5",
+    "tools/arch_window_access_guest.py": "8416b2cea883356bd8318ef4fab895ade34c3a320c5acc49195d263771954fa5",
+    "tools/arch_seamless_guest.py": "12f1ad9e697315b876df257ad7533c9f2d46ddce55ee822a15d522926e0da2d9",
+    "tools/arch_seamless_checks.py": "a542273ad75198a40646cdf2097317df0a586a5490b2f55dba4bbd4b16e79b1a",
+    "compat/windows/probes/seamless/desk.h": "7e7afa952afebcfbae96e9fdfdaefa98683c536b38e6ff46fc9ceaabf6310f33",
+    "compat/windows/probes/seamless/folio.c": "59f98411497d54ef7b12d1ce38a41a0f2c9e8b06087d6971f16395d0290d7e9b",
+    "compat/windows/probes/seamless/tally.c": "cc8791aa98329ea3e9b20459eb40c5b43d910b9a26ca6894dbf2ac6658cbe7bf",
+    "compat/windows/probes/seamless/guide.c": "7623b3aba79de081c975b8b7dc31e04bac656ae220443839ebd001c63eedfa0a",
+    "compat/windows/seamless/neko-folio.desktop": "fa58a34a9ad135897fda1ea1939e232d1338727674c3809ba15742a505aba923",
+    "compat/windows/seamless/neko-large.desktop": "321d12d5bd213eab2b38395c79ed4f8cb6c1fdb7e2e3270837f4b3493ba879e8",
+    "compat/windows/seamless/neko-separate.desktop": "6fa5969dbbbd6eebc5bfc5d482843c5382bfa5ae0677415277dc5953c26ffdfd",
+    "compat/windows/seamless/neko-tally.desktop": "78c2348b8a48326c1cef6551c742ae06fcc5bcb0dc4f438ea00ca8dada0fba53",
+    "compat/windows/runner/main.rs": "3e46f0b5b9e994a0cc625719ad51a4c9cf0d06ca57ea8698fc4d83e81f34ef19",
+    "compat/windows/runner/cli.rs": "8873c8626055cd399f35835a16e41b7f84a4fd397f9f8a602349bf88f91dbb72",
+    "compat/windows/runner/protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+    "compat/windows/runner/runtime.rs": "c8a330d4a5b2a80649da17b8d0227145c3b14b0d5b310cc19a66db4f04cf5a4b",
+    "compat/windows/runner/bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+    "compat/windows/runner/lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6",
+    "tools/arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a",
+    "tools/arch_windows_kit.py": "099590001e86afa09f62f743d5b4bc13aef4d269a11dd57688d33bc83c411888",
+    "tools/arch_snapshot.py": "a237813520a98abd3e3d58a1826707569d7049a17c01f9386479b57cbfafabcd",
+    "tools/arch_window_packages.py": "347bc83c96dc57d6c2d71aa98c14b14df603442c36623e242a7ee3dc80fe50c0",
+    "tools/arch_windows_seamless.py": "1314b5e9b1287ee66bb26c9c03a0d7b898caa5b61a707f6bc3244162822952e3",
+    "tools/arch_windows_runner.py": "cc6b8c3c65916329327fb759ee2d1090387cf81de727b86a07dc18e05fb1a384",
+    "tools/arch_windows_test.py": "7cadf4661accd7ad696f1c7fd5e3fe4147c0eb7c4778a08e80218308591a92c3",
+    "tools/Build-WindowsProbes.ps1": "4810c4eb0ccd8c45cce55b46468ea7db8a6eca6ff496c23bf9d1180f021840cd"
+  },
+  "qa_packages": {
+    "ntsync-autoload-1-1-any.pkg.tar.zst": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+    "wine-11.18-1-x86_64.pkg.tar.zst": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53",
+    "xorg-server-xephyr-21.1.24-1-x86_64.pkg.tar.zst": "7df2a07fd8722b72e1bc0cb1ef957819289fc612d7a09c9e974e7f3c954b5828",
+    "xcb-util-image-0.4.1-3-x86_64.pkg.tar.zst": "c77aec71c7fc172a8b6cf8af98ff9886fc290f7fc5715ec4cc9591842491e075",
+    "xcb-util-renderutil-0.3.10-2-x86_64.pkg.tar.zst": "4855eaf033ec72f27cce311ebf4b7c9bd8518c73ee3a372bd9b1cf7baaafa4dd",
+    "xcb-util-wm-0.4.2-2-x86_64.pkg.tar.zst": "aa4becb215290dc33fcf2938b4e5604fceaf1189e4d2d5688861001413fc888c",
+    "xcb-util-keysyms-0.4.1-5-x86_64.pkg.tar.zst": "312213911881c0742e2a825432feac761e863945b74bb3a6daca97a99778d35e",
+    "python-cairo-1.29.1-1-x86_64.pkg.tar.zst": "c03ea810f4e7c44e672971180e51387d3f110eef0aa2367b03f0dfa6bfecfeca",
+    "python-packaging-26.3-1-any.pkg.tar.zst": "b6020d9f99a21fe3b209c7e4253c33ba36e644e8d75a9cac6af5ca0fe4fb1e6c",
+    "libyuv-r2921+644251f25-1-x86_64.pkg.tar.zst": "953c7ee536b35be829a3cc8c614f9a0b553830f5d4d030f35fc452d0199612ce",
+    "libavif-1.4.2-1-x86_64.pkg.tar.zst": "296986d8795009e86279608a311c580154d84b82d53365495d76cf28ef375441",
+    "libraqm-0.11.0-1-x86_64.pkg.tar.zst": "205027d2395411e46fa442673ff24b2bd21ae464ce3ee6bc72b71f9efda60082",
+    "libimagequant-4.4.1-2-x86_64.pkg.tar.zst": "c26846108d4cf718c844bcdf2323293d5cc5c9f847e891bd95239efbcf34e24b",
+    "python-pillow-12.3.0-1-x86_64.pkg.tar.zst": "623cbe9a6f99f4bb7fbeda45382514637988e1a90814b87c44670b669899573e",
+    "python-lz4-4.4.5-2-x86_64.pkg.tar.zst": "c8a34decf5e15cfbaa54a12c93c2919b7c12297fd1d031f86addd7805f5e09cc",
+    "xf86-video-dummy-0.4.1-3-x86_64.pkg.tar.zst": "07123c812258c5d2221995265c205d62919b39b56f323fb0a467211eecd21f87",
+    "python-netifaces-0.11.0-9-x86_64.pkg.tar.zst": "b5295b9bf15a2149ca3db79d31243a513117c473aac078dc062d78500a623283",
+    "python-rencode-1.0.9-1-x86_64.pkg.tar.zst": "7b14cb53415f3e9bec4768ac90c8c2f00f9a16e2ec3b5beb9ae12538df445fda",
+    "glu-9.0.3-3-x86_64.pkg.tar.zst": "a981608b5a1c7d6cdee0e71385035dc45ada61dc1221429adde16909e17222e6",
+    "freeglut-3.8.0-1-x86_64.pkg.tar.zst": "654537d5b3652fb115b018fcb971074929cf9e5101279c3e16bfd296052334ee",
+    "python-opengl-3.1.10-3-any.pkg.tar.zst": "d5025f158780e2c4a738c52647c714fdb9fb97af331d541c3959addc1c43d57f",
+    "xpra-6.4.4-1-x86_64.pkg.tar.zst": "5ed9f3003501711a75d8bc7f04b36f4c151f1fd1659166e01d40c32ee99e2890",
+    "xorg-server-xvfb-21.1.24-1-x86_64.pkg.tar.zst": "7f2116f869aedf51eb899dcfee4cf1f3bf6f9f42c71e089dcdbc0907d529e985"
+  },
+  "boundary": [
+    [
+      "private-display",
+      "separate-roots",
+      "separate-input",
+      "active-window-type",
+      "clipboard-opt-in",
+      "read-only-copy",
+      "revoke",
+      "peer-independent",
+      "crash-cleanup",
+      "reopen"
+    ]
+  ],
+  "phases": [
+    {
+      "phase": "prepare",
+      "boot": "1c2878c1-ce86-4bcb-acbd-c3c5b64ccbb4",
+      "uid": 1000,
+      "wine": "wine 11.18-1",
+      "documents": [
+        "c8fd52d10b946fc7625003571e542dc82937ee7d13261f1af930f0f8f0c2a7fe",
+        "603a1bb40e69cb8d39db04b837e29ac267954230a7acdb69dabc1d99cd70c1b3"
+      ],
+      "size": [
+        486,
+        268
+      ]
+    },
+    {
+      "phase": "reopen",
+      "boot": "0e2fbe01-aaee-44eb-9a4b-6adee6b42f8b",
+      "uid": 1000,
+      "wine": "wine 11.18-1",
+      "documents": [
+        "9390ffba3b7e3b85d02cd35d14eb8d1f701fb381121a7c21a6d1a1d969c2ed70",
+        "092f79d50e6f9ead86c39beab819774c6b127152b609df9cb1fc11a1714ca80a"
+      ],
+      "size": [
+        608,
+        335
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "mode": "separate",
+      "warmup_us": [
+        3294,
+        1484
+      ],
+      "events_us": [
+        1270,
+        1303,
+        1297,
+        1323,
+        9616,
+        1066,
+        1285,
+        1303,
+        1330,
+        1347,
+        1331,
+        2679,
+        1881,
+        1294,
+        1311,
+        3407,
+        2032,
+        1336,
+        1333,
+        1354
+      ],
+      "elapsed_us": 4001340,
+      "cpu_us": 111702,
+      "memory": [
+        153542656,
+        152899584
+      ],
+      "peak": 154157056
+    },
+    {
+      "mode": "windows",
+      "warmup_us": [
+        7858,
+        4141
+      ],
+      "events_us": [
+        3126,
+        7321,
+        3288,
+        2643,
+        3117,
+        3721,
+        2638,
+        2790,
+        2931,
+        2602,
+        2508,
+        5554,
+        3341,
+        2603,
+        2681,
+        2561,
+        2328,
+        2707,
+        2105,
+        1995
+      ],
+      "elapsed_us": 4001054,
+      "cpu_us": 146296,
+      "memory": [
+        230010880,
+        230825984
+      ],
+      "peak": 231616512
+    },
+    {
+      "mode": "windows",
+      "warmup_us": [
+        8579,
+        6075
+      ],
+      "events_us": [
+        3198,
+        3043,
+        3305,
+        2674,
+        1999,
+        3284,
+        8652,
+        2562,
+        3172,
+        4119,
+        2842,
+        1860,
+        2011,
+        2581,
+        2570,
+        2656,
+        6035,
+        2505,
+        3205,
+        2578
+      ],
+      "elapsed_us": 4002839,
+      "cpu_us": 210656,
+      "memory": [
+        230526976,
+        231120896
+      ],
+      "peak": 232148992
+    },
+    {
+      "mode": "separate",
+      "warmup_us": [
+        2313,
+        1364
+      ],
+      "events_us": [
+        1513,
+        2571,
+        2497,
+        2693,
+        1295,
+        1344,
+        1318,
+        1400,
+        823,
+        1353,
+        1288,
+        1311,
+        1301,
+        2668,
+        1265,
+        1310,
+        1252,
+        1321,
+        1353,
+        1895
+      ],
+      "elapsed_us": 4001395,
+      "cpu_us": 111692,
+      "memory": [
+        146432000,
+        146497536
+      ],
+      "peak": 147247104
+    },
+    {
+      "mode": "windows",
+      "warmup_us": [
+        4774,
+        9220
+      ],
+      "events_us": [
+        4232,
+        4760,
+        3331,
+        3049,
+        7792,
+        3220,
+        2611,
+        2536,
+        2598,
+        7390,
+        3263,
+        3425,
+        2581,
+        2519,
+        5676,
+        2619,
+        2722,
+        2629,
+        1865,
+        3761
+      ],
+      "elapsed_us": 4001454,
+      "cpu_us": 151460,
+      "memory": [
+        230068224,
+        229326848
+      ],
+      "peak": 230637568
+    },
+    {
+      "mode": "separate",
+      "warmup_us": [
+        1763,
+        1320
+      ],
+      "events_us": [
+        1328,
+        762,
+        2180,
+        2010,
+        1307,
+        2162,
+        1363,
+        1286,
+        2129,
+        2588,
+        1348,
+        1257,
+        1322,
+        1331,
+        1305,
+        2074,
+        1326,
+        1319,
+        2877,
+        1308
+      ],
+      "elapsed_us": 4004747,
+      "cpu_us": 118947,
+      "memory": [
+        149508096,
+        150171648
+      ],
+      "peak": 150970368
+    },
+    {
+      "mode": "separate",
+      "warmup_us": [
+        2065,
+        798
+      ],
+      "events_us": [
+        1300,
+        1307,
+        2662,
+        1321,
+        727,
+        783,
+        753,
+        2634,
+        1295,
+        1367,
+        1382,
+        763,
+        1510,
+        1625,
+        1298,
+        1273,
+        2165,
+        770,
+        2826,
+        1272
+      ],
+      "elapsed_us": 4003845,
+      "cpu_us": 114277,
+      "memory": [
+        146403328,
+        145932288
+      ],
+      "peak": 147095552
+    },
+    {
+      "mode": "windows",
+      "warmup_us": [
+        5505,
+        3314
+      ],
+      "events_us": [
+        2514,
+        2064,
+        6064,
+        2571,
+        2061,
+        2651,
+        7008,
+        3260,
+        3517,
+        7246,
+        2660,
+        2198,
+        2821,
+        2666,
+        2096,
+        2702,
+        8035,
+        2459,
+        3066,
+        7246
+      ],
+      "elapsed_us": 4002012,
+      "cpu_us": 210295,
+      "memory": [
+        234610688,
+        234229760
+      ],
+      "peak": 235495424
+    }
+  ],
+  "shots": [
+    "child",
+    "popup",
+    "dialog",
+    "wizard",
+    "applications",
+    "consent",
+    "full",
+    "locked",
+    "large"
+  ],
+  "media": "2aca76adc1f6ce6811de6335713b79f10ce64ed2912c0a8d5272467895d3641f",
+  "runner": {
+    "sources": {
+      "main.rs": "3e46f0b5b9e994a0cc625719ad51a4c9cf0d06ca57ea8698fc4d83e81f34ef19",
+      "cli.rs": "8873c8626055cd399f35835a16e41b7f84a4fd397f9f8a602349bf88f91dbb72",
+      "protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+      "runtime.rs": "c8a330d4a5b2a80649da17b8d0227145c3b14b0d5b310cc19a66db4f04cf5a4b",
+      "bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+      "lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6"
+    },
+    "build_ms": 1999,
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+    "mingw": "13-win32",
+    "outputs": {
+      "neko": {
+        "size": 504664,
+        "sha256": "ac6d6a0f86ea44884a67cc9f1de919a560289720529bc20766f21be23400fbd3"
+      },
+      "neko-win32.exe": {
+        "size": 16384,
+        "sha256": "b9159937582da8f05161a69edfac7fe8fb39b8ca6b0759becd1bc1c2e60a67e9"
+      },
+      "Lifecycle.exe": {
+        "size": 16896,
+        "sha256": "5e6fd66516d8e03e0154f4ace94086cf3d29865a61ed8ca0555e847ccd936f3a"
+      }
+    }
+  },
+  "transport": "08fb3a79b282c7a04df39308f4fc489eeef1833211c63b11653015ed27008126",
+  "binaries": {
+    "x64/Folio.exe": "63c092c7c19802e2e57421e2684471666bbdaf5cf040c1841f5c0b836f648a6b",
+    "x86/Guide.exe": "269ffeaee3ccd252b4260d5142d006fd1e71571af896795be06bd2a4c63ef8d2",
+    "x86/Tally.exe": "dd357150fc0cad0f16907d1199308fb20da63813e8414077bf6de029388f0ca4"
+  }
+}
