@@ -1,5 +1,6 @@
 """Replay the wired Xfce and playback observations, including failed variants."""
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -58,6 +59,24 @@ class DesktopEvidence(unittest.TestCase):
         self.assertEqual(self.report['physical_audio'], 'not-tested')
         probe.verify_result(self.report)
 
+    def test_locked_session_on_fresh_rebooted_upgraded_and_restored_disks(self):
+        evidence = ROOT / 'docs/validation'
+        before = json.loads((evidence / 'desktop-lock-before-2026-12-29.json').read_bytes())
+        screenshot = evidence / 'desktop-lock-before-2026-12-29.png'
+        self.assertIn('NEKO_LOCK_ACTION 1', before['observed'])
+        self.assertEqual(hashlib.sha256(screenshot.read_bytes()).hexdigest(), before['screenshot'])
+        result = json.loads((evidence / 'desktop-lock-2026-12-29.json').read_bytes())
+        self.assertEqual(result['schema'], 2)
+        self.assertNotEqual(before['template'], result['template'])
+        self.assertEqual(result['result'], 'passed')
+        probe.verify_result(result)
+        for i in range(4):
+            with self.subTest(login=i):
+                changed = deepcopy(result)
+                del changed['logins'][i]['lock']['cancelled']
+                with self.assertRaises(RuntimeError):
+                    probe.verify_result(changed)
+
     def reject(self, edits):
         for index, keys, value in edits:
             with self.subTest(stage=index, path=keys):
@@ -68,6 +87,24 @@ class DesktopEvidence(unittest.TestCase):
                 row[keys[-1]] = value
                 with self.assertRaises(RuntimeError):
                     probe.verify_result(changed)
+
+    def test_screen_lock_must_survive_cancel_and_restore_the_same_session(self):
+        state = dict(session='100', editor='250', note='a' * 64)
+        data = {stage: dict(state, dialog=stage in ('prompt', 'again'),
+                            active=stage not in ('beforelock', 'unlocked'))
+                for stage in ('beforelock', 'locked', 'prompt', 'cancelled', 'again', 'unlocked')}
+        probe.check_lock(data, state['note'])
+        for stage, key, value in (('locked', 'active', False), ('prompt', 'dialog', False),
+                                  ('cancelled', 'active', False), ('again', 'dialog', False),
+                                  ('unlocked', 'session', '200'), ('unlocked', 'editor', '300'),
+                                  ('unlocked', 'note', 'b' * 64), ('unlocked', 'active', True)):
+            with self.subTest(stage=stage, key=key):
+                bad = deepcopy(data)
+                bad[stage][key] = value
+                with self.assertRaises(RuntimeError):
+                    probe.check_lock(bad, state['note'])
+        with self.assertRaises(RuntimeError):
+            probe.check_lock({}, state['note'])
 
     def test_a_volume_label_is_not_proof_of_audible_sound(self):
         audio = self.report['logins'][0]['playback']

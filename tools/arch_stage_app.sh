@@ -11,7 +11,8 @@ token=$1 operation=$2 snapshot=$3 core=$4 extra=$5 package=$6 version=$7 digest=
    ( ( $# == 9 && "$version" =~ ^[0-9._-]+$ && ( "$package" == ristretto || "$package" == librewolf ) ) ||
      ( $# == 10 && "$package" == flatpak && "$version" == 1:1.18.4-1 && "$snapshot" == 2026/10/01 &&
        "$operation" == install && ( "${10}" == cd44e26de01044c5004cae4c4c9a00c7917ba2a743c9ff041cf3b6ea945de3fa ||
-       "${10}" == cb6b24575a51ae659cd2a9aa765d072e66719794435e918783990a60d34f1c7f ) ) ) &&
+       "${10}" == cb6b24575a51ae659cd2a9aa765d072e66719794435e918783990a60d34f1c7f ||
+       "${10}" == db87026b09ac7898388fd34251687cf145df83fb420988b90dee6fc76df7928e ) ) ) &&
    ( "$operation" == install || "$operation" == remove ) ]] || die 'Invalid package request.'
 [[ -f /run/neko-update-staging && ! -L /run/neko-update-staging &&
    "$(cat /run/neko-update-staging)" == "$token" &&

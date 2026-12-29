@@ -105,13 +105,19 @@ class Personal(update.Manager):
 
     def stage_guest(self, identifier, private_home, release, checkpoint, *, downloads, cache_id, change, fault, progress):
         require(not any((downloads, cache_id, change, fault, progress)), 'Expected a full signed system upgrade')
+        # A profile made with the previous template must keep its own package
+        # family. A full update does not add the new screen locker to old disks.
+        state = self.load(check_disks=False)
+        _, apps, family = inventories.plans.match_inventory(state['generations'][state['active']])
+        require(not apps and (family is inventories.plans.INVENTORIES or family is inventories.plans.BEFORE_LOCK),
+                'Unsupported personal profile inventory')
+        expected = family[release['snapshot']][()]
         account = self.account
         disk = self.disk(identifier)
         checkpoint('startup')
         with wire.machine(self.directory, disk, private_home, self.timeout, staging=True, offline=False) as session:
             after = session.request('STAGE', identifier, account, release=release)
             session.poweroff(timeout=150)
-        expected = inventories.plans.INVENTORIES[release['snapshot']][()]
         require(after == expected, 'Unexpected package inventory after the full upgrade')
         facts = None
         for firmware in ('bios', 'uefi'):

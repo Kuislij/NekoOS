@@ -16,6 +16,7 @@ from arch_inventories import base, plans
 
 REPORT = json.loads((ROOT / 'docs/validation/archive-inventories-2026-12-29.json').read_bytes())
 AUDIO = json.loads((ROOT / 'docs/validation/audio-inventories-2026-12-29.json').read_bytes())
+LOCK = json.loads((ROOT / 'docs/validation/lock-inventories-2026-12-29.json').read_bytes())
 RELEASE = json.loads((ROOT / 'arch/releases/testing.json').read_bytes())
 
 
@@ -62,7 +63,7 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(set(AUDIO['added']), check.AUDIO)
         seen = set()
         for name, family in [('before', plans.BEFORE_ARCHIVES), ('archives', plans.BEFORE_AUDIO),
-                             ('current', plans.INVENTORIES)]:
+                             ('current', plans.BEFORE_LOCK)]:
             data = AUDIO['budgets'][name]
             changes, download = plans.system_plan(family)
             deps, amount, size, selection = plans.support_plan(family)
@@ -74,13 +75,36 @@ class InventoryTests(unittest.TestCase):
                 self.assertFalse(seen.intersection(entries.values()))
                 seen.update(entries.values())
         self.assertEqual(len(seen), 36)
-        self.assertEqual(set(plans.OLDER_DEPS) - set(plans.SUPPORT_DEPS), set(plans.OLDER_DEPS) & check.AUDIO)
+        self.assertEqual(set(plans.OLDER_DEPS) - set(plans.AUDIO_DEPS), set(plans.OLDER_DEPS) & check.AUDIO)
         for plan in (plans.system_plan, plans.support_plan):
             with self.assertRaises(RuntimeError):
                 plan({})
 
+    def test_screen_lock_review_preserves_all_earlier_package_families(self):
+        self.assertEqual(LOCK['result'], 'passed')
+        self.assertEqual(set(LOCK['added']), check.LOCK)
+        for field in ('build_databases', 'testing_databases'):
+            self.assertEqual(LOCK[field], AUDIO[field])
+        known = set()
+        for name, old in [('before', 'before'), ('archives', 'archives'), ('audio', 'current')]:
+            self.assertEqual(LOCK[name], AUDIO[old])
+            self.assertEqual(LOCK['budgets'][name], AUDIO['budgets'][old])
+            for entries in LOCK[name].values():
+                known.update(entries.values())
+        for day, entries in plans.INVENTORIES.items():
+            self.assertEqual(LOCK['current'][day], {'+'.join(key) or 'base': val for key, val in entries.items()})
+            known.update(entries.values())
+        self.assertEqual(len(known), 48)
+        self.assertEqual(set(plans.AUDIO_DEPS) - set(plans.SUPPORT_DEPS), set(plans.AUDIO_DEPS) & check.LOCK)
+        data = LOCK['budgets']['current']
+        changes, download = plans.system_plan(plans.INVENTORIES)
+        deps, cost, size, selection = plans.support_plan(plans.INVENTORIES)
+        self.assertEqual(data, dict(system=sorted(changes), system_download=download,
+                                    support=sorted(deps + ['flatpak']), support_selection=selection,
+                                    support_download=cost, support_size=size))
+
     def test_application_changes_never_upgrade_or_retire_archive_tools(self):
-        for family in (plans.BEFORE_ARCHIVES, plans.BEFORE_AUDIO, plans.INVENTORIES):
+        for family in (plans.BEFORE_ARCHIVES, plans.BEFORE_AUDIO, plans.BEFORE_LOCK, plans.INVENTORIES):
             for day, entries in family.items():
                 for optional, digest in entries.items():
                     source = record('imported' if day == base.SNAPSHOT else day, digest)

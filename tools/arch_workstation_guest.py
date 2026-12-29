@@ -228,6 +228,32 @@ def editor():
         return str(int(rows[0].split()[0], 16))
 
 
+def lock_state(action):
+    """Observe the locker and the existing document, without generating input."""
+    def active():
+        return run('busctl', '--user', 'call', 'org.xfce.ScreenSaver', '/org/xfce/ScreenSaver',
+                   'org.xfce.ScreenSaver', 'GetActive')
+
+    def prompt():
+        result = subprocess.run(['pgrep', '-u', '1000', '-f', r'^/usr/lib/xfce4-screensaver-dialog( |$)'],
+                                stdout=subprocess.DEVNULL, timeout=5)
+        return result.returncode == 0
+
+    locked = action in ('locked', 'prompt', 'cancelled')
+    expected = 'b true' if locked else 'b false'
+    wait_for(lambda: active() == expected, 'Unexpected locker state: ' + action)
+    if action == 'prompt':
+        wait_for(prompt, 'Authentication dialog did not appear', seconds=8)
+    elif action in ('unlocked', 'cancelled'):
+        wait_for(lambda: not prompt(), 'Authentication dialog still present', seconds=8)
+    wid = editor()
+    require(wid and active() == expected, 'Lost the document or unexpected screen state')
+    if not locked:
+        wait_for(lambda: run('xdotool', 'getactivewindow') == wid, 'Editor focus was not restored', seconds=8)
+    return dict(active=locked, dialog=prompt(), editor=wid, note=hashlib.sha256(NOTE.read_bytes()).hexdigest(),
+                session=run('pgrep', '-u', '1000', '-x', 'xfce4-session'))
+
+
 def document(step):
     if step == 0:
         with NOTE.open('x') as out:
@@ -268,6 +294,8 @@ def mixer():
 def execute(action):
     if action == 'session':
         return session()
+    if action in ('beforelock', 'locked', 'prompt', 'cancelled', 'unlocked'):
+        return lock_state(action)
     if action == 'mixer':
         return mixer()
     if action == 'settings':

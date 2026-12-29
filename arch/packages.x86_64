@@ -21,6 +21,7 @@ xf86-input-libinput
 mesa
 librsvg
 xfce4
+xfce4-screensaver
 lightdm
 lightdm-gtk-greeter
 networkmanager

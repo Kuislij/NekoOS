@@ -17,6 +17,7 @@ import neko_managed as plans
 
 
 ARCHIVES = {'thunar-archive-plugin', 'xarchiver', '7zip'}
+LOCK = {'dbus-glib', 'gobject-introspection-runtime', 'libgirepository', 'python-gobject', 'xfce4-screensaver'}
 # Complete delta from the 474-package archive profile, including dependencies.
 AUDIO = set((
     'abseil-cpp alsa-card-profiles bluez-libs cairomm-1.16 glibmm-2.68 graphene gssdp '
@@ -35,7 +36,7 @@ def require(condition, reason):
 
 
 def check_template(digest):
-    require(digest in (base.BASE, base.BEFORE_AUDIO, base.BEFORE_ARCHIVES),
+    require(digest in (base.BASE, base.BEFORE_LOCK, base.BEFORE_AUDIO, base.BEFORE_ARCHIVES),
             'Нет проверенного плана приложений для этого packages.lock. '
             'Сверьте состав образа и снимки через tools/arch_inventories.py.')
 
@@ -116,8 +117,8 @@ def budgets(family, template, snapshots, metadata):
 def verify(lock, directory, testing):
     raw = vm.read_regular(lock)
     packages = dict(row.split() for row in raw.decode().splitlines())
-    require(listing(packages).encode() == raw and (AUDIO | ARCHIVES).issubset(packages),
-            'Expected the new sorted pacman -Q output including archive and audio tools')
+    require(listing(packages).encode() == raw and (LOCK | AUDIO | ARCHIVES).issubset(packages),
+            'Expected sorted pacman -Q output with screen lock, archive and audio tools')
     release = vm.read_json(ROOT / 'arch/releases/testing.json')
     require(release['snapshot'] == plans.TESTING, 'Unexpected testing release')
     names = set(packages).union({'librewolf', base.PACKAGE})
@@ -128,10 +129,11 @@ def verify(lock, directory, testing):
     require(all(v == first[k] for k, v in packages.items()), 'Template versions differ from the build databases')
     snapshots = {base.SNAPSHOT: first, plans.TESTING: second}
     report = {'result': 'passed', 'build_databases': base.DATABASES, 'testing_databases': release['databases'],
-              'added': {key: first[key] for key in sorted(AUDIO)}, 'budgets': {}}
+              'added': {key: first[key] for key in sorted(LOCK)}, 'budgets': {}}
     for label, family, omit in (('current', plans.INVENTORIES, set()),
-                                ('archives', plans.BEFORE_AUDIO, AUDIO),
-                                ('before', plans.BEFORE_ARCHIVES, AUDIO | ARCHIVES)):
+                                ('audio', plans.BEFORE_LOCK, LOCK),
+                                ('archives', plans.BEFORE_AUDIO, LOCK | AUDIO),
+                                ('before', plans.BEFORE_ARCHIVES, LOCK | AUDIO | ARCHIVES)):
         template = set(packages) - omit
         report[label] = verify_family(family, template, snapshots)
         report['budgets'][label] = budgets(family, template, snapshots, metadata)

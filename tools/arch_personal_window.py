@@ -63,6 +63,12 @@ def inspect(root, name):
     vm.safe_directory(root / personal.TEMPLATE)
     for f in ('SHA256SUMS', 'system-template.img', 'snapshot.txt'):
         vm.safe_regular(root / personal.TEMPLATE / f)
+    # Older templates have no locker. Offer to rebuild before requesting
+    # a password. Existing profiles are handled above and stay in place.
+    lock = root / personal.TEMPLATE / 'packages.lock'
+    vm.safe_regular(lock)
+    if vm.sha256_file(lock) != personal.inventories.base.BASE:
+        return 'build', None
     return 'create', None
 
 

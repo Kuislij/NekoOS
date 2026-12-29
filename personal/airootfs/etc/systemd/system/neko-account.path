@@ -1,7 +1,7 @@
 [Unit]
 Description=Observe changes to personal account credentials
-After=neko-seat.service
-Requires=neko-seat.service
+# Paths start before basic.target. Only the triggered oneshot may wait for
+# the seat, otherwise systemd must drop a boot job to break an ordering cycle.
 
 [Path]
 PathChanged=/etc/shadow

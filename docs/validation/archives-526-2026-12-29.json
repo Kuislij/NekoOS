@@ -1,0 +1,80 @@
+{
+  "result": "passed",
+  "system_sha256": "bc64c498bf201ad8d6d946fe96eab454d947a0fd41b5a8d5b61c0ff69244ee21",
+  "packages_sha256": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+  "offline": true,
+  "scripts": {
+    "arch_archives.py": "33b42f334fb2d9f5e02396fd01f0a8246f5e343abf59074a635dbdab563a2616",
+    "arch_archive_guest.py": "f85bbed27a139031233fc652577dbcbd3b6b95123d4c2f1a49159ef143d2b6c3"
+  },
+  "boots": [
+    "bios",
+    "uefi"
+  ],
+  "packages": {
+    "thunar": "4.20.10-1",
+    "thunar-archive-plugin": "0.6.0-1",
+    "xarchiver": "0.5.4.27-1",
+    "7zip": "26.03-1"
+  },
+  "files": [
+    {
+      "format": "zip",
+      "folder": "Мир  Весна",
+      "handler": "xarchiver.desktop",
+      "uid": 1000,
+      "archive_sha256": "7be9521f1a90bbafdbeb8b4ba4d44c5a94a345a68c3c3c07f7126589354ba238",
+      "contents": {
+        "Game.exe": "ba5b5f9f326897b66b64c3b435980225eca19166d7a0ae4af537f8b0fd595517",
+        "Data/Сцена  01.txt": "771bb405b28e07add9f9397700010c3732fa0c5cecb29d538cbf841e33f245d4",
+        "Data/empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "Images/level.bin": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193"
+      },
+      "game_mode": 420
+    },
+    {
+      "format": "7z",
+      "folder": "Мир  Зима",
+      "handler": "xarchiver.desktop",
+      "uid": 1000,
+      "archive_sha256": "d7d45918a68911c70e414048d8eca10d191cdda5463630c024c5f199b2cba3d7",
+      "contents": {
+        "Game.exe": "ba5b5f9f326897b66b64c3b435980225eca19166d7a0ae4af537f8b0fd595517",
+        "Data/Сцена  01.txt": "04b1ea10ec75f9a0baac9e6428a7603bbdaf77b09b49ed98e388fc962fe59fc2",
+        "Data/empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "Images/level.bin": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193"
+      },
+      "game_mode": 420
+    }
+  ],
+  "reopened": [
+    {
+      "format": "zip",
+      "folder": "Мир  Весна",
+      "handler": "xarchiver.desktop",
+      "uid": 1000,
+      "archive_sha256": "7be9521f1a90bbafdbeb8b4ba4d44c5a94a345a68c3c3c07f7126589354ba238",
+      "contents": {
+        "Game.exe": "ba5b5f9f326897b66b64c3b435980225eca19166d7a0ae4af537f8b0fd595517",
+        "Data/Сцена  01.txt": "771bb405b28e07add9f9397700010c3732fa0c5cecb29d538cbf841e33f245d4",
+        "Data/empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "Images/level.bin": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193"
+      },
+      "game_mode": 420
+    },
+    {
+      "format": "7z",
+      "folder": "Мир  Зима",
+      "handler": "xarchiver.desktop",
+      "uid": 1000,
+      "archive_sha256": "d7d45918a68911c70e414048d8eca10d191cdda5463630c024c5f199b2cba3d7",
+      "contents": {
+        "Game.exe": "ba5b5f9f326897b66b64c3b435980225eca19166d7a0ae4af537f8b0fd595517",
+        "Data/Сцена  01.txt": "04b1ea10ec75f9a0baac9e6428a7603bbdaf77b09b49ed98e388fc962fe59fc2",
+        "Data/empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "Images/level.bin": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193"
+      },
+      "game_mode": 420
+    }
+  ]
+}

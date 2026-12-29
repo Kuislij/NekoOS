@@ -284,21 +284,55 @@ impl Request<'_> {
 }
 
 
-fn visible_greeter() -> bool {
-    if !ok("/usr/bin/systemctl", &["is-active", "--quiet", "lightdm.service"])
-        || ok("/usr/bin/pgrep", &["-u", "1000", "-x", "xfce4-session"]) { return false; }
-    let result = cmd("/usr/bin/xdotool")
+fn greeter_query(binary: &str, args: &[&str]) -> Option<String> {
+    let result = cmd(binary)
         .env("DISPLAY",":0").env("XAUTHORITY","/run/lightdm/root/:0")
-        .args(["search", "--onlyvisible", "--class", "lightdm-gtk-greeter", "getwindowgeometry", "--shell"])
-        .stdout(Stdio::piped()).output();
-    match result {
-        Ok(out) if out.status.success() => {
-            let text = String::from_utf8_lossy(&out.stdout);
-            let dimension = |prefix| text.lines().find_map(|s| s.strip_prefix(prefix)?.parse::<u32>().ok()).unwrap_or(0);
-            dimension("WIDTH=") >= 300 && dimension("HEIGHT=") >= 120
-        },
-        _ => false,
-    }
+        .args(args).stdout(Stdio::piped()).output().ok()?;
+    if !result.status.success() { return None; }
+    String::from_utf8(result.stdout).ok()
+}
+
+fn greeter_ancestor(visible: &str, ancestors: &str) -> Option<u32> {
+    // GTK sends focus to a 1x1 input window without WM_CLASS. A visible
+    // greeter in a different branch of the X11 tree is not sufficient.
+    ancestors.lines().filter_map(|s| s.parse::<u32>().ok())
+        .find(|&id| id > 1 && visible.lines().any(|s| s.parse::<u32>() == Ok(id)))
+}
+
+fn focused_window(greeter: u32, geometry: &str) -> Option<u32> {
+    let field = |key| geometry.lines().find_map(|s| s.strip_prefix(key)?.parse::<u32>().ok());
+    let id = field("WINDOW=")?;
+    if id != greeter || field("X=")? != 0 || field("Y=")? != 0
+        || field("WIDTH=")? < 300 || field("HEIGHT=")? < 120 { return None; }
+    Some(id)
+}
+
+fn focused_greeter() -> Option<u32> {
+    if !ok("/usr/bin/systemctl", &["is-active", "--quiet", "lightdm.service"])
+        || ok("/usr/bin/pgrep", &["-u", "1000", "-x", "xfce4-session"]) { return None; }
+    let tool = "/usr/bin/xdotool";
+    let visible = greeter_query(tool, &["search", "--onlyvisible", "--class", "^lightdm-gtk-greeter$"])?;
+    let chain = greeter_query("/usr/local/lib/nekoos/greeter-focus", &[])?;
+    let id = greeter_ancestor(&visible, &chain)?;
+    let geometry = greeter_query(tool, &["getwindowgeometry", "--shell", &id.to_string()])?;
+    focused_window(id, &geometry)
+}
+
+fn await_greeter() -> Check<()> {
+    // The full-screen background is mapped before the login form can take
+    // input. Wait for a stable, focused greeter window, not just its class.
+    let mut previous: Option<(u32, Instant)> = None;
+    wait(150, || {
+        let Some(id) = focused_greeter() else {
+            previous = None;
+            return false;
+        };
+        if let Some((old, start)) = previous {
+            if old == id { return start.elapsed() >= Duration::from_millis(700); }
+        }
+        previous = Some((id, Instant::now()));
+        false
+    }, "GREETER")
 }
 
 fn session_locale(environment: &[u8], locale: &str) -> bool {
@@ -341,6 +375,19 @@ fn inventory() -> Check<String> {
     Ok(value.to_string())
 }
 
+fn valid_boot_order(success: bool, log: &[u8]) -> bool {
+    // systemd-analyze may exit 0 after dropping a job, even the login service.
+    success && !String::from_utf8_lossy(log).to_ascii_lowercase().contains("ordering cycle")
+}
+
+fn check_boot_order() -> Check<()> {
+    let result = cmd("/usr/bin/systemd-analyze").env("SYSTEMD_COLORS", "0")
+        .args(["--generators=no", "--man=no", "verify", "graphical.target"])
+        .stdout(Stdio::piped()).stderr(Stdio::piped()).output().map_err(|_| "BOOT_ORDER")?;
+    ensure(valid_boot_order(result.status.success(), &result.stderr)
+           && valid_boot_order(true, &result.stdout), "BOOT_ORDER")
+}
+
 fn stage(plan: &Request<'_>, port: &mut File) -> Check<()> {
     wait(90, || output("/usr/bin/ip", &["-4","route","show","default"])
          .is_ok_and(|s| s.starts_with("default via ")), "NETWORK")?;
@@ -350,12 +397,14 @@ fn stage(plan: &Request<'_>, port: &mut File) -> Check<()> {
     let result = cmd("/usr/local/bin/neko-update").args(["prepare",&token])
         .args(plan.release).status().map_err(|_| "TRANSACTION")?;
     ensure(result.success(), "TRANSACTION")?;
+    check_boot_order()?;
     fs::write(GENERATION, format!("{}\n", plan.id)).map_err(|_| "ROOT_ID")?;
     send(port, &format!("STAGED {} {}", plan.id, inventory()?))
 }
 
 fn configure(port: &mut File) -> Check<()> {
     check_image()?;
+    ensure(ok("/usr/bin/systemctl", &["is-active", "--quiet", "neko-account.path"]), "ACCOUNT_WATCH")?;
     send(port, "NEKO_SEAT_1")?;
     let line = read_line(&mut BufReader::new(&mut *port), 400)?;
     let fields = line.split(' ').collect::<Vec<_>>();
@@ -371,7 +420,7 @@ fn configure(port: &mut File) -> Check<()> {
     ensure(Command::new("/usr/bin/systemd-notify").arg("--ready").status()
            .is_ok_and(|s| s.success()), "NOTIFY")?;
     send(port, "ACCOUNTS_OK")?;
-    wait(150, visible_greeter, "GREETER")?;
+    await_greeter()?;
     if plan.job == Job::Stage { return stage(&plan, port); }
     let kernel = output("/usr/bin/uname", &["-r"])?;
     send(port, &format!("GREETER {} {kernel} {} {}", plan.id, inventory()?, plan.identity()))?;
@@ -400,6 +449,7 @@ fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let result = if args.is_empty() { session() }
         else if args == ["--checkpoint"] { checkpoint() }
+        else if args == ["--check-boot-order"] { check_boot_order() }
         else { Err("JOB") };
     if let Err(code) = result {
         eprintln!("NEKO_SEAT_FAILED {code}");
@@ -413,12 +463,35 @@ mod tests {
     const ID: &str = "gen-77b0b2762a124a998f13f6c587f6be15";
 
     #[test]
+    fn a_dropped_job_is_a_failure_even_when_verify_reports_success() {
+        assert!(valid_boot_order(true, b""));
+        assert!(!valid_boot_order(false, b""));
+        assert!(!valid_boot_order(true, b"basic.target: Found ordering cycle: paths.target/start"));
+        assert!(!valid_boot_order(true, b"Job neko-seat.service/start deleted to break ordering cycle"));
+    }
+
+    #[test]
     fn accept_utf8_spelling_from_lightdm_but_never_another_locale() {
         assert!(session_locale(b"LANG=ru_RU.utf8\0HOME=/home/user", "ru_RU.UTF-8"));
         assert!(session_locale(b"DISPLAY=:0\0LANG=en_US.UTF-8\0", "en_US.UTF-8"));
         assert!(!session_locale(b"LANG=ru_RU.utf8\0", "en_US.UTF-8"));
         assert!(!session_locale(b"LANGUAGE=ru_RU.utf8\0", "ru_RU.UTF-8"));
         assert!(!session_locale(b"LANG=ru_RU\0", "ru_RU.UTF-8"));
+    }
+
+    #[test]
+    fn focus_belongs_to_a_visible_login_window() {
+        let geometry = "WINDOW=27\nX=0\nY=0\nWIDTH=1280\nHEIGHT=800\nSCREEN=0\n";
+        assert_eq!(greeter_ancestor("10\n27\n", "28\n27\n"), Some(27));
+        assert_eq!(greeter_ancestor("27\n", "27\n"), Some(27));
+        assert_eq!(greeter_ancestor("270\n", "28\n27\n"), None);
+        assert_eq!(greeter_ancestor("27\n", "1\n"), None);
+        assert_eq!(greeter_ancestor("27\n", ""), None);
+        assert_eq!(focused_window(27, geometry), Some(27));
+        assert_eq!(focused_window(270, geometry), None);
+        assert_eq!(focused_window(27, &geometry.replace("HEIGHT=800", "HEIGHT=1")), None);
+        assert_eq!(focused_window(27, &geometry.replace("X=0", "X=-1")), None);
+        assert_eq!(focused_window(27, &geometry.replace("HEIGHT=800", "")), None);
     }
 
     #[test]

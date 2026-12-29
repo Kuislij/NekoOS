@@ -1,0 +1,69 @@
+{
+  "format": 1,
+  "result": "passed",
+  "failure": {
+    "failed_template": "cc1d48ace328449bbc2004612126c8c38e5f401be5fbdc06ecb8abd2eff48d17",
+    "boot_log_field": "systemd job deleted to break ordering cycle on the updated QA volume",
+    "boot_jobs": [
+      {
+        "sequence": 1,
+        "skipped": "paths.target/start"
+      },
+      {
+        "sequence": 2,
+        "skipped": "paths.target/start"
+      },
+      {
+        "sequence": 3,
+        "skipped": "paths.target/start"
+      },
+      {
+        "sequence": 4,
+        "skipped": "paths.target/start"
+      },
+      {
+        "sequence": 5,
+        "skipped": "paths.target/start"
+      },
+      {
+        "sequence": 6,
+        "skipped": "neko-seat.service/start"
+      }
+    ],
+    "order": [
+      "neko-account.path",
+      "paths.target",
+      "basic.target",
+      "neko-seat.service",
+      "neko-account.path"
+    ],
+    "units_from": "1b1e750d8e3123c2e61dada2845f7ed0d5c0e697",
+    "before": {
+      "neko-account.path": "483d617c54dda47d4ba85e8e2ee33cbe284b0c4571d625786dcb160fb1bcf000",
+      "neko-seat.service": "97beda7f0f1783003f046f9e8993a92b7de4ab4826f183e596d771688a6092ec"
+    },
+    "final_boot_timeout_s": 1500,
+    "replayed_on_closed_copy": {
+      "greeter_s": 24.23,
+      "connected_s": 15.8,
+      "account_s": 16.06
+    }
+  },
+  "fixed_template": "ad69795ceedae023100099f4028849c5ec55105452cd03b40f5bf3428a57b882",
+  "analyze_exit": 0,
+  "guard_error": "BOOT_ORDER",
+  "private_mount_namespace": true,
+  "steps": [
+    "accepted",
+    "refused cycle",
+    "accepted"
+  ],
+  "inputs_sha256": {
+    "personal/airootfs/etc/systemd/system/neko-account.path": "ff03089e46bdd77fc670f1c0ebcc9cd7ef5019f5f527260214860465311205e5",
+    "personal/airootfs/etc/systemd/system/neko-seat.service": "447a55730039f1d1a5c0859177251f26e1e1bbac6cdfa46c0f47dfe582554cef",
+    "personal/seat.rs": "bff8ef5479ecdd161e102d8f6a2ad4e8c38862f0e35c75ca5b44362bee9a41b8",
+    "tools/arch_personal_vm.py": "216839270e2818ab491f87eacda0d925b2d92ce0af3e2782fba98cb0a37d03a5",
+    "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "9aa1f2af3a2422214406d5c9884aeffbd4226c310a8b804eba72295c26c2c871",
+    "tests/test_arch_personal.py": "1cfed568f9b4063858798c4bb026a343c339be048fc810119747dbfb1816f67b"
+  }
+}

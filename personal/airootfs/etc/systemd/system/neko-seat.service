@@ -1,6 +1,7 @@
 [Unit]
 Description=NekoOS installed profile and greeter
-After=local-fs.target systemd-udev-trigger.service
+Requires=neko-account.path
+After=local-fs.target systemd-udev-trigger.service neko-account.path
 RequiresMountsFor=/home
 Before=systemd-user-sessions.service lightdm.service
 

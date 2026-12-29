@@ -85,6 +85,34 @@ def launch(qmp, text):
     qmp.key('ret')
 
 
+def painted_frame(raw):
+    """Reject the black scan-out before the greeter paints. QA guests only."""
+    header = raw.split(b'\n', 3)
+    if len(header) != 4 or header[0] != b'P6' or header[2] != b'255':
+        return False
+    bounds = header[1].split()
+    if len(bounds) != 2 or not all(n.isdigit() and len(n) < 6 for n in bounds):
+        return False
+    width, height = map(int, bounds)
+    pixels = header[3]
+    if width < 600 or height < 400 or len(pixels) != 3 * width * height:
+        return False
+    # Look for both the panel background and a bright form in the central
+    # region. A lit pointer, splash or a lone clock is not sufficient.
+    inner = memoryview(pixels)[len(pixels) // 4:3 * len(pixels) // 4]
+    samples = list(inner[::3 * 41])
+    return (sum(x > 210 for x in samples) >= len(samples) // 100 and
+            sum(x < 120 for x in samples) >= len(samples) // 10)
+
+
+def verify_greeter_frame(qmp, work):
+    # The disposable PPM is never used while a password is being typed.
+    with tempfile.TemporaryDirectory(prefix='frame-', dir=work) as name:
+        path = Path(name) / 'display.ppm'
+        qmp.execute('screendump', {'filename': str(path), 'format': 'ppm'})
+        require(painted_frame(vm.read_regular(path)), 'Greeter has focus but is not yet painted')
+
+
 def sign_in_at_greeter(session, login, secret, capture, label):
     """Only virtual USB events reach LightDM. The generated QA password is never photographed."""
     qmp = session.qmp
@@ -322,6 +350,9 @@ def test_profiles(root, timeout):
 
     def capture(session, step):
         path = previews / f'{PREFIX}-{step}.png'
+        if step.endswith(('-created', '-login')) or step in ('unattended', 'recovered', 'stale-password-refused'):
+            verify_greeter_frame(session.qmp, work)
+            result.setdefault('painted', []).append(step)
         session.qmp.screenshot(path)
         result['screenshots'][step] = vm.sha256_file(path)
 

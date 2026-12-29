@@ -55,6 +55,7 @@ class Driver:
                                 check=True, capture_output=True, timeout=8)
         require(result.stdout.strip(), 'Missing visible QEMU frontend')
         name = f'{PREFIX}-greeter.png'
+        qa.verify_greeter_frame(session.qmp, self.work)
         session.qmp.screenshot(self.previews / name)
         self.pictures[name] = vm.sha256_file(self.previews / name)
         self.ready = True

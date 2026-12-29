@@ -28,6 +28,7 @@ ROOT = vm.ROOT
 PREFIX = 'arch-workstation'
 HELPER = ROOT / 'tools/arch_workstation_guest.py'
 ACTIONS = ('session', 'enable', 'mixer', 'first', 'quiet', 'loud', 'mute', 'play', 'offline', 'online',
+           'beforelock', 'locked', 'prompt', 'cancelled', 'unlocked',
            'settings', 'screens', *(verb + str(i) for i in range(4) for verb in ('edit', 'saved')))
 STAGES = ('initial', 'rebooted', 'updated', 'returned')
 
@@ -152,9 +153,51 @@ def playback(guest, capture):
     return result
 
 
-def edit(guest, tag, screenshot=None):
+def check_lock(data, note):
+    states = ('beforelock', 'locked', 'prompt', 'cancelled', 'again', 'unlocked')
+    require(set(data) == set(states), 'Missing lock test step')
+    first = data['beforelock']
+    require(first['session'].isdigit() and first['editor'].isdigit(), 'Missing Xfce session or document')
+    for key in states:
+        got = data[key]
+        require(got['session'] == first['session'] and got['editor'] == first['editor']
+                and got['note'] == note and got['active'] is (key not in ('beforelock', 'unlocked')),
+                'Lock lost the session or document')
+        if key != 'locked':
+            require(got['dialog'] is (key in ('prompt', 'again')), 'Unexpected authentication dialog')
+
+
+def lock_screen(guest, note, picture=None):
+    # This route requires the public development user on the disposable
+    # managed disk. Never use a real profile or a host keyboard.
+    qmp = guest.qmp
+    data = {'beforelock': observe(guest, 'beforelock')}
+    qmp.key('ctrl-alt-l')
+    data['locked'] = observe(guest, 'locked')
+    qmp.key('shift')
+    data['prompt'] = observe(guest, 'prompt')
+    time.sleep(.8)
+    if picture:
+        qmp.screenshot(picture)
+    qmp.key('x')
+    qmp.key('esc')
+    data['cancelled'] = observe(guest, 'cancelled')
+    qmp.key('shift')
+    data['again'] = observe(guest, 'prompt')
+    time.sleep(.8)
+    qmp.type_ascii('neko')
+    qmp.key('ret')
+    data['unlocked'] = observe(guest, 'unlocked')
+    check_lock(data, note)
+    print('NEKO_SETTINGS_UNLOCKED', flush=True)
+    return data
+
+
+def edit(guest, tag, screenshot=None, *, report=None, lock_picture=None):
     step = STAGES.index(tag)
     before = observe(guest, f'edit{step}')
+    if report is not None:
+        report['lock'] = lock_screen(guest, before['previous'], lock_picture)
     qmp = guest.qmp
     change = 'ctrl-shift' if step else 'alt-shift'
     qmp.key('ctrl-end')
@@ -171,7 +214,7 @@ def edit(guest, tag, screenshot=None):
     return dict(**before, **observe(guest, f'saved{step}'))
 
 
-def verify_login(row):
+def verify_login(row, *, legacy=False):
     stage, environment = row['tag'], row['session']
     require(stage in STAGES, 'Unknown desktop login')
     updated = stage == 'updated'
@@ -182,7 +225,7 @@ def verify_login(row):
             versions['wireplumber'] == ('0.5.18-1' if updated else '0.5.17-2')
             and versions['pipewire-pulse'] == versions['pipewire'] == '1:1.6.9-1',
             'Incomplete playback session')
-    family = inventories.plans.INVENTORIES
+    family = inventories.plans.BEFORE_LOCK if legacy else inventories.plans.INVENTORIES
     require(environment['cards'] == {
         'alsa_card.' + FIRST: dict(model='0x293e', label='QEMU HDA (ICH9)', software=True),
         'alsa_card.' + SECOND: dict(model='0x2668', label='QEMU HDA (ICH6)', software=True)},
@@ -191,6 +234,8 @@ def verify_login(row):
             'Expected only output monitors, no microphone')
     snapshot = inventories.plans.TESTING if updated else inventories.base.SNAPSHOT
     require(row['package_inventory'] == family[snapshot][()], 'Unexpected desktop package inventory')
+    if not legacy:
+        check_lock(row.get('lock', {}), row['document']['previous'])
     def digest(n):
         return hashlib.sha256(('Work offline' + '\nneko привет' * n).encode()).hexdigest()
 
@@ -228,6 +273,7 @@ def verify_login(row):
 
 
 def verify_result(data):
+    require(data['schema'] in (1, 2), 'Unknown desktop settings report')
     rows = data['logins']
     require([r['tag'] for r in rows] == list(STAGES) and [r['firmware'] for r in rows] ==
             ['bios', 'uefi', 'uefi', 'bios'], 'Missing desktop login')
@@ -238,7 +284,7 @@ def verify_result(data):
     require(before['generation'] == again['generation'] == returned['generation'] != update_row['generation'],
             'Unexpected boot selection after the rollback')
     for row in rows:
-        verify_login(row)
+        verify_login(row, legacy=data['schema'] == 1)
 
 
 def login(manager, tag, identifier, report, *, uefi=False):
@@ -264,7 +310,8 @@ def login(manager, tag, identifier, report, *, uefi=False):
                             "! wmctrl -lx | grep -i pavucontrol", 'NEKO_MIXER_CLOSED')
                 guest.qmp.execute('set_link', {'name': 'neko-net', 'up': False})
                 row['disconnected'] = observe(guest, 'offline')
-                row['document'] = edit(guest, tag, manager.previews / (PREFIX + '-offline.png'))
+                row['document'] = edit(guest, tag, manager.previews / (PREFIX + '-offline.png'),
+                                       report=row, lock_picture=manager.previews / (PREFIX + '-lock.png'))
                 guest.qmp.execute('set_link', {'name': 'neko-net', 'up': True})
                 row['reconnected'] = observe(guest, 'online')
                 print('NEKO_SETTINGS_RECONNECTED', flush=True)
@@ -274,7 +321,8 @@ def login(manager, tag, identifier, report, *, uefi=False):
                 print('NEKO_SETTINGS_CONFIGURED', row['configured'], flush=True)
                 time.sleep(3)
             else:
-                row['document'] = edit(guest, tag, manager.previews / (PREFIX + '-' + tag + '.png'))
+                row['document'] = edit(guest, tag, manager.previews / (PREFIX + '-' + tag + '.png'),
+                                       report=row)
                 row['playback'] = captured.play(guest)
             guest.poweroff()
         except (RuntimeError, ValueError, OSError, KeyError, TypeError):
@@ -328,7 +376,7 @@ def run(timeout):
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
     previews = vm.safe_directory(ROOT / 'out/previews', create=True)
     summary = logs / f'{PREFIX}-summary.json'
-    result = dict(schema=1, result='incomplete', logins=[], adapter='virtio-net-pci', network='user',
+    result = dict(schema=2, result='incomplete', logins=[], adapter='virtio-net-pci', network='user',
                   wifi='not-tested', physical_audio='not-tested', pcm='QEMU WAV 44100 Hz stereo s16le',
                   acceleration=vm.acceleration()[1])
     update.atomic_json(summary, result)

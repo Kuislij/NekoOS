@@ -138,12 +138,12 @@ class ManagedAppTests(unittest.TestCase):
             step = change(before, 'install', support)
             self.assertEqual(step['package'], 'flatpak')
             self.assertFalse(step['full_upgrade'])
-            self.assertEqual(len(set(step['extra_packages'])), 26)
+            self.assertEqual(len(set(step['extra_packages'])), 23)
             self.assertNotIn('xdg-desktop-portal-gtk', step['extra_packages'])
             self.assertNotIn('pipewire', step['extra_packages'])
-            self.assertIn('python-gobject', step['extra_packages'])
-            self.assertEqual(step['download_bytes'], 21575113)
-            self.assertEqual(step['installed_bytes_including_dependencies'], 105694740)
+            self.assertNotIn('python-gobject', step['extra_packages'])
+            self.assertEqual(step['download_bytes'], 21060667)
+            self.assertEqual(step['installed_bytes_including_dependencies'], 102369164)
             after = record(TESTING, set(installed) | {'flatpak'})
             self.assertEqual(step['after_sha256'], after['facts']['PACKAGES'])
             self.assertIn(support, {r['id'] for r in managed.inventory(after)['installed']})
@@ -247,17 +247,21 @@ class ManagedAppTests(unittest.TestCase):
             self.assertEqual(failure.exception.code, 2)
 
     def test_each_flatpak_request_selects_one_exact_package_set_for_its_root(self):
-        for family in (shared.BEFORE_ARCHIVES, shared.BEFORE_AUDIO, shared.INVENTORIES):
-            audio = family is shared.INVENTORIES
+        for family, count, size, installed, selection in (
+                (shared.BEFORE_ARCHIVES, 34, 29247539, 143989387, shared.OLDER_SELECTION),
+                (shared.BEFORE_AUDIO, 34, 29247539, 143989387, shared.OLDER_SELECTION),
+                (shared.BEFORE_LOCK, 26, 21575113, 105694740, shared.AUDIO_SELECTION),
+                (shared.INVENTORIES, 23, 21060667, 102369164, shared.SUPPORT_SELECTION)):
+            audio = family is shared.INVENTORIES or family is shared.BEFORE_LOCK
             start = {'snapshot': TESTING, 'facts': {'PACKAGES': family[TESTING][()]}}
             step = change(start, 'install', shared.SUPPORT)
             command = managed.command('f' * 32, step, APPROVED)
             self.assertEqual(len(command), 13)
-            self.assertEqual(command[-1], shared.SUPPORT_SELECTION if audio else shared.OLDER_SELECTION)
+            self.assertEqual(command[-1], selection)
             self.assertIn(command[-1], (ROOT / 'tools/arch_stage_app.sh').read_text())
-            self.assertEqual(len(step['extra_packages']), 26 if audio else 34)
-            self.assertEqual(step['download_bytes'], 21575113 if audio else 29247539)
-            self.assertEqual(step['installed_bytes_including_dependencies'], 105694740 if audio else 143989387)
+            self.assertEqual(len(step['extra_packages']), count)
+            self.assertEqual(step['download_bytes'], size)
+            self.assertEqual(step['installed_bytes_including_dependencies'], installed)
             with self.assertRaises(RuntimeError):
                 managed.command('f' * 32, dict(step, extra_packages=[]), APPROVED)
             with self.assertRaises(RuntimeError):

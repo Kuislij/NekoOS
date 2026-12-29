@@ -1,0 +1,127 @@
+{
+  "acceleration": "kvm",
+  "accounts": [
+    {
+      "home_mode": "0700",
+      "locale": "en_US.UTF-8",
+      "login": "visitor",
+      "password_login": "LightDM \u2192 Xfce after UEFI reboot",
+      "role": "standard",
+      "sudo": false,
+      "sudo_probe": "sudo policy denied, no root directory",
+      "uid": 1000
+    },
+    {
+      "home_mode": "0700",
+      "locale": "ru_RU.UTF-8",
+      "login": "owner",
+      "password_login": "LightDM \u2192 Xfce after UEFI reboot",
+      "role": "admin",
+      "sudo": true,
+      "sudo_probe": "authenticated root directory creation",
+      "uid": 1000
+    }
+  ],
+  "control": "private virtio socketpair",
+  "demo": "absent",
+  "painted": [
+    "visitor-created",
+    "standard-login",
+    "owner-created",
+    "admin-login",
+    "unattended",
+    "updated-login",
+    "recovered",
+    "returned-login",
+    "password-login",
+    "stale-password-refused",
+    "changed-login"
+  ],
+  "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)",
+  "result": "passed",
+  "root": "locked",
+  "schema": 1,
+  "screenshots": {
+    "admin-desktop": "1107e1c32eda42697cfc7150d4cfbb70b5c7029fc90e208eb7e8b69e6960aea0",
+    "admin-document": "dce30c88cfeef419a2629fead99e3084ce78965a66d9beefcb33658190c64f5b",
+    "admin-login": "d724d1c40cd6f03ac78b5c63219993041728546c1f2c3f04c5cd6d3078b77f7f",
+    "changed-desktop": "7e6423cfe293a229e285d42a6f29db86c33ef9f406cfc3746e17e858e4b51e1f",
+    "changed-login": "8eaebbd72925e68ee754ab8b877654360dac1dd9667bd56ef041c8915613cdb6",
+    "owner-created": "40e12d8508bd0b761a8e1fa09cf40ef1953b820d3e7a519bfd6d7315f0a365e0",
+    "password-desktop": "826179ab4e7557a6e0e4a12847c48ba63577690f35699d68a2bba3e53df0ffe4",
+    "password-login": "b32f34ded2349ddb24764d672d223047bdfe2ed7b9c70148d46037f0ec429a40",
+    "recovered": "f94a4531e00ea4f1aa3f13f29e53770da15d2c72482cc88a6f2e33fcb449e39e",
+    "returned-desktop": "5b7b3e9ea76d27bf399fbc24bbec37c3713ef9ffd3564b81140de954b7fe483a",
+    "returned-document": "abc17bc0f057eaab9e0ed96c8f43c3d7827e749630c5a9ace49569354f7cc9a9",
+    "returned-login": "8ff8eccc2d535da0563bb3e1404b1e7c12433860621d65a853e45f1cbe352952",
+    "stale-password-refused": "8eaebbd72925e68ee754ab8b877654360dac1dd9667bd56ef041c8915613cdb6",
+    "standard-desktop": "afca1c575784db49d7573d57f5fe813e7cc5f3d6dc7161789f864e0225d5eefc",
+    "standard-login": "2d65b29f4e80ddb18b95cd28d0eb9b97d44923218667929cd4efd9e6dbefe3b7",
+    "unattended": "15e9ec2c81310087e4a111cfa28b02f268b94547a08f68de655dff83369d4de0",
+    "updated-desktop": "b04679f03ede72cc0c72984a0da0b02ba15527dce3a5106cb7563e27482654ff",
+    "updated-document": "64d38ac853c3153645017ac687ab8c93ab37a652c1bbe8ee61e7c04ef0479139",
+    "updated-login": "af5ab02983939a28ea478f2f79b71cf65888b1a6713724723aacd169cf2c3056",
+    "visitor-created": "5ba1596db3a96a7a353f46a14ebcce5bf7cb7a435522403bf0930d0b84d260d6"
+  },
+  "serial": "null, ttyS0 getty masked",
+  "setup": "offline, no network adapter",
+  "sources": {
+    "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "9aa1f2af3a2422214406d5c9884aeffbd4226c310a8b804eba72295c26c2c871",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "personal/airootfs/etc/lightdm/lightdm.conf.d/50-nekoos.conf": "3620e1da037a2e4ee9de995ac5c429d2ad6c824ed9219615233b589804a924c7",
+    "personal/airootfs/etc/skel/.dmrc": "2cd67d1f30ecfb8f9e34ffc17b799e3c41934230c38a4f219c213c65893d9690",
+    "personal/airootfs/etc/skel/README-NekoOS.txt": "9e91cf14469c3c48203a9b2022d4b9eb9fc71af4690b81f38edc79346987d558",
+    "personal/airootfs/etc/systemd/system/lightdm.service.d/10-neko-seat.conf": "0ea4ae61a192b843b507685f7afb65d41f55af7a506b323bba1e2989fb601ab9",
+    "personal/airootfs/etc/systemd/system/neko-account.path": "ff03089e46bdd77fc670f1c0ebcc9cd7ef5019f5f527260214860465311205e5",
+    "personal/airootfs/etc/systemd/system/neko-account.service": "b0e0dc73fc85162438766a522f30bdaa4979c22e58b55be7ad8b5603661bf4e0",
+    "personal/airootfs/etc/systemd/system/neko-seat.service": "447a55730039f1d1a5c0859177251f26e1e1bbac6cdfa46c0f47dfe582554cef",
+    "personal/airootfs/etc/systemd/system/systemd-user-sessions.service.d/10-neko-seat.conf": "0ea4ae61a192b843b507685f7afb65d41f55af7a506b323bba1e2989fb601ab9",
+    "personal/airootfs/usr/local/lib/nekoos/greeter-focus.c": "30637522f0a0b0a9e3636c2932dfb6f43b8ca3e331d233a8e3a38ae4111e6f74",
+    "personal/airootfs/usr/share/doc/nekoos/desktop-overlay.md": "6cd7903c88bec59eb126047389813970ca1c8f6e10dc54e8eaad4a455bb0c75a",
+    "personal/airootfs/usr/share/nekoos/profile": "53d5fe75b5d743fd391b07e813c0fa617745983c1af5698fad4611a5ad855957",
+    "personal/seat.rs": "bff8ef5479ecdd161e102d8f6a2ad4e8c38862f0e35c75ca5b44362bee9a41b8",
+    "scripts/arch-build-root.sh": "4f96e91646f5977619e277d517b238f16a6370c1a5d6d243a961644316541994",
+    "scripts/arch-build.sh": "2155da1a86167cd9963a02874315fff184ee9e57fdc5558b7f7c220af8eb73bc",
+    "scripts/arch-profile.sh": "4c778d36e0cf004ed31759c0471dfd0b4c7b1cbbb4bb6c7dc47e3aaee26e3315",
+    "scripts/arch.sh": "cd545b6076b20cf3bac15ab032139a699874c5963ec5f48e155f40f172196cac",
+    "tools/arch_inventories.py": "9e7d1fd793cebc49ffbf94cf0a42fe77266e72d1a8e7bc3dc51299f1cc6bf570",
+    "tools/arch_personal.py": "f0db31dc4425707cb8586ec2a91e2873faf199e43b81d29dc17f5d1eb7cda9fb",
+    "tools/arch_personal_test.py": "c5046b292d8e5eb198f14746480dea686db93e4f72747367f277a38b5e06305c",
+    "tools/arch_personal_vm.py": "216839270e2818ab491f87eacda0d925b2d92ce0af3e2782fba98cb0a37d03a5",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_update.py": "8d89dd36c7ed09fed429a30f76d69fd92cb65e62b071bfd5fa31902cf759a464",
+    "tools/arch_vm.py": "e594aa00af7e34d96394dafb8c06b9cd2d06406fbf410683312d5b60ef407522"
+  },
+  "template": "ad69795ceedae023100099f4028849c5ec55105452cd03b40f5bf3428a57b882",
+  "upgrade": {
+    "activation": "uefi without user input",
+    "approval": "355dcc0839d2a8bfedcf841c0523c5e97c53a3809e6a0389176884ca28f68d82",
+    "changed_password": "refused stale root before login, returned to latest credentials and signed in",
+    "document": {
+      "edited": "d0c583c4de416226492843eb70a26b7128afc99f6bc1b3c99a07d25146e4df7c",
+      "initial": "9e91cf14469c3c48203a9b2022d4b9eb9fc71af4690b81f38edc79346987d558",
+      "returned": "b989b56b7b37743b2ffa77af50abfb8b9e7e66c5e7150e95c29d08bd5fe54209",
+      "updated": "b989b56b7b37743b2ffa77af50abfb8b9e7e66c5e7150e95c29d08bd5fe54209"
+    },
+    "failure": "lightdm.service masked on one boot of base, guest error GREETER",
+    "initial": {
+      "KERNEL": "7.2.7-arch1-1",
+      "PACKAGES": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33"
+    },
+    "recovery": "automatic return to updated generation, then manual return to base",
+    "returned": {
+      "KERNEL": "7.2.7-arch1-1",
+      "PACKAGES": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33"
+    },
+    "update_boots": [
+      "bios",
+      "uefi"
+    ],
+    "updated": {
+      "KERNEL": "7.2.7-arch1-1",
+      "PACKAGES": "03dfd0d8cde9d4b5c0ffe68462561773383d34fc45865b69679d392191a010e9"
+    }
+  }
+}

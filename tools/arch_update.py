@@ -506,7 +506,7 @@ class Manager:
         state['last_recovery'] = {'failed': failed, 'restored': restored, 'cause': cause,
                                  'time_utc': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
         self.save(state)
-        print('Новая версия не подтвердила рабочий стол. Возвращаю предыдущую систему; домашний диск сохраняется.', flush=True)
+        print('Не удалось подтвердить загрузку. Возвращаю предыдущую систему с текущей домашней папкой.', flush=True)
         return state
 
     def require_space(self, estimate=None):

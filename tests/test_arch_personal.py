@@ -17,6 +17,7 @@ import warnings
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_personal as personal
+import arch_personal_test as qa
 import arch_personal_vm as wire
 import arch_personal_window as gui
 import arch_update as update
@@ -274,7 +275,11 @@ class PersonalWindow(unittest.TestCase):
                 gui.inspect(root, 'test')
             for f in ('SHA256SUMS', 'system-template.img', 'snapshot.txt'):
                 (images / f).touch()
-            self.assertEqual(gui.inspect(root, 'test'), ('create', None))
+            packages = images / 'packages.lock'
+            packages.write_bytes(b'old')
+            self.assertEqual(gui.inspect(root, 'test'), ('build', None))
+            with patch.object(personal.inventories.base, 'BASE', vm.sha256_file(packages)):
+                self.assertEqual(gui.inspect(root, 'test'), ('create', None))
             folder = personal.destination(root, 'test')
             folder.mkdir(parents=True)
             with self.assertRaises(RuntimeError):
@@ -309,6 +314,35 @@ class PersonalWindow(unittest.TestCase):
 
 
 class GuestAgent(unittest.TestCase):
+    def test_only_the_triggered_credential_checkpoint_waits_for_the_seat(self):
+        import configparser
+
+        def unit(name):
+            settings = configparser.ConfigParser(interpolation=None)
+            settings.read_string((ROOT / 'personal/airootfs/etc/systemd/system' / name).read_text())
+            return settings
+
+        watch = unit('neko-account.path')
+        self.assertEqual(watch['Path']['PathChanged'], '/etc/shadow')
+        for key in ('After', 'Requires'):
+            self.assertNotIn('neko-seat.service', watch['Unit'].get(key, '').split())
+            self.assertIn('neko-account.path', unit('neko-seat.service')['Unit'][key].split())
+        save = unit('neko-account.service')['Unit']
+        self.assertIn('neko-seat.service', save['After'].split())
+        self.assertEqual(save['ConditionPathExists'], '/run/nekoos-account-ready')
+        self.assertIn('ACCOUNT_WATCH', wire.FAILURES)
+        self.assertIn('BOOT_ORDER', wire.FAILURES)
+
+    def test_a_black_screen_or_clock_does_not_confirm_a_painted_login(self):
+        prefix = b'P6\n640 480\n255\n'
+        black = bytes(640 * 480 * 3)
+        white = b'\xff' * len(black)
+        self.assertFalse(qa.painted_frame(prefix + black))
+        self.assertFalse(qa.painted_frame(prefix + white[:12000] + black[12000:]))
+        self.assertFalse(qa.painted_frame(prefix + white))
+        self.assertFalse(qa.painted_frame(prefix + black[:12000]))
+        self.assertTrue(qa.painted_frame(prefix + black[:460800] + white[460800:]))
+
     @unittest.skipUnless(shutil.which('rustc'), 'Rust compiler not installed')
     def test_guest_protocol_parsing_and_secret_handling(self):
         with tempfile.TemporaryDirectory() as work:

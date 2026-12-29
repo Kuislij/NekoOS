@@ -70,6 +70,11 @@ bash /usr/local/lib/nekoos/apps/build.sh
     "${clean[@]}" /usr/bin/cc -std=c17 -O2 -Wall -Wextra -Wformat=2 -Werror -fPIE -pie -Wl,-z,relro,-z,now \
         -fstack-protector-strong -D_FORTIFY_SOURCE=3 -o fit-windows fit-windows.c "${flags[@]}"
     chmod 0755 fit-windows
+    if [[ "$1" == --personal ]]; then
+        "${clean[@]}" /usr/bin/cc -std=c17 -O2 -Wall -Wextra -Wformat=2 -Werror -fPIE -pie -Wl,-z,relro,-z,now \
+            -fstack-protector-strong -D_FORTIFY_SOURCE=3 -o greeter-focus greeter-focus.c -lX11
+        chmod 0755 greeter-focus
+    fi
 )
 
 # Upstream grub-mkconfig reads /etc/default/grub, not grub.d drop-ins.
@@ -86,4 +91,7 @@ mv -fT /etc/os-release.neko-new /etc/os-release
 
 systemctl enable NetworkManager.service lightdm.service
 systemctl set-default graphical.target
+if [[ "$1" == --personal ]]; then
+    /usr/local/lib/nekoos/neko-seat --check-boot-order
+fi
 printf 'NEKO_ARCH_DESKTOP_CONFIGURED\n'

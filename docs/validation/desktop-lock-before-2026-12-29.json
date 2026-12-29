@@ -1,0 +1,12 @@
+{
+  "guest": "ordinary development QEMU, offline",
+  "request": "xflock4",
+  "template": "3dab993dfef6586affea1543d29f2c1484143372f27c6348787ebd29815b150e",
+  "observed": [
+    "NEKO_LOCK_ACTION 1",
+    "NEKO_LOCK_SERVICE 0",
+    "NEKO_LOCK_OWNER 0",
+    "NEKO_LOCK_STATE "
+  ],
+  "screenshot": "43056b276177be5975c883052da3d81534c95d45fe9c955757b056ba2d4ba52f"
+}

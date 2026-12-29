@@ -26,7 +26,7 @@ git status --short --branch
 git log -5 --oneline
 gh issue list --repo Kuislij/NekoOS --state open --limit 100 --json number,title,labels,milestone
 gh issue view 73 --repo Kuislij/NekoOS
-gh issue view 38 --repo Kuislij/NekoOS --comments
+gh issue view 78 --repo Kuislij/NekoOS --comments
 wsl -d Ubuntu -u neko --cd /home/neko/src/NekoOS -- git status --short --branch
 ```
 
@@ -91,6 +91,19 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 [известные ограничения](managed-updates.md#известные-ограничения).
 
 ## Точка продолжения после проверок 29 декабря 2026
+
+В [№38](personal-profile.md) личный пользователь создаётся в отдельной VM.
+Прогон `bash os arch personal test` проверяет роли, фокус и отрисовку
+формы входа, полное обновление, возврат, смену пароля и документы.
+Команда `bash os arch personal test-window` проверяет окно на отдельном
+дисплее. [Цикл запуска служб](validation-personal-2026-12-29.md)
+мог проявиться лишь при шестой загрузке. Проверяйте и сообщения systemd,
+и код возврата. Старые профили сохраняют собственные файлы служб.
+
+Далее в [№78](https://github.com/Kuislij/NekoOS/issues/78) запустите
+`bash os arch measure session --tag session-files --pairs 5 --experiment immediate`
+без других сборок и VM. В [методике](performance.md) разделены
+контрольный профиль и испытание отмены двухсекундной задержки.
 
 Работа над [№25](https://github.com/Kuislij/NekoOS/issues/25) и
 [№21](https://github.com/Kuislij/NekoOS/issues/21) завершена для двух источников.

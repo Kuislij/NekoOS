@@ -162,8 +162,12 @@ MSI, дополнительная DLL, прерывания, ремонт и о�
 Физический ввод при разных масштабах Windows требуется проверить отдельно.
 В [№39](docs/desktop-settings.md) проверены виртуальные выходы, проводное
 соединение и сохранение настроек после обновления и возврата (`test-settings`).
-Продолжайте [№38](https://github.com/Kuislij/NekoOS/issues/38) с личного входа.
+В [№38](docs/validation-personal-2026-12-29.md) проверены личная VM,
+возврат к отрисованной форме входа и отказ копии с прежним паролем.
+Для [личной VM](docs/personal-profile.md) используйте `bash os arch personal`.
 Не переносите демонстрационные пароли и автоматическую консоль в личный профиль.
+Продолжайте [№78](https://github.com/Kuislij/NekoOS/issues/78) с замеров
+входа и рабочего стола через `bash os arch measure session`.
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client`, `bash os arch test-archives` и

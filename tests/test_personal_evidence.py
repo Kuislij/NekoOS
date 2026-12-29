@@ -36,8 +36,31 @@ class PersonalEvidence(unittest.TestCase):
                      'recovered', 'returned-document', 'changed-desktop'):
             self.assertEqual(screenshot(step), system['screenshots'][step])
 
+    def test_a_focused_form_was_painted_when_returning_from_a_missing_greeter(self):
+        data = report('lock')
+        window = report('lock-window')
+        order = report('order')
+        self.assertEqual((data['result'], window['result']), ('passed', 'passed'))
+        self.assertEqual(window['template'], data['template'])
+        self.assertEqual(data['template'], order['fixed_template'])
+        self.assertLessEqual(data['sources'].items(), window['sources'].items())
+        for path, digest in order['inputs_sha256'].items():
+            if not path.startswith('tests/'):
+                self.assertEqual(data['sources'][path], digest)
+        self.assertTrue(window['public_account_rejected'] and window['password_mismatch_rejected'])
+        self.assertEqual(data['painted'], ['visitor-created', 'standard-login', 'owner-created', 'admin-login',
+                                           'unattended', 'updated-login', 'recovered', 'returned-login',
+                                           'password-login', 'stale-password-refused', 'changed-login'])
+        for stage in ('owner-created', 'unattended', 'recovered', 'returned-document',
+                      'stale-password-refused', 'changed-desktop'):
+            self.assertEqual(screenshot('lock-' + stage), data['screenshots'][stage])
+
     def test_account_roles_and_update_history(self):
-        data = report('profile')
+        for name in ('profile', 'lock'):
+            with self.subTest(name=name):
+                self.check_update(report(name))
+
+    def check_update(self, data):
         self.assertEqual((data['root'], data['demo'], data['serial']), ('locked', 'absent', 'null, ttyS0 getty masked'))
         self.assertEqual([(a['role'], a['locale'], a['sudo']) for a in data['accounts']],
                          [('standard', 'en_US.UTF-8', False), ('admin', 'ru_RU.UTF-8', True)])

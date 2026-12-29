@@ -19,6 +19,24 @@ TESTING = apps.TESTING_SNAPSHOT
 INVENTORIES = {
     base.SNAPSHOT: {
         (): base.BASE,
+        ('ristretto',): 'f9896a33670af85845cf11e5be21948abdba26a54b7df4ee907577edc48468bf',
+        ('librewolf',): '6df32ec654b3a7a12b93b5fd174b8c8748ad8cf06c7613ddf00001cd71ff6beb',
+        ('librewolf', 'ristretto'): '33f31599a94b73f36090a91e0cd93f592b9957340a8a2ee8611618a41e04f8ac',
+    },
+    TESTING: {
+        (): '03dfd0d8cde9d4b5c0ffe68462561773383d34fc45865b69679d392191a010e9',
+        ('ristretto',): '0c39e565111fbe2742752ad445d270c3b4787195f34fe1637040fe6f07c59aba',
+        ('librewolf',): '9243cb8ba63e3e959088c2bc290019c1aec60deb84c7624c507bf6ad87ea71e6',
+        ('librewolf', 'ristretto'): 'daa4d214f19e62aff76ddf56589baea11b0f193432de3f769aaa15bd8dbad34b',
+        ('flatpak',): '07039ac7c624e2de803cdb58f85a46a809d691d329fe6797e9e7f1f0bafc7551',
+        ('flatpak', 'ristretto'): '26aab72a1be52ae7277f14c06dfb6fe20dacb5ad0c2975e1ce992f76f4fc97d5',
+        ('flatpak', 'librewolf'): 'e298be5939eb9ec7b902b09c36d21bdd65cc1fd9f574e2e5410e6de5006e4f71',
+        ('flatpak', 'librewolf', 'ristretto'): '70111baacdd72f73cca71d7bb6bc88bb3e1dc3ac5587525e1c5bd273623e609f',
+    },
+}
+BEFORE_LOCK = {
+    base.SNAPSHOT: {
+        (): base.BEFORE_LOCK,
         ('ristretto',): 'b871df4b605cf52685667857ae8a54372d06ed6e71726ee061da46a856376881',
         ('librewolf',): '794d1afb7b5f7c62ec73478075df26cc6ccf9e94a8d82ba9333871ccd866730d',
         ('librewolf', 'ristretto'): '5ce7d2d56d486d46cf9dc8e6839cd49731fc5ecf2856e66d33b3efd27f66255b',
@@ -91,13 +109,15 @@ OLDER_DEPS = (
     'libgirepository libimagequant libmalcontent libmatio libpipewire libraw libvips libxmlb '
     'onetbb openexr openjph orc ostree pipewire python-gobject xdg-dbus-proxy '
     'xdg-desktop-portal xdg-desktop-portal-gtk xdg-utils').split()
-SUPPORT_DEPS = sorted(set(OLDER_DEPS) - {
+AUDIO_DEPS = sorted(set(OLDER_DEPS) - {
     'graphene', 'gst-plugins-base-libs', 'gstreamer', 'libpipewire', 'orc', 'pipewire',
     'xdg-desktop-portal', 'xdg-desktop-portal-gtk',
 })
-SUPPORT_DOWNLOAD = 21575113
-SUPPORT_SIZE = 105694740
-SUPPORT_SELECTION = 'cb6b24575a51ae659cd2a9aa765d072e66719794435e918783990a60d34f1c7f'
+SUPPORT_DEPS = sorted(set(AUDIO_DEPS) - {'gobject-introspection-runtime', 'libgirepository', 'python-gobject'})
+SUPPORT_DOWNLOAD = 21060667
+SUPPORT_SIZE = 102369164
+SUPPORT_SELECTION = 'db87026b09ac7898388fd34251687cf145df83fb420988b90dee6fc76df7928e'
+AUDIO_SELECTION = 'cb6b24575a51ae659cd2a9aa765d072e66719794435e918783990a60d34f1c7f'
 OLDER_SELECTION = 'cd44e26de01044c5004cae4c4c9a00c7917ba2a743c9ff041cf3b6ea945de3fa'
 OPERATIONS = ('install', 'remove', 'update')
 PORT = 'org.nekoos.update.1'
@@ -150,7 +170,7 @@ def send_request(reviewed):
 
 def match_inventory(record):
     snapshot = base.SNAPSHOT if record['snapshot'] == 'imported' else record['snapshot']
-    for family in (INVENTORIES, BEFORE_AUDIO, BEFORE_ARCHIVES):
+    for family in (INVENTORIES, BEFORE_LOCK, BEFORE_AUDIO, BEFORE_ARCHIVES):
         for installed, packages in family.get(snapshot, {}).items():
             if record['facts']['PACKAGES'] == packages:
                 return snapshot, set(installed), family
@@ -164,7 +184,7 @@ def current(record):
 
 def system_plan(family):
     """System package changes depend on what the imported root already contains."""
-    if family is INVENTORIES:
+    if family is INVENTORIES or family is BEFORE_LOCK:
         return SYSTEM_UPDATES, SYSTEM_DOWNLOAD
     if family is BEFORE_AUDIO or family is BEFORE_ARCHIVES:
         return OLDER_UPDATES, 165021147
@@ -172,9 +192,11 @@ def system_plan(family):
 
 
 def support_plan(family):
-    """The desktop already supplies eight dependencies on new audio images."""
+    """Pin each supported root's missing packages, sizes and exact archive selection."""
     if family is INVENTORIES:
         return SUPPORT_DEPS, SUPPORT_DOWNLOAD, SUPPORT_SIZE, SUPPORT_SELECTION
+    if family is BEFORE_LOCK:
+        return AUDIO_DEPS, 21575113, 105694740, AUDIO_SELECTION
     if family is BEFORE_AUDIO or family is BEFORE_ARCHIVES:
         return OLDER_DEPS, 29247539, 143989387, OLDER_SELECTION
     raise RuntimeError('Неизвестный состав исходной системы.')
