@@ -52,6 +52,22 @@ class SpaceTests(unittest.TestCase):
                 self.assertEqual(sizes[kind][0], 2**power)
                 self.assertLess(sizes[kind][1], sizes[kind][0])
 
+    def test_preview_overlays_media_and_test_homes_are_distinguished(self):
+        self.sparse('build/wp-1234567a/system.qcow2', 2**21)
+        self.sparse('build/wp-1234567a/trust/test.img', 2**19)
+        self.sparse('build/wu-1234567b/profiles.img', 2**22)
+        self.sparse('build/wu-1234567b/candidate/system.qcow2', 2**20)
+        self.sparse('build/wu-1234567b/restored/data.qcow2', 2**18)
+        self.sparse('build/wu-1234567b/old/packages/test.img', 2**16)
+        self.sparse('build/wu-1234567b/user/data.qcow2', 2**28)
+        self.sparse('build/wu-1234567b/new/stage/user.img', 2**28)
+        self.sparse('build/wp-1234567a/old/packages/user.img', 2**28)
+        sizes, _, errors = space.snapshot(self.root)
+        self.assertEqual(errors, 0)
+        self.assertEqual(sizes['system'][0], 2**21 + 2**20)
+        self.assertEqual(sizes['home'][0], 2**22 + 2**18)
+        self.assertEqual(sizes['other_disks'][0], 2**19 + 2**16)
+
     def test_profiles_links_and_non_qa_paths_are_ignored(self):
         other = self.sparse('out/arch/managed/home.img', 2**27)
         self.sparse('out/arch/personal/gen-a.qcow2', 2**24)
@@ -139,9 +155,27 @@ for drive in ['F:', 'C:']:
             proc.returncode = 0
             summary = logs / 'arch-cache-summary.json'
             summary.write_bytes(b'{"result":"passed"}\n')
+            with self.assertRaisesRegex(RuntimeError, 'fresh'):
+                measure.peak(self.root, 'test-cache', 'reused')
+            for label, payload in [('running', b'{"result":"running"}'), ('broken', b'[]'),
+                                   ('invalid', b'{"result":"failed","result":"passed"}')]:
+                proc.wait.side_effect = lambda **kw: summary.write_bytes(payload)
+                with self.assertRaisesRegex(RuntimeError, 'fresh'):
+                    measure.peak(self.root, 'test-cache', label)
+                record = vm.read_json(logs / f'arch-peak-test-cache-{label}.json')
+                self.assertEqual(record['result'], 'unverified')
+                self.assertNotIn('guest_summary_sha256', record)
+            proc.wait.side_effect = lambda **kw: summary.write_bytes(b'{"result":"passed","fresh":true}')
             self.assertEqual(measure.peak(self.root, 'test-cache', 'two'), 0)
             self.assertEqual(vm.read_json(logs / 'arch-peak-test-cache-two.json')['guest_summary_sha256'],
                              vm.sha256_file(summary))
+
+    def test_guest_receipt_cannot_change_between_read_and_hash(self):
+        path = self.root / 'guest.json'
+        path.write_text('{"result":"passed"}')
+        with patch.object(measure, 'report_stamp', side_effect=[(1, 2, 19, 3, 4), (1, 6, 19, 3, 4)]):
+            with self.assertRaisesRegex(RuntimeError, 'changed'):
+                measure.fresh_summary(path, None)
 
     def test_extended_run_has_a_unique_name_and_never_resurrects_restarted_disk_stats(self):
         with patch.object(measure, 'counters', side_effect=[(200, 10), (310, 260), (140, 230), (141, 800)]), \

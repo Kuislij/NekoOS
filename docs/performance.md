@@ -318,6 +318,36 @@ bash os arch measure peak-report --check-sources \
 `bash os arch measure peak test-windows-update --timeline games` использует
 именно эти каталоги.
 
+Для [компонента Windows](windows-preview.md) есть три замера. Положите
+два проверенных комплекта с `build.json` в `build/windows-preview-01` и
+`build/windows-preview-02`, игры в `build/lantern-01`, файлы №83 в
+`build/local-01`. Для №83 нужен также `wixl`. Два первых сценария
+используют одно имя гостевого отчёта. Сохраните первый результат перед
+запуском второго в отдельный файл.
+
+```bash
+bash os arch measure peak test-windows-preview --timeline games
+bash os arch measure peak-report --check-sources build/logs/arch-peak-test-windows-preview-games.json \
+  --guest build/logs/arch-windows-preview-summary.json
+cp -n build/logs/arch-windows-preview-summary.json build/logs/preview-games.json
+cmp build/logs/arch-windows-preview-summary.json build/logs/preview-games.json
+bash os arch measure peak test-windows-preview-local --timeline files
+bash os arch measure peak-report --check-sources build/logs/arch-peak-test-windows-preview-local-files.json \
+  --guest build/logs/arch-windows-preview-summary.json
+bash os arch measure peak test-windows-preview-upgrade --timeline pair
+bash os arch measure peak-report --check-sources build/logs/arch-peak-test-windows-preview-upgrade-pair.json \
+  --guest build/logs/arch-preview-upgrade-summary.json
+```
+
+При установке снимаются девять показаний за две загрузки, включая
+состояние после копирования пакетов, установки, повторного включения и
+удаления. Для смены версии сохраняются пары показаний в `records`.
+В конце первой загрузки тест переносит весь профиль на отдельную
+файловую систему. Дальнейшие замеры различают системный диск и HOME.
+Группа `home` в ряду хоста учитывает тестовый образ и его копии с
+изменениями. Значение логического размера учитывает каждый файл,
+включая его разреженные области.
+
 Время в миллисекундах от старта задания можно получить, вычтя
 `execution_start_unix_ms` из `observed_unix_ms`. Часы хоста при этом
 должны идти без скачков. Поле `shared_volume` отмечает общий раздел
@@ -337,9 +367,12 @@ bash os arch measure peak-report --check-sources \
   build/logs/arch-peak-test-cache-retry.json --guest build/logs/arch-cache-summary.json
 ```
 
-Для успешных `test-apps`, `test-cache`, `test-update`, `test-windows-update`
-и двух вариантов `iso-test` новый замер с `--timeline` запоминает SHA-256
-гостевого отчёта. Команда с `--guest` сверяет одну пару файлов, время и
+Для успешных `test-apps`, `test-cache`, `test-update`, `test-windows-update`,
+трёх вариантов `test-windows-preview` и двух вариантов `iso-test` замер
+с `--timeline` запоминает SHA-256 гостевого отчёта. Если команда завершилась
+с кодом 0, но отчёт остался от предыдущей попытки, изменился во время чтения
+или не содержит `result=passed`, измеритель запишет `unverified` и завершится
+с ошибкой. Команда с `--guest` сверяет одну пару файлов, время и
 порядок наблюдений. Она остановится при замене отчёта, скачке часов за
 границу опыта или уменьшении накопленного счётчика в пределах одной
 загрузки. В первой точке каждой загрузки приращение записи неизвестно.

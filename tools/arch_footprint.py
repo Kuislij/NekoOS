@@ -15,10 +15,11 @@ import time
 # Include both sides of the atomic publication, but never scan mounted
 # guest rootfs trees, developer home directories or the contents of disks.
 PUBLISHED = re.compile(r'(?:images|iso|\.(?:images|iso)-(?:new|old|previous)\.[a-zA-Z0-9]{8})')
-TEMP = re.compile(r'(?:app|ma|ws|k|p|dsk|qa|win-review|win-compare|live-test|boot|center|flatpak)-[a-z0-9_]{8}')
+TEMP = re.compile(r'(?:app|ma|ws|k|p|dsk|qa|wp|wu|win-review|win-compare|live-test|boot|center|flatpak)-[a-z0-9_]{8}')
 LOGS = re.compile(
     r'arch-(?:apps-(?:bios|retry|uefi)|iso-test-(?:bios|uefi)(?:-(?:usb|cd))?|'
     r'windows-update-(?:baseline|damaged|candidate|restored)|'
+    r'windows-preview-(?:bios|uefi)|preview-upgrade-(?:baseline|interrupted|damaged|candidate|restored)|'
     r'update-(?:init(?:-verify)?|data-(?:before|after)|prepare(?:-(?:primary-down|offline|'
     r'wrong-pin|archives-down|interrupt|normal|cache-(?:cold|cut|retry)|'
     r'package-(?:valid|bad-(?:primary|secondary|packages)|wrong-signature|missing-signature|'
@@ -106,6 +107,8 @@ def group_for(parts):
     if a == 'out' and b == 'arch' and len(parts) == 4:
         return 'iso' if 'iso' in parts[2] else 'templates'
     if a == 'build' and parts[-2] != 'logs' and any(TEMP.fullmatch(part) for part in parts[1:3]):
+        if b.startswith('wu-') and parts[-1] in ('profiles.img', 'data.qcow2'):
+            return 'home'
         return disk_kind(parts[-1])
 
 
@@ -129,6 +132,15 @@ def descend(parts):
         return False
     if b.startswith('win-review-') and len(parts) == 3:
         return parts[2] in ('baseline', 'damaged', 'candidate', 'restored')
+    if b.startswith(('wu-', 'wp-')):
+        rest = parts[2:]
+        if b.startswith('wu-'):
+            if len(rest) == 1:
+                return rest[0] in ('baseline', 'interrupted', 'damaged', 'candidate', 'restored', 'old', 'new')
+            if rest[0] not in ('old', 'new'):
+                return False
+            rest = rest[1:]
+        return rest in (('trust',), ('packages',))
     return parts[2:] in (('build',), ('build', 'logs'), ('out',), ('out', 'arch'), ('out', 'arch', 'managed'))
 
 

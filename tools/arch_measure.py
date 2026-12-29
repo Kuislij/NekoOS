@@ -3,6 +3,7 @@
 import argparse
 import base64
 import datetime
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,8 @@ import time
 import arch_vm as vm
 
 ROOT = Path(__file__).resolve().parents[1]
+PREVIEW = ['test-windows-preview', '--package', 'build/windows-preview-02']
+GAMES = ['--games', 'build/lantern-01']
 JOBS = {
     'build': ['build'],
     'reuse': ['build', '--reuse'],
@@ -37,12 +40,19 @@ JOBS = {
     'test-flatpak': ['update', 'test-flatpak', '--timeout', '2700'],
     'test-windows-update': ['test-windows-update', '--kit', 'build/probes-01', '--games', 'build/lantern-01',
                             '--timeout', '1500', '--require-kvm'],
+    'test-windows-preview': [*PREVIEW, *GAMES, '--timeout', '1200'],
+    'test-windows-preview-local': [*PREVIEW, '--local', 'build/local-01', '--timeout', '1800'],
+    'test-windows-preview-upgrade': [*PREVIEW, *GAMES, '--upgrade-from', 'build/windows-preview-01',
+                                     '--timeout', '1500'],
 }
 GUEST_SUMMARIES = {
     'test-apps': 'arch-apps-test-summary.json',
     'test-cache': 'arch-cache-summary.json',
     'test-update': 'arch-update-test-summary.json',
     'test-windows-update': 'arch-windows-update-summary.json',
+    'test-windows-preview': 'arch-windows-preview-summary.json',
+    'test-windows-preview-local': 'arch-windows-preview-summary.json',
+    'test-windows-preview-upgrade': 'arch-preview-upgrade-summary.json',
     'iso-test': 'arch-iso-test-summary.json',
     'iso-test-disks': 'arch-iso-test-summary.json',
 }
@@ -343,8 +353,23 @@ def report_stamp(path):
     return meta.st_dev, meta.st_ino, meta.st_size, meta.st_mtime_ns, meta.st_ctime_ns
 
 
+def fresh_summary(report, old):
+    """Bind the bytes we checked, never a result left by an earlier boot."""
+    current = report_stamp(report)
+    if not current or current == old or current[2] > 16 * 1024**2:
+        raise RuntimeError('No fresh test result')
+    raw = vm.read_regular(report)
+    receipt = vm.parse_json(raw, report.name)
+    if not isinstance(receipt, dict) or receipt.get('result') != 'passed':
+        raise RuntimeError('No successful test result')
+    if report_stamp(report) != current:
+        raise RuntimeError('Test result changed during measurement')
+    return hashlib.sha256(raw).hexdigest()
+
+
 def measure_job(root, cmd, result, target, trace=None):
-    outcome = SCENARIO_SUMMARIES.get(result['job']) if trace else None
+    job = result.get('job') if trace else None
+    outcome = SCENARIO_SUMMARIES.get(job) or GUEST_SUMMARIES.get(job)
     if outcome:
         report = target.parent / outcome
         old = report_stamp(report)
@@ -394,20 +419,17 @@ def measure_job(root, cmd, result, target, trace=None):
         'columns': ['elapsed_ms', 'received_bytes', 'sent_bytes'],
         'received_bytes': traffic[-1][1], 'sent_bytes': traffic[-1][2], 'samples': traffic,
     }
-    if trace and process.returncode == 0 and result['job'] in GUEST_SUMMARIES:
-        # A later run can replace the fixed-name summary. Bind these bytes
-        # while the tagged measurement still holds the measurement lock.
-        summary = target.parent / GUEST_SUMMARIES[result['job']]
-        result['guest_summary_sha256'] = vm.sha256_file(summary)
     if outcome and process.returncode == 0:
-        # These tests produce application or storage assertions, not a series
-        # of in-guest block counters. Never substitute a previous test's file.
-        current = report_stamp(report)
-        if not current or current == old or vm.read_json(report).get('result') != 'passed':
-            raise RuntimeError('No fresh scenario result')
-        result['scenario_sha256'] = vm.sha256_file(report)
-        if report_stamp(report) != current:
-            raise RuntimeError('Scenario result changed during measurement')
+        # A later run can replace the fixed-name summary. Retain the failed
+        # measurement for diagnosis, but never mark it as passed or running.
+        key = 'guest_summary_sha256' if job in GUEST_SUMMARIES else 'scenario_sha256'
+        try:
+            result[key] = fresh_summary(report, old)
+        except (OSError, RuntimeError, ValueError, RecursionError) as error:
+            result['result'] = 'unverified'
+            with vm.open_guarded_log(target) as out:
+                out.write((json.dumps(result, ensure_ascii=False) + '\n').encode())
+            raise RuntimeError('No fresh successful result for ' + job) from error
     with vm.open_guarded_log(target) as out:
         out.write((json.dumps(result, ensure_ascii=False) + '\n').encode())
     print(f"Отчёт {target.name} · время {result['duration_ms'] / 1000:g} с · "

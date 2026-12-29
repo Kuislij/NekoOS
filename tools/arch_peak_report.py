@@ -9,6 +9,7 @@ from arch_report import replay, require, same, verify_blob
 INPUTS = ('tools/arch_measure.py', 'tools/arch_footprint.py')
 LIVE = ('bios-cd', 'uefi-cd', 'bios-usb', 'uefi-usb')
 REVIEW = ('baseline', 'damaged', 'candidate', 'restored')
+PREVIEW_UPGRADE = ('baseline', 'interrupted', 'damaged', 'candidate', 'restored')
 
 
 def guest_boots(job):
@@ -17,6 +18,11 @@ def guest_boots(job):
         return [(mode + '-desktop', mode + '-end') for mode in LIVE]
     if job == 'test-windows-update':
         return [(stage + '-before', stage + '-after') for stage in REVIEW]
+    if job == 'test-windows-preview-upgrade':
+        return [(stage + '-before', stage + '-after') for stage in PREVIEW_UPGRADE]
+    if job in ('test-windows-preview', 'test-windows-preview-local'):
+        return [('bios-desktop', 'bios-media', 'bios-installed', 'bios-used'),
+                ('uefi-desktop', 'uefi-used', 'uefi-removed', 'uefi-reinstalled', 'uefi-final')]
     if job == 'test-cache':
         return [('cold-before',), ('cut-before',), ('retry-before', 'retry-after')]
     if job == 'test-update':
@@ -35,7 +41,12 @@ def guest_points(data, host):
     job = host['job']
     boots = guest_boots(job)
     require(data['result'] == 'passed', 'Нужен успешный гостевой сценарий')
-    if job == 'test-windows-update':
+    if job == 'test-windows-preview-upgrade':
+        records = data['records']
+        require(set(records) == set(PREVIEW_UPGRADE) and all(len(row['guest_storage']) == 2 for row in records.values()),
+                'Неполная проверка обновления компонента')
+        samples = [s for name in PREVIEW_UPGRADE for s in records[name]['guest_storage']]
+    elif job == 'test-windows-update':
         events = data['events']
         require([e['stage'] for e in events] == list(REVIEW)
                 and len({e['boot'] for e in events}) == len(REVIEW)
@@ -48,6 +59,9 @@ def guest_points(data, host):
                 'Гостевой отчёт от другого режима Live')
     if job == 'test-apps':
         require(data['installed_client'] is True, 'Нужен предустановленный клиент')
+    if job in ('test-windows-preview', 'test-windows-preview-local'):
+        require(('local' in data) == job.endswith('-local') and ('games' in data) != job.endswith('-local'),
+                'Другой сценарий Windows')
     require([s['stage'] for s in samples] == [stage for boot in boots for stage in boot],
             'Пропущена или переставлена контрольная точка')
     start = host['execution_start_unix_ms']
@@ -64,6 +78,9 @@ def guest_points(data, host):
             require(previous_ms <= elapsed <= host['duration_ms'], 'Время гостя не совпадает с заданием')
             previous_ms = elapsed
             shared = row['shared_volume']
+            if job.startswith('test-windows-preview'):
+                require(shared is (job != 'test-windows-preview-upgrade' or stage.startswith('baseline-')),
+                        'Неверное расположение профилей Windows')
             require(type(shared) is bool and (not shared or row['root_bytes'] == row['home_bytes'])
                     and not (shared and job == 'test-update') and all(row[name + '_bytes'] > 0 and
                     row[name + '_bytes'] >= row[name + '_free_bytes'] for name in ('root', 'home')),
@@ -177,6 +194,18 @@ def attach_guest(host, path):
     require(digest, 'Укажите один замер с сохранённой суммой гостевого отчёта')
     def validate_summary(data):
         points = guest_points(data, host)
+        if host['job'].startswith('test-windows-preview'):
+            if host['job'] == 'test-windows-preview-upgrade':
+                import windows_preview_upgrade_report as policy
+                components = list(data['components'].values())
+            else:
+                import windows_preview_report as policy
+                components = [data['component']]
+            policy.summary(data)
+            if host['checked_git']:
+                for hashes in [data['inputs'], *(row['inputs'] for row in components)]:
+                    for name, value in hashes.items():
+                        verify_blob(host['commit'], name, value)
         if host['job'] == 'iso-test-disks':
             import arch_live_report
             points['live'] = arch_live_report.validate(data)

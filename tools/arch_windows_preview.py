@@ -507,7 +507,7 @@ def run(folder, timeout, games=None, samples=None):
     previews = vm.safe_directory(root / 'out/previews', create=True)
     summary = logs / 'arch-windows-preview-summary.json'
     data = dict(schema=2, suite='windows-preview', inputs=sources(root), images=hashes, result='incomplete',
-                offline=True, acceleration=vm.acceleration()[1], boots=[], checks=[], captures={})
+                offline=True, acceleration=vm.acceleration()[1], boots=[], checks=[], captures={}, guest_storage=[])
 
     def save():
         with vm.open_guarded_log(summary) as log:
@@ -550,6 +550,9 @@ def run(folder, timeout, games=None, samples=None):
                 guest.wait_for_shell()
                 guest.qmp = vm.QMP(socket)
 
+                def sample(name):
+                    data['guest_storage'].append(vm.guest_storage(guest, label + '-' + name))
+
                 def step(name, script, *, shot=False):
                     print('NEKO_PREVIEW_START', name, flush=True)
                     guest.check(script, 'NEKO_PREVIEW_CHECK_' + name.upper())
@@ -563,14 +566,17 @@ def run(folder, timeout, games=None, samples=None):
 
                 try:
                     step('desktop-' + label, vm.DESKTOP_CHECK)
+                    sample('desktop')
                     if label == 'bios':
                         step('media', MOUNT.replace('@ANCHOR@', key).replace('@PACKAGE@', digest)
                              .replace('@BASE@', bundle.BASE))
+                        sample('media')
                         step('denials', env + DENIALS.replace('@APP@', bundle.build.PKG))
                         step('low-space', env + SPACE)
                         step('cancel', env + CANCEL, shot=True)
                         step('confirm', env + CONFIRM, shot=True)
                         step('install', env + INSTALL, shot=True)
+                        sample('installed')
                         step('associate', env + ASSOCIATE)
                         step('profiles', env + PROFILES)
                         if samples:
@@ -580,6 +586,7 @@ def run(folder, timeout, games=None, samples=None):
                         if games:
                             play(guest, 'play', previews, data)
                             save()
+                        sample('used')
                     else:
                         step('reopen', env + REOPEN, shot=True)
                         if samples or games:
@@ -591,12 +598,15 @@ def run(folder, timeout, games=None, samples=None):
                             else:
                                 play(guest, 'resume', previews, data)
                             step('centre', env + 'open_panel включено')
+                        sample('used')
                         step('user-choice', env + EARLIER)
                         step('remove', env + REMOVE)
                         step('user-restored', env + LATER)
+                        sample('removed')
                         if games:
                             play(guest, 'after-removal', previews, data)
                         step('reinstall', env + ENABLE_AGAIN, shot=True)
+                        sample('reinstalled')
                         if games:
                             step('second-close', env + 'close_panel')
                             play(guest, 'again', previews, data)
@@ -609,6 +619,7 @@ def run(folder, timeout, games=None, samples=None):
                         if games:
                             play(guest, 'final', previews, data)
                             verify_games(data)
+                        sample('final')
                     guest.poweroff()
                 except Exception:
                     if guest.process.poll() is None:

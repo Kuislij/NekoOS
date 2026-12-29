@@ -370,6 +370,7 @@ def boot(stage, disks, devices, data, logs, target, timeout):
 
         try:
             step('desktop', vm.DESKTOP_CHECK)
+            record['guest_storage'] = [vm.guest_storage(guest, stage + '-before')]
             if baseline:
                 step('media', preview.MOUNT)
                 step('cancel', original + preview.CANCEL)
@@ -378,6 +379,8 @@ def boot(stage, disks, devices, data, logs, target, timeout):
                 step('associate', original + preview.ASSOCIATE)
                 preview.play(guest, 'play', target, record, prefix=PREFIX)
                 inspect('baseline')
+                # Import the test home only after both readings on the original device.
+                record['guest_storage'].append(vm.guest_storage(guest, stage + '-after'))
             seed = IMPORT_HOME if baseline else ''
             step('data', MOUNT_DATA.replace('@DEV@', 'vdb' if restored else 'vdd')
                  .replace('@SECTORS@', str(2048 * DATA_MIB)).replace('@SEED@', seed))
@@ -396,6 +399,7 @@ def boot(stage, disks, devices, data, logs, target, timeout):
                 step('approve', upgrade + APPROVE)
                 if stage == 'interrupted':
                     step('interrupted', upgrade + INTERRUPT)
+                    record['guest_storage'].append(vm.guest_storage(guest, stage + '-after'))
                     guest.qmp.execute('quit')
                     require(guest.process.wait(timeout=15) == 0 and 'Power down' not in guest.content(),
                             'Unexpected shutdown at the interruption checkpoint')
@@ -407,6 +411,8 @@ def boot(stage, disks, devices, data, logs, target, timeout):
                 inspect('after')
                 if stage == 'candidate':
                     inspect('resume', 'resume')
+            if not baseline:
+                record['guest_storage'].append(vm.guest_storage(guest, stage + '-after'))
             guest.poweroff()
             record['shutdown'] = 'clean'
         except Exception:
