@@ -154,9 +154,15 @@ int main(int argc, char **argv) {
         return neko_frame(argv[2], argv[3], argv[4]);
     gtk_init(NULL, NULL);
     if (getuid() != 0 && getuid() == geteuid() &&
+        g_file_test("/usr/local/share/nekoos/windows-qa/local-enabled", G_FILE_TEST_IS_REGULAR)) {
+        if (argc == 3 && !strcmp(argv[1], "--local")) return neko_folder(NULL, argv[2], TRUE);
+        if (argc == 2 && g_path_is_absolute(argv[1])) return neko_folder(argv[1], NULL, TRUE);
+        return message("Откройте один локальный файл или ярлык программы.");
+    }
+    if (getuid() != 0 && getuid() == geteuid() &&
         g_file_test("/usr/local/share/nekoos/windows-qa/games-enabled", G_FILE_TEST_IS_REGULAR)) {
-        if (argc == 3 && !strcmp(argv[1], "--game")) return neko_game(NULL, argv[2]);
-        if (argc == 2 && g_path_is_absolute(argv[1])) return neko_game(argv[1], NULL);
+        if (argc == 3 && !strcmp(argv[1], "--game")) return neko_folder(NULL, argv[2], FALSE);
+        if (argc == 2 && g_path_is_absolute(argv[1])) return neko_folder(argv[1], NULL, FALSE);
     }
     if (argc != 2 || getuid() == 0 || getuid() != geteuid())
         return message("Откройте один локальный файл от обычного пользователя.");

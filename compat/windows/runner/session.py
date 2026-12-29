@@ -56,7 +56,17 @@ def presentation(temp, phase):
 def run(phase, app, version, supervisor, guard):
     boundary.require(os.getuid() == os.geteuid() != 0, 'Expected a desktop user')
     game = phase in ('installer', 'game')
-    if game:
+    local = phase in ('local-app', 'local-setup', 'local-msi')
+    if local:
+        flag = Path(__file__).with_name('local-enabled')
+        extension = '.msi' if phase == 'local-msi' else '.exe'
+        boundary.require(flag.is_file() and not flag.is_symlink() and flag.stat().st_uid == 0
+                         and not flag.stat().st_mode & 0o022
+                         and flag.read_bytes() == b'NekoOS offline local application test 1\n'
+                         and version == '1' and Path(app).name == app and app.lower().endswith(extension)
+                         and '\\' not in app and ':' not in app, 'Unknown offline application session')
+        folder = Path.home() / '.local/share/nekoos/qa-local'
+    elif game:
         flag = Path(__file__).with_name('games-enabled')
         boundary.require(flag.is_file() and not flag.is_symlink() and flag.stat().st_uid == 0
                          and flag.read_bytes() == b'NekoOS offline game test 1\n'
@@ -74,7 +84,7 @@ def run(phase, app, version, supervisor, guard):
     boundary.require(guard > 2 and os.path.samefile(guard, folder / 'lock') and os.getppid() == parent,
                      'Missing installation lock or controller')
     os.set_inheritable(guard, False)
-    boundary.DISPLAY = ':103' if game else ':101' if app.endswith('64') else ':102'
+    boundary.DISPLAY = ':104' if local else ':103' if game else ':101' if app.endswith('64') else ':102'
     boundary.SOCK = Path('/tmp/.X11-unix/X' + boundary.DISPLAY[1:])
     installing = phase in ('exe', 'msi')
     testing = phase == 'verify'
@@ -110,12 +120,21 @@ def run(phase, app, version, supervisor, guard):
             flags += ['--ro-bind-data', str(tmp.fileno()), '/etc/' + name]
         stage = folder / 'stage'
         args = []
-        if game:
+        if game or local:
             work = stage / 'work'
             program = '/work/' + app
-            if phase == 'installer':
+            if phase in ('installer', 'local-setup', 'local-msi'):
                 flags += ['--ro-bind', checked(work), '/work',
                           '--bind', checked(work / 'Install'), '/work/Install']
+                if phase == 'local-msi':
+                    # The Wine package supplies the host. A same-named EXE
+                    # in the reviewed folder cannot replace this path.
+                    program = '/usr/lib/wine/x86_64-windows/msiexec.exe'
+                    host = Path(program)
+                    boundary.require(host.is_file() and not host.is_symlink() and host.stat().st_uid == 0
+                                     and not host.stat().st_mode & 0o022, 'MSI host unavailable')
+                    args = ['/i', 'Z:\\work\\' + app, '/qn', '/norestart',
+                            r'INSTALLDIR=Z:\work\Install', r'TARGETDIR=Z:\work\Install']
             else:
                 # This is an expendable copy. The original, profile and
                 # installed tree are never mounted in the Windows session.
@@ -139,7 +158,7 @@ def run(phase, app, version, supervisor, guard):
                 args = ['--verify'] if testing else []
         flags += ['--remount-ro', '/', '--', '/usr/local/bin/neko', 'run', '--profile', 'application',
                   '--runtime', 'wine-11.18-1', '--cwd', '/work', '--status', '/home/check/status.json']
-        interactive = phase in ('open', 'game')
+        interactive = phase in ('open', 'game', 'local-app')
         if not interactive:
             flags += ['--timeout', '220']
         flags += ['--', program, *args]
@@ -156,7 +175,7 @@ def run(phase, app, version, supervisor, guard):
         result = json.loads(receipt.read_bytes())
         accepted = (0, 1223, 3010) if installing else (0,)
         boundary.require(type(result.get('win32')) is int and 0 <= result['win32'] <= 0xffffffff
-                         and (game or result['win32'] in accepted)
+                         and (game or local or result['win32'] in accepted)
                          and result == dict(schema=1, kind='program', win32=result['win32'], shell=rc)
                          and rc == result['win32'] % 256, 'Unexpected Win32 outcome ' + str(result.get('win32')))
     print(result['win32'], flush=True)

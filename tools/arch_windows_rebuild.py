@@ -9,7 +9,7 @@ from arch_windows_kit import BUILD_PACKAGES, require
 
 FILES = ('Cargo.toml', 'Cargo.lock', 'runner/main.rs', 'runner/cli.rs', 'runner/runtime.rs',
          'runner/packages.rs', 'runner/setup.rs', 'runner/store.rs', 'runner/game_tree.rs', 'runner/games.rs',
-         'runner/protocol.rs', 'runner/formats.rs', 'runner/planner.rs', 'runner/qa-rules.tsv')
+         'runner/protocol.rs', 'runner/formats.rs', 'runner/local.rs', 'runner/planner.rs', 'runner/qa-rules.tsv')
 
 
 def prepare(root, dest, work):

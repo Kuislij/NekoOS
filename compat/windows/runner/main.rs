@@ -7,6 +7,8 @@ mod game_tree;
 #[cfg(feature = "planner")]
 mod games;
 #[cfg(feature = "planner")]
+mod local;
+#[cfg(feature = "planner")]
 mod packages;
 #[cfg(feature = "planner")]
 mod planner;
@@ -36,8 +38,8 @@ fn execute() -> Result<u8, String> {
         return Ok(0);
     }
     #[cfg(feature = "planner")]
-    if args[0] == "play" {
-        return games::dispatch(&args[1..]).map_err(|error| error.to_string());
+    if matches!(args[0].as_str(), "play" | "local") {
+        return games::dispatch(&args[1..], args[0] == "local").map_err(|error| error.to_string());
     }
     #[cfg(feature = "planner")]
     if matches!(args[0].as_str(), "plan" | "launch") {

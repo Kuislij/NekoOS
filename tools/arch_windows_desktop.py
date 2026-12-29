@@ -12,7 +12,7 @@ from arch_windows_kit import require, digest
 
 SOURCES = ('runner/formats.rs', 'runner/planner.rs', 'runner/qa-rules.tsv', 'runner/open.c',
            'runner/packages.rs', 'runner/setup.rs', 'runner/store.rs', 'runner/frame.c',
-           'runner/game_tree.rs', 'runner/games.rs', 'runner/games-ui.c',
+           'runner/game_tree.rs', 'runner/games.rs', 'runner/local.rs', 'runner/games-ui.c',
            'runner/install-ui.c', 'runner/viewer.h', 'runner/neko-windows-apps.desktop',
            'runner/neko-windows-open.desktop', 'Cargo.toml', 'Cargo.lock', 'probes/notice.wxs', 'probes/notice.txt')
 TARGET = 'x86_64-unknown-linux-gnu'

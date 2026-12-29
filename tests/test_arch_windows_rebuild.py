@@ -37,9 +37,12 @@ class NativeBuild(unittest.TestCase):
     def test_artifacts_match_signed_package_pins_and_desktop(self):
         added = {'runner/packages.rs', 'runner/setup.rs', 'runner/store.rs'}
         games = {'runner/games.rs', 'runner/game_tree.rs'}
-        self.assertTrue(games <= set(native.FILES) & set(desktop.SOURCES))
-        setup_sources = set(native.FILES) - games
-        for report, modules in ((DATA, setup_sources - added), (SETUP, setup_sources), (GAMES, set(native.FILES))):
+        local = {'runner/local.rs'}
+        self.assertTrue(games | local <= set(native.FILES) & set(desktop.SOURCES))
+        # These three archived rebuilds predate the optional local file viewer.
+        games_sources = set(native.FILES) - local
+        setup_sources = games_sources - games
+        for report, modules in ((DATA, setup_sources - added), (SETUP, setup_sources), (GAMES, games_sources)):
             native.verify(report['native'])
             desktop.verify(report['events'], REFERENCE, True)
             before = report['runner']['native_source']

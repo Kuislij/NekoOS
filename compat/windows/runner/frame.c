@@ -190,8 +190,11 @@ static int pump(struct frame *f) {
 
 int neko_frame(const char *display, const char *auth, const char *role) {
     int play = !strcmp(role, "game") || !strcmp(role, "installer");
+    int local = !strcmp(role, "local-app") || !strcmp(role, "local-setup") || !strcmp(role, "local-msi");
     if (getuid() == 0 || geteuid() != getuid() || *auth != '/') return 1;
-    if (play) {
+    if (local) {
+        if (strcmp(display, ":104")) return 1;
+    } else if (play) {
         if (strcmp(display, ":103")) return 1;
     } else if ((strcmp(display, ":101") && strcmp(display, ":102")) ||
                (strcmp(role, "exe") && strcmp(role, "open") && strcmp(role,"msi") && strcmp(role,"verify")))
@@ -210,14 +213,16 @@ int neko_frame(const char *display, const char *auth, const char *role) {
     }
     f.canvas = XCreateSimpleWindow(d, f.top, 0, 0, (unsigned)width, (unsigned)height, 0, 0, 0);
     XSelectInput(d, f.top, FocusChangeMask | StructureNotifyMask);
-    XClassHint cls = {play ? "neko-play" : "neko-window", "NekoWindow"};
+    XClassHint cls = {local ? "neko-local" : play ? "neko-play" : "neko-window", "NekoWindow"};
     XSetClassHint(d, f.top, &cls);
     f.close = XInternAtom(d, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(d, f.top, &f.close, 1);
-    const char *title = !strcmp(role, "game") ? "Игра Windows" :
+    const char *title = !strcmp(role, "local-app") ? "Программа Windows" :
+                        local ? "Установка программы" :
+                        !strcmp(role, "game") ? "Игра Windows" :
                         !strcmp(role, "installer") ? "Установка игры" :
                         !strcmp(role, "open") ? "NekoPad" : "Установка NekoPad";
-    XStoreName(d, f.top, play ? "NekoOS Games" : "NekoPad");
+    XStoreName(d, f.top, local ? "NekoOS Local" : play ? "NekoOS Games" : "NekoPad");
     XChangeProperty(d, f.top, XInternAtom(d, "_NET_WM_NAME", False), XInternAtom(d, "UTF8_STRING", False),
                     8, PropModeReplace, (const unsigned char *)title, (int)strlen(title));
     XMapWindow(d, f.canvas);

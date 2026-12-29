@@ -91,7 +91,8 @@ static gboolean minimize_when_ready(gpointer arg) {
     for (GList *item = windows; item && !found; item = item->next) {
         XClassHint hint = {0};
         if (XGetClassHint(GDK_DISPLAY_XDISPLAY(screen), GDK_WINDOW_XID(item->data), &hint)) {
-            found = !g_strcmp0(hint.res_class, "NekoWindow") && !g_strcmp0(hint.res_name, "neko-play");
+            found = !g_strcmp0(hint.res_class, "NekoWindow") &&
+                    (!g_strcmp0(hint.res_name, "neko-play") || !g_strcmp0(hint.res_name, "neko-local"));
             if (hint.res_class) XFree(hint.res_class);
             if (hint.res_name) XFree(hint.res_name);
         }
@@ -125,7 +126,9 @@ json_t *run(const char *const *cmd, const char *progress, gboolean silent) {
         gtk_widget_set_size_request(spinner, 28, 28);
         gtk_box_pack_start(GTK_BOX(box), spinner, FALSE, FALSE, 0);
         gtk_spinner_start(GTK_SPINNER(spinner));
-        if (!strcmp(cmd[1], "play"))
+        if (!strcmp(cmd[1], "local"))
+            line(box, "Дождитесь окна программы. Для сохранения данных закройте её обычным способом. «Остановить» прерывает сеанс и отменяет изменения.", 50);
+        else if (!strcmp(cmd[1], "play"))
             line(box, "Дождитесь окна программы. Для сохранения прогресса выйдите через меню игры. Кнопка «Остановить» прерывает сеанс без записи изменений.", 50);
         else
             line(box, "Если появится мастер установки, следуйте его подсказкам. Прерванную подготовку можно отменить в меню «Программы Windows».", 56);
@@ -133,7 +136,7 @@ json_t *run(const char *const *cmd, const char *progress, gboolean silent) {
         gtk_dialog_set_default_response(GTK_DIALOG(job.dialog), GTK_RESPONSE_NONE);
         gtk_widget_show_all(job.dialog);
         g_subprocess_communicate_utf8_async(proc, NULL, NULL, completed, &job);
-        if (!strcmp(cmd[1], "play"))
+        if (!strcmp(cmd[1], "play") || !strcmp(cmd[1], "local"))
             job.watcher = g_timeout_add(275, minimize_when_ready, &job);
         gtk_dialog_run(GTK_DIALOG(job.dialog));
         if (job.watcher) g_source_remove(job.watcher);

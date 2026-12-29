@@ -83,6 +83,50 @@ pub struct Tree {
 }
 
 impl Tree {
+    /// Opening a file directly in Downloads must never copy the rest of Downloads.
+    pub fn single(home: &Path, path: &Path) -> Result<Self> {
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or("Нужно имя в UTF-8.")?;
+        ensure(
+            component(name)
+                && path.parent() == Some(home.join("Downloads").as_path())
+                && path.canonicalize()?.as_os_str() == path.as_os_str(),
+            "Нужен обычный файл в папке загрузок.",
+        )?;
+        let root = open_dir(home)?;
+        let device = root.metadata()?.dev();
+        let dir = open_dir(&anchor(&root).join("Downloads"))?;
+        owned(&dir.metadata()?, device)?;
+        let file = anchor(&dir).join(name);
+        let before = file.symlink_metadata()?;
+        owned(&before, device)?;
+        ensure(
+            before.is_file() && before.nlink() == 1,
+            "Ссылки на другие файлы не поддерживаются.",
+        )?;
+        let content = read(&file, MAX)?;
+        let after = file.symlink_metadata()?;
+        ensure(
+            key(&before)? == key(&after)?
+                && before.ctime() == after.ctime()
+                && before.ctime_nsec() == after.ctime_nsec(),
+            "Файл изменился.",
+        )?;
+        Ok(Self {
+            identity: key(&before)?,
+            size: content.len() as u64,
+            files: BTreeMap::from([(name.to_owned(), Some(content))]),
+        })
+    }
+
+    pub fn entries(&self) -> impl Iterator<Item = (&str, Option<&[u8]>)> {
+        self.files
+            .iter()
+            .map(|(name, data)| (name.as_str(), data.as_deref()))
+    }
+
     pub fn from(home: &Path, path: &Path) -> Result<Self> {
         let relative = path.strip_prefix(home)?;
         ensure(

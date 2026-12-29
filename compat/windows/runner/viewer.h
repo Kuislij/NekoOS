@@ -10,7 +10,7 @@ int neko_frame(const char *display, const char *auth, const char *role);
 int neko_manager(void);
 int neko_install(const char *path);
 int neko_inspect(const char *path);
-int neko_game(const char *path, const char *id);
+int neko_folder(const char *path, const char *id, gboolean local);
 char *amount(json_t *data, const char *name);
 GtkWidget *dialog_new(const char *title, GtkWidget **body);
 void heading(GtkWidget *box, const char *icon, const char *title, const char *description);
