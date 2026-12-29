@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "suite": "neko-native-1",
+  "environment": "windows-host",
+  "windows": "10.0.26300",
+  "filesystem": "NTFS",
+  "fixture": {
+    "schema": 1,
+    "suite": "neko-native-1",
+    "compiler": "19.44.35228.0",
+    "sdk": "10.0.26100.0",
+    "sources": {
+      "native/io.h": "b7cc15acb2bd5cf8c71bbc3eb6cfd4cce2555c653be3bc88bc2de1e28c616253",
+      "native/upper.c": "f6ec2f2321b277205699d3b4150289a8b38bb9de5105c16969b075e7affdf33a",
+      "native/append.c": "6b5fbe24e997f82aefaaf9da25e6fba6a757b45abf922cd694c2d1c327226aab"
+    },
+    "binaries": {
+      "x64": {
+        "Upper.exe": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "Append.exe": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5"
+      }
+    }
+  },
+  "challenge": "0f79299b73663d9ab4965ea9cac70e5f",
+  "cases": {
+    "stream": {
+      "program": "Upper.exe",
+      "filename": "Upper.exe",
+      "input_hex": "616263004e656b6f4f5320ff0a",
+      "title": null,
+      "initial_hex": null,
+      "elapsed_us": 24048,
+      "exit": 301989901,
+      "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "document_sha256": null
+    },
+    "more": {
+      "program": "Upper.exe",
+      "filename": "Filter 02.exe",
+      "input_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff0f79299b73663d9ab4965ea9cac70e5f",
+      "title": null,
+      "initial_hex": null,
+      "elapsed_us": 24114,
+      "exit": 301990672,
+      "stdout_sha256": "51b20175f12fcb3168daa0302c9a5efacd5a56cf603865396536bbeb913da56f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "document_sha256": null
+    },
+    "empty": {
+      "program": "Upper.exe",
+      "filename": "Upper.exe",
+      "input_hex": "",
+      "title": null,
+      "initial_hex": null,
+      "elapsed_us": 22027,
+      "exit": 1090519078,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+      "document_sha256": null
+    },
+    "edit": {
+      "program": "Append.exe",
+      "filename": "Append.exe",
+      "input_hex": "",
+      "title": "Первый документ.txt",
+      "initial_hex": "4e656b6f4f530ad09fd0b5d180d0b2d0b0d18f20d181d182d180d0bed0bad0b00a",
+      "elapsed_us": 32933,
+      "exit": 587202608,
+      "stdout_sha256": "672eb8316fec83f94119a4193f9fc552513d56a147502f8be4830e017d817831",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "document_sha256": "9b291d8861fa40d3e7703b69d7991989c38a866695d98c26e6d114d5556bde0f"
+    },
+    "another": {
+      "program": "Append.exe",
+      "filename": "Editor 02.exe",
+      "input_hex": "",
+      "title": "Запись 02.txt",
+      "initial_hex": "4e656b6f4f530a30663739323939623733363633643961623439363565613963616337306535660a",
+      "elapsed_us": 32419,
+      "exit": 587202615,
+      "stdout_sha256": "672eb8316fec83f94119a4193f9fc552513d56a147502f8be4830e017d817831",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "document_sha256": "df1679c972c14f73b1f570afa42ecc339e4a8129ebdb50b3adcecc70cf381d15"
+    },
+    "missing": {
+      "program": "Append.exe",
+      "filename": "Append.exe",
+      "input_hex": "",
+      "title": "Отсутствует.txt",
+      "initial_hex": null,
+      "elapsed_us": 22425,
+      "exit": 1090519042,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+      "document_sha256": null
+    },
+    "readonly": {
+      "program": "Append.exe",
+      "filename": "Append.exe",
+      "input_hex": "",
+      "title": "Просмотр.txt",
+      "initial_hex": "4e656b6f4f530ad09fd0b5d180d0b2d0b0d18f20d181d182d180d0bed0bad0b00a",
+      "elapsed_us": 23069,
+      "exit": 1090519045,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+      "document_sha256": "176e6cd8552edc3e6e23e59f248626d580c37406247dbbabbc29c118f7a60395"
+    },
+    "unmarked": {
+      "program": "Append.exe",
+      "filename": "Append.exe",
+      "input_hex": "",
+      "title": "Образец.txt",
+      "initial_hex": "6c6561766520616c6f6e650a",
+      "elapsed_us": 30815,
+      "exit": 1090519053,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+      "document_sha256": "d3de69c4019cb610b6253cbbe55686e189f035f67b51330e32dd755214159ac7"
+    }
+  }
+}

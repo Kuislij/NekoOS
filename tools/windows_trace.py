@@ -186,14 +186,19 @@ def capture(base, work, environment, platform, repetitions):
     return result
 
 
-def windows(args):
+def ntfs_directory(directory):
     import ctypes
     require(sys.platform == 'win32', 'Эталон нужно снять на Windows')
-    work = args.work.resolve(strict=True)
+    work = directory.resolve(strict=True)
     fs = ctypes.create_unicode_buffer(64)
     require(work.is_dir() and ctypes.windll.kernel32.GetDriveTypeW(work.anchor) == 3 and
             ctypes.windll.kernel32.GetVolumeInformationW(work.anchor, None, 0, None, None, None, fs, len(fs))
             and fs.value == 'NTFS', 'Для эталона нужен временный каталог на локальном NTFS')
+    return work
+
+
+def windows(args):
+    work = ntfs_directory(args.work)
     path = args.kit / 'reference.json'
     require(not os.path.lexists(path), 'Для нового эталона укажите новый комплект')
     meta = read(args.kit / 'manifest.json')
