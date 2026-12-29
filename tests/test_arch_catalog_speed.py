@@ -182,6 +182,26 @@ class CatalogReplay(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     report.validate(changed)
 
+    def test_replay_the_two_published_desktop_series(self):
+        digest = None
+        for tag, experiment in (('picks', 'selection'), ('owners', 'owners')):
+            data = json.loads((ROOT / f'docs/validation/catalog-{tag}-2026-12-29.json').read_bytes())
+            result = report.validate(data)
+            self.assertEqual((result['experiment'], result['pairs'], result['runs']), (experiment, 6, 24))
+            self.assertTrue(result['compare'])
+            current = (data['commit'], data['system_sha256'], data['packages_sha256'],
+                       data['fixture']['fixture_sha256'], data['compiler']['trial']['needed'])
+            if digest is not None:
+                self.assertEqual(current, digest)
+            digest = current
+            for size in ('native', 'expanded'):
+                actual = result['summary'][size]
+                self.assertEqual(actual['stale_frames']['trial']['p95'], 0)
+                self.assertLess(actual['burst_pacman']['trial']['median'],
+                                actual['burst_pacman']['baseline']['median'])
+            if tag == 'picks':
+                self.assertEqual(data['compiler']['baseline']['needed'], data['compiler']['trial']['needed'])
+
     def test_owner_replay_rejects_unpaired_comparison_and_wrong_process_counts(self):
         data = fixture(True)
         data['compare'] = False

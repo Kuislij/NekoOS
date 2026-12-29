@@ -1,0 +1,3364 @@
+{
+  "format": 1,
+  "scenario": "catalog",
+  "result": "passed",
+  "pairs": 6,
+  "compare": true,
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "52e688437047affb9196b52a51d4ebced43fb355a551c1d46ea0ab1ffaa6a0b0",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "d3fed67b4ff83fcace21402c8d49f2095583b332b8d98ca4a33489011333f833",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "8726494f8bcb5b659d322dd1d86cb049d09a6cfc71fa51d7458f5856f2055815",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_session.py": "5c10e5c288606e2d9de5bfe7e3f564635da94b4d0b20b894eec97eae72769ff5",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "tools/arch_vm.py": "b4b489ae6e107317c14b04c778dd83c8808d8c39367c610d81233773058c07e8",
+    "tools/arch_apps_test.py": "086c4aa419a6baccb5aca9cd379b6dbd5fad40721fd3f99472623ececd7ff220",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "03ba7a0eaf0fdd65da6892bacba959bc980a8be1cf5945b88191e77ae42d8508",
+    "arch/airootfs/usr/local/lib/nekoos/apps/build.sh": "0bc753c829ecf1f837d3c340f77ed7312733277750a7f83f1e97af2ab7c503b7",
+    "tools/arch_catalog_probe.c": "436c8228d1e01e7382d5618164bb54b0aadfa93e883fca35f21eff5fde8a86f6",
+    "tools/arch_catalog_guest.py": "94f304d1073cc5f1559001b24092dc25463afa094533bbfb716125deda16beb2",
+    "tools/arch_catalog_speed.py": "04a0d0c44087d73571d9b0eea4e70c99a19c222ec4c844cbb5e18979afacdbf7",
+    "tools/arch_inventories.py": "9e7d1fd793cebc49ffbf94cf0a42fe77266e72d1a8e7bc3dc51299f1cc6bf570",
+    "tools/arch_benchmark.py": "c25e122248e7e409fd39f262d8fbbbd79df7b8ee1872fe022ffe862ae53d4bf9",
+    "tools/arch_measure.py": "188839693a1afd270ec4c3fdb91b2c4f6fe695d9773407f1825728e113824cbd",
+    "scripts/arch.sh": "9f319b17387d438654ebba412dc89402da9f96c26a767e4ced2d95ed52d29ce5",
+    "tools/arch_catalog_report.py": "60d818b019a7b06da464abf4bb636b2863f7661bd014a5526293b7fe2bd5aa16",
+    "tools/arch_report.py": "8e078ae025aee7cb5439265133ef36c5d0ba600c057ce1600c620a111637bc24"
+  },
+  "runs": [
+    {
+      "pair": 0,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 453213,
+          "from_last_us": 453213,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 788476,
+          "from_last_us": 788476,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 290067,
+          "from_last_us": 290067,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 497994,
+          "from_last_us": 304758,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1029284,
+          "from_last_us": 522294,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 421852,
+          "from_last_us": 137310,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 8558,
+          "from_last_us": 8558,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 8,
+      "workload": "native",
+      "variant": "baseline",
+      "scope_peak_bytes": 201064448,
+      "scope_cpu_us": 4173710,
+      "maxrss_kib": 57768
+    },
+    {
+      "pair": 0,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 404917,
+          "from_last_us": 404917,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 306870,
+          "from_last_us": 306870,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 142086,
+          "from_last_us": 142086,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 211266,
+          "from_last_us": 16129,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 673339,
+          "from_last_us": 231343,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 429325,
+          "from_last_us": 137230,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 5409,
+          "from_last_us": 5409,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "native",
+      "variant": "trial",
+      "scope_peak_bytes": 81006592,
+      "scope_cpu_us": 1961311,
+      "maxrss_kib": 57652
+    },
+    {
+      "pair": 0,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 755657,
+          "from_last_us": 755657,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 483906,
+          "from_last_us": 483906,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 299658,
+          "from_last_us": 299658,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 501829,
+          "from_last_us": 308493,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1160142,
+          "from_last_us": 633827,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 449785,
+          "from_last_us": 136922,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 8893,
+          "from_last_us": 8893,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 9,
+      "workload": "expanded",
+      "variant": "baseline",
+      "scope_peak_bytes": 201539584,
+      "scope_cpu_us": 4646180,
+      "maxrss_kib": 57764
+    },
+    {
+      "pair": 0,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 675092,
+          "from_last_us": 675092,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 341517,
+          "from_last_us": 341517,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 147567,
+          "from_last_us": 147567,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 211081,
+          "from_last_us": 15823,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 706638,
+          "from_last_us": 254333,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 415521,
+          "from_last_us": 137583,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 7033,
+          "from_last_us": 7033,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "expanded",
+      "variant": "trial",
+      "scope_peak_bytes": 95543296,
+      "scope_cpu_us": 2484520,
+      "maxrss_kib": 57696
+    },
+    {
+      "pair": 1,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 714864,
+          "from_last_us": 714864,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 313135,
+          "from_last_us": 313135,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 161983,
+          "from_last_us": 161983,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 220156,
+          "from_last_us": 4856,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 694184,
+          "from_last_us": 228978,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 442643,
+          "from_last_us": 146585,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 6023,
+          "from_last_us": 6023,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "expanded",
+      "variant": "trial",
+      "scope_peak_bytes": 95449088,
+      "scope_cpu_us": 2547094,
+      "maxrss_kib": 59648
+    },
+    {
+      "pair": 1,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 711986,
+          "from_last_us": 711986,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 465268,
+          "from_last_us": 465268,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 325742,
+          "from_last_us": 325742,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 506550,
+          "from_last_us": 313547,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1106358,
+          "from_last_us": 580879,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 450649,
+          "from_last_us": 135370,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 7561,
+          "from_last_us": 7561,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 9,
+      "workload": "expanded",
+      "variant": "baseline",
+      "scope_peak_bytes": 191168512,
+      "scope_cpu_us": 4476309,
+      "maxrss_kib": 59648
+    },
+    {
+      "pair": 1,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 346834,
+          "from_last_us": 346834,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 292841,
+          "from_last_us": 292841,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 120475,
+          "from_last_us": 120475,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 199387,
+          "from_last_us": 4113,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 672282,
+          "from_last_us": 230352,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 530759,
+          "from_last_us": 171442,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 6740,
+          "from_last_us": 6740,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "native",
+      "variant": "trial",
+      "scope_peak_bytes": 81174528,
+      "scope_cpu_us": 1965261,
+      "maxrss_kib": 59632
+    },
+    {
+      "pair": 1,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 433317,
+          "from_last_us": 433317,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 444381,
+          "from_last_us": 444381,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 310194,
+          "from_last_us": 310194,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 475869,
+          "from_last_us": 282756,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1202668,
+          "from_last_us": 657618,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 456054,
+          "from_last_us": 154664,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 7714,
+          "from_last_us": 7714,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 8,
+      "workload": "native",
+      "variant": "baseline",
+      "scope_peak_bytes": 174166016,
+      "scope_cpu_us": 4157848,
+      "maxrss_kib": 59700
+    },
+    {
+      "pair": 2,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 390871,
+          "from_last_us": 390871,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 469947,
+          "from_last_us": 469947,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 281842,
+          "from_last_us": 281842,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 500502,
+          "from_last_us": 307131,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1053523,
+          "from_last_us": 571625,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 404372,
+          "from_last_us": 121940,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 10800,
+          "from_last_us": 10800,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 8,
+      "workload": "native",
+      "variant": "baseline",
+      "scope_peak_bytes": 190840832,
+      "scope_cpu_us": 3926061,
+      "maxrss_kib": 59656
+    },
+    {
+      "pair": 2,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 405333,
+          "from_last_us": 405333,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 326393,
+          "from_last_us": 326393,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 143768,
+          "from_last_us": 143768,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 215839,
+          "from_last_us": 14256,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 668922,
+          "from_last_us": 226854,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 404768,
+          "from_last_us": 132571,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 8943,
+          "from_last_us": 8943,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "native",
+      "variant": "trial",
+      "scope_peak_bytes": 81137664,
+      "scope_cpu_us": 1897774,
+      "maxrss_kib": 59712
+    },
+    {
+      "pair": 2,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 644405,
+          "from_last_us": 644405,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 484810,
+          "from_last_us": 484810,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 308910,
+          "from_last_us": 308910,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 517648,
+          "from_last_us": 324713,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1268172,
+          "from_last_us": 739650,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 515858,
+          "from_last_us": 179808,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 7076,
+          "from_last_us": 7076,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 8,
+      "workload": "expanded",
+      "variant": "baseline",
+      "scope_peak_bytes": 197881856,
+      "scope_cpu_us": 4937314,
+      "maxrss_kib": 59728
+    },
+    {
+      "pair": 2,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 682724,
+          "from_last_us": 682724,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 316535,
+          "from_last_us": 316535,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 179550,
+          "from_last_us": 179550,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 228802,
+          "from_last_us": 26497,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 738408,
+          "from_last_us": 280719,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 434268,
+          "from_last_us": 150943,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 5692,
+          "from_last_us": 5692,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "expanded",
+      "variant": "trial",
+      "scope_peak_bytes": 95322112,
+      "scope_cpu_us": 2730685,
+      "maxrss_kib": 59648
+    },
+    {
+      "pair": 3,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 787927,
+          "from_last_us": 787927,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 312648,
+          "from_last_us": 312648,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 157550,
+          "from_last_us": 157550,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 218286,
+          "from_last_us": 4026,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 670539,
+          "from_last_us": 224896,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 437943,
+          "from_last_us": 140824,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 5028,
+          "from_last_us": 5028,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "expanded",
+      "variant": "trial",
+      "scope_peak_bytes": 94330880,
+      "scope_cpu_us": 2543089,
+      "maxrss_kib": 59604
+    },
+    {
+      "pair": 3,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 689648,
+          "from_last_us": 689648,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 503038,
+          "from_last_us": 503038,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 311058,
+          "from_last_us": 311058,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 491789,
+          "from_last_us": 298738,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1284752,
+          "from_last_us": 742849,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 431083,
+          "from_last_us": 137190,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 7149,
+          "from_last_us": 7149,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 9,
+      "workload": "expanded",
+      "variant": "baseline",
+      "scope_peak_bytes": 207228928,
+      "scope_cpu_us": 4665628,
+      "maxrss_kib": 59768
+    },
+    {
+      "pair": 3,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 404111,
+          "from_last_us": 404111,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 349445,
+          "from_last_us": 349445,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 141527,
+          "from_last_us": 141527,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 206996,
+          "from_last_us": 10876,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 669944,
+          "from_last_us": 226798,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 420872,
+          "from_last_us": 131378,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 9174,
+          "from_last_us": 9174,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "native",
+      "variant": "trial",
+      "scope_peak_bytes": 81100800,
+      "scope_cpu_us": 1961568,
+      "maxrss_kib": 59632
+    },
+    {
+      "pair": 3,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 382290,
+          "from_last_us": 382290,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 520116,
+          "from_last_us": 520116,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 317482,
+          "from_last_us": 317482,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 529520,
+          "from_last_us": 334896,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1410962,
+          "from_last_us": 897882,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 457570,
+          "from_last_us": 132359,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 7523,
+          "from_last_us": 7523,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 8,
+      "workload": "native",
+      "variant": "baseline",
+      "scope_peak_bytes": 158375936,
+      "scope_cpu_us": 4822124,
+      "maxrss_kib": 59724
+    },
+    {
+      "pair": 4,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 458145,
+          "from_last_us": 458145,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 485226,
+          "from_last_us": 485226,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 290915,
+          "from_last_us": 290915,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 496370,
+          "from_last_us": 303309,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1030915,
+          "from_last_us": 553816,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 440411,
+          "from_last_us": 158304,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 8984,
+          "from_last_us": 8984,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 9,
+      "workload": "native",
+      "variant": "baseline",
+      "scope_peak_bytes": 181125120,
+      "scope_cpu_us": 3991002,
+      "maxrss_kib": 59560
+    },
+    {
+      "pair": 4,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 391663,
+          "from_last_us": 391663,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 285954,
+          "from_last_us": 285954,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 124405,
+          "from_last_us": 124405,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 214379,
+          "from_last_us": 6820,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 667062,
+          "from_last_us": 225466,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 612730,
+          "from_last_us": 135241,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 7776,
+          "from_last_us": 7776,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "native",
+      "variant": "trial",
+      "scope_peak_bytes": 81010688,
+      "scope_cpu_us": 2020328,
+      "maxrss_kib": 59612
+    },
+    {
+      "pair": 4,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 714140,
+          "from_last_us": 714140,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 466035,
+          "from_last_us": 466035,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 304062,
+          "from_last_us": 304062,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 534980,
+          "from_last_us": 341614,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1334773,
+          "from_last_us": 728062,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 440285,
+          "from_last_us": 136968,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 5442,
+          "from_last_us": 5442,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 10,
+      "workload": "expanded",
+      "variant": "baseline",
+      "scope_peak_bytes": 194543616,
+      "scope_cpu_us": 4880773,
+      "maxrss_kib": 59668
+    },
+    {
+      "pair": 4,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 751462,
+          "from_last_us": 751462,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 326299,
+          "from_last_us": 326299,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 140022,
+          "from_last_us": 140022,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 212048,
+          "from_last_us": 13597,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 687137,
+          "from_last_us": 242786,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 498335,
+          "from_last_us": 158098,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 3958,
+          "from_last_us": 3958,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "expanded",
+      "variant": "trial",
+      "scope_peak_bytes": 95907840,
+      "scope_cpu_us": 2599154,
+      "maxrss_kib": 59664
+    },
+    {
+      "pair": 5,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 681843,
+          "from_last_us": 681843,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 362340,
+          "from_last_us": 362340,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 146550,
+          "from_last_us": 146550,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 213417,
+          "from_last_us": 16819,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 710805,
+          "from_last_us": 262054,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 478779,
+          "from_last_us": 155394,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 4645,
+          "from_last_us": 4645,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "expanded",
+      "variant": "trial",
+      "scope_peak_bytes": 95244288,
+      "scope_cpu_us": 2632374,
+      "maxrss_kib": 59664
+    },
+    {
+      "pair": 5,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 735657,
+          "from_last_us": 735657,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 472667,
+          "from_last_us": 472667,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 311786,
+          "from_last_us": 311786,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 489850,
+          "from_last_us": 296773,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1302062,
+          "from_last_us": 744887,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 428820,
+          "from_last_us": 142922,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 5162,
+          "from_last_us": 5162,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 9,
+      "workload": "expanded",
+      "variant": "baseline",
+      "scope_peak_bytes": 192053248,
+      "scope_cpu_us": 4901518,
+      "maxrss_kib": 59640
+    },
+    {
+      "pair": 5,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 417824,
+          "from_last_us": 417824,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 306118,
+          "from_last_us": 306118,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 145340,
+          "from_last_us": 145340,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 203822,
+          "from_last_us": 9434,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 686558,
+          "from_last_us": 243275,
+          "requests": 2
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 541525,
+          "from_last_us": 149957,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 9379,
+          "from_last_us": 9379,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 17,
+        "vercmp": 0,
+        "other": 4,
+        "client": 9,
+        "children": 30
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 4,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 6
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 0,
+      "workload": "native",
+      "variant": "trial",
+      "scope_peak_bytes": 81096704,
+      "scope_cpu_us": 2118142,
+      "maxrss_kib": 59604
+    },
+    {
+      "pair": 5,
+      "paints": {
+        "0": {
+          "id": "org.mozilla.firefox",
+          "version": "156.0.1-1",
+          "from_first_us": 403167,
+          "from_last_us": 403167,
+          "requests": 2
+        },
+        "1": {
+          "id": "org.xfce.ristretto",
+          "version": "0.14.0-1",
+          "from_first_us": 507106,
+          "from_last_us": 507106,
+          "requests": 1
+        },
+        "2": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 290689,
+          "from_last_us": 290689,
+          "requests": 1
+        },
+        "3": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 504142,
+          "from_last_us": 310823,
+          "requests": 1
+        },
+        "5": {
+          "id": "org.xfce.Thunar",
+          "version": "4.20.10-1",
+          "from_first_us": 1157433,
+          "from_last_us": 648385,
+          "requests": 12
+        },
+        "7": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 501431,
+          "from_last_us": 131236,
+          "requests": 2
+        },
+        "8": {
+          "id": "org.xfce.mousepad",
+          "version": "0.7.0-1",
+          "from_first_us": 9651,
+          "from_last_us": 9651,
+          "requests": 0
+        }
+      },
+      "processes": {
+        "pacman": 37,
+        "vercmp": 0,
+        "other": 10,
+        "client": 19,
+        "children": 66
+      },
+      "by_step": {
+        "0": {
+          "pacman": 3,
+          "vercmp": 0,
+          "other": 0,
+          "client": 2,
+          "children": 5
+        },
+        "1": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "2": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "3": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        },
+        "5": {
+          "pacman": 24,
+          "vercmp": 0,
+          "other": 6,
+          "client": 12,
+          "children": 42
+        },
+        "6": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 2,
+          "client": 1,
+          "children": 5
+        },
+        "7": {
+          "pacman": 2,
+          "vercmp": 0,
+          "other": 0,
+          "client": 1,
+          "children": 3
+        }
+      },
+      "stale_frames": 8,
+      "workload": "native",
+      "variant": "baseline",
+      "scope_peak_bytes": 200036352,
+      "scope_cpu_us": 4228547,
+      "maxrss_kib": 59660
+    }
+  ],
+  "machine": {
+    "cpu_model": "11th Gen Intel(R) Core(TM) i5-11260H @ 2.60GHz",
+    "host_cpus": 12,
+    "host_memory_bytes": 8208924672,
+    "host_os": "Linux",
+    "host_kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "architecture": "x86_64",
+    "power": {
+      "power_source": "Online",
+      "power_scheme": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+    },
+    "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)",
+    "cpu": "host",
+    "accel": "kvm",
+    "memory": "2048M",
+    "smp": "2",
+    "machine": "q35",
+    "graphics": "virtio-vga",
+    "network": "none",
+    "firmware": "bios-grub",
+    "host_cache": "warm after verification, not dropped",
+    "guest_cache": "one offline guest, alternating order after CLI verification",
+    "guest_idle_seconds": 6,
+    "storage": "qcow2 over verified raw"
+  },
+  "packages_sha256": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+  "started_utc": "2026-12-29T15:57:14+00:00",
+  "commit": "04f6c3ae5e441a33b89355449e3bf85bd85af06f",
+  "source_dirty": false,
+  "experiment": "selection",
+  "reference_sha256": "bf8a65a536744412894e854197ca4555cb43e5f4b48ec18cb5e47cd305319989",
+  "system_sha256": "bb8047ca668f11aa395a11a512a408ea3983dfc0a7dfc8b061137fb49a59c000",
+  "fixture": {
+    "native_rows": 4,
+    "expanded_rows": 388,
+    "versions": {
+      "org.mozilla.firefox": "156.0.1-1",
+      "org.xfce.Thunar": "4.20.10-1",
+      "org.xfce.mousepad": "0.7.0-1",
+      "org.xfce.ristretto": "0.14.0-1"
+    },
+    "fixture_sha256": "5d05083678377270a7191ba0a8e982377853d8d97e842d5d3c4f8feebe756a44"
+  },
+  "compiler": {
+    "baseline": {
+      "time_us": 866844,
+      "installed_bytes": 55728,
+      "needed": [
+        "[libatk-1.0.so.0]",
+        "[libcairo-gobject.so.2]",
+        "[libcairo.so.2]",
+        "[libc.so.6]",
+        "[libgdk-3.so.0]",
+        "[libgdk_pixbuf-2.0.so.0]",
+        "[libgio-2.0.so.0]",
+        "[libglib-2.0.so.0]",
+        "[libgobject-2.0.so.0]",
+        "[libgtk-3.so.0]",
+        "[libharfbuzz.so.0]",
+        "[libjansson.so.4]",
+        "[libpango-1.0.so.0]",
+        "[libpangocairo-1.0.so.0]",
+        "[libz.so.1]"
+      ]
+    },
+    "trial": {
+      "time_us": 604271,
+      "installed_bytes": 55936,
+      "needed": [
+        "[libatk-1.0.so.0]",
+        "[libcairo-gobject.so.2]",
+        "[libcairo.so.2]",
+        "[libc.so.6]",
+        "[libgdk-3.so.0]",
+        "[libgdk_pixbuf-2.0.so.0]",
+        "[libgio-2.0.so.0]",
+        "[libglib-2.0.so.0]",
+        "[libgobject-2.0.so.0]",
+        "[libgtk-3.so.0]",
+        "[libharfbuzz.so.0]",
+        "[libjansson.so.4]",
+        "[libpango-1.0.so.0]",
+        "[libpangocairo-1.0.so.0]",
+        "[libz.so.1]"
+      ]
+    }
+  },
+  "summary": {
+    "native": {
+      "start_us": {
+        "baseline": {
+          "median": 418242.0,
+          "p95": 458145
+        },
+        "trial": {
+          "median": 404514.0,
+          "p95": 417824
+        },
+        "paired_saved_median": 16917.0,
+        "wins": 3
+      },
+      "ru_us": {
+        "baseline": {
+          "median": 496166.0,
+          "p95": 788476
+        },
+        "trial": {
+          "median": 306494.0,
+          "p95": 349445
+        },
+        "paired_saved_median": 184971.5,
+        "wins": 6
+      },
+      "en_us": {
+        "baseline": {
+          "median": 290802.0,
+          "p95": 317482
+        },
+        "trial": {
+          "median": 141806.5,
+          "p95": 145340
+        },
+        "paired_saved_median": 157245.5,
+        "wins": 6
+      },
+      "typing_us": {
+        "baseline": {
+          "median": 305944.5,
+          "p95": 334896
+        },
+        "trial": {
+          "median": 10155.0,
+          "p95": 16129
+        },
+        "paired_saved_median": 294682.0,
+        "wins": 6
+      },
+      "burst_us": {
+        "baseline": {
+          "median": 610005.0,
+          "p95": 897882
+        },
+        "trial": {
+          "median": 228603.0,
+          "p95": 243275
+        },
+        "paired_saved_median": 374940.5,
+        "wins": 6
+      },
+      "whole_burst_us": {
+        "baseline": {
+          "median": 1105478.0,
+          "p95": 1410962
+        },
+        "trial": {
+          "median": 671113.0,
+          "p95": 686558
+        },
+        "paired_saved_median": 427738.0,
+        "wins": 6
+      },
+      "burst_plans": {
+        "baseline": {
+          "median": 12.0,
+          "p95": 12
+        },
+        "trial": {
+          "median": 2.0,
+          "p95": 2
+        },
+        "paired_saved_median": 10.0,
+        "wins": 6
+      },
+      "burst_pacman": {
+        "baseline": {
+          "median": 24.0,
+          "p95": 24
+        },
+        "trial": {
+          "median": 4.0,
+          "p95": 4
+        },
+        "paired_saved_median": 20.0,
+        "wins": 6
+      },
+      "burst_children": {
+        "baseline": {
+          "median": 42.0,
+          "p95": 42
+        },
+        "trial": {
+          "median": 6.0,
+          "p95": 6
+        },
+        "paired_saved_median": 36.0,
+        "wins": 6
+      },
+      "stale_frames": {
+        "baseline": {
+          "median": 8.0,
+          "p95": 9
+        },
+        "trial": {
+          "median": 0.0,
+          "p95": 0
+        },
+        "paired_saved_median": 8.0,
+        "wins": 6
+      },
+      "peak_bytes": {
+        "baseline": {
+          "median": 185982976.0,
+          "p95": 201064448
+        },
+        "trial": {
+          "median": 81098752.0,
+          "p95": 81174528
+        },
+        "paired_saved_median": 104908800.0,
+        "wins": 6
+      },
+      "cpu_us": {
+        "baseline": {
+          "median": 4165779.0,
+          "p95": 4822124
+        },
+        "trial": {
+          "median": 1963414.5,
+          "p95": 2118142
+        },
+        "paired_saved_median": 2151496.0,
+        "wins": 6
+      },
+      "pacman": {
+        "baseline": {
+          "median": 37.0,
+          "p95": 37
+        },
+        "trial": {
+          "median": 17.0,
+          "p95": 17
+        },
+        "paired_saved_median": 20.0,
+        "wins": 6
+      },
+      "vercmp": {
+        "baseline": {
+          "median": 0.0,
+          "p95": 0
+        },
+        "trial": {
+          "median": 0.0,
+          "p95": 0
+        },
+        "paired_saved_median": 0.0,
+        "wins": 0
+      },
+      "other": {
+        "baseline": {
+          "median": 10.0,
+          "p95": 10
+        },
+        "trial": {
+          "median": 4.0,
+          "p95": 4
+        },
+        "paired_saved_median": 6.0,
+        "wins": 6
+      },
+      "client": {
+        "baseline": {
+          "median": 19.0,
+          "p95": 19
+        },
+        "trial": {
+          "median": 9.0,
+          "p95": 9
+        },
+        "paired_saved_median": 10.0,
+        "wins": 6
+      },
+      "children": {
+        "baseline": {
+          "median": 66.0,
+          "p95": 66
+        },
+        "trial": {
+          "median": 30.0,
+          "p95": 30
+        },
+        "paired_saved_median": 36.0,
+        "wins": 6
+      }
+    },
+    "expanded": {
+      "start_us": {
+        "baseline": {
+          "median": 713063.0,
+          "p95": 755657
+        },
+        "trial": {
+          "median": 698794.0,
+          "p95": 787927
+        },
+        "paired_saved_median": -20100.0,
+        "wins": 2
+      },
+      "ru_us": {
+        "baseline": {
+          "median": 478286.5,
+          "p95": 503038
+        },
+        "trial": {
+          "median": 321417.0,
+          "p95": 362340
+        },
+        "paired_saved_median": 147261.0,
+        "wins": 6
+      },
+      "en_us": {
+        "baseline": {
+          "median": 309984.0,
+          "p95": 325742
+        },
+        "trial": {
+          "median": 152558.5,
+          "p95": 179550
+        },
+        "paired_saved_median": 158633.5,
+        "wins": 6
+      },
+      "typing_us": {
+        "baseline": {
+          "median": 311020.0,
+          "p95": 341614
+        },
+        "trial": {
+          "median": 14710.0,
+          "p95": 26497
+        },
+        "paired_saved_median": 296464.0,
+        "wins": 6
+      },
+      "burst_us": {
+        "baseline": {
+          "median": 733856.0,
+          "p95": 744887
+        },
+        "trial": {
+          "median": 248559.5,
+          "p95": 280719
+        },
+        "paired_saved_median": 470882.0,
+        "wins": 6
+      },
+      "whole_burst_us": {
+        "baseline": {
+          "median": 1276462.0,
+          "p95": 1334773
+        },
+        "trial": {
+          "median": 700411.0,
+          "p95": 738408
+        },
+        "paired_saved_median": 560510.5,
+        "wins": 6
+      },
+      "burst_plans": {
+        "baseline": {
+          "median": 12.0,
+          "p95": 12
+        },
+        "trial": {
+          "median": 2.0,
+          "p95": 2
+        },
+        "paired_saved_median": 10.0,
+        "wins": 6
+      },
+      "burst_pacman": {
+        "baseline": {
+          "median": 24.0,
+          "p95": 24
+        },
+        "trial": {
+          "median": 4.0,
+          "p95": 4
+        },
+        "paired_saved_median": 20.0,
+        "wins": 6
+      },
+      "burst_children": {
+        "baseline": {
+          "median": 42.0,
+          "p95": 42
+        },
+        "trial": {
+          "median": 6.0,
+          "p95": 6
+        },
+        "paired_saved_median": 36.0,
+        "wins": 6
+      },
+      "stale_frames": {
+        "baseline": {
+          "median": 9.0,
+          "p95": 10
+        },
+        "trial": {
+          "median": 0.0,
+          "p95": 0
+        },
+        "paired_saved_median": 9.0,
+        "wins": 6
+      },
+      "peak_bytes": {
+        "baseline": {
+          "median": 196212736.0,
+          "p95": 207228928
+        },
+        "trial": {
+          "median": 95385600.0,
+          "p95": 95907840
+        },
+        "paired_saved_median": 100597760.0,
+        "wins": 6
+      },
+      "cpu_us": {
+        "baseline": {
+          "median": 4773200.5,
+          "p95": 4937314
+        },
+        "trial": {
+          "median": 2573124.0,
+          "p95": 2730685
+        },
+        "paired_saved_median": 2184144.5,
+        "wins": 6
+      },
+      "pacman": {
+        "baseline": {
+          "median": 37.0,
+          "p95": 37
+        },
+        "trial": {
+          "median": 17.0,
+          "p95": 17
+        },
+        "paired_saved_median": 20.0,
+        "wins": 6
+      },
+      "vercmp": {
+        "baseline": {
+          "median": 0.0,
+          "p95": 0
+        },
+        "trial": {
+          "median": 0.0,
+          "p95": 0
+        },
+        "paired_saved_median": 0.0,
+        "wins": 0
+      },
+      "other": {
+        "baseline": {
+          "median": 10.0,
+          "p95": 10
+        },
+        "trial": {
+          "median": 4.0,
+          "p95": 4
+        },
+        "paired_saved_median": 6.0,
+        "wins": 6
+      },
+      "client": {
+        "baseline": {
+          "median": 19.0,
+          "p95": 19
+        },
+        "trial": {
+          "median": 9.0,
+          "p95": 9
+        },
+        "paired_saved_median": 10.0,
+        "wins": 6
+      },
+      "children": {
+        "baseline": {
+          "median": 66.0,
+          "p95": 66
+        },
+        "trial": {
+          "median": 30.0,
+          "p95": 30
+        },
+        "paired_saved_median": 36.0,
+        "wins": 6
+      }
+    }
+  },
+  "finished_utc": "2026-12-29T16:00:17+00:00"
+}
