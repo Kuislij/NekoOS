@@ -262,6 +262,8 @@ test -O "$HOME"; test -w "$HOME"
 
 
 class Manager:
+    readiness_target = 'desktop'
+
     def __init__(self, root=ROOT, directory=None, timeout=1200):
         self.root = Path(root)
         self.directory = vm.safe_directory(directory or self.root / 'out/arch/managed', create=True)
@@ -845,6 +847,86 @@ class Manager:
             guest.poweroff()
         return facts
 
+    def stage_guest(self, identifier, private_home, release, checkpoint, *, downloads, cache_id, change, fault, progress):
+        """Prepare and check a private pair of disks. Installed profiles use their own boot protocol."""
+        if change:
+            import arch_managed_apps as applications
+
+        checkpoint('startup')
+        with self.boot(self.disk(identifier), private_home, 'prepare-' + (fault or 'normal'),
+                       offline=fault == 'offline', home_format='qcow2', downloads=downloads) as guest:
+            guest.check(HOME_CHECK, 'NEKO_STAGE_HOME_READY')
+            self.install_helper(guest)
+            self.mark_generation(guest, identifier)
+            if change:
+                self.install_app_client(guest)
+                try:
+                    guest.check(applications.check_before(change), 'NEKO_APP_BEFORE_READY')
+                except RuntimeError as error:
+                    if re.search(r'^NEKO_APP_PIN_CONFLICT ', guest.content(), re.M):
+                        raise PackageFailure('pin', str(error)) from error
+                    raise PackageFailure('inventory', str(error)) from error
+            token = uuid.uuid4().hex
+            guest.check(f'printf %s {token} | sudo -n tee /run/neko-update-staging >/dev/null', 'NEKO_STAGING_READY')
+            command = ['sudo', '-n', '/usr/local/bin/neko-update', 'prepare', token, release['snapshot'],
+                       release['databases']['core'], release['databases']['extra']]
+            if fault == 'wrong-pin':
+                command[-1] = '0' * 64
+            if cache_id is not None:
+                command.append(cache_id)
+            if change and not change['full_upgrade']:
+                self.upload_script(guest, vm.read_regular(self.root / 'tools/arch_stage_app.sh'),
+                                   '/run/neko-stage-app')
+                command = applications.command(token, change, release)
+            if fault in ('primary-down', 'archives-down'):
+                # systemd-resolved reads the guest-wide hosts file, even when
+                # its client is in a private mount namespace.
+                blocked = ['archive.archlinux.org']
+                if fault == 'archives-down':
+                    blocked.append('umea.archive.pkgbuild.com')
+                hosts = ' '.join(blocked)
+                guest.check("sudo -n cp -p /etc/hosts /run/neko-qa-hosts\n"
+                            f"printf '127.0.0.1 {hosts}\\n::1 {hosts}\\n' | "
+                            "sudo -n tee -a /etc/hosts >/dev/null\n"
+                            f"for host in {hosts}; do\n"
+                            "  attempt=0\n"
+                            "  while :; do\n"
+                            "    addresses=$(getent ahostsv4 \"$host\" | awk '{print $1}' | sort -u) || addresses=''\n"
+                            "    if test \"$addresses\" = 127.0.0.1; then break; fi\n"
+                            "    attempt=$((attempt + 1))\n"
+                            "    printf 'NEKO_QA_WAITING_FOR_RESOLVER %s %s\\n' \"$host\" \"$addresses\"\n"
+                            "    test \"$attempt\" -lt 30; sleep 1\n"
+                            "  done\n"
+                            "done", 'NEKO_QA_HOSTS_READY')
+            if progress and progress('download'):
+                guest.poweroff(timeout=150)
+                raise PrepareCancelled('Подготовка остановлена до установки пакетов.')
+            self.run_transaction(guest, command, interrupt=fault == 'interrupt', progress=progress)
+            if change:
+                guest.check(applications.check_after(change), 'NEKO_APP_AFTER_READY')
+            if fault == 'primary-down':
+                guest.check("sudo -k\nprintf 'neko\\n' | sudo -S -p '' cp -p /run/neko-qa-hosts /etc/hosts\n"
+                            'cmp /run/neko-qa-hosts /etc/hosts', 'NEKO_QA_HOSTS_RESTORED')
+            if progress:
+                progress('shutdown')
+            # Permit one normal systemd stop timeout after package hooks.
+            # The guest still has to acknowledge a clean power-off.
+            guest.poweroff(timeout=150)
+        extra = applications.health_check(change) if change else ''
+        release_check = release if not change or change['full_upgrade'] else None
+        checkpoint('bios')
+        facts = self.health(identifier, private_home, 'candidate', extra=extra, home_format='qcow2',
+                            release=release_check)
+        # Second firmware gate uses the same isolated home, never real user data.
+        checkpoint('uefi')
+        uefi_facts = self.health(identifier, private_home, 'candidate-uefi', uefi=True, extra=extra,
+                                 home_format='qcow2', release=release_check)
+        if uefi_facts != facts:
+            raise RuntimeError('BIOS and UEFI disagree on package or kernel versions')
+        if change and facts['PACKAGES'] != change['after_sha256']:
+            raise RuntimeError('Unexpected packages after application transaction')
+        return facts
+
     def prepare(self, fault=None, use_cache=True, application=None, *, progress=None, reviewed_approval=None):
         def checkpoint(phase):
             # Never interrupt an in-flight ALPM operation or kill a running
@@ -895,79 +977,8 @@ class Manager:
             downloads, cache_id = self.downloads.prepare() if use_cache else (None, None)
             clone(self.disk(state['active']), self.disk(identifier))
             with self.staging_home(identifier) as private_home:
-                checkpoint('startup')
-                with self.boot(self.disk(identifier), private_home, 'prepare-' + (fault or 'normal'),
-                               offline=fault == 'offline', home_format='qcow2', downloads=downloads) as guest:
-                    guest.check(HOME_CHECK, 'NEKO_STAGE_HOME_READY')
-                    self.install_helper(guest)
-                    self.mark_generation(guest, identifier)
-                    if change:
-                        self.install_app_client(guest)
-                        try:
-                            guest.check(applications.check_before(change), 'NEKO_APP_BEFORE_READY')
-                        except RuntimeError as error:
-                            if re.search(r'^NEKO_APP_PIN_CONFLICT ', guest.content(), re.M):
-                                raise PackageFailure('pin', str(error)) from error
-                            raise PackageFailure('inventory', str(error)) from error
-                    token = uuid.uuid4().hex
-                    guest.check(f'printf %s {token} | sudo -n tee /run/neko-update-staging >/dev/null', 'NEKO_STAGING_READY')
-                    command = ['sudo', '-n', '/usr/local/bin/neko-update', 'prepare', token, release['snapshot'],
-                               release['databases']['core'], release['databases']['extra']]
-                    if fault == 'wrong-pin':
-                        command[-1] = '0' * 64
-                    if cache_id is not None:
-                        command.append(cache_id)
-                    if change and not change['full_upgrade']:
-                        self.upload_script(guest, vm.read_regular(self.root / 'tools/arch_stage_app.sh'),
-                                           '/run/neko-stage-app')
-                        command = applications.command(token, change, release)
-                    if fault in ('primary-down', 'archives-down'):
-                        # systemd-resolved reads the guest-wide hosts file, even when
-                        # its client is in a private mount namespace.
-                        blocked = ['archive.archlinux.org']
-                        if fault == 'archives-down':
-                            blocked.append('umea.archive.pkgbuild.com')
-                        hosts = ' '.join(blocked)
-                        guest.check("sudo -n cp -p /etc/hosts /run/neko-qa-hosts\n"
-                                    f"printf '127.0.0.1 {hosts}\\n::1 {hosts}\\n' | "
-                                    "sudo -n tee -a /etc/hosts >/dev/null\n"
-                                    f"for host in {hosts}; do\n"
-                                    "  attempt=0\n"
-                                    "  while :; do\n"
-                                    "    addresses=$(getent ahostsv4 \"$host\" | awk '{print $1}' | sort -u) || addresses=''\n"
-                                    "    if test \"$addresses\" = 127.0.0.1; then break; fi\n"
-                                    "    attempt=$((attempt + 1))\n"
-                                    "    printf 'NEKO_QA_WAITING_FOR_RESOLVER %s %s\\n' \"$host\" \"$addresses\"\n"
-                                    "    test \"$attempt\" -lt 30; sleep 1\n"
-                                    "  done\n"
-                                    "done", 'NEKO_QA_HOSTS_READY')
-                    if progress and progress('download'):
-                        guest.poweroff(timeout=150)
-                        raise PrepareCancelled('Подготовка остановлена до установки пакетов.')
-                    self.run_transaction(guest, command, interrupt=fault == 'interrupt', progress=progress)
-                    if change:
-                        guest.check(applications.check_after(change), 'NEKO_APP_AFTER_READY')
-                    if fault == 'primary-down':
-                        guest.check("sudo -k\nprintf 'neko\\n' | sudo -S -p '' cp -p /run/neko-qa-hosts /etc/hosts\n"
-                                    'cmp /run/neko-qa-hosts /etc/hosts', 'NEKO_QA_HOSTS_RESTORED')
-                    if progress:
-                        progress('shutdown')
-                    # Permit one normal systemd stop timeout after package hooks.
-                    # The guest still has to acknowledge a clean power-off.
-                    guest.poweroff(timeout=150)
-                extra = applications.health_check(change) if change else ''
-                release_check = release if not change or change['full_upgrade'] else None
-                checkpoint('bios')
-                facts = self.health(identifier, private_home, 'candidate', extra=extra, home_format='qcow2',
-                                    release=release_check)
-                # Second firmware gate uses the same isolated home, never real user data.
-                checkpoint('uefi')
-                uefi_facts = self.health(identifier, private_home, 'candidate-uefi', uefi=True, extra=extra,
-                                         home_format='qcow2', release=release_check)
-                if uefi_facts != facts:
-                    raise RuntimeError('BIOS and UEFI disagree on package or kernel versions')
-                if change and facts['PACKAGES'] != change['after_sha256']:
-                    raise RuntimeError('Unexpected packages after application transaction')
+                facts = self.stage_guest(identifier, private_home, release, checkpoint, downloads=downloads,
+                                         cache_id=cache_id, change=change, fault=fault, progress=progress)
             del state['pending']['private_home']
             checkpoint('seal')
             if vm.sha256_file(self.disk(state['active'])) != original_root or vm.sha256_file(self.home) != original_home:
@@ -979,7 +990,8 @@ class Manager:
             state['pending']['phase'] = 'ready'
             self.save(state)
             action = 'application candidate' if change else 'signed full upgrade'
-            print(f'NEKO_UPDATE_READY: {action}, BIOS+UEFI desktop tested, active system/home unchanged', flush=True)
+            print(f'NEKO_UPDATE_READY: {action}, BIOS+UEFI {self.readiness_target} tested, '
+                  'active system/home unchanged', flush=True)
         except BaseException:
             state['pending']['phase'] = 'failed'
             self.save(state)

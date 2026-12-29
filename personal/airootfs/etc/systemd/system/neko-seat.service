@@ -1,0 +1,21 @@
+[Unit]
+Description=NekoOS installed profile and greeter
+After=local-fs.target systemd-udev-trigger.service
+RequiresMountsFor=/home
+Before=systemd-user-sessions.service lightdm.service
+
+[Service]
+Type=notify
+NotifyAccess=all
+ExecStart=/usr/local/lib/nekoos/neko-seat
+ExecStop=/usr/bin/flock -x /run/nekoos-account.lock /usr/local/lib/nekoos/neko-seat --checkpoint
+RemainAfterExit=yes
+UMask=0077
+TimeoutStartSec=120
+LimitCORE=0
+StandardInput=null
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

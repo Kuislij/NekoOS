@@ -1,0 +1,14 @@
+[Unit]
+Description=Record the current password revision for safe system rollback
+RequiresMountsFor=/home
+After=neko-seat.service
+ConditionPathExists=/run/nekoos-account-ready
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock -x /run/nekoos-account.lock /usr/local/lib/nekoos/neko-seat --checkpoint
+UMask=0077
+LimitCORE=0
+StandardInput=null
+StandardOutput=null
+StandardError=journal

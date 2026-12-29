@@ -3,8 +3,8 @@
 set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-[[ $# == 0 || ($# == 1 && ("$1" == --bootstrap-only || "$1" == --reuse)) ]] ||
-    die 'Usage: bash os arch build [--reuse]'
+[[ $# == 0 || ($# == 1 && ("$1" == --bootstrap-only || "$1" == --reuse || "$1" == --personal)) ]] ||
+    die 'Usage: bash os arch build [--reuse|--personal]'
 [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 && "$root" != /mnt/* ]] ||
     die 'Use the Linux filesystem of x86_64 Linux / WSL2.'
 (( EUID != 0 )) || die 'Run the frontend as a regular user; it elevates only its root helper.'
@@ -63,16 +63,32 @@ if [[ "${1:-}" == --reuse ]]; then
         *) die 'Unexpected template check result.' ;;
     esac
 fi
+flavor=development
+images="$root/out/arch/images"
+if [[ "${1:-}" == --personal ]]; then
+    flavor=personal
+    images="$root/out/arch/personal-base/images"
+    command -v rustc >/dev/null || die 'The personal profile needs rustc in Linux (1.70 or later).'
+    stage="$root/build/arch/personal"
+    [[ ! -L "$stage" && ! -L "$root/out/arch/personal-base" ]] || die 'Unsafe personal build directory.'
+    mkdir -p "$stage" "$root/out/arch/personal-base"
+    temp="$(mktemp "$stage/.seat.XXXXXXXX")"
+    trap 'rm -f -- "$temp"' EXIT
+    rustc --edition 2021 -D warnings -C opt-level=s -C strip=symbols -C panic=abort \
+        --remap-path-prefix="$root"=. "$root/personal/seat.rs" -o "$temp"
+    [[ ! -L "$stage/seat" && ( ! -e "$stage/seat" || -f "$stage/seat" ) ]] || die 'Unsafe helper path.'
+    mv -T -- "$temp" "$stage/seat"
+    trap - EXIT
+fi
 echo 'Собираю отдельный диск NekoOS с готовыми пакетами Arch и рабочим столом Xfce.'
 if [[ -n "${WSL_DISTRO_NAME:-}" ]] && command -v wsl.exe >/dev/null; then
     wsl.exe -d "$WSL_DISTRO_NAME" -u root -- \
-        bash "$root/scripts/arch-build-root.sh" "$root" "$uid" "$gid"
+        bash "$root/scripts/arch-build-root.sh" "$root" "$uid" "$gid" "$flavor"
 else
     command -v sudo >/dev/null || die 'sudo is required for the isolated image helper outside WSL.'
-    sudo -- bash "$root/scripts/arch-build-root.sh" "$root" "$uid" "$gid"
+    sudo -- bash "$root/scripts/arch-build-root.sh" "$root" "$uid" "$gid" "$flavor"
 fi
-images="$root/out/arch/images"
 [[ -d "$images" && ! -L "$images" && -f "$images/SHA256SUMS" && ! -L "$images/SHA256SUMS" ]] ||
     die 'The Arch image helper did not publish safe image outputs.'
 (cd "$images" && sha256sum --strict -c SHA256SUMS)
-echo 'ARCH_BUILD_READY: out/arch/images/system-template.img'
+echo "ARCH_BUILD_READY: ${images#"$root"/}/system-template.img"

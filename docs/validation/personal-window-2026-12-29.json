@@ -1,0 +1,53 @@
+{
+  "account": {
+    "locale": "en_US.UTF-8",
+    "login": "demoowner",
+    "role": "admin"
+  },
+  "display": "GTK on private Xvfb",
+  "firmware": "uefi",
+  "network": "offline",
+  "password_mismatch_rejected": true,
+  "physical": false,
+  "public_account_rejected": true,
+  "result": "passed",
+  "schema": 1,
+  "screenshots": {
+    "arch-personal-window-create.png": "6b8c86c54bdc58c62c86f41d018641d1adaa9e6dd80d22071373387f4a3912b7",
+    "arch-personal-window-greeter.png": "f5887eb4897cb43eedb82727deb5e68361b632f5f84ecbc34513bafdcb633381",
+    "arch-personal-window-run.png": "5f2500194620a19961546556f771c5877c7dff8385eaf28c3f3142d9f4ea7970"
+  },
+  "shutdown": "ACPI at visible LightDM",
+  "sources": {
+    "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "9aac07303d95c7a3727bf35f834292a406dfc90daeafe40e4cf8ab1645a67db1",
+    "arch/airootfs/usr/share/backgrounds/nekoos/neko.svg": "611733e6223ecd093079a9bef1f84bf5fdfffe954fdfc56380fe37bbf3b96002",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "personal/airootfs/etc/lightdm/lightdm.conf.d/50-nekoos.conf": "3620e1da037a2e4ee9de995ac5c429d2ad6c824ed9219615233b589804a924c7",
+    "personal/airootfs/etc/skel/.dmrc": "2cd67d1f30ecfb8f9e34ffc17b799e3c41934230c38a4f219c213c65893d9690",
+    "personal/airootfs/etc/skel/README-NekoOS.txt": "9e91cf14469c3c48203a9b2022d4b9eb9fc71af4690b81f38edc79346987d558",
+    "personal/airootfs/etc/systemd/system/lightdm.service.d/10-neko-seat.conf": "0ea4ae61a192b843b507685f7afb65d41f55af7a506b323bba1e2989fb601ab9",
+    "personal/airootfs/etc/systemd/system/neko-account.path": "483d617c54dda47d4ba85e8e2ee33cbe284b0c4571d625786dcb160fb1bcf000",
+    "personal/airootfs/etc/systemd/system/neko-account.service": "b0e0dc73fc85162438766a522f30bdaa4979c22e58b55be7ad8b5603661bf4e0",
+    "personal/airootfs/etc/systemd/system/neko-seat.service": "97beda7f0f1783003f046f9e8993a92b7de4ab4826f183e596d771688a6092ec",
+    "personal/airootfs/etc/systemd/system/systemd-user-sessions.service.d/10-neko-seat.conf": "0ea4ae61a192b843b507685f7afb65d41f55af7a506b323bba1e2989fb601ab9",
+    "personal/airootfs/usr/share/doc/nekoos/desktop-overlay.md": "6cd7903c88bec59eb126047389813970ca1c8f6e10dc54e8eaad4a455bb0c75a",
+    "personal/airootfs/usr/share/nekoos/profile": "53d5fe75b5d743fd391b07e813c0fa617745983c1af5698fad4611a5ad855957",
+    "personal/seat.rs": "d3655eda135028af8fc2e29dc4c91e62a054bf28a36aeeb23c357a566e909bf4",
+    "scripts/arch-build-root.sh": "4f96e91646f5977619e277d517b238f16a6370c1a5d6d243a961644316541994",
+    "scripts/arch-build.sh": "2155da1a86167cd9963a02874315fff184ee9e57fdc5558b7f7c220af8eb73bc",
+    "scripts/arch-profile.sh": "4c778d36e0cf004ed31759c0471dfd0b4c7b1cbbb4bb6c7dc47e3aaee26e3315",
+    "scripts/arch.sh": "cd545b6076b20cf3bac15ab032139a699874c5963ec5f48e155f40f172196cac",
+    "tools/arch_inventories.py": "aef73f14a7f16c6c98b02d2ade32dd4178596421f9f5d62faae036d4c7b47a7f",
+    "tools/arch_personal.py": "dc4877f5d6cd9774ede332c520915075b7033fc4fbe8189d5b58b18c387099fa",
+    "tools/arch_personal_test.py": "449f2a31f5791417834f8f5dd675410b982098b45fe398207e55c97dfc278e71",
+    "tools/arch_personal_vm.py": "559acf2adb2f9f24e715b26610e2309aab9fb44650ad699b781277e3914499e4",
+    "tools/arch_personal_window.py": "c53bd5506990401b81bc75322a1fc6ff38a89fda84cf4d3ec03b1aaa3c46ed70",
+    "tools/arch_personal_window_test.py": "15c7e5a84f65d2fb45ce8eb76977bbd5cf7f9ba220c2f1a13f8675205d910410",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_update.py": "114cc2f47a4756575392389522642d05c1425d587166e292a99ac4b5810d431d",
+    "tools/arch_vm.py": "e594aa00af7e34d96394dafb8c06b9cd2d06406fbf410683312d5b60ef407522"
+  },
+  "template": "fdc4f9e158bd1bbe6243f0619c812f3aa78f730f0470c6daef29e9ef76ff3e1f"
+}

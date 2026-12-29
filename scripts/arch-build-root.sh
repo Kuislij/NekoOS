@@ -2,8 +2,10 @@
 # Root is confined to a private mount namespace and named Arch build outputs.
 set -euo pipefail
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-[[ $# == 3 || ($# == 4 && "${4:-}" == --private-namespace) ]] ||
-    die 'Internal usage: arch-build-root.sh REPOSITORY UID GID'
+flavor="${4:-development}"
+[[ ($# == 3 || $# == 4 || ($# == 5 && "${5:-}" == --private-namespace)) &&
+   ("$flavor" == development || "$flavor" == personal) ]] ||
+    die 'Internal usage: arch-build-root.sh REPOSITORY UID GID [development|personal]'
 (( EUID == 0 )) || die 'The image helper requires root privileges.'
 root="$(realpath -e -- "$1")"
 script_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -12,9 +14,9 @@ script_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 owner_uid="$2"
 owner_gid="$3"
 [[ "$owner_uid" =~ ^[1-9][0-9]*$ && "$owner_gid" =~ ^[0-9]+$ ]] || die 'Invalid output owner.'
-if [[ $# == 3 ]]; then
+if [[ $# -lt 5 ]]; then
     exec unshare --mount --propagation private -- \
-        bash "$root/scripts/arch-build-root.sh" "$root" "$owner_uid" "$owner_gid" --private-namespace
+        bash "$root/scripts/arch-build-root.sh" "$root" "$owner_uid" "$owner_gid" "$flavor" --private-namespace
 fi
 [[ "$(readlink /proc/self/ns/mnt)" != "$(readlink /proc/1/ns/mnt)" ]] ||
     die 'The image helper must run in a private mount namespace.'
@@ -41,11 +43,19 @@ safe_path "$lock"
 [[ ! -e "$lock" || -f "$lock" ]] || die 'Build lock is not a regular file.'
 exec 9>>"$lock"
 flock -n 9 || die 'An Arch build or running VM is already using these images.'
+if [[ "$flavor" == personal ]]; then
+    safe_path "$build/personal"
+    safe_path "$outputs/personal-base"
+    build="$build/personal"
+    outputs="$outputs/personal-base"
+    [[ -d "$build" && -d "$outputs" && -f "$build/seat" && ! -L "$build/seat" ]] ||
+        die 'Missing or unsafe personal build inputs.'
+fi
 bootstrap="$cache/bootstrap-$ARCH_BOOTSTRAP_VERSION.tar.zst"
 [[ -f "$bootstrap" && ! -L "$bootstrap" ]] || die 'Missing or unsafe verified Arch bootstrap.'
 printf '%s  %s\n' "$ARCH_BOOTSTRAP_SHA256" "$bootstrap" | sha256sum -c -
 [[ -f "$root/arch/packages.x86_64" && ! -L "$root/arch/packages.x86_64" ]] || die 'Missing Arch package list.'
-snapshot="$(bash "$root/scripts/arch-profile.sh")"
+snapshot="$(bash "$root/scripts/arch-profile.sh" "$flavor")"
 profile_hash="$(sed -n 's/^profile_sha256=//p' <<< "$snapshot")"
 [[ "$profile_hash" =~ ^[0-9a-f]{64}$ ]] || die 'Invalid build profile fingerprint.'
 cached_root="$build/rootfs"
@@ -181,9 +191,17 @@ EOF
     chroot "$stage" /usr/bin/pacman --config /run/neko-archive/pacman.conf -Syyu --noconfirm --needed "${packages[@]}"
     # The profile is checked out by the ordinary host user. System files and
     # directories in the guest must belong to root, regardless of that UID.
-    rsync -aH --chown=0:0 --chmod=D755,F644 -- "$root/arch/airootfs/" "$stage/"
+    overlay=(-aH --chown=0:0 --chmod=D755,F644 --exclude=__pycache__ --exclude='*.py[co]')
+    rsync "${overlay[@]}" -- "$root/arch/airootfs/" "$stage/"
+    if [[ "$flavor" == personal ]]; then
+        rsync "${overlay[@]}" --checksum -- "$root/personal/airootfs/" "$stage/"
+        install -m 0755 "$build/seat" "$stage/usr/local/lib/nekoos/neko-seat"
+    fi
     chmod 755 "$stage/usr/local/lib/nekoos/setup-desktop.sh"
-    chroot "$stage" /usr/bin/bash /usr/local/lib/nekoos/setup-desktop.sh --development
+    chroot "$stage" /usr/bin/bash /usr/local/lib/nekoos/setup-desktop.sh "--$flavor"
+    if [[ "$flavor" == personal ]]; then
+        rm -- "$stage/usr/local/lib/nekoos/setup-desktop.sh"
+    fi
     cat > "$stage/etc/mkinitcpio.conf" <<'EOF'
 MODULES=(virtio_pci virtio_blk virtio_net virtio_gpu virtio_input usbhid xhci_pci ext4)
 BINARIES=()
@@ -257,6 +275,9 @@ if [[ -n "$loop_device" ]]; then
     efi_uuid="$(blkid -p -s UUID -o value "${loop_device}p2")"
     printf 'UUID=%s / ext4 defaults 0 1\nUUID=%s /boot/efi vfat umask=0077 0 2\n' \
         "$root_uuid" "$efi_uuid" > "$mount_dir/etc/fstab"
+    if [[ "$flavor" == personal ]]; then
+        printf 'LABEL=NEKO_HOME /home ext4 defaults,nodev,nosuid 0 2\n' >> "$mount_dir/etc/fstab"
+    fi
     printf '\nGRUB_DISABLE_OS_PROBER=true\n' >> "$mount_dir/etc/default/grub"
     mount_api "$mount_dir"
     verify_loop
@@ -273,6 +294,7 @@ if [[ -n "$loop_device" ]]; then
     printf 'grub\n' > "$temp_images/boot-mode.txt"
 else
     loop_device=''
+    [[ "$flavor" != personal ]] || die 'Personal profiles require a GRUB disk. Check loop devices.'
     echo 'ARCH_DIRECT_BOOT_FALLBACK: loop devices unavailable; kernel/initramfs recovery boot required.' >&2
     # A mount-free fallback is explicit in metadata; it is not a GRUB-bootable disk.
     printf 'LABEL=NEKO_ARCH_ROOT / ext4 defaults 0 1\n' > "$stage/etc/fstab"
@@ -286,7 +308,7 @@ has_mounts "$stage" && die 'Rootfs API mounts remain active; refusing to publish
 has_mounts "$mount_dir" && die 'Disk mounts remain active; refusing to publish.'
 (cd "$temp_images" && sha256sum vmlinuz-linux initramfs-linux.img system-template.img \
     packages.lock snapshot.txt boot-mode.txt > SHA256SUMS)
-[[ "$(bash "$root/scripts/arch-profile.sh")" == "$snapshot" ]] || die 'Arch profile changed during build.'
+[[ "$(bash "$root/scripts/arch-profile.sh" "$flavor")" == "$snapshot" ]] || die 'Arch profile changed during build.'
 chmod 755 "$temp_images"
 chmod 644 "$temp_images"/*
 chown "$owner_uid:$owner_gid" "$temp_images" "$temp_images"/*

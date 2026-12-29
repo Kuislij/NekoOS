@@ -146,7 +146,11 @@ def exclusive_image(path):
 
 
 def verify_images(root=ROOT):
-    images = safe_directory(root / 'out/arch/images')
+    return verify_image_directory(root / 'out/arch/images')
+
+
+def verify_image_directory(path):
+    images = safe_directory(path)
     text = read_regular(images / 'SHA256SUMS').decode('ascii')
     if not text.endswith('\n'):
         raise RuntimeError('Image manifest must end with a newline')

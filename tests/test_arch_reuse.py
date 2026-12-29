@@ -44,6 +44,16 @@ class ReuseTests(unittest.TestCase):
         self.assertEqual(reuse.inspect(self.root), 'verified')
         self.assertEqual(before, {p: (p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()) for p in before})
 
+    def test_local_python_bytecode_is_not_a_guest_input(self):
+        overlay = self.root / 'arch/airootfs'
+        cache = overlay / '__pycache__'
+        cache.mkdir(parents=True, exist_ok=True)
+        (cache / 'helper.cpython-314.pyc').write_bytes(b'host-private-path')
+        (overlay / 'helper.pyo').write_bytes(b'local-optimization')
+        self.assertEqual(reuse.inspect(self.root), 'verified')
+        (overlay / 'helper.py').write_bytes(b'new-source')
+        self.assertEqual(reuse.inspect(self.root), 'stale')
+
     def test_every_profile_input_including_symlinks_invalidates_reuse(self):
         for file in ('arch/new settings.conf', 'scripts/arch-build-root.sh', 'tools/arch_snapshot.py'):
             path = self.root / file

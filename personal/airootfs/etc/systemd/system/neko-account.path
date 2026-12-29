@@ -1,0 +1,10 @@
+[Unit]
+Description=Observe changes to personal account credentials
+After=neko-seat.service
+Requires=neko-seat.service
+
+[Path]
+PathChanged=/etc/shadow
+
+[Install]
+WantedBy=multi-user.target

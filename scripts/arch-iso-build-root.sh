@@ -87,8 +87,9 @@ cp -a -- "$runner/usr/share/archiso/configs/releng/airootfs/etc/mkinitcpio.conf.
 cp -a -- "$runner/usr/share/archiso/configs/releng/airootfs/etc/mkinitcpio.d/linux.preset" "$profile/airootfs/etc/mkinitcpio.d/"
 sed -i -e 's/^COMPRESSION=.*/COMPRESSION="zstd"/' -e 's/^COMPRESSION_OPTIONS=.*/COMPRESSION_OPTIONS=(-T2 -3)/' \
     "$profile/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
-rsync -aH --chown=0:0 --chmod=D755,F644 -- "$root/arch/airootfs/" "$profile/airootfs/"
-rsync -aH --chown=0:0 --chmod=D755,F644 -- "$root/live/airootfs/" "$profile/airootfs/"
+overlay=(-aH --chown=0:0 --chmod=D755,F644 --exclude=__pycache__ --exclude='*.py[co]')
+rsync "${overlay[@]}" -- "$root/arch/airootfs/" "$profile/airootfs/"
+rsync "${overlay[@]}" -- "$root/live/airootfs/" "$profile/airootfs/"
 attribution="$profile/airootfs/usr/share/licenses/nekoos-archiso-templates"
 install -d -m 0755 "$attribution"
 install -m 0644 "$runner/usr/share/doc/archiso/AUTHORS.rst" "$attribution/AUTHORS.rst"
@@ -103,7 +104,12 @@ find "$profile/syslinux" "$profile/efiboot" -type f \( -name '*.cfg' -o -name '*
         -e 's/console=tty1/console=tty0 console=ttyS0,115200/g' \
         -e 's/archisosearchuuid=%ARCHISO_UUID%/& console=tty0 console=ttyS0,115200 systemd.show_status=false cow_spacesize=50%/g' \
         -e 's/^TIMEOUT .*/TIMEOUT 20/' -e 's/^timeout .*/timeout 2/'
-profile_sha=$( { cd "$root"; find live arch/airootfs -type f -print0 | sort -z | xargs -0 sha256sum; sha256sum arch/packages.x86_64 scripts/arch-iso-build-root.sh arch/sources.sh tools/arch_snapshot.py; } | sha256sum | cut -d' ' -f1)
+profile_sha=$( {
+    cd "$root"
+    find live arch/airootfs \( -name __pycache__ -o -name '*.py[co]' \) -prune -o -type f -print0 |
+        sort -z | xargs -0 sha256sum
+    sha256sum arch/packages.x86_64 scripts/arch-iso-build-root.sh arch/sources.sh tools/arch_snapshot.py
+} | sha256sum | cut -d' ' -f1)
 chroot "$runner" /usr/bin/mkarchiso -v -w /work -o /result /profile
 mapfile -t generated < <(find "$runner/result" -maxdepth 1 -type f -name '*.iso')
 [[ ${#generated[@]} == 1 ]] || die 'Expected exactly one built ISO.'
