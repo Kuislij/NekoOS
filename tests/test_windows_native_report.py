@@ -1,5 +1,7 @@
 """Fault controls for the native experiment. No EXE execution or network access."""
 from copy import deepcopy
+import hashlib
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -106,6 +108,29 @@ class NativeEvidence(unittest.TestCase):
         self.ref['cases']['stream']['input_hex'] = '00'
         with self.assertRaises(ValueError):
             report.cases(self.ref, CHALLENGE)
+
+    def test_isolated_cli_preserves_the_original_first_run_difference(self):
+        source = REFERENCE.with_name('native-guest-new-prefix-2026-12-29.json')
+        command = [sys.executable, '-IB', str(ROOT / 'tools/windows_native_report.py'), str(REFERENCE), str(source)]
+        child = subprocess.run(command, cwd=ROOT, timeout=10, capture_output=True)
+        self.assertEqual(child.returncode, 1, child.stderr)
+        self.assertEqual(child.stderr, b'')
+        rows = json.loads(child.stdout)
+        self.assertFalse(rows['native']['differences'])
+        self.assertFalse(rows['neko']['differences'])
+        self.assertEqual([(x['sequence'], x['field']) for x in rows['wine']['differences']], [(0, 'stderr_sha256')])
+
+    def test_missing_directory_control_must_reproduce_the_exact_diagnostic(self):
+        first = synthetic(self.ref, 'wine')[0]
+        fields = ('sha256', 'stdout_sha256', 'shell', 'document_sha256')
+        notice = b"wine: created the configuration directory '/tmp/neko-new-a1b_cdef/wine'\n"
+        control = dict({k: first[k] for k in fields}, token='a1b_cdef', stderr_sha256=hashlib.sha256(notice).hexdigest())
+        report.check_wine_prefix(control, first)
+        for change in (dict(token='../etc/x'), dict(token='a1b_cdeg'), dict(sha256='f' * 64),
+                       dict(stderr_sha256=first['stderr_sha256']), dict(shell=-1), dict(extra=True),
+                       dict(stdout_sha256='0' * 64), dict(stderr_sha256=hashlib.sha256(notice + b'error').hexdigest())):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                report.check_wine_prefix(dict(control, **change), first)
 
     def test_bounded_report_and_unique_json_fields(self):
         with tempfile.TemporaryDirectory() as name:

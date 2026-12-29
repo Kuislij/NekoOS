@@ -5,7 +5,11 @@ import json
 from pathlib import Path
 import re
 import statistics
+import sys
 
+if __name__ == '__main__':
+    # -I drops the script directory as well as environment-provided paths.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 from windows_native import SUITE, NAMES, scenarios, expected, observed, require
 
 APPROVED = {'Upper.exe': '5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529',
@@ -138,9 +142,23 @@ def evaluate(reference, challenge, mode, events):
                 differences=differences)
 
 
+def check_wine_prefix(control, first):
+    """Keep the extra control separate from the timed runs and all application stream comparisons."""
+    require(set(control) == {'token', 'shell', 'stdout_sha256', 'stderr_sha256', 'sha256', 'document_sha256'}
+            and re.fullmatch('[a-z0-9_]{8}', control['token'])
+            and type(control['shell']) is int
+            and all(control[field] == first[field] for field in
+                    ('shell', 'sha256', 'document_sha256', 'stdout_sha256')), 'Invalid Wine prefix control')
+    prefix = '/tmp/neko-new-' + control['token'] + '/wine'
+    notice = f"wine: created the configuration directory '{prefix}'\n".encode()
+    require(control['stderr_sha256'] == hashlib.sha256(notice).hexdigest(),
+            'Unexpected Wine diagnostic for a missing profile directory')
+
+
 def replay(reference_path, report):
     reference, results = read(reference_path), read(report)
-    require(results['schema'] == 1 and results['suite'] == SUITE and results['network'] == 'none'
+    schema = results['schema']
+    require(type(schema) is int and schema in (1, 2) and results['suite'] == SUITE and results['network'] == 'none'
             and results['reference_sha256'] == hashlib.sha256(reference_path.read_bytes()).hexdigest()
             and results['restored'] is True and results['native_without_wine'] is True
             and digest(results['system_sha256']) and digest(results['packages_sha256'])
@@ -149,6 +167,9 @@ def replay(reference_path, report):
             and len({results['events'][mode][-1]['kernel'] for mode in MODES}) == 1,
             'Different kernels or missing execution path')
     computed = {mode: evaluate(reference, results['challenge'], mode, results['events'][mode]) for mode in MODES}
+    require(('wine_prefix_control' in results) == (schema == 2), 'Missing or unexpected profile control')
+    if schema == 2:
+        check_wine_prefix(results['wine_prefix_control'], results['events']['wine'][0])
     status = 'differences' if any(r['differences'] for r in computed.values()) else 'match'
     require(results['comparison'] == computed and results['result'] == status, 'Comparison changed after observation')
     return computed

@@ -1,0 +1,1191 @@
+{
+  "schema": 1,
+  "suite": "neko-native-1",
+  "result": "differences",
+  "network": "none",
+  "original_sha256": {
+    "Upper.exe": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+    "Append.exe": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5"
+  },
+  "reference_sha256": "c44081eb615e4af74b6e118a4caf6ba71a990fe25aab7b18e34dce47cb69f360",
+  "challenge": "544c835c2dd62eae70d11f1aadc78903",
+  "system_sha256": "bb8047ca668f11aa395a11a512a408ea3983dfc0a7dfc8b061137fb49a59c000",
+  "packages_sha256": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+  "controls": {
+    "Incompatible.exe": "0181494ddd0e1e80ab02e8bc1767b5ce06a549f1aa867f2933d5b8b37787f7da",
+    "Dependency.exe": "dbe2ca522f80388bfba8bb8ec0aee7e0862e0883a282560130d58618529ded04",
+    "Function.exe": "9d1c613f449777f5a0e90fe4c99ce3b702fa2f09d3ed35fd13c0abd10699f7a5",
+    "Changed.exe": "f215d44d3359218a2466c28fbcc849f436bab4c04073779b882abec393fc69e1"
+  },
+  "inputs": {
+    "compat/windows/Cargo.toml": "a7a37fe26a44c0e5604999b1ce8ba5c937e22f4c6da69e9022c9dbd68bde8d93",
+    "compat/windows/Cargo.lock": "77842200bf81494f8ad184f2e82747d3e3441b6c77aa1fc8f100c579555243d6",
+    "compat/windows/runner/formats.rs": "fb30692acca4561c7976e0f4e0fe52010206542c12be4349b2ab59b9f4e8012d",
+    "compat/windows/native/main.rs": "cda623e678c026807be927ca25e43d2b8902c10737bd9518648b416c473376c6",
+    "compat/windows/native/image.rs": "fde08d436221586c942d03225fc361707e3d4e8fed6b4f29f56eaf46773e7cd7",
+    "compat/windows/native/win32.rs": "e489163c0fcbc5235d9b6e3548dc382c70c17b8d721b499d927e192a8d5e1575",
+    "compat/windows/native/usage.rs": "e6fc86f025a6c8c174b297194f35cb70e13588bf7afd5a72f1b3307362fb241b",
+    "compat/windows/probes/native/io.h": "b7cc15acb2bd5cf8c71bbc3eb6cfd4cce2555c653be3bc88bc2de1e28c616253",
+    "compat/windows/probes/native/upper.c": "f6ec2f2321b277205699d3b4150289a8b38bb9de5105c16969b075e7affdf33a",
+    "compat/windows/probes/native/append.c": "6b5fbe24e997f82aefaaf9da25e6fba6a757b45abf922cd694c2d1c327226aab",
+    "tools/arch_vm.py": "b4b489ae6e107317c14b04c778dd83c8808d8c39367c610d81233773058c07e8",
+    "tools/arch_windows_kit.py": "30d00d626759b4b6793181ee851c12ba1e51b33dbf20c1c73fbc37f80beb3efa",
+    "tools/arch_windows_test.py": "701b706e1d0329dda31f9f84978a136a24a23fdb201024b6e793f8e726fc2c62",
+    "tools/arch_windows_runner.py": "cc6b8c3c65916329327fb759ee2d1090387cf81de727b86a07dc18e05fb1a384",
+    "tools/arch_windows_native.py": "83cb9aedeba4fc6ac900d41463641e4a92d884e5a8c500a02f709a492b275412",
+    "tools/arch_native_guest.py": "c918bc50f618d64423ddf21ec2a9ea2de6cc88bb7d8af089a3b716eab82cff80",
+    "tools/windows_native.py": "ec0ed872b4a99a7b0c996b33eaf4c968dfdbaabc86bc97b2174c3696338348ef",
+    "tools/windows_native_report.py": "5be4a1bde4da1a21da453127a387538d277db4d33e3067f4df4a9cddaced6fa0",
+    "tools/Build-WindowsProbes.ps1": "17c4092036b5e3d80b19bfde3ff3014df88d651add73c1fc604102ae9fa9df56"
+  },
+  "acceleration": "kvm",
+  "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)",
+  "wine_packages": {
+    "ntsync-autoload-1-1-any.pkg.tar.zst": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+    "wine-11.18-1-x86_64.pkg.tar.zst": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53"
+  },
+  "native_without_wine": true,
+  "restored": true,
+  "media": {
+    "native": "b33c9246d64a2508538cf3dd45ce154ddeb67446c1efe85b7a874d0b6fba3c50",
+    "control": "47c332f229ffc9c75a04368f7f465abfb4866d02658eef05df2ee0d9e9421474"
+  },
+  "events": {
+    "native": [
+      {
+        "checks": {
+          "refused": {
+            "Incompatible.exe": "unsupported machine: x86",
+            "Dependency.exe": "unsupported DLL: MISSING0.dll",
+            "Function.exe": "unsupported KERNEL32 function: WaitFile",
+            "Changed.exe": "unapproved fixture SHA-256"
+          },
+          "ungranted": "invisible",
+          "symlink": "refused",
+          "cancellation": "pipe-closed",
+          "response_before_eof_hex": "5741495420464f5220494e50555400"
+        }
+      },
+      {
+        "sequence": 0,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 10666,
+        "first_byte_us": 7915,
+        "largest_child_kib": 2412,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "ExitProcess": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 2,
+          "ReadFile": 2,
+          "WriteFile": 1
+        },
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 1,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 16505,
+        "first_byte_us": 15767,
+        "largest_child_kib": 2396,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "ExitProcess": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 2,
+          "ReadFile": 2,
+          "WriteFile": 1
+        },
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 2,
+        "shell": 16,
+        "stdout_sha256": "51b20175f12fcb3168daa0302c9a5efacd5a56cf603865396536bbeb913da56f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 12221,
+        "first_byte_us": null,
+        "largest_child_kib": 2448,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "ExitProcess": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 2,
+          "ReadFile": 5,
+          "WriteFile": 4
+        },
+        "win32": 301990672,
+        "id": "more",
+        "filename": "Filter 02.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 3,
+        "shell": 38,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 15810,
+        "first_byte_us": null,
+        "largest_child_kib": 2304,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "ExitProcess": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 3,
+          "ReadFile": 1,
+          "WriteFile": 1
+        },
+        "win32": 1090519078,
+        "id": "empty",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 4,
+        "shell": 48,
+        "stdout_sha256": "672eb8316fec83f94119a4193f9fc552513d56a147502f8be4830e017d817831",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 20833,
+        "first_byte_us": null,
+        "largest_child_kib": 2448,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "CloseHandle": 2,
+          "CreateFileW": 2,
+          "ExitProcess": 1,
+          "FlushFileBuffers": 1,
+          "GetCommandLineW": 1,
+          "GetStdHandle": 1,
+          "ReadFile": 2,
+          "WriteFile": 2
+        },
+        "win32": 587202608,
+        "id": "edit",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "9b291d8861fa40d3e7703b69d7991989c38a866695d98c26e6d114d5556bde0f"
+      },
+      {
+        "sequence": 5,
+        "shell": 55,
+        "stdout_sha256": "672eb8316fec83f94119a4193f9fc552513d56a147502f8be4830e017d817831",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 21609,
+        "first_byte_us": null,
+        "largest_child_kib": 2256,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "CloseHandle": 2,
+          "CreateFileW": 2,
+          "ExitProcess": 1,
+          "FlushFileBuffers": 1,
+          "GetCommandLineW": 1,
+          "GetStdHandle": 1,
+          "ReadFile": 2,
+          "WriteFile": 2
+        },
+        "win32": 587202615,
+        "id": "another",
+        "filename": "Editor 02.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "df1679c972c14f73b1f570afa42ecc339e4a8129ebdb50b3adcecc70cf381d15"
+      },
+      {
+        "sequence": 6,
+        "shell": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 15131,
+        "first_byte_us": null,
+        "largest_child_kib": 2328,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "CreateFileW": 1,
+          "ExitProcess": 1,
+          "GetCommandLineW": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 1,
+          "WriteFile": 1
+        },
+        "win32": 1090519042,
+        "id": "missing",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": null
+      },
+      {
+        "sequence": 7,
+        "shell": 5,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 12584,
+        "first_byte_us": null,
+        "largest_child_kib": 2384,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "CreateFileW": 1,
+          "ExitProcess": 1,
+          "GetCommandLineW": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 1,
+          "WriteFile": 1
+        },
+        "win32": 1090519045,
+        "id": "readonly",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "176e6cd8552edc3e6e23e59f248626d580c37406247dbbabbc29c118f7a60395"
+      },
+      {
+        "sequence": 8,
+        "shell": 13,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 15103,
+        "first_byte_us": null,
+        "largest_child_kib": 2280,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "CreateFileW": 1,
+          "ExitProcess": 1,
+          "GetCommandLineW": 1,
+          "GetStdHandle": 1,
+          "ReadFile": 1,
+          "WriteFile": 1
+        },
+        "win32": 1090519053,
+        "id": "unmarked",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "d3de69c4019cb610b6253cbbe55686e189f035f67b51330e32dd755214159ac7"
+      },
+      {
+        "sequence": 9,
+        "shell": 16,
+        "stdout_sha256": "aa24f6b490c20636a69e7467250089fd12f7cf9f3fefde54cf90af464d9becb2",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 4297,
+        "first_byte_us": null,
+        "largest_child_kib": 2280,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "ExitProcess": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 2,
+          "ReadFile": 5,
+          "WriteFile": 4
+        },
+        "win32": 301990672,
+        "id": "more",
+        "filename": "Filter 02.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 10,
+        "shell": 55,
+        "stdout_sha256": "672eb8316fec83f94119a4193f9fc552513d56a147502f8be4830e017d817831",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 20384,
+        "first_byte_us": null,
+        "largest_child_kib": 2448,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "CloseHandle": 2,
+          "CreateFileW": 2,
+          "ExitProcess": 1,
+          "FlushFileBuffers": 1,
+          "GetCommandLineW": 1,
+          "GetStdHandle": 1,
+          "ReadFile": 2,
+          "WriteFile": 2
+        },
+        "win32": 587202615,
+        "id": "another",
+        "filename": "Editor 02.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "64c459bbea56e932555175ff01037131be04ead12bb184f462da33ae45d5706f"
+      },
+      {
+        "sequence": 11,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 16518,
+        "first_byte_us": 16003,
+        "largest_child_kib": 2192,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "ExitProcess": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 2,
+          "ReadFile": 2,
+          "WriteFile": 1
+        },
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 12,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 4561,
+        "first_byte_us": 4058,
+        "largest_child_kib": 2412,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "ExitProcess": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 2,
+          "ReadFile": 2,
+          "WriteFile": 1
+        },
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 13,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 12927,
+        "first_byte_us": 12213,
+        "largest_child_kib": 2344,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "ExitProcess": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 2,
+          "ReadFile": 2,
+          "WriteFile": 1
+        },
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 14,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 13279,
+        "first_byte_us": 12773,
+        "largest_child_kib": 2320,
+        "execution": {
+          "entry_in_file": true,
+          "interfaces": "loopback-only",
+          "modules": [
+            "[vdso]",
+            "[vsyscall]",
+            "fixture",
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "libgcc_s.so.1",
+            "neko-native-qa"
+          ],
+          "no_new_privs": true,
+          "pid": 1,
+          "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+          "text_offset": 4096,
+          "text_permissions": "r-xp"
+        },
+        "calls": {
+          "ExitProcess": 1,
+          "GetLastError": 1,
+          "GetStdHandle": 2,
+          "ReadFile": 2,
+          "WriteFile": 1
+        },
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "cleaned": true,
+        "kernel": "7.2.7-arch1-1",
+        "architecture": "x86_64"
+      }
+    ],
+    "wine": [
+      {
+        "sequence": 0,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "04b3557b94bbbaa0fae62081ea3ea45a147de1baefab626ae9c9ff6c546bcbb1",
+        "elapsed_us": 10148374,
+        "first_byte_us": 6021576,
+        "largest_child_kib": 5756,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 1,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 3556567,
+        "first_byte_us": 486199,
+        "largest_child_kib": 5816,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 2,
+        "shell": 16,
+        "stdout_sha256": "51b20175f12fcb3168daa0302c9a5efacd5a56cf603865396536bbeb913da56f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 3377287,
+        "first_byte_us": null,
+        "largest_child_kib": 5836,
+        "id": "more",
+        "filename": "Filter 02.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 3,
+        "shell": 38,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 3455605,
+        "first_byte_us": null,
+        "largest_child_kib": 5968,
+        "id": "empty",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 4,
+        "shell": 48,
+        "stdout_sha256": "672eb8316fec83f94119a4193f9fc552513d56a147502f8be4830e017d817831",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 3418358,
+        "first_byte_us": null,
+        "largest_child_kib": 7824,
+        "id": "edit",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "9b291d8861fa40d3e7703b69d7991989c38a866695d98c26e6d114d5556bde0f"
+      },
+      {
+        "sequence": 5,
+        "shell": 55,
+        "stdout_sha256": "672eb8316fec83f94119a4193f9fc552513d56a147502f8be4830e017d817831",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 3400671,
+        "first_byte_us": null,
+        "largest_child_kib": 7824,
+        "id": "another",
+        "filename": "Editor 02.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "df1679c972c14f73b1f570afa42ecc339e4a8129ebdb50b3adcecc70cf381d15"
+      },
+      {
+        "sequence": 6,
+        "shell": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 3409675,
+        "first_byte_us": null,
+        "largest_child_kib": 7948,
+        "id": "missing",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": null
+      },
+      {
+        "sequence": 7,
+        "shell": 5,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 3380159,
+        "first_byte_us": null,
+        "largest_child_kib": 7720,
+        "id": "readonly",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "176e6cd8552edc3e6e23e59f248626d580c37406247dbbabbc29c118f7a60395"
+      },
+      {
+        "sequence": 8,
+        "shell": 13,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 3386156,
+        "first_byte_us": null,
+        "largest_child_kib": 7884,
+        "id": "unmarked",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "d3de69c4019cb610b6253cbbe55686e189f035f67b51330e32dd755214159ac7"
+      },
+      {
+        "sequence": 9,
+        "shell": 16,
+        "stdout_sha256": "aa24f6b490c20636a69e7467250089fd12f7cf9f3fefde54cf90af464d9becb2",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 3397637,
+        "first_byte_us": null,
+        "largest_child_kib": 7828,
+        "id": "more",
+        "filename": "Filter 02.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 10,
+        "shell": 55,
+        "stdout_sha256": "672eb8316fec83f94119a4193f9fc552513d56a147502f8be4830e017d817831",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 3362353,
+        "first_byte_us": null,
+        "largest_child_kib": 7888,
+        "id": "another",
+        "filename": "Editor 02.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "64c459bbea56e932555175ff01037131be04ead12bb184f462da33ae45d5706f"
+      },
+      {
+        "sequence": 11,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 3396315,
+        "first_byte_us": 324951,
+        "largest_child_kib": 7784,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 12,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 3369026,
+        "first_byte_us": 302646,
+        "largest_child_kib": 7912,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 13,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 3402234,
+        "first_byte_us": 336659,
+        "largest_child_kib": 7952,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 14,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 3398160,
+        "first_byte_us": 325177,
+        "largest_child_kib": 7952,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "cleaned": true,
+        "kernel": "7.2.7-arch1-1",
+        "architecture": "x86_64"
+      }
+    ],
+    "neko": [
+      {
+        "sequence": 0,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 5261179,
+        "first_byte_us": 5256744,
+        "largest_child_kib": 17968,
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 1,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 123669,
+        "first_byte_us": 119420,
+        "largest_child_kib": 17936,
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 2,
+        "shell": 16,
+        "stdout_sha256": "51b20175f12fcb3168daa0302c9a5efacd5a56cf603865396536bbeb913da56f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 123042,
+        "first_byte_us": null,
+        "largest_child_kib": 17864,
+        "win32": 301990672,
+        "id": "more",
+        "filename": "Filter 02.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 3,
+        "shell": 38,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 140601,
+        "first_byte_us": null,
+        "largest_child_kib": 17940,
+        "win32": 1090519078,
+        "id": "empty",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 4,
+        "shell": 48,
+        "stdout_sha256": "672eb8316fec83f94119a4193f9fc552513d56a147502f8be4830e017d817831",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 143916,
+        "first_byte_us": null,
+        "largest_child_kib": 17824,
+        "win32": 587202608,
+        "id": "edit",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "9b291d8861fa40d3e7703b69d7991989c38a866695d98c26e6d114d5556bde0f"
+      },
+      {
+        "sequence": 5,
+        "shell": 55,
+        "stdout_sha256": "672eb8316fec83f94119a4193f9fc552513d56a147502f8be4830e017d817831",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 147167,
+        "first_byte_us": null,
+        "largest_child_kib": 18004,
+        "win32": 587202615,
+        "id": "another",
+        "filename": "Editor 02.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "df1679c972c14f73b1f570afa42ecc339e4a8129ebdb50b3adcecc70cf381d15"
+      },
+      {
+        "sequence": 6,
+        "shell": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 149819,
+        "first_byte_us": null,
+        "largest_child_kib": 17972,
+        "win32": 1090519042,
+        "id": "missing",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": null
+      },
+      {
+        "sequence": 7,
+        "shell": 5,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 136871,
+        "first_byte_us": null,
+        "largest_child_kib": 18020,
+        "win32": 1090519045,
+        "id": "readonly",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "176e6cd8552edc3e6e23e59f248626d580c37406247dbbabbc29c118f7a60395"
+      },
+      {
+        "sequence": 8,
+        "shell": 13,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5fbf47300a6fa85831b3500ffaa5784d0b06b2f28ddf59cefdbd9bd68e58a220",
+        "elapsed_us": 138034,
+        "first_byte_us": null,
+        "largest_child_kib": 18016,
+        "win32": 1090519053,
+        "id": "unmarked",
+        "filename": "Append.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "d3de69c4019cb610b6253cbbe55686e189f035f67b51330e32dd755214159ac7"
+      },
+      {
+        "sequence": 9,
+        "shell": 16,
+        "stdout_sha256": "aa24f6b490c20636a69e7467250089fd12f7cf9f3fefde54cf90af464d9becb2",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 123112,
+        "first_byte_us": null,
+        "largest_child_kib": 17860,
+        "win32": 301990672,
+        "id": "more",
+        "filename": "Filter 02.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 10,
+        "shell": 55,
+        "stdout_sha256": "672eb8316fec83f94119a4193f9fc552513d56a147502f8be4830e017d817831",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 147353,
+        "first_byte_us": null,
+        "largest_child_kib": 17948,
+        "win32": 587202615,
+        "id": "another",
+        "filename": "Editor 02.exe",
+        "sha256": "90a30bf784981ccad9c40f189fd415df9b51e5ede681439932d69590b67ef2f5",
+        "document_sha256": "64c459bbea56e932555175ff01037131be04ead12bb184f462da33ae45d5706f"
+      },
+      {
+        "sequence": 11,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 112621,
+        "first_byte_us": 103011,
+        "largest_child_kib": 18048,
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 12,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 141164,
+        "first_byte_us": 131717,
+        "largest_child_kib": 18084,
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 13,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 125657,
+        "first_byte_us": 114977,
+        "largest_child_kib": 18004,
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "sequence": 14,
+        "shell": 13,
+        "stdout_sha256": "23d4c39b80e890c579b58cdeff1d2a9b47c4c8f442a17234bb4993fe789c411a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsed_us": 144806,
+        "first_byte_us": 136841,
+        "largest_child_kib": 18012,
+        "win32": 301989901,
+        "id": "stream",
+        "filename": "Upper.exe",
+        "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+        "document_sha256": null
+      },
+      {
+        "cleaned": true,
+        "kernel": "7.2.7-arch1-1",
+        "architecture": "x86_64"
+      }
+    ]
+  },
+  "comparison": {
+    "native": {
+      "reference_runs": 8,
+      "fresh_inputs": 2,
+      "win32_code": "full",
+      "first": {
+        "elapsed_us": 10666,
+        "first_byte_us": 7915,
+        "largest_child_kib": 2412
+      },
+      "warm_median": {
+        "elapsed_us": 13279,
+        "first_byte_us": 12773,
+        "largest_child_kib": 2344
+      },
+      "differences": []
+    },
+    "wine": {
+      "reference_runs": 8,
+      "fresh_inputs": 2,
+      "win32_code": "low-byte-only",
+      "first": {
+        "elapsed_us": 10148374,
+        "first_byte_us": 6021576,
+        "largest_child_kib": 5756
+      },
+      "warm_median": {
+        "elapsed_us": 3398160,
+        "first_byte_us": 325177,
+        "largest_child_kib": 7912
+      },
+      "differences": [
+        {
+          "sequence": 0,
+          "case": "stream",
+          "field": "stderr_sha256",
+          "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "actual": "04b3557b94bbbaa0fae62081ea3ea45a147de1baefab626ae9c9ff6c546bcbb1"
+        }
+      ]
+    },
+    "neko": {
+      "reference_runs": 8,
+      "fresh_inputs": 2,
+      "win32_code": "full",
+      "first": {
+        "elapsed_us": 5261179,
+        "first_byte_us": 5256744,
+        "largest_child_kib": 17968
+      },
+      "warm_median": {
+        "elapsed_us": 125657,
+        "first_byte_us": 119420,
+        "largest_child_kib": 18012
+      },
+      "differences": []
+    }
+  },
+  "workers": {
+    "build_ms": 5584,
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+    "outputs": {
+      "neko-native-qa": {
+        "size": 471960,
+        "sha256": "56501c6a3d6d57e91fa76797e165b616560ef58d68c7322b8793fde4eee7d5f5"
+      },
+      "neko-usage-qa": {
+        "size": 422744,
+        "sha256": "23d9cbdeddd4a4429632a27782f31f404a5318a08c2b74a279c8338633d7d8dd"
+      }
+    }
+  },
+  "runner": {
+    "sources": {
+      "main.rs": "3e46f0b5b9e994a0cc625719ad51a4c9cf0d06ca57ea8698fc4d83e81f34ef19",
+      "cli.rs": "8873c8626055cd399f35835a16e41b7f84a4fd397f9f8a602349bf88f91dbb72",
+      "protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+      "runtime.rs": "c8a330d4a5b2a80649da17b8d0227145c3b14b0d5b310cc19a66db4f04cf5a4b",
+      "bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+      "lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6"
+    },
+    "build_ms": 2149,
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+    "mingw": "13-win32",
+    "outputs": {
+      "neko": {
+        "size": 504664,
+        "sha256": "ac6d6a0f86ea44884a67cc9f1de919a560289720529bc20766f21be23400fbd3"
+      },
+      "neko-win32.exe": {
+        "size": 16384,
+        "sha256": "b9159937582da8f05161a69edfac7fe8fb39b8ca6b0759becd1bc1c2e60a67e9"
+      },
+      "Lifecycle.exe": {
+        "size": 16896,
+        "sha256": "5e6fd66516d8e03e0154f4ace94086cf3d29865a61ed8ca0555e847ccd936f3a"
+      }
+    }
+  }
+}

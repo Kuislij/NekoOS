@@ -185,6 +185,25 @@ def run_case(mode, work, case):
         return row
 
 
+def finish_wine(work):
+    env = dict(os.environ, WINEPREFIX=str(work / 'wine'), WINEDEBUG='-all')
+    subprocess.run(['wineserver', '-w'], env=env, timeout=60, check=True)
+
+
+def prefix_control(case):
+    # Only the random eight characters survive, never a path from the guest's HOME.
+    with tempfile.TemporaryDirectory(prefix='neko-new-', dir='/tmp') as name:
+        base = Path(name)
+        require(not (base / 'wine').exists(), 'expected an absent profile')
+        row = run_case('wine', base, case)
+        finish_wine(base)
+        require((base / 'wine').is_dir(), 'Wine did not create its configuration directory')
+        result = {k: row[k] for k in ('shell', 'stdout_sha256', 'stderr_sha256', 'sha256', 'document_sha256')}
+        result['token'] = base.name.removeprefix('neko-new-')
+    require(not base.exists(), 'prefix control was not removed')
+    return result
+
+
 def guest(mode):
     require(mode in ('native','wine','neko') and os.getuid() == 1000 and Path('/mnt/native-guest.py').samefile(__file__)
             and os.listdir('/sys/class/net') == ['lo'], 'disposable QA guest only')
@@ -196,13 +215,16 @@ def guest(mode):
         work = Path(name)
         if mode == 'native':
             publish(mode, dict(checks=rejection_tests(work)))
+        elif mode == 'wine':
+            # Start from an empty directory, as the normal launcher does.
+            # No wineboot, program execution, or profile contents before the first timer.
+            (work / 'wine').mkdir(mode=0o700)
         for index, case in enumerate(cases):
             row = run_case(mode, work, case)
             publish(mode, dict(sequence=index, **row))
         if mode == 'wine':
-            # Nothing should continue to use our one-off profile during cleanup.
-            env = dict(os.environ, WINEPREFIX=str(work / 'wine'), WINEDEBUG='-all')
-            subprocess.run(['wineserver', '-w'], env=env, timeout=60, check=True)
+            finish_wine(work)
+            publish(mode, dict(wine_prefix_control=prefix_control(cases[0])))
     require(not work.exists(), 'temporary suite left behind')
     publish(mode, dict(cleaned=True, kernel=os.uname().release, architecture=os.uname().machine))
 

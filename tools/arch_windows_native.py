@@ -167,7 +167,7 @@ def run(base, timeout, x86=None):
     def inputs():
         return {name: vm.sha256_file(root / name) for name in INPUTS}
 
-    result = dict(schema=1, suite=samples.SUITE, result='running', network='none',
+    result = dict(schema=2, suite=samples.SUITE, result='running', network='none',
                   original_sha256=report.APPROVED, reference_sha256=vm.sha256_file(base / 'reference.json'),
                   challenge=challenge, system_sha256=hashes['system-template.img'], packages_sha256=hashes['packages.lock'],
                   controls={k: samples.sha(v) for k, v in rejected.items()}, inputs=inputs(),
@@ -185,6 +185,12 @@ def run(base, timeout, x86=None):
         print('NEKO_X64_BEGIN', mode, flush=True)
         result['events'][mode] = exercise(guest, mode)
         save()
+        if mode == 'wine':
+            rows = result['events'][mode]
+            require(len(rows) >= 3 and set(rows[-2]) == {'wine_prefix_control'}, 'Missing profile control')
+            result.update(rows.pop(-2))
+            save()
+            report.check_wine_prefix(result['wine_prefix_control'], rows[0])
         row = report.evaluate(reference, challenge, mode, result['events'][mode])
         result['comparison'][mode] = row
         save()
