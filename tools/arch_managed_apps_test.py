@@ -28,6 +28,8 @@ def require(ok, message):
 
 def client(manager, action, *options, error=None):
     cmd = ['bash', 'os', 'arch', 'apps', '--managed', action, *options, '--json']
+    if '--confirm' in options:
+        cmd += ['--timeout', str(manager.timeout)]
     result = subprocess.run(cmd, cwd=manager.root, text=True, capture_output=True, timeout=manager.timeout * 4 + 300)
     if error is not None:
         require(result.returncode == 1 and error in result.stderr, f'{cmd} did not refuse: {result.stderr}')

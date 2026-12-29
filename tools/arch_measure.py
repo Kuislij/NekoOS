@@ -285,18 +285,31 @@ def host_delta(before, after):
     return {'free_bytes': diff('free_bytes'), 'vhdx_allocated_bytes': diff('vhdx_allocated_bytes')}
 
 
-def peak(root, job, tag=None):
+def peak_command(job, timeout=None):
     if job not in JOBS:
         raise ValueError('Unknown QA command')
+    cmd = ['bash', 'os', 'arch', *JOBS[job]]
+    if timeout is not None:
+        if job not in ('test-managed-apps', 'test-managed-center', 'test-cache', 'test-packages', 'test-update'):
+            raise ValueError('--timeout only applies to update and package staging tests')
+        if type(timeout) is not int or timeout < 1:
+            raise ValueError('--timeout must be positive')
+        cmd += ['--timeout', str(timeout)]
+    return cmd
+
+
+def peak(root, job, tag=None, timeout=None):
+    cmd = peak_command(job, timeout)
     logs = vm.safe_directory(root / 'build/logs', create=True)
     if tag is not None and not re.fullmatch('[a-z0-9][a-z0-9-]{0,40}', tag):
         raise ValueError('Invalid timeline tag')
     suffix = '-' + tag if tag else ''
     target = logs / ('arch-peak-' + job + suffix + '.json')
-    cmd = ['bash', 'os', 'arch', *JOBS[job]]
     result = {'format': 1, 'started_utc': utc_now(), **commit(root), 'result': 'running',
               'command': cmd, 'scope': 'Linux filesystem containing the workspace, including concurrent writes',
               'windows_before': windows_host(), 'columns': ['elapsed_ms', 'additional_bytes', 'written_bytes']}
+    if timeout is not None:
+        result['guest_timeout_seconds'] = timeout
     if tag:
         import arch_footprint as footprint
         volume = (result['windows_before'] or {}).get('volume')
@@ -426,6 +439,7 @@ def main(argv=None):
     peak_cmd = sub.add_parser('peak', allow_abbrev=False)
     peak_cmd.add_argument('job', choices=sorted(JOBS))
     peak_cmd.add_argument('--timeline', metavar='TAG', help='record space by file type and the host volume')
+    peak_cmd.add_argument('--timeout', type=int, help='seconds per guest boot in package staging tests')
     review_peak = sub.add_parser('peak-report', allow_abbrev=False,
                                  help='Recompute peak space, device writes and host deltas from saved timelines')
     review_peak.add_argument('reports', type=Path, nargs='+')
@@ -499,7 +513,7 @@ def main(argv=None):
         import arch_benchmark
         arch_benchmark.main(args)
         return 0
-    return peak(ROOT, args.job, args.timeline)
+    return peak(ROOT, args.job, args.timeline, args.timeout)
 
 
 if __name__ == '__main__':

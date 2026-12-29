@@ -36,6 +36,40 @@ def change(source, action='install', identity=BROWSER):
 
 
 class ManagedAppTests(unittest.TestCase):
+    def test_confirmed_cli_forwards_the_per_boot_limit_without_changing_the_request(self):
+        import arch_managed_apps_test as exercise
+        import arch_update as update
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            manager = Mock(root=root, timeout=3123)
+            with patch.object(exercise.subprocess, 'run', return_value=Mock(returncode=0, stdout='{}')) as run:
+                exercise.client(manager, 'install', BROWSER, '--confirm')
+                cmd = run.call_args.args[0]
+                self.assertEqual(cmd[:5], ['bash', 'os', 'arch', 'apps', '--managed'])
+                self.assertEqual(run.call_args.kwargs['timeout'], manager.timeout * 4 + 300)
+            state = root / 'out/arch/managed/state.json'
+            state.parent.mkdir(parents=True)
+            state.touch()
+            with patch.object(managed, 'ROOT', root), patch.object(managed.os, 'geteuid', return_value=1000), \
+                    patch.object(update, 'Manager') as create, patch.object(update.vm, 'file_lock'), \
+                    patch.object(managed, 'execute', return_value={}) as execute, patch('builtins.print'):
+                managed.main(cmd[5:])
+                create.assert_called_once_with(timeout=3123)
+                execute.assert_called_once_with(create.return_value, 'install', BROWSER, True)
+                create.reset_mock()
+                managed.main(['update', BROWSER, '--json'])
+                create.assert_called_once_with()
+                execute.assert_called_with(create.return_value, 'update', BROWSER, False)
+
+    def test_invalid_limit_does_not_open_a_generation(self):
+        import arch_update as update
+        with patch.object(update, 'Manager') as create:
+            for value in ('0', '-1', 'none', '2.5'):
+                with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                    managed.main(['update', BROWSER, '--confirm', '--timeout', value])
+                self.assertEqual(failure.exception.code, 2)
+            create.assert_not_called()
+
     def test_desktop_update_matches_the_cli_and_never_approves_a_release(self):
         listing = 'firefox 156.0.1-1\nlibrewolf 156.0.1_1-1\n'
         digest = hashlib.sha256(listing.encode()).hexdigest()

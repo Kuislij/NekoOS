@@ -199,15 +199,20 @@ def main(argv=None):
             sub.add_argument('identity', nargs='?' if name == 'search' else None)
         if name in OPERATIONS:
             sub.add_argument('--confirm', action='store_true', help='prepare a candidate only')
+            sub.add_argument('--timeout', type=int, help='seconds per guest boot during preparation')
         sub.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
+    limit = getattr(args, 'timeout', None)
+    if limit is not None and limit < 1:
+        parser.error('--timeout must be positive')
     if sys.platform != 'linux' or os.geteuid() == 0 or str(ROOT).startswith('/mnt/'):
         parser.error('use an ordinary user in the native Linux workspace')
     if not (ROOT / 'out/arch/managed/state.json').exists():
         raise RuntimeError('Сначала настройте управляемую VM через bash os arch update init.')
     with update.vm.file_lock(ROOT / 'build/arch/.build.lock', shared=True), \
             update.vm.file_lock(ROOT / 'out/arch/.managed.lock'):
-        item = execute(update.Manager(), args.action, getattr(args, 'identity', None),
+        manager = update.Manager() if limit is None else update.Manager(timeout=limit)
+        item = execute(manager, args.action, getattr(args, 'identity', None),
                        getattr(args, 'confirm', False))
         print(json.dumps(item, ensure_ascii=False) if args.json else describe(item))
 

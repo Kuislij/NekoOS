@@ -101,6 +101,22 @@ class MeasurementTests(unittest.TestCase):
         for missing in (None, {}, dict(first, volume='D:')):
             self.assertIsNone(measure.host_delta(first, missing))
 
+    def test_staging_budget_is_recorded_and_forwarded_only_to_supported_commands(self):
+        for job in ('test-managed-apps', 'test-managed-center', 'test-cache', 'test-packages', 'test-update'):
+            self.assertEqual(measure.peak_command(job, 3600),
+                             ['bash', 'os', 'arch', *measure.JOBS[job], '--timeout', '3600'])
+        for job in ('build', 'test-apps', 'test-flatpak', 'iso-build', 'test-windows-update'):
+            with self.assertRaises(ValueError):
+                measure.peak(self.root, job, timeout=3600)
+        with patch.object(measure.subprocess, 'Popen') as launch:
+            launch.return_value.__enter__.return_value.returncode = 0
+            self.assertEqual(measure.peak(self.root, 'test-managed-apps', timeout=3600), 0)
+            cmd = ['bash', 'os', 'arch', 'update', 'test-apps', '--timeout', '3600']
+            launch.assert_called_once_with(cmd, cwd=self.root)
+        data = json.loads((self.root / 'build/logs/arch-peak-test-managed-apps.json').read_text())
+        self.assertEqual(data['command'], cmd)
+        self.assertEqual(data['guest_timeout_seconds'], 3600)
+
     def test_peak_does_not_restore_lost_traffic_or_expose_interface_names(self):
         samples = [{'secret': (7, 3)}, None, {'secret': (11, 8)}, {'secret': (17, 18)}]
         with patch.object(measure, 'network_sample', side_effect=samples), \

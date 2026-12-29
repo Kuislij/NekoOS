@@ -143,7 +143,7 @@ def breakdown(timeline, times):
 
 def validate(data):
     job = data['job']
-    require(same(data['format'], 2) and job in measure.JOBS and data['command'] == ['bash', 'os', 'arch', *measure.JOBS[job]]
+    require(same(data['format'], 2) and data['command'] == measure.peak_command(job, data.get('guest_timeout_seconds'))
             and re.fullmatch('[a-z0-9][a-z0-9-]{0,40}', data['tag']) and data['source_dirty'] is False
             and data['result'] == 'passed' and same(data['returncode'], 0),
             'Нужен успешный замер --timeline из чистой копии')

@@ -115,6 +115,17 @@ class GuestReplay(unittest.TestCase):
 
 
 class StorageReplay(unittest.TestCase):
+    def test_staging_limit_must_match_the_actual_command(self):
+        data = example()
+        data.update(job='test-managed-center', guest_timeout_seconds=3600,
+                    command=['bash', 'os', 'arch', 'update', 'test-center', '--timeout', '3600'])
+        report.validate(data)
+        for altered in (None, 0, -1, True, 3200, '3600', ['--help']):
+            with self.assertRaises(ValueError):
+                report.validate(dict(data, guest_timeout_seconds=altered))
+        with self.assertRaises(ValueError):
+            report.validate(dict(data, command=data['command'] + ['--confirm']))
+
     def test_guest_image_size_writes_and_host_are_separate(self):
         data = example()
         result = report.validate(data)
