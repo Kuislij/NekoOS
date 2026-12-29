@@ -93,6 +93,9 @@ class Actions:
         dialog.add_buttons('Отмена', Gtk.ResponseType.CANCEL, 'Открыть', Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.OK)
         dialog.set_local_only(True)
+        dialog.set_current_folder(str(Path.home()))
+        dialog.set_default_size(760, 500)
+        dialog.set_position(Gtk.WindowPosition.CENTER)
         try:
             if dialog.run() != Gtk.ResponseType.OK or not dialog.get_filename():
                 return 'Отмена'

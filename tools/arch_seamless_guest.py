@@ -110,6 +110,10 @@ def panel(handles):
         state = call('xprop', '-id', h, '_NET_WM_STATE', '_NET_WM_WINDOW_TYPE')
         require(int(h) in members and 'SKIP_TASKBAR' not in state and 'SKIP_PAGER' not in state,
                 'Top-level hidden from desktop')
+        props = call('xprop', '-id', h, 'WM_HINTS', env=dict(os.environ, LC_ALL='C'))
+        label = 'Tally' if x('getwindowname', h) == 'Tally' else 'Folio'
+        group = re.search(r'window id # of group leader: (0x[\da-fA-F]+)', props)
+        require(group and x('getwindowname', group[1]) == label, 'Unexpected Xfce group label for ' + label)
     require(len(set(handles)) == len(handles), 'Duplicate Xfce window')
 
 
@@ -147,7 +151,10 @@ def dialogs(first):
     key('F6')
     wait(lambda: not visible('Folio Tools'), 'closing child')
     foreground(FIRST)
-    key('shift+F10')
+    # Right-click the document margin. Shift+F10 in the text field
+    # opens the standard EDIT menu owned by the control.
+    x('mousemove', '--sync', '--window', first, '6', '36')
+    x('click', '3')
     marker(EDITOR / 'popup.txt', '1')
     shot('popup')
     key('Down', 'Return')
@@ -197,7 +204,8 @@ def choose():
     foreground('Файл для Folio')
     key('ctrl+l')
     key('ctrl+a')
-    x('type', '--clearmodifiers', '--delay', '28', '--', str(SAMPLE))
+    x('type', '--clearmodifiers', '--delay', '75', '--', str(SAMPLE))
+    time.sleep(.5)
     key('Return')
 
 
@@ -275,6 +283,11 @@ def exercise():
     marker(EDITOR / 'first.txt', WORDS)
     key('alt+Tab')
     wait(lambda: x('getactivewindow') == second, 'switch to second document')
+    key('a', 'ctrl+s')
+    marker(EDITOR / 'second.txt', 'a')
+    marker(EDITOR / 'first.txt', WORDS)
+    key('BackSpace', 'ctrl+s')
+    marker(EDITOR / 'second.txt', '')
     key('alt+Tab')
     wait(lambda: x('getactivewindow') == first, 'return to first document')
     dialogs(first)

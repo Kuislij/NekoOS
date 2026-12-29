@@ -24,12 +24,13 @@ HELPERS = {'presentation.py': SRC + 'presentation.py', 'desktop.py': SRC + 'desk
 ENTRIES = tuple('neko-' + app + '.desktop' for app in ('folio', 'large', 'separate', 'tally'))
 PROGRAMS = {'x64': ('Folio.exe',), 'x86': ('Guide.exe', 'Tally.exe')}
 PROBES = ['compat/windows/probes/seamless/' + name for name in ('desk.h', 'folio.c', 'tally.c', 'guide.c')]
-INPUTS = [REFERENCE, SRC + 'transport.rs', *HELPERS.values(), *PROBES, *(SRC + item for item in ENTRIES),
+INPUTS = [REFERENCE, SRC + 'transport.rs', SRC + 'xpra_session.py', *HELPERS.values(), *PROBES,
+          *(SRC + item for item in ENTRIES),
           *('compat/windows/runner/' + s for s in runner.SOURCES),
           *('tools/' + s for s in ('arch_vm.py', *kit.KIT_TOOLS,
              'arch_windows_seamless.py', 'arch_windows_runner.py', 'arch_windows_test.py', 'Build-WindowsProbes.ps1'))]
 SHOTS = {'prepare': ('child', 'popup', 'dialog', 'wizard', 'applications', 'consent', 'full'), 'reopen': ('large',)}
-BOUNDARY = ['private-display', 'separate-roots', 'separate-input', 'clipboard-opt-in',
+BOUNDARY = ['private-display', 'separate-roots', 'separate-input', 'active-window-type', 'clipboard-opt-in',
             'read-only-copy', 'revoke', 'peer-independent', 'crash-cleanup', 'reopen']
 ORDER = ['separate', 'windows', 'windows', 'separate', 'windows', 'separate', 'separate', 'windows']
 EXTRAS = kit.DISPLAY_PACKAGES | kit.WINDOW_PACKAGES

@@ -98,13 +98,18 @@ def input_check(left, right):
             handle = result.stdout.strip()
             require(handle.isdigit() and task.poll() is None, 'Missing the private QA field')
             viewers.append((task, handle, key))
-        for task, handle, key in viewers:
+        for (task, handle, key), screen in zip(viewers, (left, right), strict=True):
             sp.run(['xdotool', 'windowfocus', '--sync', handle], check=True, timeout=5)
             time.sleep(.2)
             require(sp.check_output(['xdotool', 'getwindowfocus'], timeout=5).strip() == handle, 'Lost test focus')
             sp.run(['xdotool', 'key', key], check=True, timeout=5)
             ready = select.select([item.stdout for item, _, _ in viewers], [], [], 5)[0]
             require(ready == [task.stdout] and task.stdout.readline(16) == b'ok\n', 'Unexpected input routing')
+            # The type is significant. Clients requesting XA_WINDOW cannot
+            # read an XID published as a 32-bit CARDINAL.
+            active = sp.check_output([*screen.args(), 'xprop', '-root', '_NET_ACTIVE_WINDOW'], timeout=5)
+            require(active.startswith(b'_NET_ACTIVE_WINDOW(WINDOW): window id # 0x')
+                    and int(active.split()[-1], 16) != 0, 'Invalid active-window property')
         require(not select.select([task.stdout for task, _, _ in viewers], [], [], .45)[0], 'Duplicated input')
 
 
@@ -208,7 +213,7 @@ def check():
         require(not list(a.glob('screen-*')) and not list(b.glob('screen-*')), 'Temporary files retained')
         require(b'"outer"' in sp.check_output(['xprop', '-root', '_NEKO_QA_ONLY'], timeout=5), 'Lost desktop')
         sp.run(['xprop', '-root', '-remove', '_NEKO_QA_ONLY'], check=True, timeout=5)
-        return ['private-display', 'separate-roots', 'separate-input', 'clipboard-opt-in',
+        return ['private-display', 'separate-roots', 'separate-input', 'active-window-type', 'clipboard-opt-in',
                 'read-only-copy', 'revoke', 'peer-independent', 'crash-cleanup', 'reopen']
 
 

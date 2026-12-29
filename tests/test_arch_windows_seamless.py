@@ -18,6 +18,33 @@ import arch_windows_seamless as windows
 spec = importlib.util.spec_from_file_location('display_qa', ROOT / 'compat/windows/seamless/presentation.py')
 ui = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ui)
+spec = importlib.util.spec_from_file_location('xpra_qa', ROOT / 'compat/windows/seamless/xpra_session.py')
+desktop = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(desktop)
+
+
+class PrivateWindowProtocol(unittest.TestCase):
+    def test_require_the_reviewed_build_and_local_roles(self):
+        for role, version in (('attach', '6.4.5'), ('server', '6.4.4'), ('seamless', '')):
+            with self.subTest(role=role, version=version), self.assertRaises(RuntimeError):
+                desktop.install(role, version)
+
+    def test_preserve_window_id_type_on_root(self):
+        send = mock.Mock()
+        desktop.active_window(mock.Mock(xid=42), send)
+        send.assert_called_once_with('_NET_ACTIVE_WINDOW', 'window', 42)
+
+    def test_group_name_does_not_replace_a_real_document_title(self):
+        hidden, document = mock.Mock(), mock.Mock()
+        client = mock.Mock()
+        client._group_leader_wids = {hidden: [1, 2]}
+        client.get_group_leader.side_effect = [hidden, document, None]
+        self.assertIs(desktop.label_groups(client, 'Folio'), client)
+        self.assertIs(client.get_group_leader(1, {}, False), hidden)
+        self.assertIs(client.get_group_leader(2, {}, False), document)
+        self.assertIsNone(client.get_group_leader(3, {}, False))
+        hidden.set_title.assert_called_once_with('Folio')
+        document.set_title.assert_not_called()
 
 
 class DisplayTest(unittest.TestCase):
@@ -141,6 +168,7 @@ class WindowReportTest(unittest.TestCase):
                        lambda d: d['phases'][1].update(size=[400, 200]),
                        lambda d: d['phases'][1]['documents'].pop(),
                        lambda d: d['boundary'][0].remove('separate-input'),
+                       lambda d: d['boundary'][0].remove('active-window-type'),
                        lambda d: d['shots'].remove('consent'),
                        lambda d: d['qa_packages'].popitem(),
                        lambda d: d['binaries'].popitem(),

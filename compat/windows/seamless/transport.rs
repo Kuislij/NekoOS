@@ -15,9 +15,7 @@ use std::time::{Duration, Instant};
 const INNER: &str = ":117";
 const SOCKET: &str = "/tmp/.X11-unix/X117";
 const FORWARD: &str = "/link/local";
-const PYTHON: &str = r#"import ctypes,runpy
-ctypes.CDLL('/usr/lib/libX11.so.6',mode=ctypes.RTLD_GLOBAL)
-runpy.run_path('/usr/bin/xpra',run_name='__main__')"#;
+const PYTHON: &str = include_str!("xpra_session.py");
 // Only pixel data, window management, keyboard, mouse and cursor updates.
 // The Arch 6.4.4 XKB extension needs Xlib symbols visible to the interpreter.
 // Load the system library for the two trusted Xpra processes only.
@@ -218,6 +216,15 @@ impl Plan {
         ] {
             cmd.args(["--ro-bind", name, name]);
         }
+        if viewer {
+            let folder = self.space.parent().and_then(Path::file_name);
+            let name = match folder.and_then(|s| s.to_str()) {
+                Some("folio") => "Folio",
+                Some("tally") => "Tally",
+                _ => "NekoOS",
+            };
+            cmd.args(["--setenv", "NEKO_TASK_TITLE", name]);
+        }
         for (source, target) in [
             ("passwd", "/etc/passwd"),
             ("group", "/etc/group"),
@@ -276,6 +283,9 @@ impl Plan {
                     "--modal-windows=yes",
                     "--window-close=forward",
                     "--headerbar=no",
+                    // Both ends use X11 on this machine. Preserve XKB groups
+                    // instead of rebuilding a translated table of keysyms.
+                    "--keyboard-raw=yes",
                     "--title=@title@",
                 ])
                 .arg(format!("--desktop-scaling={}", self.scale));
@@ -440,6 +450,14 @@ mod tests {
             outer_socket(":0.0").unwrap(),
             Path::new("/tmp/.X11-unix/X0")
         );
+    }
+    #[test]
+    fn preserve_local_layout_groups() {
+        assert!(args(Role::Viewer).contains(&"--keyboard-raw=yes".to_string()));
+        for role in [Role::Display, Role::Server, Role::Viewer] {
+            let a = args(role);
+            assert_eq!(a.contains(&"NEKO_TASK_TITLE".to_string()), role == Role::Viewer);
+        }
     }
     #[test]
     fn desktop_key_only_in_viewer() {
