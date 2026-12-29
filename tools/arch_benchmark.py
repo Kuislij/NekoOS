@@ -58,7 +58,9 @@ test "$before" = "$(sudo -n sed 's/^  set timeout=3$/  set timeout=1/' "$cfg" | 
 '''
 
 
-def prepare(root, work, verified, profile, stall, *, load_test=False, session_test=False):
+def prepare(root, work, verified, profile, stall, *, load_test=False, session_test=False, session_images=None):
+    if session_images is not None and (not session_test or profile not in ('baseline', 'vm-initrd')):
+        raise ValueError('The alternate initramfs is only for a paired session experiment')
     images, _, mode = verified
     disk = work / (profile + '.qcow2')
     vm.create_qcow(disk, images / 'system-template.img')
@@ -91,6 +93,12 @@ def prepare(root, work, verified, profile, stall, *, load_test=False, session_te
         expected.append(('session.py', dest))
         script = script.replace('sha256sum -c', f'sudo -n install -Dm644 /mnt/session.py {dest}\nsha256sum -c')
         script += arch_session.configure(profile)
+        if session_images is not None:
+            target = '/run/neko-session-image.sh'
+            (files / 'image.sh').write_bytes(vm.read_regular(root / arch_session.IMAGE_PROBE))
+            expected.append(('image.sh', target))
+            script = script.replace('sha256sum -c', f'sudo -n install -m644 /mnt/image.sh {target}\nsha256sum -c')
+            script += f'sudo -n /usr/bin/bash {target} {profile}\n'
     (files / 'inputs').write_text(''.join(f'{vm.sha256_file(files / name)}  {target}\n' for name, target in expected))
     media = work / (profile + '.img')
     subprocess.run(['mkfs.ext4', '-q', '-F', '-d', str(files), str(media), '16M'], check=True)
@@ -102,6 +110,9 @@ def prepare(root, work, verified, profile, stall, *, load_test=False, session_te
     with vm.Guest(cmd, root / f'build/logs/arch-bench-{profile}-prepare.log', timeout=180) as guest:
         guest.wait_for_shell()
         guest.check(script + (REFERENCE if profile == 'arch-xfce' else ''), 'NEKO_BENCH_PREPARED')
+        if session_images is not None:
+            session_images[profile] = arch_session.image_result(guest.content(), profile,
+                                                               verified[1]['initramfs-linux.img'])
         guest.poweroff()
     return disk
 

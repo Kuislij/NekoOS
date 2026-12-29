@@ -82,6 +82,17 @@ def startup():
     return dict(sorted(marks.items(), key=lambda item: item[1]))
 
 
+def boot_markers(output):
+    """Monotonic microseconds from PID 1 on this boot. Exclude firmware wall time."""
+    fields = ('InitRDTimestampMonotonic', 'UserspaceTimestampMonotonic')
+    raw = output('systemctl', 'show', '-p', fields[0], '-p', fields[1])
+    values = dict(line.split('=', 1) for line in raw.splitlines())
+    initrd, system = (int(values[key]) for key in fields)
+    if not 0 < initrd < system:
+        raise RuntimeError('No supervised initramfs or invalid boot timestamps')
+    return dict(kernel_us=initrd, initrd_us=system - initrd, userspace_start_us=system)
+
+
 def pressure(h, load, emit):
     stages = []
     turns = []
@@ -136,6 +147,7 @@ def session(h, load, emit):
                 if k in ('xfce4-session', 'xfce4-panel', 'thunar', 'linux', 'mousepad',
                          'systemd', 'xfwm4', 'gzip', 'xfce4-terminal', 'lightdm')}
     return dict(desktop=ready, processes_ms=marks, kernel=os.uname().release, chain=chain, observations=stages,
+                boot_markers=boot_markers(h['output']),
                 versions=versions, packages_sha256=hashlib.sha256(packages).hexdigest(),
                 display=h['output']('xdotool', 'getdisplaygeometry'),
                 network_manager=h['output']('systemctl', 'is-active', 'NetworkManager'),

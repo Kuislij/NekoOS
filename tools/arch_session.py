@@ -14,6 +14,7 @@ import arch_measure as measure
 import arch_vm as vm
 
 PROBE = 'tools/arch_session_guest.py'
+IMAGE_PROBE = 'tools/arch_session_image.sh'
 INPUTS = (*bench.INPUTS, latency.PROBE, 'tools/arch_latency.py', PROBE, 'tools/arch_session.py',
           'tools/arch_compare.py')
 EVENTS = ('start', 'shell', 'keyboard', 'input', 'folder')
@@ -36,9 +37,44 @@ test "$original" = "$( { cat "$entry"; echo 'X-XFCE-Autostart-Delay=2'; } | sha2
 
 
 def configure(profile):
-    if profile not in ('baseline', 'immediate'):
+    if profile not in ('baseline', 'immediate', 'vm-initrd'):
         raise ValueError('Unknown session experiment')
     return WAIT_STATS + (IMMEDIATE if profile == 'immediate' else '')
+
+
+def inputs(experiment):
+    return INPUTS + ((IMAGE_PROBE,) if experiment == 'vm-initrd' else ())
+
+
+def image_result(serial, profile, expected):
+    lines = [line.split() for line in serial.splitlines() if line.startswith('NEKO_SESSION_IMAGE ')]
+    if len(lines) != 1 or len(lines[0]) != 8:
+        raise ValueError('Expected exactly one boot image measurement')
+    _, name, kernel, original, digest, size, modules, duration = lines[0]
+    if (profile not in ('baseline', 'vm-initrd') or name != profile or original != expected
+            or not re.fullmatch(r'[0-9a-f]{64}', digest)
+            or not re.fullmatch(r'[0-9a-zA-Z.+_-]{1,120}', kernel)
+            or not all(re.fullmatch(r'[1-9][0-9]{0,15}', n) for n in (size, modules, duration))):
+        raise ValueError('Wrong boot image measurement')
+    return dict(kernel=kernel, original_sha256=original, sha256=digest, size_bytes=int(size),
+                modules=int(modules), build_ms=int(duration))
+
+
+def verify_images(images, samples=()):
+    if not isinstance(images, dict) or set(images) != {'baseline', 'vm-initrd'}:
+        raise ValueError('Expected a control and an experiment')
+    control, trial = images['baseline'], images['vm-initrd']
+    if (not re.fullmatch(r'[0-9a-f]{64}', control['original_sha256'])
+            or control['original_sha256'] != trial['original_sha256']
+            or control['kernel'] != trial['kernel'] or control['sha256'] == trial['sha256']
+            or not 0 < trial['modules'] < control['modules']
+            or any(row['guest']['kernel'] != control['kernel'] or 'boot_markers' not in row['guest']
+                   for row in samples)):
+        raise ValueError('Both profiles must use the same parent and kernel with distinct module sets')
+    for image in images.values():
+        if (not re.fullmatch(r'[0-9a-f]{64}', image['sha256'])
+                or not all(type(image[k]) is int and image[k] > 0 for k in ('size_bytes', 'modules', 'build_ms'))):
+            raise ValueError('Missing boot image details')
 
 
 def receive(guest, pipe, started):
@@ -80,6 +116,18 @@ def metrics(row):
     output.update(shell_ms=host['shell'], input_ms=host['input'], folder_ms=host['folder'],
                   navigation_ms=ready['navigation_ms'],
                   files_after_shell_ms=ready['autostart_thunar_ms'] - ready['shell_ms'])
+    if 'boot_markers' in guest:
+        marks = guest['boot_markers']
+        if (not all(type(marks[k]) is int and marks[k] > 0
+                    for k in ('kernel_us', 'initrd_us', 'userspace_start_us'))
+                or marks['kernel_us'] + marks['initrd_us'] != marks['userspace_start_us']
+                or marks['userspace_start_us'] > ready['shell_ms'] * 1000):
+            raise ValueError('Invalid early boot timing')
+        output.update(kernel_ms=marks['kernel_us'] / 1000, initrd_ms=marks['initrd_us'] / 1000,
+                      userspace_to_shell_ms=ready['shell_ms'] - marks['userspace_start_us'] / 1000,
+                      before_kernel_estimate_ms=host['input'] - ready['input_ms'])
+    elif row['profile'] == 'vm-initrd':
+        raise ValueError('Missing early boot timing')
     for sample in windows:
         if (sample['matched_tasks'] <= 0 or sample['wakeups'] <= 0
                 or not 0 <= sample['cpu_busy_pct'] <= 100
@@ -171,7 +219,7 @@ def run(root, verified, args):
                    scheduler='kernel.sched_schedstats=1 on both disposable overlays')
     result = dict(format=1, scenario='session', result='running', started_utc=measure.utc_now(),
                   **measure.commit(root), machine=machine, system_sha256=verified[1]['system-template.img'],
-                  inputs_sha256={f: vm.sha256_file(root / f) for f in INPUTS},
+                  inputs_sha256={f: vm.sha256_file(root / f) for f in inputs(args.experiment)},
                   packages_sha256=verified[1]['packages.lock'], pairs=args.pairs,
                   profiles=profiles, samples=[])
 
@@ -184,7 +232,12 @@ def run(root, verified, args):
     try:
         with tempfile.TemporaryDirectory(prefix='session-', dir=root / 'build') as name:
             work = Path(name)
-            parents = {p: bench.prepare(root, work, verified, p, 0, session_test=True) for p in profiles}
+            images = result.setdefault('boot_images', {}) if args.experiment == 'vm-initrd' else None
+            parents = {p: bench.prepare(root, work, verified, p, 0, session_test=True, session_images=images)
+                       for p in profiles}
+            if images is not None:
+                verify_images(images)
+                save()
             for number, network, profile in steps:
                 disk = work / f'{profile}-{network}-{number}.qcow2'
                 subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '-F', 'qcow2',
@@ -202,7 +255,9 @@ def run(root, verified, args):
                     print('NEKO_SESSION_TIMES', flat['input_ms'], flat['folder_ms'],
                           flat['loaded_input_p95_ms'], flat['loaded_document_ms'], flush=True)
                 disk.unlink()
-        if result['inputs_sha256'] != {f: vm.sha256_file(root / f) for f in INPUTS}:
+        if images is not None:
+            verify_images(images, result['samples'])
+        if result['inputs_sha256'] != {f: vm.sha256_file(root / f) for f in inputs(args.experiment)}:
             raise RuntimeError('Session source changed')
         if vm.sha256_file(verified[0] / 'system-template.img') != result['system_sha256']:
             raise RuntimeError('Session template changed')

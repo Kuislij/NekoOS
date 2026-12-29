@@ -418,7 +418,13 @@ def main(argv=None):
     session.add_argument('--pairs', type=int, default=5)
     session.add_argument('--memory', type=int, choices=(1280, 1536, 2048), default=1536, metavar='MiB')
     session.add_argument('--network', choices=('both', 'offline', 'online'), default='both')
-    session.add_argument('--experiment', choices=('baseline', 'immediate'), default='baseline')
+    session.add_argument('--experiment', choices=('baseline', 'immediate', 'vm-initrd'), default='baseline')
+    replay = sub.add_parser('session-report', allow_abbrev=False,
+                            help='Recompute all Xfce session results from an existing report')
+    replay.add_argument('report', type=Path)
+    replay.add_argument('--check-sources', action='store_true')
+    replay.add_argument('--require-gain', action='store_true')
+    replay.add_argument('--json', action='store_true')
     for mode in ('limits', 'compare'):
         comparison = sub.add_parser(mode, allow_abbrev=False)
         comparison.add_argument('baseline', type=Path)
@@ -428,6 +434,9 @@ def main(argv=None):
         comparison.add_argument('--component', choices=('all', 'boot', 'applications', 'idle', 'latency'), default='all')
         comparison.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
+    if args.operation == 'session-report':
+        import arch_session_report
+        return arch_session_report.main(args)
     if args.operation in ('limits', 'compare'):
         import arch_compare
         return arch_compare.main(args)

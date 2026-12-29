@@ -1,6 +1,7 @@
 """A session comparison needs real input, matched tasks and an observed load."""
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import unittest
 
@@ -31,6 +32,54 @@ def sample():
 
 
 class SessionTests(unittest.TestCase):
+    def test_virtual_initrd_rebuild_is_confined_to_the_qa_guest(self):
+        trial = ROOT / session.IMAGE_PROBE
+        text = trial.read_text()
+        self.assertIn('test "$0" = /run/neko-session-image.sh', text)
+        self.assertIn('test "$(findmnt -rn -o SOURCE /)" = /dev/vda3', text)
+        self.assertIn('cmp /etc/mkinitcpio.conf "$work/settings"', text)
+        self.assertIn('HOOKS=(base systemd modconf keyboard fsck)', text)
+        self.assertNotIn(session.IMAGE_PROBE, session.inputs('immediate'))
+        self.assertIn(session.IMAGE_PROBE, session.inputs('vm-initrd'))
+        self.assertEqual(session.configure('vm-initrd'), session.configure('baseline'))
+        self.assertEqual(list(session.plan('offline', 'vm-initrd', 1)),
+                         [(1, 'offline', 'baseline'), (1, 'offline', 'vm-initrd')])
+        with self.assertRaises(ValueError):
+            session.bench.prepare(None, None, None, 'vm-initrd', 0, session_images={})
+        subprocess.run(['bash', '-n', trial], check=True)
+
+    def test_kernel_and_initrd_must_use_the_same_clock(self):
+        raw = 'UserspaceTimestampMonotonic=24000\nInitRDTimestampMonotonic=13300\n'
+        row = sample()
+        row['guest']['boot_markers'] = probe.boot_markers(lambda *_: raw)
+        result = session.metrics(row)
+        self.assertAlmostEqual(result['kernel_ms'], 13.3)
+        self.assertAlmostEqual(result['initrd_ms'], 10.7)
+        self.assertAlmostEqual(result['userspace_to_shell_ms'], 12)
+        row['guest']['boot_markers']['userspace_start_us'] += 1
+        with self.assertRaisesRegex(ValueError, 'boot timing'):
+            session.metrics(row)
+        for invalid in ('0', '24000', '25000'):
+            with self.assertRaisesRegex(RuntimeError, 'initramfs'):
+                probe.boot_markers(lambda *_: raw.replace('13300', invalid))
+
+    def test_same_kernel_and_parent_with_distinct_boot_images(self):
+        source = '1' * 64
+        baseline = f'NEKO_SESSION_IMAGE baseline linux {source} {"2"*64} 635400 801 798'
+        trial = f'NEKO_SESSION_IMAGE vm-initrd linux {source} {"3"*64} 435920 370 475'
+        images = {'baseline': session.image_result(baseline, 'baseline', source),
+                  'vm-initrd': session.image_result(trial, 'vm-initrd', source)}
+        session.verify_images(images)
+        for bad in (trial + '\n' + trial, baseline, trial.replace(source, '4'*64), trial.replace(' 370 ', ' 0 ')):
+            with self.assertRaises(ValueError):
+                session.image_result(bad, 'vm-initrd', source)
+        for change in (dict(modules=801), dict(kernel='other'), dict(original_sha256='5'*64),
+                       dict(sha256='2'*64), dict(size_bytes=-1), dict(build_ms=True)):
+            with self.assertRaises(ValueError):
+                session.verify_images({**images, 'vm-initrd': {**images['vm-initrd'], **change}})
+        with self.assertRaises(ValueError):
+            session.verify_images(images, [{'guest': {'kernel': 'linux'}}])
+
     def test_orders_are_balanced_across_reboots_and_networks(self):
         plan = list(session.plan('both', 'immediate', 2))
         self.assertEqual(len(plan), 8)
