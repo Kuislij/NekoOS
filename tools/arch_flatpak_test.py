@@ -46,10 +46,38 @@ review() {
     focus_title "$2 — $3"
     sleep .4
 }
+await_sources() {
+    # The boot already has a deadline (--timeout). A large runtime transfer
+    # can exceed ten minutes. Keep checking the actual window while it runs.
+    local expected="$1 — Источники NekoOS" id desktop host title found
+    local absent=0 started=$SECONDS reported=-1
+    while true; do
+        found=0
+        while read -r id desktop host title; do
+            if [[ "$title" == "$expected" ]]; then
+                focus_title "$expected"
+                printf 'NEKO_SOURCE_READY %s %d\n' "$1" "$((SECONDS - started))"
+                return 0
+            fi
+            if [[ "$title" == *" — $expected" ]]; then found=1; fi
+        done < <(wmctrl -l)
+        if ((found)); then
+            absent=0
+        else
+            absent=$((absent + 1))
+            if ((absent >= 8)); then wmctrl -lx; return 1; fi
+        fi
+        if (( (SECONDS - started) / 60 > reported )); then
+            reported=$(((SECONDS - started) / 60))
+            printf 'NEKO_SOURCE_WAIT %s %d\n' "$1" "$((SECONDS - started))"
+        fi
+        sleep 2
+    done
+}
 accept() {
     key Tab space
     sleep 1
-    focus_title "$1 — Источники NekoOS"
+    await_sources "$1"
 }
 selected() {
     neko-apps plan "$editor" --json | python3 -c 'import json,sys
@@ -158,11 +186,7 @@ key Tab space
 sleep 3
 ''', 'progress')
     ui.step('EDITOR_INSTALLED', r'''
-for n in {1..300}; do
-    wmctrl -l | grep -E '^[^ ]+ +[0-9]+ +[^ ]+ +Mousepad — Источники NekoOS$' && break
-    sleep 2
-done
-focus_title 'Mousepad — Источники NekoOS'
+await_sources Mousepad
 neko-apps flatpak status "$editor" --json > "$XDG_RUNTIME_DIR/after.json"
 python3 - "$XDG_RUNTIME_DIR/first.json" "$XDG_RUNTIME_DIR/after.json" <<'PY'
 import json,sys
