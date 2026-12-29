@@ -34,7 +34,7 @@ def directory(path):
     return path
 
 
-def isolation(profile, generation, objects, *, status=None, candidate=None):
+def isolation(profile, generation, objects, *, status=None, candidate=None, gauge=False):
     """No shell, system executables, network, X11, foreign registry or shared home."""
     worker = LAB / str(generation) / TOOLS.name
     args = ['/usr/bin/bwrap', '--unshare-all', '--unshare-user', '--disable-userns',
@@ -49,9 +49,9 @@ def isolation(profile, generation, objects, *, status=None, candidate=None):
         args += ['--bind', str(candidate), '/candidate']
     else:
         args += ['--bind', str(status), '/status', '--bind', str(objects), '/objects']
-        for name in pair.PROGRAMS:
+        for name in (('Gauge.exe',) if gauge else pair.PROGRAMS):
             args += ['--ro-bind', str(LAB / name), '/program/' + name]
-        for name in pair.TITLES:
+        for name in (() if gauge else pair.TITLES):
             path = CWD / 'Docs' / name
             require(path.resolve() == path and path.is_file() and path.stat().st_nlink == 1
                     and path.stat().st_size == 4, 'Indirect or unrelated input')
@@ -101,11 +101,14 @@ class Session:
         self.invocations = []
         self.probe = pair.Scenario(self.invoke, scope, numbers)
 
-    def invoke(self, wire):
+    def channel(self, wire):
         channel = ROOT / ('result-' + secrets.token_hex(8))
         channel.touch(mode=0o600, exist_ok=False)
         self.invocations.append((wire[-1], channel))
-        args = isolation(self.settings, self.version, self.objects, status=channel)
+        return channel
+
+    def invoke(self, wire):
+        args = isolation(self.settings, self.version, self.objects, status=self.channel(wire))
         return args + ['Desk.exe', wire], {}
 
     def evidence(self):
@@ -121,6 +124,44 @@ class Session:
 def comparison(samples):
     for index, row in enumerate(samples):
         event('step', index=index, row=row)
+
+
+def collisions(scope, numbers):
+    import windows_collisions as col
+    editor = Session('editor', 1, scope, numbers)
+    gauge = Session('independent', 1, scope, numbers)
+    controls = {key: Session(key, 1, scope, numbers) for key in ('shared-event', 'shared-key')}
+    require(pair.sha((LAB / col.GAUGE).read_bytes()) == col.DIGEST, 'Unreviewed measurement utility')
+    require(not editor.settings.samefile(gauge.settings) and not editor.objects.samefile(gauge.objects),
+            'Applications share a namespace')
+
+    def launch(mode, source):
+        # The negative controls share just one directory each. This is a
+        # fresh disposable test with two reviewed programs and no user data.
+        group = gauge if source == 'independent' else controls[source]
+        wire = scope + '-' + mode
+        settings = editor.settings if source == 'shared-key' else group.settings
+        objects = editor.objects if source == 'shared-event' else group.objects
+        args = isolation(settings, 1, objects, status=group.channel(wire), gauge=True)
+        return args + [col.GAUGE, wire], {}
+
+    steps = col.exercise(editor.probe, launch)
+    for session in (editor, controls['shared-event'], gauge, controls['shared-key']):
+        session.evidence()
+    def saved(session):
+        key, = session.settings.glob('key-*')
+        version, values = json.loads(key.read_bytes())
+        kind, data = values['scale']
+        require(version == 1 and set(values) == {'scale'} and kind == 4 and len(data) == 4, 'Expected one DWORD')
+        return key, int.from_bytes(bytes(data), 'little')
+
+    left, first = saved(editor)
+    right, second = saved(gauge)
+    require(left.name == right.name and not left.samefile(right) and (first, second) == (125, 200)
+            and not any(list(s.settings.glob('key-*')) for s in controls.values()),
+            'Expected distinct private settings under the same name')
+    event('separation', same_names=True, editor_scale=first, gauge_scale=second, events_released=True)
+    comparison(steps)
 
 
 def handoff(group, role, index, setting):
@@ -253,14 +294,15 @@ def main():
         for generation in ('1', '2'):
             require(pair.sha((LAB / generation / TOOLS.name).read_bytes()) ==
                     (LAB / generation / 'digest').read_text().strip(), 'Worker changed')
-    if stage in ('initial', 'peer', 'wine'):
+    if stage in ('initial', 'peer', 'wine', 'collisions'):
         ROOT.mkdir(mode=0o700)
         pair.prepare(ROOT, {name: (LAB / name).read_bytes() for name in pair.PROGRAMS}, numbers)
     else:
         require(not Path('/dev/vdb').exists() and not (MEDIA / 'Desk.exe').exists(), 'Media still attached')
     directory(ROOT)
     pair.unchanged(CWD, numbers)
-    {'initial': prepare, 'upgrade': upgrade, 'return': recovery, 'peer': peer, 'wine': wine}[stage](scope, numbers)
+    {'initial': prepare, 'upgrade': upgrade, 'return': recovery, 'peer': peer, 'wine': wine,
+     'collisions': collisions}[stage](scope, numbers)
     pair.unchanged(CWD, numbers)
     require(not list(ROOT.glob('result-*')), 'Uncollected results')
     if stage != 'peer':

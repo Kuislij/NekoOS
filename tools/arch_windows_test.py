@@ -431,6 +431,7 @@ if __name__ == '__main__':
     mode.add_argument('--seamless', action='store_true', help='compare private application windows and Xephyr in Xfce')
     mode.add_argument('--native', action='store_true', help='run the two audited x64 fixtures in an offline lab')
     mode.add_argument('--pair', action='store_true', help='compare Desk and Relay, settings updates and rollback offline')
+    mode.add_argument('--collisions', action='store_true', help='check events and settings with two independent apps')
     parser.add_argument('--control-x86', type=Path, help='optional original Trace.exe x86 for a refusal check')
     mode.add_argument('--trace', action='store_true', help='compare ReplaceFileW and two-process waits against Windows')
     mode.add_argument('--runner', action='store_true', help='build and exercise the local neko run launcher')
@@ -457,9 +458,10 @@ if __name__ == '__main__':
         parser.error('use the regular Linux user, native workspace and positive timeout')
     try:
         with vm.file_lock(ROOT / 'build/arch/.test.lock'), vm.file_lock(ROOT / 'build/arch/.build.lock', shared=True):
-            if args.pair:
+            if args.pair or args.collisions:
                 import arch_windows_pair
-                sys.exit(arch_windows_pair.run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout))
+                sys.exit(arch_windows_pair.run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout,
+                                               collisions=args.collisions))
             if args.seamless:
                 import arch_windows_seamless
                 sys.exit(arch_windows_seamless.run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout))

@@ -11,6 +11,7 @@ import arch_vm as vm
 import arch_windows_kit as kit
 import arch_windows_native as native
 import arch_windows_test as qa
+import windows_collisions as col
 import windows_pair as pair
 import windows_pair_report as report
 from arch_windows_kit import require
@@ -53,19 +54,31 @@ for v in 1 2; do
     cmp "/mnt/worker-$v" "$dir/neko-pair-qa"
 done
 '''
+GAUGE = r'''
+for f in Gauge.exe windows_collisions.py; do
+    sudo -n install -m 0444 "/mnt/$f" "/opt/neko-pair-qa/$f"
+    cmp "/mnt/$f" "/opt/neko-pair-qa/$f"
+done
+'''
 FINISH = r'''
 test -z "$(pgrep -x neko-pair-qa || true)"
-test -z "$(pgrep -ix 'desk.exe|relay.exe|wineserver' || true)"
+test -z "$(pgrep -ix 'desk.exe|relay.exe|gauge.exe|wineserver' || true)"
 '''
 
 
-def prepare(root, base):
+def prepare(root, base, *, collisions=False):
     vm.safe_directory(base / 'x64/kit')
     reference = report.read(base / 'reference.json')
-    numbers = report.check_reference(reference)
-    fixture, samples = pair.fixture(base, root)
+    if collisions:
+        numbers = col.check_reference(reference, root)
+        fixture, samples = col.fixture(base, root)
+        expected = 'collisions-windows-2026-12-29.json'
+    else:
+        numbers = report.check_reference(reference)
+        fixture, samples = pair.fixture(base, root)
+        expected = 'pair-windows-2026-12-29.json'
     require(fixture == reference['fixture']
-            and reference == report.read(root / 'docs/validation/pair-windows-2026-12-29.json'),
+            and reference == report.read(root / 'docs/validation' / expected),
             'Expected the original programs from the recorded Windows session')
     return samples, numbers
 
@@ -97,9 +110,13 @@ def pack(root, work, stage, programs, workers):
     files.mkdir(parents=True)
     for name in ('windows_pair.py', 'arch_pair_guest.py'):
         shutil.copyfile(root / 'tools' / name, files / name)
+    approved = col.APPROVED if stage == 'collisions' else pair.APPROVED
+    require(set(programs) == set(approved), 'Wrong program set')
+    if stage == 'collisions':
+        shutil.copyfile(root / 'tools/windows_collisions.py', files / 'windows_collisions.py')
     for name, blob in programs.items():
         (files / name).write_bytes(blob)
-        require(vm.sha256_file(files / name) == pair.APPROVED[name], 'Wrong program')
+        require(vm.sha256_file(files / name) == approved[name], 'Wrong program')
     if stage == 'wine':
         kit.packages(root, files)
         return kit.pack(area, files)
@@ -116,24 +133,28 @@ def collect(guest):
             if line.startswith('NEKO_PAIR ')]
 
 
-def run(base, timeout):
+def run(base, timeout, *, collisions=False):
     root = vm.ROOT
     logs = vm.safe_directory(root / 'build/logs', create=True)
     images, hashes, boot = vm.verify_images(root)
     require(boot == 'grub', 'The pair experiment needs a GRUB desktop')
-    programs, numbers = prepare(root, base)
+    programs, numbers = prepare(root, base, collisions=collisions)
     reference = base / 'reference.json'
     scope = secrets.token_hex(8)
-    summary = logs / f'{PREFIX}-summary.json'
+    prefix = 'arch-windows-collisions' if collisions else PREFIX
+    modes = ('collisions',) if collisions else report.MODES
+    suite = col if collisions else pair
+    summary = logs / f'{prefix}-summary.json'
 
     def inputs():
-        return {name: vm.sha256_file(root / name) for name in INPUTS}
+        names = INPUTS + (report.COLLISION_INPUTS if collisions else [])
+        return {name: vm.sha256_file(root / name) for name in names}
 
-    result = dict(schema=1, suite=pair.SUITE, result='running', network='none', windows_guest=False,
-                  reference_sha256=vm.sha256_file(reference), programs=pair.APPROVED,
+    result = dict(schema=1, suite=suite.SUITE, result='running', network='none', windows_guest=False,
+                  reference_sha256=vm.sha256_file(reference), programs=suite.APPROVED,
                   system_sha256=hashes['system-template.img'], packages_sha256=hashes['packages.lock'],
                   inputs=inputs(), boots=[], media={}, events={}, native_without_wine=False, restored=False,
-                  wine_packages={name: sha for name, _, sha in kit.PACKAGES.values()})
+                  wine_packages={} if collisions else {name: sha for name, _, sha in kit.PACKAGES.values()})
 
     def save():
         with vm.open_guarded_log(summary) as f:
@@ -143,26 +164,27 @@ def run(base, timeout):
     with tempfile.TemporaryDirectory(prefix='win-pair-', dir=root / 'build') as name:
         work = Path(name)
         result['workers'] = compile_workers(root, base, work)
-        for stage in report.MODES:
-            fresh = stage in ('initial', 'wine', 'clean')
+        for stage in modes:
+            fresh = stage in ('initial', 'wine', 'clean', 'collisions')
+            attach = stage in ('initial', 'wine', 'collisions')
             disk = work / ((stage if fresh else 'initial') + '.qcow2')
             if fresh:
                 vm.create_qcow(disk, images / 'system-template.img')
             firmware = vm.uefi_firmware(work) if stage == 'upgrade' else None
             cmd = vm.qemu_command(disk, boot, headless=True, offline=True, no_reboot=True, firmware=firmware)
             result['boots'].append('uefi' if firmware else 'bios')
-            if stage in ('initial', 'wine'):
+            if attach:
                 media, checksum = pack(root, work, stage, programs, result['workers'])
                 result['media'][stage] = checksum
                 cmd += ['-drive', f'file={str(media).replace(",", ",,")},format=raw,if=virtio,readonly=on']
             print('NEKO_PAIR_STAGE', stage, flush=True)
-            with vm.Guest(cmd, logs / f'{PREFIX}-{stage}.log', timeout=timeout) as guest:
+            with vm.Guest(cmd, logs / f'{prefix}-{stage}.log', timeout=timeout) as guest:
                 guest.wait_for_shell()
                 guest.check(vm.DESKTOP_CHECK + '\n' + native.CLEAN + (FRESH if fresh else ''), 'NEKO_PAIR_DESKTOP')
-                if stage in ('initial', 'wine'):
+                if attach:
                     guest.check(qa.MOUNT.replace('@SHA@', checksum) + INSTALL, 'NEKO_PAIR_MEDIA')
-                    if stage == 'initial':
-                        guest.check(NATIVE, 'NEKO_PAIR_WORKERS')
+                    if stage != 'wine':
+                        guest.check(NATIVE + (GAUGE if collisions else ''), 'NEKO_PAIR_WORKERS')
                     else:
                         guest.check('test ! -e /opt/neko-pair-qa/1\ntest ! -e /opt/neko-pair-qa/2\n'
                                     + qa.INSTALL + qa.CHECK, 'NEKO_PAIR_STOCK_WINE')
@@ -187,16 +209,18 @@ PY
                         save()
                 result['events'][stage] = collect(guest)
                 guest.poweroff()
-            if stage == 'return':
+            if stage in ('return', 'collisions'):
                 result['native_without_wine'] = True
             save()
-    require(not work.exists() and inputs() == result['inputs'] and prepare(root, base) == (programs, numbers)
+    require(not work.exists() and inputs() == result['inputs']
+            and prepare(root, base, collisions=collisions) == (programs, numbers)
             and vm.sha256_file(images / 'system-template.img') == result['system_sha256']
+            and vm.sha256_file(images / 'packages.lock') == result['packages_sha256']
             and vm.sha256_file(reference) == result['reference_sha256'], 'Template, fixture or source changed')
     result.update(restored=True, result='passed')
     save()
     try:
-        counts = report.replay(reference, summary)
+        counts = (report.replay_collisions if collisions else report.replay)(reference, summary)
     except Exception:
         result['result'] = 'mismatch'
         save()

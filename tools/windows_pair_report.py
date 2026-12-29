@@ -13,6 +13,7 @@ from windows_native_report import read, digest, positive
 
 MODULES = {'neko-pair-qa', 'fixture', 'libc.so.6', 'libgcc_s.so.1', 'ld-linux-x86-64.so.2', '[vdso]'}
 MODES = ('initial', 'upgrade', 'return', 'wine', 'clean')
+COLLISION_INPUTS = ['tools/windows_collisions.py', 'compat/windows/probes/gauge/gauge.c']
 API = {'GetCommandLineW', 'GetCurrentDirectoryW', 'GetLastError', 'GetStdHandle',
        'CreateProcessW', 'SetHandleInformation', 'CreatePipe', 'ExitProcess', 'WaitForSingleObject',
        'CloseHandle', 'GetExitCodeProcess', 'SetEvent', 'CreateEventW', 'OpenEventW',
@@ -37,13 +38,17 @@ def check_reference(reference):
 
 def entry(data, role, generation):
     child = role == 'H'
+    if role in ('M', 'N'):
+        from windows_collisions import DIGEST as expected
+    else:
+        expected = pair.APPROVED['Relay.exe' if child else 'Desk.exe']
     evidence = data['image']
     modules = set(evidence['modules'])
     require(data['kind'] == 'entry' and data['role'] == role
             and data['cwd'] == ('/Workspace/Pages' if child else '/Workspace')
             and type(data['generation']) is int and data['generation'] == generation
             and positive(evidence['pid']) and (evidence['pid'] > 1) == child
-            and evidence['sha256'] == pair.APPROVED['Relay.exe' if child else 'Desk.exe']
+            and evidence['sha256'] == expected
             and evidence['text_permissions'] == 'r-xp' and evidence['text_offset'] == 4096
             and evidence['entry_in_file'] is True and evidence['no_new_privs'] is True
             and evidence['interfaces'] == 'loopback-only' and len(modules) == len(evidence['modules'])
@@ -51,7 +56,24 @@ def entry(data, role, generation):
     same(data['inherited'], [0, 1, 2], 'Unexpected inherited descriptor')
 
 
+def gauge_calls(status):
+    calls = dict(GetCommandLineW=1, OpenEventW=1, ExitProcess=1)
+    if status == 74:
+        return dict(calls, CloseHandle=1)
+    calls.update(GetLastError=2, CreateEventW=1, WaitForSingleObject=1,
+                 RegCreateKeyExW=1, RegQueryValueExW=1)
+    if status == 66:
+        return calls
+    require(status == 0, 'Unknown gauge status')
+    return dict(calls, RegSetValueExW=1, RegQueryValueExW=2, RegCloseKey=1,
+                SetEvent=1, WaitForSingleObject=2, CloseHandle=1)
+
+
 def exit_row(data, role, status, *, child=None):
+    if role in ('M', 'N'):
+        same(data, dict(kind='exit', role=role, exit=status, calls=gauge_calls(status)),
+             'Wrong event, registry access or negative control in Gauge')
+        return
     calls = data['calls']
     require(data['kind'] == 'exit' and data['role'] == role and type(data['exit']) is int
             and data['exit'] == status and set(calls) <= API and all(positive(v) for v in calls.values())
@@ -97,6 +119,10 @@ def layouts():
         'upgrade': [('source', 1, plain('R')), ('next', 2, [*plain('R'), *exchange('U')]),
                     ('next', 1, [('R', 61, None)]), ('damaged', 2, [('R', 61, None)])],
         'return': [('back', 1, [*plain('R'), *exchange('A')]), ('source', 1, plain('R'))],
+        'collisions': [('editor', 1, [('A', 0, 37), *plain('RSIR')]),
+                       ('shared-event', 1, [('M', 74, None)]),
+                       ('independent', 1, plain('MN')),
+                       ('shared-key', 1, [('M', 66, None)])],
         'wine': [], 'clean': [],
     }
 
@@ -156,15 +182,28 @@ def controls(mode, numbers):
     return []
 
 
-def replay(reference_path, results_path):
+def replay_collisions(reference_path, results_path):
+    return replay(reference_path, results_path, collisions=True)
+
+
+def replay(reference_path, results_path, *, collisions=False):
     reference, results = read(reference_path), read(results_path)
-    numbers = check_reference(reference)
-    require(results['schema'] == 1 and results['suite'] == pair.SUITE and results['result'] == 'passed'
+    if collisions:
+        import windows_collisions as suite
+        numbers = suite.check_reference(reference, Path(__file__).resolve().parents[1])
+        modes, firmware, media = ('collisions',), ['bios'], {'collisions'}
+        require(results['wine_packages'] == {} and set(COLLISION_INPUTS) <= set(results['inputs'])
+                and 'tools/windows_pair_report.py' in results['inputs'], 'Unexpected package or missing source')
+    else:
+        suite = pair
+        numbers = check_reference(reference)
+        modes, firmware, media = MODES, ['bios', 'uefi', 'bios', 'bios', 'bios'], {'initial', 'wine'}
+    require(results['schema'] == 1 and results['suite'] == suite.SUITE and results['result'] == 'passed'
             and results['network'] == 'none' and results['windows_guest'] is False
             and results['restored'] is True and results['native_without_wine'] is True
             and results['reference_sha256'] == pair.sha(reference_path.read_bytes())
-            and results['programs'] == pair.APPROVED and list(results['events']) == list(MODES)
-            and results['boots'] == ['bios', 'uefi', 'bios', 'bios', 'bios']
+            and results['programs'] == suite.APPROVED and list(results['events']) == list(modes)
+            and results['boots'] == firmware
             and all(digest(results[k]) for k in ('system_sha256', 'packages_sha256')),
             'Unverified system, mode or reference')
     workers = results['workers']
@@ -174,35 +213,41 @@ def replay(reference_path, results_path):
                  'compat/windows/pair/abi.rs', 'compat/windows/pair/registry.rs', 'compat/windows/pair/store.rs',
                  'compat/windows/pair/handles.rs', 'compat/windows/pair/main.rs', 'compat/windows/native/sealed.rs'}
             <= set(results['inputs']) and all(digest(h) for h in results['inputs'].values())
-            and set(results['media']) == {'initial', 'wine'}
+            and set(results['media']) == media
             and all(digest(v) for v in results['media'].values()), 'Different or missing inputs')
     seen = set()
     count = 0
-    for mode in MODES:
+    for mode in modes:
         items = results['events'][mode]
         meta = items[0]
         require(meta['label'] == 'boot' and meta['stage'] == mode and meta['uid'] == 1000 and meta['kernel']
                 and re.fullmatch('[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', meta['boot'])
                 and meta['boot'] not in seen, 'Missing new login')
         seen.add(meta['boot'])
-        same(items[-1], dict(label='finish', stage=mode, unchanged=True, media=mode in ('initial', 'wine')),
+        same(items[-1], dict(label='finish', stage=mode, unchanged=True, media=mode in media),
              'Missing final state or unexpected medium')
         steps = [e for e in items[1:-1] if e['label'] == 'step']
-        expected = reference['steps'] if mode in ('initial', 'wine') else []
+        expected = reference['steps'] if mode in media else []
         same(steps, [dict(label='step', index=i, row=row) for i, row in enumerate(expected)],
              'Different Windows observations in ' + mode)
         count += invocations(mode, [e for e in items if e['label'] == 'invocation'])
         others = [e for e in items[1:-1] if e['label'] not in ('step', 'invocation')]
-        same(others, controls(mode, numbers), 'Missing or incorrect stage checks for ' + mode)
+        if collisions:
+            same(others, [dict(label='separation', same_names=True, editor_scale=125, gauge_scale=200,
+                               events_released=True)], 'Crossed settings or event names')
+        else:
+            same(others, controls(mode, numbers), 'Missing or incorrect stage checks for ' + mode)
     return dict(observations=len(reference['steps']), invocations=count, boots=len(seen))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('--collisions', action='store_true', help='verify the independent Gauge experiment')
     parser.add_argument('reference', type=Path)
     parser.add_argument('results', type=Path)
     args = parser.parse_args()
     try:
-        print('NEKO_PAIR_VERIFIED', json.dumps(replay(args.reference, args.results), sort_keys=True))
+        print('NEKO_PAIR_VERIFIED', json.dumps(replay(args.reference, args.results,
+                                                      collisions=args.collisions), sort_keys=True))
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, IndexError) as error:
         sys.exit(f'NEKO_PAIR_INVALID {error}')
