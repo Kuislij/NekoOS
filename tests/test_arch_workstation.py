@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import wave
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -105,6 +106,17 @@ class DesktopEvidence(unittest.TestCase):
                     probe.check_lock(bad, state['note'])
         with self.assertRaises(RuntimeError):
             probe.check_lock({}, state['note'])
+
+    def test_silent_first_output_stays_in_the_incomplete_report(self):
+        samples = deepcopy(self.report['logins'][0]['playback'])
+        samples['first']['pcm'][0] = dict(frames=44100, peak=0, audible_frames=0, rms=0)
+        capture = mock.Mock()
+        capture.play.side_effect = [samples[k] for k in ('first', 'quiet', 'loud', 'muted', 'again')]
+        row = {}
+        with mock.patch.object(probe, 'observe'), mock.patch.object(probe.time, 'sleep'), \
+                self.assertRaisesRegex(RuntimeError, 'Insufficient PCM on the active output at first'):
+            probe.playback(None, capture, row)
+        self.assertEqual(row['playback'], samples)
 
     def test_a_volume_label_is_not_proof_of_audible_sound(self):
         audio = self.report['logins'][0]['playback']

@@ -1,0 +1,142 @@
+{
+  "acceleration": "kvm",
+  "adapter": "virtio-net-pci",
+  "logins": [
+    {
+      "firmware": "bios",
+      "generation": "gen-22e69807678f4ef9ade37a6b42311a93",
+      "link": {
+        "carrier": true,
+        "connected": true,
+        "dhcp": "lease",
+        "dns": "resolved",
+        "https": "200",
+        "kind": "ethernet",
+        "manager": "active",
+        "route": true
+      },
+      "mixer": {
+        "mixer": "pavucontrol",
+        "tab": "outputs"
+      },
+      "session": {
+        "boot": "c09c1e5e-9c13-4e50-8aa2-83056250731a",
+        "cards": {
+          "alsa_card.pci-0000_00_1a.0": {
+            "label": "QEMU HDA (ICH6)",
+            "model": "0x2668",
+            "software": true
+          },
+          "alsa_card.pci-0000_00_1b.0": {
+            "label": "QEMU HDA (ICH9)",
+            "model": "0x293e",
+            "software": true
+          }
+        },
+        "kernel": "7.2.7-arch1-1",
+        "monitors": [
+          "alsa_output.pci-0000_00_1a.0.analog-stereo.monitor",
+          "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor"
+        ],
+        "packages": {
+          "linux": "7.2.7.arch1-1",
+          "networkmanager": "1.58.1-1",
+          "pavucontrol": "1:6.2-1",
+          "pipewire": "1:1.6.9-1",
+          "pipewire-alsa": "1:1.6.9-1",
+          "pipewire-pulse": "1:1.6.9-1",
+          "tzdata": "2026d-1",
+          "wireplumber": "0.5.17-2",
+          "xfce4-panel": "4.20.8-1",
+          "xfce4-pulseaudio-plugin": "0.5.1-1"
+        },
+        "server": "PulseAudio (on PipeWire 1.6.9)",
+        "services": {
+          "pipewire": "active",
+          "pipewire-pulse": "active",
+          "wireplumber": "active"
+        },
+        "sound": {
+          "default": "pci-0000_00_1a.0",
+          "muted": false,
+          "outputs": [
+            "alsa_output.pci-0000_00_1b.0.analog-stereo",
+            "alsa_output.pci-0000_00_1a.0.analog-stereo"
+          ],
+          "volume": 40
+        },
+        "volume_control": "pulseaudio"
+      },
+      "settings": {
+        "actual_dpi": 96,
+        "dpi": 96,
+        "mode": "1280x800",
+        "resolution": [
+          1280,
+          800
+        ],
+        "scale": 1.0,
+        "shortcuts": [
+          "alt_shift"
+        ],
+        "timezone": "Europe/Moscow",
+        "us_ru": true
+      },
+      "tag": "initial"
+    }
+  ],
+  "network": "user",
+  "pcm": "QEMU WAV 44100 Hz stereo s16le",
+  "physical_audio": "not-tested",
+  "qemu": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)",
+  "result": "incomplete",
+  "schema": 2,
+  "sources": {
+    "arch/airootfs/etc/wireplumber/wireplumber.conf.d/55-neko-qemu-hda.conf": "5053292f8d671c003f3f92d6033fd77f8446410abfc7882603e035ff23422166",
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "arch/airootfs/usr/local/bin/neko-update": "a6a0e3322283eacfcaecf0bcc6a07422e2be28c459717b9405356604e0fe16fc",
+    "arch/airootfs/usr/local/lib/nekoos/apps/99-neko-update.rules": "ac5943f89da8b23aa903bdff48858c1ffda3a21fd719d9ccac9527596738de52",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "d3fed67b4ff83fcace21402c8d49f2095583b332b8d98ca4a33489011333f833",
+    "arch/airootfs/usr/local/lib/nekoos/apps/build.sh": "0bc753c829ecf1f837d3c340f77ed7312733277750a7f83f1e97af2ab7c503b7",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "bf8a65a536744412894e854197ca4555cb43e5f4b48ec18cb5e47cd305319989",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_store.py": "fc6e11279faf7550045ecc374f9e46b982c8aa2e53173e6a6a192d918bb77eba",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_window.py": "067c59cc00f6f3fa958f4ab6bda66cc7b4044316a80694a402081c4d1aa65b93",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "8726494f8bcb5b659d322dd1d86cb049d09a6cfc71fa51d7458f5856f2055815",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "7d31690324c2eb5794ec8e664ce3b4bee13ad8edf5d13ce642eae77fce7608e3",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_flatpak.py": "18569b8dab77297276929d8776b5d4ffa9fa8ff8ce816e140fbafff1ad0d05be",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_managed.py": "5c321ba0c71ee320324c5c65107a50d4a329bc69a007af007a9c1c1e64600a27",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_session.py": "5c10e5c288606e2d9de5bfe7e3f564635da94b4d0b20b894eec97eae72769ff5",
+    "arch/airootfs/usr/local/lib/nekoos/apps/panel.py": "d7eb712296c36df076946c5d8a1e47cd156dddf419e2ca2232a2f08874b585a1",
+    "arch/airootfs/usr/local/lib/nekoos/apps/session.desktop": "625e4543c552d4180385e22be242f29a5c886256684bec2c8d18287a36a3aa17",
+    "arch/airootfs/usr/local/lib/nekoos/packages.sh": "e4d7d2d1fc5464fe3dac3a94daf9743d0aa8c62606eab03b36cc5e1a7f825114",
+    "arch/airootfs/usr/share/applications/neko-apps.desktop": "10848210901caf54c03c0a78af1d82505d8936104a03f7447c9bece0dd94c7b8",
+    "arch/packages.x86_64": "d53822ae0109448927844edf2ffe2d6a33f44c18682ab343d962ea23cf1ff221",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "os": "0b8c181e5e0dd95cc5bef9b67c30fa981b01dc19ae9fffff0621bdb7dac20d5e",
+    "scripts/arch-update.sh": "c09ddeb9ffa42001f1006aada08d7ab0eceb05efb63cebc3c56b3178d9a76641",
+    "scripts/arch.sh": "1881061ff32424116a58919bc87c318d583e79aed88b6f53c82d645e36881f8e",
+    "tools/arch_boot_test.py": "1f9d0b95fae12c25b9c7994a0545cb0df3dc545c4ad5708903b868ea79334caf",
+    "tools/arch_cache.py": "e27481c49d711aaa8eebaba7de07cc2bd08ef03dd83ed36a312a29c45ce7fcb4",
+    "tools/arch_disk_test.py": "3c8fa92c6ac957f3f39921f3fb75782ffce617c50530278c053b92e0093dbc44",
+    "tools/arch_inventories.py": "9e7d1fd793cebc49ffbf94cf0a42fe77266e72d1a8e7bc3dc51299f1cc6bf570",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_storage.py": "e7ab8b5db88cb0061c65e7a509d665ec72056cd53dfb9b09971cf46b2fa38024",
+    "tools/arch_update.py": "faeeeb0be946f036e895d73ba8e761810eb2d904640e3b3b90d7c480855a717b",
+    "tools/arch_vm.py": "b4b489ae6e107317c14b04c778dd83c8808d8c39367c610d81233773058c07e8",
+    "tools/arch_workstation.py": "e6fdcd9285918d5db93f59801ddcb39c5bfce5d4940cf3620d6def57d26e6995",
+    "tools/arch_workstation_guest.py": "d38ca4d8df4e0e94597298dd7f51177c4c81f56b942d4e4e56203b2ec0bd0f22"
+  },
+  "template": "78ecc75cf3b4910c721c1ac5e703af9fd300eb51b26289f003674c036062e974",
+  "wifi": "not-tested",
+  "console": [
+    "NEKO_PLAYBACK_RMS first [0, 0]",
+    "NEKO_PLAYBACK_RMS quiet [0, 348]",
+    "NEKO_PLAYBACK_RMS loud [0, 3431]",
+    "NEKO_PLAYBACK_RMS muted [0, 0]",
+    "NEKO_PLAYBACK_RMS again [0, 3431]",
+    "NEKO_WORKSTATION_FAILED: Insufficient PCM on the active output at first"
+  ]
+}

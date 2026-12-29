@@ -141,8 +141,10 @@ def verify_sound(audio):
             'Volume control did not affect PCM')
 
 
-def playback(guest, capture):
-    result = {}
+def playback(guest, capture, row):
+    # Keep even partial PCM measurements in an incomplete report. A failed
+    # routing check must not erase the samples that explain the failure.
+    result = row['playback'] = {}
     for command, name in (('first', 'first'), ('quiet', 'quiet'), ('loud', 'loud'),
                           ('mute', 'muted'), ('mute', 'again')):
         observe(guest, command)
@@ -150,7 +152,6 @@ def playback(guest, capture):
         result[name] = capture.play(guest)
         print('NEKO_PLAYBACK_RMS', name, [c['rms'] for c in result[name]['pcm']], flush=True)
     verify_sound(result)
-    return result
 
 
 def check_lock(data, note):
@@ -304,7 +305,7 @@ def login(manager, tag, identifier, report, *, uefi=False):
             print('NEKO_SETTINGS_VALUES', row['settings'], row['session']['sound'], flush=True)
             if tag == 'initial':
                 row['mixer'] = observe(guest, 'mixer')
-                row['playback'] = playback(guest, captured)
+                playback(guest, captured, row)
                 guest.qmp.screenshot(manager.previews / (PREFIX + '-mixer.png'))
                 guest.check("desktop_environment\nxdotool key alt+F4\nsleep 1\n"
                             "! wmctrl -lx | grep -i pavucontrol", 'NEKO_MIXER_CLOSED')
