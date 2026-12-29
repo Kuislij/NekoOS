@@ -4,14 +4,26 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
 publish = false
+default-run = "neko"
 
 [[bin]]
 name = "neko"
 path = "runner/main.rs"
 
+[[bin]]
+name = "neko-native-qa"
+path = "native/main.rs"
+required-features = ["native-qa"]
+
+[[bin]]
+name = "neko-usage-qa"
+path = "native/usage.rs"
+required-features = ["native-qa"]
+
 [features]
 default = ["planner"]
 planner = ["dep:libc", "dep:msi", "dep:serde_json", "dep:sha2"]
+native-qa = ["dep:libc", "dep:serde_json", "dep:sha2"]
 
 [dependencies]
 libc = { version = "0.2", optional = true }

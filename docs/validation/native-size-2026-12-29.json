@@ -1,0 +1,248 @@
+{
+  "schema": 1,
+  "architecture": "x86_64-unknown-linux-gnu",
+  "flags": "-D warnings",
+  "build": "release",
+  "cargo": "cargo 1.93.1 (083ac5135 2025-12-15) (built from a source tarball)",
+  "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+  "sha256": {
+    "Cargo.lock": "8decd9b74cee3e18a90d39aa52a5e4ac1fbed02d7270c1532bd431b120abf883",
+    "Cargo.toml": "14a7090ad9f6d09415272e69d4adeefd34eb19c5d9c1b14ab9ceb4d064797c67",
+    "runner/formats.rs": "fb30692acca4561c7976e0f4e0fe52010206542c12be4349b2ab59b9f4e8012d",
+    "native/image.rs": "fde08d436221586c942d03225fc361707e3d4e8fed6b4f29f56eaf46773e7cd7",
+    "native/main.rs": "cda623e678c026807be927ca25e43d2b8902c10737bd9518648b416c473376c6",
+    "native/usage.rs": "e6fc86f025a6c8c174b297194f35cb70e13588bf7afd5a72f1b3307362fb241b",
+    "native/win32.rs": "e489163c0fcbc5235d9b6e3548dc382c70c17b8d721b499d927e192a8d5e1575"
+  },
+  "with_planner": {
+    "features": [
+      "--features",
+      "native-qa"
+    ],
+    "size_bytes": 807904,
+    "sha256": "a433a5d3eee4760e22e048aafee414da609078c794aff9724a6d30fc2cd2f9e3",
+    "dependencies": [
+      {
+        "package": "block-buffer",
+        "version": "0.10.4",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "byteorder",
+        "version": "1.5.1",
+        "license": "Unlicense OR MIT"
+      },
+      {
+        "package": "cfb",
+        "version": "0.16.0",
+        "license": "MIT"
+      },
+      {
+        "package": "cfg-if",
+        "version": "1.0.5",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "core_detect",
+        "version": "1.0.0",
+        "license": "MIT/Apache-2.0"
+      },
+      {
+        "package": "cpufeatures",
+        "version": "0.2.17",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "crypto-common",
+        "version": "0.1.7",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "digest",
+        "version": "0.10.7",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "encoding_rs",
+        "version": "0.8.44",
+        "license": "(Apache-2.0 OR MIT) AND BSD-3-Clause"
+      },
+      {
+        "package": "fnv",
+        "version": "1.0.7",
+        "license": "Apache-2.0 / MIT"
+      },
+      {
+        "package": "generic-array",
+        "version": "0.14.7",
+        "license": "MIT"
+      },
+      {
+        "package": "itoa",
+        "version": "1.0.19",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "libc",
+        "version": "0.2.192",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "memchr",
+        "version": "2.8.4",
+        "license": "Unlicense OR MIT"
+      },
+      {
+        "package": "msi",
+        "version": "0.11.1",
+        "license": "MIT"
+      },
+      {
+        "package": "multiversion_no_op",
+        "version": "1.0.0",
+        "license": "Apache-2.0 OR MIT"
+      },
+      {
+        "package": "rustversion",
+        "version": "1.0.23",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "scopeguard",
+        "version": "1.2.0",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "serde_core",
+        "version": "1.0.230",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "serde_json",
+        "version": "1.0.157",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "sha2",
+        "version": "0.10.9",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "simdutf8",
+        "version": "0.1.5",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "typenum",
+        "version": "1.20.1",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "uuid",
+        "version": "1.30.0",
+        "license": "Apache-2.0 OR MIT"
+      },
+      {
+        "package": "version_check",
+        "version": "0.9.5",
+        "license": "MIT/Apache-2.0"
+      },
+      {
+        "package": "web-time",
+        "version": "1.1.0",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "zmij",
+        "version": "1.0.23",
+        "license": "MIT"
+      }
+    ]
+  },
+  "console_only": {
+    "features": [
+      "--no-default-features",
+      "--features",
+      "native-qa"
+    ],
+    "size_bytes": 471960,
+    "sha256": "56501c6a3d6d57e91fa76797e165b616560ef58d68c7322b8793fde4eee7d5f5",
+    "dependencies": [
+      {
+        "package": "block-buffer",
+        "version": "0.10.4",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "cfg-if",
+        "version": "1.0.5",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "cpufeatures",
+        "version": "0.2.17",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "crypto-common",
+        "version": "0.1.7",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "digest",
+        "version": "0.10.7",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "generic-array",
+        "version": "0.14.7",
+        "license": "MIT"
+      },
+      {
+        "package": "itoa",
+        "version": "1.0.19",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "libc",
+        "version": "0.2.192",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "memchr",
+        "version": "2.8.4",
+        "license": "Unlicense OR MIT"
+      },
+      {
+        "package": "serde_core",
+        "version": "1.0.230",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "serde_json",
+        "version": "1.0.157",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "sha2",
+        "version": "0.10.9",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "typenum",
+        "version": "1.20.1",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "package": "version_check",
+        "version": "0.9.5",
+        "license": "MIT/Apache-2.0"
+      },
+      {
+        "package": "zmij",
+        "version": "1.0.23",
+        "license": "MIT"
+      }
+    ]
+  }
+}

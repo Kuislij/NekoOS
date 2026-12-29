@@ -121,9 +121,52 @@ def windows(kit, parent):
         stream.write('\n')
 
 
+def pipe_reference(kit, parent):
+    """Confirm synchronous binary delivery before EOF using the same audited Upper.exe."""
+    from concurrent.futures import ThreadPoolExecutor
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from windows_trace import ntfs_directory
+    work = ntfs_directory(parent)
+    output = kit / 'pipe-reference.json'
+    require(not os.path.lexists(output), 'Pipe observation already exists')
+    _, programs = fixture(kit, Path(__file__).resolve().parents[1])
+    binary = programs['Upper.exe']
+    require(sha(binary) == '5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529',
+            'Expected the reviewed Upper.exe')
+    request = b'wait for input\0'
+    with tempfile.TemporaryDirectory(prefix='neko-pipe-', dir=work) as directory:
+        path = Path(directory) / 'Upper.exe'
+        path.write_bytes(binary)
+        with ThreadPoolExecutor(max_workers=1) as pool, subprocess.Popen(
+                [str(path)], cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE) as child:
+            try:
+                child.stdin.write(request)
+                child.stdin.flush()
+                response = pool.submit(child.stdout.read, len(request)).result(timeout=5)
+                require(response == request.upper() and child.poll() is None, 'Expected response before EOF')
+                child.stdin.close()
+                code = child.wait(timeout=5)
+                require(code == (0x12000000 | len(request)) and not child.stdout.read() and not child.stderr.read(),
+                        'Unexpected final status')
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait(timeout=5)
+        require(path.read_bytes() == binary, 'Original test program changed')
+    data = dict(schema=1, suite=SUITE, environment='windows-host', filesystem='NTFS',
+                windows='.'.join(str(n) for n in sys.getwindowsversion()[:3]), sha256=sha(binary),
+                request_hex=request.hex(), response_before_eof_hex=response.hex(), exit=code)
+    with output.open('x', encoding='utf-8', newline='\n') as stream:
+        json.dump(data, stream, indent=2)
+        stream.write('\n')
+    print('NEKO_PIPE_BEFORE_EOF', len(response), hex(code))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--kit', type=Path, required=True, help='trusted output of Build-WindowsProbes.ps1 -Native')
     parser.add_argument('--work', type=Path, required=True, help='local NTFS directory for temporary tests')
+    parser.add_argument('--pipe', action='store_true', help='record a separate read before closing the input')
     args = parser.parse_args()
-    windows(args.kit, args.work)
+    (pipe_reference if args.pipe else windows)(args.kit, args.work)

@@ -1,4 +1,5 @@
 //! Bounded identification only. A matching file header never permits execution.
+#[cfg(feature = "planner")]
 use std::io::Cursor;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -23,6 +24,7 @@ fn dword(bytes: &[u8], index: usize) -> Option<usize> {
 
 // Windows/OLE: opening the database reads the summary stream and table metadata.
 // No package queries, installer actions, COM objects or temporary files.
+#[cfg(feature = "planner")]
 fn database(bytes: &[u8]) -> Option<Kind> {
     let package = msi::Package::open(Cursor::new(bytes)).ok()?;
     if package.package_type() != msi::PackageType::Installer || !package.has_table("Property") {
@@ -118,7 +120,15 @@ pub fn identify(bytes: &[u8]) -> Kind {
     let result = if bytes.starts_with(b"MZ") {
         executable(bytes)
     } else if bytes.starts_with(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1") {
-        database(bytes)
+        #[cfg(feature = "planner")]
+        {
+            database(bytes)
+        }
+        #[cfg(not(feature = "planner"))]
+        {
+            // The console-only experiment must not depend on the MSI parser.
+            None
+        }
     } else {
         return kind("unknown", "unknown");
     };

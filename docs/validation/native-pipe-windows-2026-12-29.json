@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "suite": "neko-native-1",
+  "environment": "windows-host",
+  "filesystem": "NTFS",
+  "windows": "10.0.26300",
+  "sha256": "5915e6dae2db36156bd6d2fdc70117a0355611dc0b698593f2593897b7342529",
+  "request_hex": "7761697420666f7220696e70757400",
+  "response_before_eof_hex": "5741495420464f5220494e50555400",
+  "exit": 301989903
+}

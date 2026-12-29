@@ -17,7 +17,7 @@ Win32 и NT. [Решение и критерии успеха](adr/0029-windows-
 
 [Конечная цель](adr/0030-native-windows.md) — полная нативность и превосходство
 над Wine и Proton. Функции сравниваем с Windows. Для собственной подсистемы
-отдельно проверим [неизменённый EXE](https://github.com/Kuislij/NekoOS/issues/90),
+отдельно проверяем [два неизменённых EXE x64](windows-native.md),
 [процессы и реестр](https://github.com/Kuislij/NekoOS/issues/91),
 [сторонние программы](https://github.com/Kuislij/NekoOS/issues/92)
 и [игры из архива и установщика](https://github.com/Kuislij/NekoOS/issues/93)
