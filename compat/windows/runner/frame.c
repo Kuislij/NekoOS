@@ -17,7 +17,7 @@ struct frame {
     Display *outer, *inner;
     Window top, canvas, active;
     Atom close;
-    int x, y, width, height, mapped;
+    int x, y, width, height, mapped, game, fullscreen;
 };
 
 /* Windows can disappear while handling the notification that mapped them. */
@@ -66,22 +66,46 @@ static void request_close(struct frame *f) {
     XFlush(f->inner);
 }
 
+static void request_screen(struct frame *f, int full) {
+    Display *d = f->outer;
+    XEvent msg = {0};
+    msg.xclient.type = ClientMessage;
+    msg.xclient.window = f->top;
+    msg.xclient.message_type = XInternAtom(d, "_NET_WM_STATE", False);
+    msg.xclient.format = 32;
+    msg.xclient.data.l[0] = full ? 1 : 0;
+    msg.xclient.data.l[1] = (long)XInternAtom(d, "_NET_WM_STATE_FULLSCREEN", False);
+    msg.xclient.data.l[3] = 1;
+    XSendEvent(d, DefaultRootWindow(d), False, SubstructureRedirectMask | SubstructureNotifyMask, &msg);
+    f->fullscreen = full;
+}
+
 static void resize_frame(struct frame *f, int x, int y, int w, int h) {
     if (f->mapped && f->width == w && f->height == h && f->x == x && f->y == y) return;
     Display *d = f->outer;
+    int width = DisplayWidth(d, DefaultScreen(d));
+    int height = DisplayHeight(d, DefaultScreen(d));
+    int full = f->game && !x && !y && w == width && h == height;
+    int left = width > w ? (width - w) / 2 : 0;
+    int top = height > h ? (height - h) / 2 : 0;
     XSizeHints hints = {0};
     hints.flags = PMinSize | PMaxSize;
+    if (f->game) {
+        hints.flags |= PPosition;
+        hints.x = left;
+        hints.y = top;
+    }
     hints.min_width = hints.max_width = w;
     hints.min_height = hints.max_height = h;
     XSetWMNormalHints(d, f->top, &hints);
     XMoveWindow(d, f->canvas, -x, -y);
-    if (f->mapped) {
+    if (f->mapped && !f->game) {
         XResizeWindow(d, f->top, (unsigned)w, (unsigned)h);
     } else {
-        int left = (DisplayWidth(d, DefaultScreen(d)) - w) / 2;
-        int top = (DisplayHeight(d, DefaultScreen(d)) - h) / 2;
-        XMoveResizeWindow(d, f->top, left > 0 ? left : 0, top > 0 ? top : 0, (unsigned)w, (unsigned)h);
-        XMapWindow(d, f->top);
+        if (f->fullscreen && !full) request_screen(f, 0);
+        XMoveResizeWindow(d, f->top, left, top, (unsigned)w, (unsigned)h);
+        if (!f->mapped) XMapWindow(d, f->top);
+        if (!f->fullscreen && full) request_screen(f, 1);
         f->mapped = 1;
     }
     f->x = x;
@@ -165,28 +189,41 @@ static int pump(struct frame *f) {
 }
 
 int neko_frame(const char *display, const char *auth, const char *role) {
-    if (getuid() == 0 || geteuid() != getuid() || (strcmp(display, ":101") && strcmp(display, ":102")) ||
-        *auth != '/' || (strcmp(role, "exe") && strcmp(role, "open") && strcmp(role,"msi") && strcmp(role,"verify")))
+    int play = !strcmp(role, "game") || !strcmp(role, "installer");
+    if (getuid() == 0 || geteuid() != getuid() || *auth != '/') return 1;
+    if (play) {
+        if (strcmp(display, ":103")) return 1;
+    } else if ((strcmp(display, ":101") && strcmp(display, ":102")) ||
+               (strcmp(role, "exe") && strcmp(role, "open") && strcmp(role,"msi") && strcmp(role,"verify")))
         return 1;
     struct frame f = {0};
+    f.game = !strcmp(role, "game");
     f.outer = XOpenDisplay(NULL);
     if (!f.outer) return 1;
     Display *d = f.outer;
     XSetErrorHandler(xerror);
     f.top = XCreateSimpleWindow(d, DefaultRootWindow(d), 0, 0, 800, 520, 0, 0, 0);
-    f.canvas = XCreateSimpleWindow(d, f.top, 0, 0, 800, 520, 0, 0, 0);
+    int width = DisplayWidth(d, DefaultScreen(d)), height = DisplayHeight(d, DefaultScreen(d));
+    if (!f.game || width < 800 || height < 520 || width > 1920 || height > 1200) {
+        width = 800;
+        height = 520;
+    }
+    f.canvas = XCreateSimpleWindow(d, f.top, 0, 0, (unsigned)width, (unsigned)height, 0, 0, 0);
     XSelectInput(d, f.top, FocusChangeMask | StructureNotifyMask);
-    XClassHint cls = {"neko-window", "NekoWindow"};
+    XClassHint cls = {play ? "neko-play" : "neko-window", "NekoWindow"};
     XSetClassHint(d, f.top, &cls);
     f.close = XInternAtom(d, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(d, f.top, &f.close, 1);
-    const char *title = !strcmp(role, "open") ? "NekoPad" : "Установка NekoPad";
-    XStoreName(d, f.top, "NekoPad");
+    const char *title = !strcmp(role, "game") ? "Игра Windows" :
+                        !strcmp(role, "installer") ? "Установка игры" :
+                        !strcmp(role, "open") ? "NekoPad" : "Установка NekoPad";
+    XStoreName(d, f.top, play ? "NekoOS Games" : "NekoPad");
     XChangeProperty(d, f.top, XInternAtom(d, "_NET_WM_NAME", False), XInternAtom(d, "UTF8_STRING", False),
                     8, PropModeReplace, (const unsigned char *)title, (int)strlen(title));
     XMapWindow(d, f.canvas);
     XSync(d, False);
-    printf("%lu\n", f.canvas);
+    if (f.game) printf("%lu %d %d\n", f.canvas, width, height);
+    else printf("%lu\n", f.canvas);
     fflush(stdout);
     char c = 0;
     if (read(STDIN_FILENO, &c, 1) != 1 || c != 'Y' || setenv("XAUTHORITY", auth, 1)) return 1;

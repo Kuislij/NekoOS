@@ -12,6 +12,7 @@ from arch_windows_kit import require, digest
 
 SOURCES = ('runner/formats.rs', 'runner/planner.rs', 'runner/qa-rules.tsv', 'runner/open.c',
            'runner/packages.rs', 'runner/setup.rs', 'runner/store.rs', 'runner/frame.c',
+           'runner/game_tree.rs', 'runner/games.rs', 'runner/games-ui.c',
            'runner/install-ui.c', 'runner/viewer.h', 'runner/neko-windows-apps.desktop',
            'runner/neko-windows-open.desktop', 'Cargo.toml', 'Cargo.lock', 'probes/notice.wxs', 'probes/notice.txt')
 TARGET = 'x86_64-unknown-linux-gnu'
@@ -51,7 +52,7 @@ def build(root, dest, work, archive):
     elapsed = round(1000 * (time.monotonic() - start))
     subprocess.run(['cargo', 'test', *common], cwd=src, env=env, check=True, timeout=600)
     shutil.copyfile(target / TARGET / 'release/neko', dest / 'neko')
-    for item in ('open.c', 'frame.c', 'install-ui.c', 'viewer.h', 'neko-windows-open.desktop',
+    for item in ('open.c', 'frame.c', 'install-ui.c', 'games-ui.c', 'viewer.h', 'neko-windows-open.desktop',
                  'neko-windows-apps.desktop'):
         shutil.copyfile(src / 'runner' / item, dest / item)
     for arch in ('x86', 'x64'):
@@ -73,7 +74,7 @@ test ! -e /usr/local/bin/neko-windows-open
 test ! -e /usr/local/share/applications/neko-windows-open.desktop
 cc -std=c17 -O2 -Wall -Wextra -Wformat=2 -Werror -fPIE -pie -Wl,-z,relro,-z,now \
    -fstack-protector-strong -D_FORTIFY_SOURCE=3 -o "$HOME/.neko-windows-open-build" /mnt/runner/open.c \
-   /mnt/runner/frame.c /mnt/runner/install-ui.c $(pkg-config --cflags --libs gtk+-3.0 jansson x11)
+   /mnt/runner/frame.c /mnt/runner/install-ui.c /mnt/runner/games-ui.c $(pkg-config --cflags --libs gtk+-3.0 jansson x11)
 desktop-file-validate /mnt/runner/neko-windows-open.desktop
 sudo -n install -D -m 0755 "$HOME/.neko-windows-open-build" /usr/local/bin/neko-windows-open
 sudo -n install -D -m 0644 /mnt/runner/neko-windows-open.desktop /usr/local/share/applications/neko-windows-open.desktop

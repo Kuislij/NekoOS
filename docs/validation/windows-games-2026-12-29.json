@@ -1,0 +1,400 @@
+{
+  "schema": 1,
+  "result": "passed",
+  "suite": "neko-lantern-1",
+  "system_sha256": "6bcf1bca6b26c7e2586a380cb95c2f0abe166a127e219c124c720b5ca1308019",
+  "packages_sha256": "c32a0a7d097989e82621a0da84c3b1f5b3d6d365ed0b09e6278d4468b85f9dac",
+  "snapshot": "2026/09/29",
+  "extra_sha256": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1",
+  "execution": "NekoOS on QEMU, local Wine, network disabled",
+  "acceleration": "kvm",
+  "windows_guest": "not-tested",
+  "remote": false,
+  "boots": [
+    "bios",
+    "uefi"
+  ],
+  "events": [
+    {
+      "archives": {
+        "x86": "0c7139955b96e71317c9a4b30b6bce055d3d7528336a44545e8959ac5af061e6",
+        "x64": "ccd565dc43eb3812fbec7442cac7ef4a873f3fceefe6fccc6cbcb805a427d473"
+      },
+      "checks": {
+        "cancelled_before_run": true,
+        "stale_rejected": true,
+        "two_archives": true,
+        "missing_part": true,
+        "cancelled_wizard": true,
+        "child": true,
+        "removed_sources": true,
+        "fullscreen": true
+      },
+      "stage": "install",
+      "uid": 1000,
+      "boot": "03998c00-adf4-441c-8566-3f88722ac51c",
+      "display": ":103",
+      "runtime": "wine 11.18-1",
+      "manual_runtime_settings": 0,
+      "confirmations": {
+        "launch": 3,
+        "install": 4,
+        "remove": 0,
+        "wizard_yes": 2,
+        "wizard_cancel": 1
+      },
+      "profiles": {
+        "spring": "b397e895c2fc493bd79047991ed32ffc6dc7fe66b74a90074e8863a4b5377ba8",
+        "winter": "c7eca452cd2349b23fb5d4752545ffeee6b911cbaead6ecfb2534bb666189f3e",
+        "other": "1bda6eb916d4927d414bfe5bc049738c2eba16a0cf2ff8202669f2850d12ca68",
+        "installed": "9f79281cc960aa58987d33c1c9a85ad0589f993411615304c493e1e60cf75fa6"
+      },
+      "plays": [
+        {
+          "case": "spring",
+          "arch": "x86",
+          "profile": "b397e895c2fc493bd79047991ed32ffc6dc7fe66b74a90074e8863a4b5377ba8",
+          "exe": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241",
+          "save": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a",
+          "local_process": true,
+          "private_mounts": true,
+          "private_network": true,
+          "fullscreen": null,
+          "control_ms": 27814,
+          "start": "1.0",
+          "end": "1.2"
+        },
+        {
+          "case": "winter",
+          "arch": "x64",
+          "profile": "c7eca452cd2349b23fb5d4752545ffeee6b911cbaead6ecfb2534bb666189f3e",
+          "exe": "61222dead630e1d3c51980583c50d22b43d5ff6005599538a39a45f893fb49f0",
+          "save": "4105df711ed96a932329ccc38ecc2313c6ad238297a0dd41a88d2f6a78581274",
+          "local_process": true,
+          "private_mounts": true,
+          "private_network": true,
+          "fullscreen": {
+            "desktop": [
+              1280,
+              800
+            ],
+            "private": [
+              0,
+              0,
+              1280,
+              800
+            ],
+            "frame": [
+              0,
+              0,
+              1280,
+              800
+            ],
+            "normal": [
+              548,
+              336
+            ]
+          },
+          "control_ms": 21390,
+          "start": "1.0",
+          "end": "2.3"
+        },
+        {
+          "case": "installed",
+          "arch": "x64",
+          "profile": "9f79281cc960aa58987d33c1c9a85ad0589f993411615304c493e1e60cf75fa6",
+          "exe": "61222dead630e1d3c51980583c50d22b43d5ff6005599538a39a45f893fb49f0",
+          "save": "4ca9f8d00dc1742f1840c3ab5050a5d0f1526e7912719dab44db2c44502c8cd4",
+          "local_process": true,
+          "private_mounts": true,
+          "private_network": true,
+          "fullscreen": null,
+          "control_ms": 10571,
+          "start": "1.0",
+          "end": "1.2"
+        }
+      ],
+      "previews": [
+        "archive",
+        "folder",
+        "plan",
+        "stale",
+        "spring",
+        "winter",
+        "missing",
+        "destination",
+        "wizard",
+        "installed",
+        "progress"
+      ]
+    },
+    {
+      "checks": {
+        "no_media": true,
+        "offline": true,
+        "moved": true,
+        "menu_then_folder": true,
+        "removal": true,
+        "saved_after_removal": true,
+        "neighbour": true,
+        "restored_handler": true
+      },
+      "stage": "reopen",
+      "uid": 1000,
+      "boot": "e59cfde4-6fa8-486b-8181-919f3ce5140c",
+      "display": ":103",
+      "runtime": "wine 11.18-1",
+      "manual_runtime_settings": 0,
+      "confirmations": {
+        "launch": 5,
+        "install": 0,
+        "remove": 1,
+        "wizard_yes": 0,
+        "wizard_cancel": 0
+      },
+      "profiles": {
+        "spring": "b397e895c2fc493bd79047991ed32ffc6dc7fe66b74a90074e8863a4b5377ba8",
+        "winter": "c7eca452cd2349b23fb5d4752545ffeee6b911cbaead6ecfb2534bb666189f3e",
+        "other": "1bda6eb916d4927d414bfe5bc049738c2eba16a0cf2ff8202669f2850d12ca68",
+        "installed": "9f79281cc960aa58987d33c1c9a85ad0589f993411615304c493e1e60cf75fa6"
+      },
+      "plays": [
+        {
+          "case": "spring",
+          "arch": "x86",
+          "profile": "b397e895c2fc493bd79047991ed32ffc6dc7fe66b74a90074e8863a4b5377ba8",
+          "exe": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241",
+          "save": "d78763247a311525af2ee3e7fc1b61d73b63056d708625d0bf3165b18bfe6d40",
+          "local_process": true,
+          "private_mounts": true,
+          "private_network": true,
+          "fullscreen": null,
+          "control_ms": 21030,
+          "start": "1.2",
+          "end": "2.3"
+        },
+        {
+          "case": "winter",
+          "arch": "x64",
+          "profile": "c7eca452cd2349b23fb5d4752545ffeee6b911cbaead6ecfb2534bb666189f3e",
+          "exe": "61222dead630e1d3c51980583c50d22b43d5ff6005599538a39a45f893fb49f0",
+          "save": "4105df711ed96a932329ccc38ecc2313c6ad238297a0dd41a88d2f6a78581274",
+          "local_process": true,
+          "private_mounts": true,
+          "private_network": true,
+          "fullscreen": null,
+          "control_ms": 15410,
+          "start": "2.3",
+          "end": "2.3"
+        },
+        {
+          "case": "menu",
+          "arch": "x64",
+          "profile": "9f79281cc960aa58987d33c1c9a85ad0589f993411615304c493e1e60cf75fa6",
+          "exe": "61222dead630e1d3c51980583c50d22b43d5ff6005599538a39a45f893fb49f0",
+          "save": "4105df711ed96a932329ccc38ecc2313c6ad238297a0dd41a88d2f6a78581274",
+          "local_process": true,
+          "private_mounts": true,
+          "private_network": true,
+          "fullscreen": null,
+          "control_ms": 14351,
+          "start": "1.2",
+          "end": "2.3"
+        },
+        {
+          "case": "folder",
+          "arch": "x64",
+          "profile": "9f79281cc960aa58987d33c1c9a85ad0589f993411615304c493e1e60cf75fa6",
+          "exe": "61222dead630e1d3c51980583c50d22b43d5ff6005599538a39a45f893fb49f0",
+          "save": "4105df711ed96a932329ccc38ecc2313c6ad238297a0dd41a88d2f6a78581274",
+          "local_process": true,
+          "private_mounts": true,
+          "private_network": true,
+          "fullscreen": null,
+          "control_ms": 12751,
+          "start": "2.3",
+          "end": "2.3"
+        },
+        {
+          "case": "other",
+          "arch": "x86",
+          "profile": "1bda6eb916d4927d414bfe5bc049738c2eba16a0cf2ff8202669f2850d12ca68",
+          "exe": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241",
+          "save": "5fb751c7f0aebbc71130e231e29cfdc23fc196a67354e52a090bb19ee9f06b7a",
+          "local_process": true,
+          "private_mounts": true,
+          "private_network": true,
+          "fullscreen": null,
+          "control_ms": 16611,
+          "start": "1.0",
+          "end": "1.2"
+        }
+      ],
+      "previews": [
+        "moved",
+        "appfinder",
+        "continue",
+        "remove"
+      ]
+    }
+  ],
+  "qa_packages": {
+    "ntsync-autoload-1-1-any.pkg.tar.zst": "415b719fd68cc4c663692a400c2418743dd8dacad8fff541119505e25eecefa4",
+    "wine-11.18-1-x86_64.pkg.tar.zst": "e840f6eb348d5c9520aec61978d1c3ec114d7dfd25f21094175c7536c7092e53",
+    "xorg-server-xephyr-21.1.24-1-x86_64.pkg.tar.zst": "7df2a07fd8722b72e1bc0cb1ef957819289fc612d7a09c9e974e7f3c954b5828",
+    "xcb-util-image-0.4.1-3-x86_64.pkg.tar.zst": "c77aec71c7fc172a8b6cf8af98ff9886fc290f7fc5715ec4cc9591842491e075",
+    "xcb-util-renderutil-0.3.10-2-x86_64.pkg.tar.zst": "4855eaf033ec72f27cce311ebf4b7c9bd8518c73ee3a372bd9b1cf7baaafa4dd",
+    "xcb-util-wm-0.4.2-2-x86_64.pkg.tar.zst": "aa4becb215290dc33fcf2938b4e5604fceaf1189e4d2d5688861001413fc888c",
+    "xcb-util-keysyms-0.4.1-5-x86_64.pkg.tar.zst": "312213911881c0742e2a825432feac761e863945b74bb3a6daca97a99778d35e"
+  },
+  "inputs": {
+    "arch_windows_test.py": "73681ab013c457a4788ab0c96c3187aad76fe5e62bd0b8644b797b84b23f5216",
+    "arch_windows_kit.py": "5eeef3931044eaed7155b5a9ea5cb350b707792b16eec4bde14339dfc924e7c6",
+    "arch_windows_guest.py": "e34d3eaedd23334fbc12531e7b5228b46fb586fcc6f905d6ac8122133e2f19d5",
+    "arch_windows_runner.py": "cc6b8c3c65916329327fb759ee2d1090387cf81de727b86a07dc18e05fb1a384",
+    "arch_runner_guest.py": "dcf98f278f1686e5239e14e530971f4822a72d36bc0e992fc005d3f723318bf1",
+    "arch_windows_desktop.py": "fda55a687023298555e746fc832ad5bb354c28f1333e535e90ddaae488d00708",
+    "arch_desktop_guest.py": "97a4985244d962b2d7cff3e3da446ac1b26eeeb1aeb3a15eae155c5e812e0d0a"
+  },
+  "runner": {
+    "base": {
+      "sources": {
+        "main.rs": "c817a9fb3417e1668d9eaf5426a56579bb81927fe6b62da65bda7275d1014e06",
+        "cli.rs": "8873c8626055cd399f35835a16e41b7f84a4fd397f9f8a602349bf88f91dbb72",
+        "protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+        "runtime.rs": "c8a330d4a5b2a80649da17b8d0227145c3b14b0d5b310cc19a66db4f04cf5a4b",
+        "bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+        "lifecycle.c": "ff4e4a2768b8742e4308ecc5da8a966438558d65728250d3a46c8d3d8e61c5c6"
+      },
+      "build_ms": 4521,
+      "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+      "mingw": "13-posix",
+      "outputs": {
+        "neko": {
+          "size": 504664,
+          "sha256": "ac6d6a0f86ea44884a67cc9f1de919a560289720529bc20766f21be23400fbd3"
+        },
+        "neko-win32.exe": {
+          "size": 16384,
+          "sha256": "d4d582cc27011062d216ad40df353059e8cd42ca22bf62ec4573129a4a25d0b6"
+        },
+        "Lifecycle.exe": {
+          "size": 16896,
+          "sha256": "63a9ed901698fe2f6b961c0d5aa83fd24357727006fdecf7a4cba49aac60248a"
+        }
+      }
+    },
+    "with_planner": {
+      "sources": {
+        "runner/formats.rs": "cb859d5cbfcc60afcb45e8b7c3042f5ecc5549c76e56f43c30286cc07e6ad8d7",
+        "runner/planner.rs": "3eb4ea74b3371daa48b42cf8557b8fa2de75aabd57950e1b5a48b0f2d910324a",
+        "runner/qa-rules.tsv": "bc8eccc2e5cfeb3aa19b7a9fdd9508d50070d4f82ebc532b8538554d27536c37",
+        "runner/open.c": "f7db73df42c0788f13b71edd84fe00547ef295d2244be1b4097db0dc251452af",
+        "runner/packages.rs": "9da54b4f041c37c3be4d7ec9ff9f50a351b5ab95430b615f53c052e3696f2f7b",
+        "runner/setup.rs": "8003ed3f0bf33346c6cbb62cab54832ff6bd9e3d58df8d67d443e6f29115be75",
+        "runner/store.rs": "140b35422295cdd200ff92a696f6e93e0da25e5fd6b9a8711020b2c6f39e0d53",
+        "runner/frame.c": "32d2234b84090840f44a03e2a2e1bdaaf5d8d2f554bea7c49223765582c72bd2",
+        "runner/game_tree.rs": "1c14d2a60fd4a23de638136ae034695148ef59bdb54f3943143ccfdbc13b5e9b",
+        "runner/games.rs": "39de468a27bdb91c0ca605b3c0429eb844929bf2c097dabf9a78ecda6282b1b9",
+        "runner/games-ui.c": "d33b70c91d46a28abfbc77c5b048424a080232bd91a9e86cefbc7e46ac2c9d8f",
+        "runner/install-ui.c": "d21c209e36debc4009d62f31272bf893a83e054763d855fde98aff9523104e82",
+        "runner/viewer.h": "14d6fd44e0c9e093067c57d9883677c5622acfc33fd8d41a76bb660bfd1a5f64",
+        "runner/neko-windows-apps.desktop": "66284358c3fd1f12ce181c3bb5997d8bc659bf1c5abe05d9626317e8e9c777ad",
+        "runner/neko-windows-open.desktop": "2abfeaf8829cecf39f8fe41b2f2e4ebd1f2e10e4ee20d489a3ce360449074cf3",
+        "Cargo.toml": "2553562050a25d4204f1ac0f86731be15065feec8f5d8e3a036a67cb1a66e6b9",
+        "Cargo.lock": "8decd9b74cee3e18a90d39aa52a5e4ac1fbed02d7270c1532bd431b120abf883",
+        "probes/notice.wxs": "0858dbcf940b9e6c9f38b0dad3b3550faccdc770d529d23417179b5e0ad4db98",
+        "probes/notice.txt": "9b700721e9cc7e715e08eb807f6d2a5c8ede672c9391f3662c191189491df669"
+      },
+      "build_ms": 166,
+      "target": "x86_64-unknown-linux-gnu",
+      "cargo": "cargo 1.93.1 (083ac5135 2025-12-15) (built from a source tarball)",
+      "wixl": "0.106",
+      "archive_sha256": null,
+      "files": {
+        "Lifecycle.exe": {
+          "size": 16896,
+          "sha256": "63a9ed901698fe2f6b961c0d5aa83fd24357727006fdecf7a4cba49aac60248a"
+        },
+        "frame.c": {
+          "size": 9749,
+          "sha256": "32d2234b84090840f44a03e2a2e1bdaaf5d8d2f554bea7c49223765582c72bd2"
+        },
+        "games-ui.c": {
+          "size": 10135,
+          "sha256": "d33b70c91d46a28abfbc77c5b048424a080232bd91a9e86cefbc7e46ac2c9d8f"
+        },
+        "install-ui.c": {
+          "size": 27413,
+          "sha256": "d21c209e36debc4009d62f31272bf893a83e054763d855fde98aff9523104e82"
+        },
+        "neko": {
+          "size": 1164224,
+          "sha256": "a8db5b826a256eaa2777b099abdcdf93b52785f4b48da71b860441a1fa4bb6c4"
+        },
+        "neko-win32.exe": {
+          "size": 16384,
+          "sha256": "d4d582cc27011062d216ad40df353059e8cd42ca22bf62ec4573129a4a25d0b6"
+        },
+        "neko-windows-apps.desktop": {
+          "size": 481,
+          "sha256": "66284358c3fd1f12ce181c3bb5997d8bc659bf1c5abe05d9626317e8e9c777ad"
+        },
+        "neko-windows-open.desktop": {
+          "size": 554,
+          "sha256": "2abfeaf8829cecf39f8fe41b2f2e4ebd1f2e10e4ee20d489a3ce360449074cf3"
+        },
+        "notice-x64.msi": {
+          "size": 9728,
+          "sha256": "3a5790f1d64e9990fefb1bb93171dfe1823c4bb2a4a6956ff9e574970ee3f79b"
+        },
+        "notice-x86.msi": {
+          "size": 9728,
+          "sha256": "eb9fef3dfb792a47ad5fb723a7856671d31c28b4b36d61c98816345fa7d346ac"
+        },
+        "open.c": {
+          "size": 9513,
+          "sha256": "f7db73df42c0788f13b71edd84fe00547ef295d2244be1b4097db0dc251452af"
+        },
+        "viewer.h": {
+          "size": 1099,
+          "sha256": "14d6fd44e0c9e093067c57d9883677c5622acfc33fd8d41a76bb660bfd1a5f64"
+        }
+      }
+    },
+    "games": {
+      "installed": {
+        "session.py": "d350d70b7197b09acb84bfbe8fdf8a137d6a483a5df4d0e54dc4909a2d7782f0",
+        "boundary.py": "8416b2cea883356bd8318ef4fab895ade34c3a320c5acc49195d263771954fa5",
+        "game.py": "cbb1ad0aca735ebf04bda4ed247ca95078f241efbec359d38b9852b9ff23d0bf",
+        "exercise.py": "c0423ffc2747710a8e1e6f632841f2c458cd67058629cda97e6ac72cedfe38b3",
+        "integration.py": "3246d840f792927132480f711512099c1d30ad7f644fb451684c01ad58528e1f",
+        "archive.py": "f85bbed27a139031233fc652577dbcbd3b6b95123d4c2f1a49159ef143d2b6c3",
+        "games-enabled": "b9ece1d10f147ef532a5ba84a01bf1f6f3404a06e7aae5adfbccd6a76a284e82",
+        "reference.json": "ba0c6bd726191f4f2347920867a577e51037facaecb67437f46e15c2e1d3c7ef"
+      },
+      "scripts": {
+        "arch_windows_games.py": "c5a1f68c46a3c4c7955c90672db6f1cb3bfd0c7acb773714eb5524be69871bfc",
+        "arch_windows_lantern.py": "e98f3140e21600b1d3d5465d550027a2562d1573516cd34c4cd4a64f9a68943d",
+        "arch_windows_x11.py": "c3e45eef3639933a4321af223333cb638eaf2f10b67743260479422f968e08cd"
+      },
+      "archives": {
+        "x86": "0c7139955b96e71317c9a4b30b6bce055d3d7528336a44545e8959ac5af061e6",
+        "x64": "ccd565dc43eb3812fbec7442cac7ef4a873f3fceefe6fccc6cbcb805a427d473"
+      }
+    }
+  },
+  "scope": "original Win32/GDI puzzle and child installer, offline QA only",
+  "reference_build": "10.0.26300.0",
+  "binaries": {
+    "x86": {
+      "Game.exe": "2b628c797c2bb8a5db9212dd7a1c5ba2f8c94516a182a52c8d4bbc1b430f8241",
+      "Setup.exe": "9c4913395b0dbd94a92cb91bc77021cf321c07b906c0ed918b8538d89b3b9b6a"
+    },
+    "x64": {
+      "Game.exe": "61222dead630e1d3c51980583c50d22b43d5ff6005599538a39a45f893fb49f0",
+      "Setup.exe": "44e824a848b560e256f7b4c85d84631bcf8cbe6fe82d579481cc56f390f98daa"
+    }
+  },
+  "reference_sha256": "4c2283185b5a7c51247482c1bba8d37623d52e289296edf263cda930ed2e904e"
+}

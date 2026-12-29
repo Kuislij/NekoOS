@@ -19,6 +19,8 @@ import arch_windows_history as historical
 import arch_windows_x11 as window_test
 import arch_windows_packages as packages_test
 import arch_windows_integration as integration_test
+import arch_windows_games as games_test
+import arch_windows_lantern as lantern
 from arch_windows_kit import require
 
 ROOT = vm.ROOT
@@ -174,8 +176,8 @@ def verify_runner(events, ref):
 
 
 def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=None, rebuild=False, access=False,
-        history=None, window_access=False, installers=False, integration=False):
-    runner = runner or compare or desktop or access or bool(history) or window_access or installers or integration
+        history=None, window_access=False, installers=False, integration=False, games=False):
+    runner = runner or compare or desktop or access or bool(history) or window_access or installers or integration or games
     images, hashes, mode = vm.verify_images(ROOT)
     require(mode == 'grub', 'The Windows QA run requires a GRUB disk image')
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
@@ -193,6 +195,8 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
         prefix = 'arch-windows-packages'
     if integration:
         prefix = 'arch-windows-integration'
+    if games:
+        prefix = 'arch-windows-games'
     summary = logs / f'{prefix}-summary.json'
     data = {'schema': 1, 'result': 'running', 'suite': kit.SUITE, 'system_sha256': hashes['system-template.img'],
             'packages_sha256': hashes['packages.lock'], 'snapshot': kit.SNAPSHOT, 'extra_sha256': kit.EXTRA,
@@ -212,16 +216,19 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
         media, checksum, ref, runner_info = kit.medium(build, work, runner=runner, profiles=compare,
                                                        desktop=desktop, archive=archive, rebuild=rebuild,
                                                        access=access, history=history, window_access=window_access,
-                                                       installers=installers, integration=integration)
+                                                       installers=installers, integration=integration, games=games)
         if runner:
             data['runner'] = runner_info
             for name in ('arch_windows_runner.py', 'arch_runner_guest.py'):
                 data['inputs'][name] = vm.sha256_file(ROOT / 'tools' / name)
-        if desktop or installers or integration:
+        if desktop or installers or integration or games:
             for name in ('arch_windows_desktop.py', 'arch_desktop_guest.py'):
                 data['inputs'][name] = vm.sha256_file(ROOT / 'tools' / name)
         if installers or integration:
             data.update(scope='local NekoPad fixtures only, isolated displays and HTTPS on loopback')
+            data['qa_packages'].update({name: sha for name, _, sha in kit.DISPLAY_PACKAGES.values()})
+        if games:
+            data.update(suite=lantern.SUITE, scope='original Win32/GDI puzzle and child installer, offline QA only')
             data['qa_packages'].update({name: sha for name, _, sha in kit.DISPLAY_PACKAGES.values()})
         if rebuild:
             for name in ('arch_windows_rebuild.py', 'arch_rebuild_guest.py'):
@@ -248,7 +255,7 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
         save()
         disk = work / 'system.qcow2'
         vm.create_qcow(disk, images / 'system-template.img')
-        reopen = desktop or access or history or window_access or installers or integration
+        reopen = desktop or access or history or window_access or installers or integration or games
         stages = profiles.STAGES if compare else ('install', 'reopen' if reopen else 'remove')
         for stage in stages:
             print('NEKO_WINDOWS', stage, flush=True)
@@ -256,14 +263,24 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
             firmware = vm.uefi_firmware(work) if stage in ('remove', 'switch', 'reopen') else None
             cmd = vm.qemu_command(disk, mode, headless=True, qmp_path=qmp, firmware=firmware,
                                   offline=True, no_reboot=True)
-            cmd += ['-drive', f'file={str(media).replace(",", ",,")},format=raw,if=virtio,readonly=on']
+            no_media = games and stage == 'reopen'
+            if not no_media:
+                cmd += ['-drive', f'file={str(media).replace(",", ",,")},format=raw,if=virtio,readonly=on']
             with vm.Guest(cmd, logs / f'{prefix}-{stage}.log', timeout=timeout) as guest:
                 guest.wait_for_shell()
                 guest.qmp = vm.QMP(qmp)
                 try:
                     guest.check(vm.DESKTOP_CHECK, 'NEKO_WIN_DESKTOP')
-                    guest.check(MOUNT.replace('@SHA@', checksum), 'NEKO_WIN_MEDIA')
-                    if compare:
+                    if not no_media:
+                        guest.check(MOUNT.replace('@SHA@', checksum), 'NEKO_WIN_MEDIA')
+                    if games:
+                        if stage == 'install':
+                            guest.check(RUNNER_INSTALL + viewer.SETUP + games_test.INSTALL, 'NEKO_GAME_TOOLS')
+                            guest.check(INSTALL + window_test.INSTALL, 'NEKO_WIN_PACKAGES')
+                            guest.check(RUNNER_CHECK + viewer.CHECK, 'NEKO_GAME_VIEWER')
+                        guest.check(CHECK + games_test.check(stage, runner_info), 'NEKO_WIN_OFFLINE')
+                        data['events'].extend(games_test.collect(guest, stage, previews))
+                    elif compare:
                         data['events'].extend(profiles.collect(guest, stage, RUNNER_INSTALL, RUNNER_CHECK))
                     elif integration or installers:
                         if stage == 'install':
@@ -318,6 +335,12 @@ def run(build, timeout, *, runner=False, compare=False, desktop=False, archive=N
             data['boots'].append('uefi' if firmware else 'bios')
             save()
     require(vm.sha256_file(images / 'system-template.img') == data['system_sha256'], 'Base image changed')
+    if games:
+        games_test.verify(data, ref)
+        data.update(result='passed')
+        save()
+        print('NEKO_WINDOWS_GAMES_PASSED')
+        return
     if integration:
         integration_test.verify(data)
         data.update(result='passed')
@@ -388,6 +411,7 @@ if __name__ == '__main__':
     mode.add_argument('--window-access', action='store_true', help='check a synthetic windowed installer offline')
     mode.add_argument('--packages', action='store_true', help='install, interrupt, resume and roll back QA EXE/MSI')
     mode.add_argument('--setup-desktop', action='store_true', help='install and manage EXE/MSI from Thunar and Xfce')
+    mode.add_argument('--games', action='store_true', help='test portable and installed games with a -Games kit')
     parser.add_argument('--legacy-archive', type=Path, help='optional original 7za920.zip, desktop test only')
     parser.add_argument('--rebuild', action='store_true', help='build in NekoOS, remove compiler and test the result')
     parser.add_argument('--timeout', type=int, default=1200)
@@ -403,7 +427,7 @@ if __name__ == '__main__':
             run(vm.safe_directory(Path(os.path.abspath(args.kit))), args.timeout,
                 runner=args.runner, compare=args.profiles, desktop=args.desktop, archive=args.legacy_archive,
                 rebuild=args.rebuild, access=args.access, window_access=args.window_access, installers=args.packages,
-                integration=args.setup_desktop,
+                integration=args.setup_desktop, games=args.games,
                 history=Path(os.path.abspath(args.history)) if args.history else None)
     except (RuntimeError, ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
         sys.exit(f'NEKO_WINDOWS_FAILED: {error}')

@@ -118,8 +118,13 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 ## Если выбраны Windows, игры или видеокарты
 
 Начните с [критериев проверки](windows-compatibility.md). Для Windows
-продолжайте [№74](https://github.com/Kuislij/NekoOS/issues/74) с запуска игр
-после распаковки в Thunar. Для [№32](windows-desktop.md) проверены открытие, отмена и установка
+продолжайте [№60](https://github.com/Kuislij/NekoOS/issues/60) с проверки
+смены среды и возврата предыдущего профиля. В [№75](windows-games.md)
+пройдены установка игры, продолжение из меню и удаление с сохранением прогресса.
+Для повтора соберите [комплект на Windows](windows-lantern.md) и выполните
+`bash os arch test-windows --kit build/lantern-01 --games --timeout 1500`.
+Для №74 всё ещё нужны два оригинальных экспорта RPG Maker разных поколений.
+Для [№32](windows-desktop.md) проверены открытие, отмена и установка
 EXE и MSI, обновление, возврат, удаление и повторный вход в рабочий стол.
 Повторите через `bash os arch test-windows --kit build/probes-01 --setup-desktop --timeout 1500`.
 Для [№52](windows-installation.md) проверены установка и восстановление

@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub const RESERVE: u64 = 1400 * 1024 * 1024;
-const RUNTIME: &str = "wine-11.18-1";
+pub const RUNTIME: &str = "wine-11.18-1";
 const FILES: [&str; 3] = ["NekoPad.exe", "Start.exe", "NekoSupport.dll"];
 pub const EDITED: &str = "NekoOS • Привет, мир! — изменено в NekoPad";
 pub const ORIGINAL: &str = "NekoOS • Привет, мир!";
@@ -367,21 +367,36 @@ pub fn run(store: &Store, guard: &fs::File, version: &str, phase: &str) -> Resul
         valid_version(&store.id, version) && matches!(phase, "msi" | "exe" | "verify" | "open"),
         "Неверная стадия запуска.",
     )?;
+    if phase == "msi" {
+        trusted("MsiHost.exe")?;
+    }
+    eprintln!("neko-setup {phase}");
+    let rc = supervise(&store.home, guard, phase, &store.id, version)?;
+    ensure(
+        rc == 0 || (matches!(phase, "exe" | "msi") && matches!(rc, 1223 | 3010)),
+        "Неожиданный код завершения.",
+    )?;
+    Ok(rc)
+}
+
+pub fn supervise(
+    home: &Path,
+    guard: &fs::File,
+    phase: &str,
+    id: &str,
+    version: &str,
+) -> Result<u32> {
     ensure(
         runtime::available(RUNTIME),
         "Проверенная версия Wine недоступна.",
     )?;
     let helper = trusted("session.py")?;
     trusted("boundary.py")?;
-    if phase == "msi" {
-        trusted("MsiHost.exe")?;
-    }
-    eprintln!("neko-setup {phase}");
     let mut cmd = Command::new("/usr/bin/python3");
     cmd.env_clear()
         .env("PATH", "/usr/bin")
         .env("LC_ALL", "C.UTF-8")
-        .env("HOME", &store.home);
+        .env("HOME", home);
     for name in ["DISPLAY", "XAUTHORITY"] {
         if let Some(value) = std::env::var_os(name) {
             cmd.env(name, value);
@@ -402,7 +417,7 @@ pub fn run(store: &Store, guard: &fs::File, version: &str, phase: &str) -> Resul
     let out = cmd
         .args(["-IBS"])
         .arg(helper)
-        .args([phase, &store.id, version])
+        .args([phase, id, version])
         .arg(std::process::id().to_string())
         .arg(fd.to_string())
         .stdin(Stdio::null())
@@ -413,10 +428,6 @@ pub fn run(store: &Store, guard: &fs::File, version: &str, phase: &str) -> Resul
         "Операция в отдельном сеансе не завершена.",
     )?;
     let rc = std::str::from_utf8(&out.stdout)?.trim().parse::<u32>()?;
-    ensure(
-        rc == 0 || (matches!(phase, "exe" | "msi") && matches!(rc, 1223 | 3010)),
-        "Неожиданный код завершения.",
-    )?;
     Ok(rc)
 }
 

@@ -152,9 +152,11 @@ BIOS/UEFI-проверка перед переключением, явный о�
 MSI, дополнительная DLL, прерывания, ремонт и откат (`--packages`).
 В [№32](docs/windows-desktop.md) проверены двойной щелчок по установщику
 в Thunar, выбор обработчика и управление из меню (`--setup-desktop`).
-В [№74](https://github.com/Kuislij/NekoOS/issues/74) проверено [извлечение
-ZIP и 7z в Thunar](docs/archives.md). Продолжайте с оригинальных экспортов
-двух поколений RPG Maker. Текстовый файл в проверке архива не является игрой.
+В [№75](docs/windows-games.md) проверены установка игры через Setup.exe
+и одно сохранение в папке и меню (`--games`). В №74 после [распаковки](docs/archives.md)
+проверены две сборки собственной игры. Ещё нужны оригинальные экспорты
+двух поколений RPG Maker. Продолжайте [№60](https://github.com/Kuislij/NekoOS/issues/60)
+с обновления среды на копии и возврата старого профиля со свежими данными.
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client`, `bash os arch test-archives` и

@@ -3,6 +3,10 @@ mod cli;
 #[cfg(feature = "planner")]
 mod formats;
 #[cfg(feature = "planner")]
+mod game_tree;
+#[cfg(feature = "planner")]
+mod games;
+#[cfg(feature = "planner")]
 mod packages;
 #[cfg(feature = "planner")]
 mod planner;
@@ -30,6 +34,10 @@ fn execute() -> Result<u8, String> {
         #[cfg(feature = "planner")]
         println!("\n{}\n\n{}", planner::HELP, setup::HELP);
         return Ok(0);
+    }
+    #[cfg(feature = "planner")]
+    if args[0] == "play" {
+        return games::dispatch(&args[1..]).map_err(|error| error.to_string());
     }
     #[cfg(feature = "planner")]
     if matches!(args[0].as_str(), "plan" | "launch") {

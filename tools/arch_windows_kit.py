@@ -178,7 +178,10 @@ def packages(root, dest, *, older=False, compiler=False, display=False):
 
 
 def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=False, archive=None,
-           rebuild=False, access=False, history=None, window_access=False, installers=False, integration=False):
+           rebuild=False, access=False, history=None, window_access=False, installers=False, integration=False,
+           games=False):
+    require(not games or (runner and not any((access, rebuild, profiles, desktop, archive, history, window_access,
+                                             installers, integration))), 'Games need a separate offline image')
     require(not integration or not installers, 'Separate graphical and fault-injection tests')
     installers = installers or integration
     require(not installers or (runner and not any((access, rebuild, profiles, desktop, archive, history, window_access))),
@@ -191,7 +194,11 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
     require(not rebuild or (runner and desktop and not profiles), 'Rebuilding needs the desktop suite')
     dest = work / 'files'
     dest.mkdir()
-    reference = programs(kit, dest, root)
+    if games:
+        import arch_windows_lantern
+        reference = arch_windows_lantern.prepare(kit, dest, root)
+    else:
+        reference = programs(kit, dest, root)
     packages(root, dest)
     if profiles:
         require(runner, 'Runtime comparison requires the local runner')
@@ -213,10 +220,13 @@ def medium(kit, work, root=vm.ROOT, *, runner=False, profiles=False, desktop=Fal
             import arch_windows_x11
             runner_info['window_access'] = arch_windows_x11.prepare(root, dest)
         shutil.copyfile(root / 'tools/arch_runner_guest.py', dest / 'run_tests.py')
-        if desktop or installers:
+        if desktop or installers or games:
             import arch_windows_desktop
             runner_info = {'base': runner_info,
                            'with_planner': arch_windows_desktop.build(root, dest / 'runner', work, archive)}
+            if games:
+                import arch_windows_games
+                runner_info['games'] = arch_windows_games.prepare(root, dest)
             if installers:
                 import arch_windows_packages
                 runner_info['installers'] = arch_windows_packages.prepare(root, dest)

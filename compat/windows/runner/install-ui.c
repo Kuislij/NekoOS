@@ -1,6 +1,8 @@
 /* Xfce front end for the per-user transaction protocol. Never use a shell
  * here. The Rust client rechecks bytes and approval after taking its lock. */
 #include "viewer.h"
+#include <gdk/gdkx.h>
+#include <X11/Xutil.h>
 
 static gboolean digest(const char *text) {
     return strlen(text) == 64 && strspn(text, "0123456789abcdef") == 64;
@@ -12,13 +14,13 @@ static const char *architecture(const char *id) {
     return NULL;
 }
 
-static char *amount(json_t *data, const char *name) {
+char *amount(json_t *data, const char *name) {
     json_int_t bytes = json_integer_value(json_object_get(data, name));
     if (bytes < 0) return g_strdup("—");
     return g_format_size_full((guint64)bytes, G_FORMAT_SIZE_IEC_UNITS);
 }
 
-static GtkWidget *dialog_new(const char *title, GtkWidget **body) {
+GtkWidget *dialog_new(const char *title, GtkWidget **body) {
     GtkWidget *dialog = gtk_dialog_new();
     gtk_window_set_title(GTK_WINDOW(dialog), title);
     gtk_window_set_position(GTK_WINDOW(dialog), GTK_WIN_POS_CENTER);
@@ -37,7 +39,7 @@ static GtkWidget *dialog_new(const char *title, GtkWidget **body) {
     return dialog;
 }
 
-static void heading(GtkWidget *box, const char *icon, const char *title, const char *description) {
+void heading(GtkWidget *box, const char *icon, const char *title, const char *description) {
     GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14);
     gtk_box_pack_start(GTK_BOX(box), row, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(row), gtk_image_new_from_icon_name(icon, GTK_ICON_SIZE_DIALOG), FALSE, FALSE, 0);
@@ -50,7 +52,7 @@ static void heading(GtkWidget *box, const char *icon, const char *title, const c
     gtk_box_pack_start(GTK_BOX(box), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 0);
 }
 
-static int respond(GtkWidget *dialog, const char *cancel, const char *action, gboolean destructive) {
+int respond(GtkWidget *dialog, const char *cancel, const char *action, gboolean destructive) {
     GtkWidget *safe = gtk_dialog_add_button(GTK_DIALOG(dialog), cancel, GTK_RESPONSE_CANCEL);
     if (action) {
         GtkWidget *accept = gtk_dialog_add_button(GTK_DIALOG(dialog), action, GTK_RESPONSE_ACCEPT);
@@ -71,7 +73,36 @@ struct job {
     GtkWidget *dialog;
     char *output, *reason;
     gboolean done, ok, stopped;
+    guint watcher;
 };
+
+/* Keep the stop button available from the taskbar without covering the
+ * application. The WM_CLASS belongs to our outer frame, not the PE. */
+static gboolean minimize_when_ready(gpointer arg) {
+    struct job *task = arg;
+    GdkDisplay *screen = gtk_widget_get_display(task->dialog);
+    if (!GDK_IS_X11_DISPLAY(screen)) {
+        task->watcher = 0;
+        return G_SOURCE_REMOVE;
+    }
+    GList *windows = gdk_screen_get_window_stack(gtk_widget_get_screen(task->dialog));
+    gboolean found = FALSE;
+    gdk_x11_display_error_trap_push(screen);
+    for (GList *item = windows; item && !found; item = item->next) {
+        XClassHint hint = {0};
+        if (XGetClassHint(GDK_DISPLAY_XDISPLAY(screen), GDK_WINDOW_XID(item->data), &hint)) {
+            found = !g_strcmp0(hint.res_class, "NekoWindow") && !g_strcmp0(hint.res_name, "neko-play");
+            if (hint.res_class) XFree(hint.res_class);
+            if (hint.res_name) XFree(hint.res_name);
+        }
+    }
+    gdk_x11_display_error_trap_pop_ignored(screen);
+    g_list_free_full(windows, g_object_unref);
+    if (!found) return G_SOURCE_CONTINUE;
+    gtk_window_iconify(GTK_WINDOW(task->dialog));
+    task->watcher = 0;
+    return G_SOURCE_REMOVE;
+}
 
 static void completed(GObject *source, GAsyncResult *result, gpointer arg) {
     struct job *task = arg;
@@ -82,7 +113,7 @@ static void completed(GObject *source, GAsyncResult *result, gpointer arg) {
     gtk_dialog_response(GTK_DIALOG(task->dialog), GTK_RESPONSE_CLOSE);
 }
 
-static json_t *run(const char *const *cmd, const char *progress, gboolean silent) {
+json_t *run(const char *const *cmd, const char *progress, gboolean silent) {
     g_autoptr(GSubprocess) proc = g_subprocess_newv(cmd, G_SUBPROCESS_FLAGS_STDOUT_PIPE |
                                                    G_SUBPROCESS_FLAGS_STDERR_PIPE, NULL);
     struct job job = {0};
@@ -94,12 +125,18 @@ static json_t *run(const char *const *cmd, const char *progress, gboolean silent
         gtk_widget_set_size_request(spinner, 28, 28);
         gtk_box_pack_start(GTK_BOX(box), spinner, FALSE, FALSE, 0);
         gtk_spinner_start(GTK_SPINNER(spinner));
-        line(box, "Если появится мастер установки, следуйте его подсказкам. Прерванную подготовку можно отменить в меню «Программы Windows».", 56);
+        if (!strcmp(cmd[1], "play"))
+            line(box, "Дождитесь окна программы. Для сохранения прогресса выйдите через меню игры. Кнопка «Остановить» прерывает сеанс без записи изменений.", 50);
+        else
+            line(box, "Если появится мастер установки, следуйте его подсказкам. Прерванную подготовку можно отменить в меню «Программы Windows».", 56);
         gtk_dialog_add_button(GTK_DIALOG(job.dialog), "Остановить", GTK_RESPONSE_CANCEL);
         gtk_dialog_set_default_response(GTK_DIALOG(job.dialog), GTK_RESPONSE_NONE);
         gtk_widget_show_all(job.dialog);
         g_subprocess_communicate_utf8_async(proc, NULL, NULL, completed, &job);
+        if (!strcmp(cmd[1], "play"))
+            job.watcher = g_timeout_add(275, minimize_when_ready, &job);
         gtk_dialog_run(GTK_DIALOG(job.dialog));
+        if (job.watcher) g_source_remove(job.watcher);
         if (!job.done) {
             job.stopped = TRUE;
             g_subprocess_force_exit(proc);

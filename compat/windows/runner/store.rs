@@ -162,30 +162,57 @@ pub fn free(folder: &Path) -> Result<u64> {
     Ok(stats.f_bavail.saturating_mul(stats.f_frsize))
 }
 
-pub fn publish(source: &Path, target: &Path) -> Result<()> {
+fn rename(source: &Path, target: &Path, flags: u32) -> Result<()> {
     sync(source)?;
-    if exists(target)? {
-        directory(target)?;
-        let a = CString::new(source.as_os_str().as_bytes())?;
-        let b = CString::new(target.as_os_str().as_bytes())?;
-        // SAFETY: these are two live NUL terminated absolute directory paths.
-        let rc = unsafe {
-            libc::renameat2(
-                libc::AT_FDCWD,
-                a.as_ptr(),
-                libc::AT_FDCWD,
-                b.as_ptr(),
-                libc::RENAME_EXCHANGE,
-            )
-        };
-        if rc != 0 {
-            return Err(std::io::Error::last_os_error().into());
-        }
-    } else {
-        fs::rename(source, target)?;
+    let a = CString::new(source.as_os_str().as_bytes())?;
+    let b = CString::new(target.as_os_str().as_bytes())?;
+    // SAFETY: both NUL terminated paths are live until renameat2 returns.
+    let rc = unsafe {
+        libc::renameat2(
+            libc::AT_FDCWD,
+            a.as_ptr(),
+            libc::AT_FDCWD,
+            b.as_ptr(),
+            flags,
+        )
+    };
+    if rc != 0 {
+        return Err(std::io::Error::last_os_error().into());
     }
     sync(target.parent().unwrap())?;
     sync(source.parent().unwrap())
+}
+
+pub fn move_new(source: &Path, target: &Path) -> Result<()> {
+    rename(source, target, libc::RENAME_NOREPLACE)
+}
+
+pub fn publish(source: &Path, target: &Path) -> Result<()> {
+    if exists(target)? {
+        directory(target)?;
+        rename(source, target, libc::RENAME_EXCHANGE)
+    } else {
+        move_new(source, target)
+    }
+}
+
+pub fn acquire(root: &Path) -> Result<File> {
+    let lock = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(root.join("lock"))?;
+    let m = lock.metadata()?;
+    ensure(
+        m.is_file() && m.uid() == uid() && m.nlink() == 1,
+        "Неверный файл блокировки.",
+    )?;
+    lock.try_lock()
+        .map_err(|_| "Приложение или его установка уже запущены.")?;
+    Ok(lock)
 }
 
 pub fn valid_version(id: &str, v: &str) -> bool {
@@ -256,21 +283,7 @@ impl Store {
 
     pub fn lock(&self) -> Result<File> {
         self.check_paths(true)?;
-        let lock = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .mode(0o600)
-            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-            .open(self.root.join("lock"))?;
-        let m = lock.metadata()?;
-        ensure(
-            m.is_file() && m.uid() == uid() && m.nlink() == 1,
-            "Неверный файл блокировки.",
-        )?;
-        lock.try_lock()
-            .map_err(|_| "Приложение или его установка уже запущены.")?;
+        let lock = acquire(&self.root)?;
         for sub in ["versions", "cache"] {
             directory(&self.root.join(sub))?;
         }

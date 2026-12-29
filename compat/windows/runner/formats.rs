@@ -126,10 +126,10 @@ pub fn identify(bytes: &[u8]) -> Kind {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    fn pe() -> Vec<u8> {
+    pub(crate) fn pe() -> Vec<u8> {
         let mut bytes = vec![0u8; 1024];
         bytes[..2].copy_from_slice(b"MZ");
         bytes[24] = 64;

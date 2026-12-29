@@ -15,6 +15,7 @@ import arch_setup_compare as paired
 REPORT = ROOT / 'docs/validation/windows-native-viewer-2026-12-28.json'
 DATA = json.loads(REPORT.read_bytes())
 SETUP = json.loads((REPORT.parent / 'windows-native-setup-2026-12-29.json').read_bytes())
+GAMES = json.loads((REPORT.parent / 'windows-native-games-2026-12-29.json').read_bytes())
 REFERENCE = json.loads((REPORT.parent / 'windows-reference-2026-12-28.json').read_bytes())
 
 
@@ -35,7 +36,10 @@ class NativeBuild(unittest.TestCase):
 
     def test_artifacts_match_signed_package_pins_and_desktop(self):
         added = {'runner/packages.rs', 'runner/setup.rs', 'runner/store.rs'}
-        for report, modules in ((DATA, set(native.FILES) - added), (SETUP, set(native.FILES))):
+        games = {'runner/games.rs', 'runner/game_tree.rs'}
+        self.assertTrue(games <= set(native.FILES) & set(desktop.SOURCES))
+        setup_sources = set(native.FILES) - games
+        for report, modules in ((DATA, setup_sources - added), (SETUP, setup_sources), (GAMES, set(native.FILES))):
             native.verify(report['native'])
             desktop.verify(report['events'], REFERENCE, True)
             before = report['runner']['native_source']
@@ -43,10 +47,14 @@ class NativeBuild(unittest.TestCase):
             self.assertEqual(set(before['inputs']), modules)
             self.assertEqual(report['boots'], ['bios', 'uefi'])
             self.assertEqual(report['result'], 'passed')
-        current = SETUP['runner']['native_source']['inputs']
-        self.assertTrue(added <= current.keys())
-        for name in added:
-            self.assertEqual(current[name], SETUP['runner']['with_planner']['sources'][name])
+        for report, files in ((SETUP, added), (GAMES, added | games)):
+            current = report['runner']['native_source']['inputs']
+            self.assertTrue(files <= current.keys())
+            for name in files:
+                self.assertEqual(current[name], report['runner']['with_planner']['sources'][name])
+        tested = json.loads((REPORT.parent / 'windows-games-2026-12-29.json').read_bytes())
+        for name in games:
+            self.assertEqual(current[name], tested['runner']['with_planner']['sources'][name])
 
     def test_incomplete_pairs_unremoved_compiler_or_floor_rss_is_invalid(self):
         samples = DATA['native']
