@@ -7,8 +7,14 @@ neko_package_error() {
 }
 
 neko_fetch_file() {
-    local snapshot=$1 repo=$2 name=$3 filename=$4 output=$5 limit=$6
-    local route url status result reason base
+    local snapshot=$1 repo=$2 name=$3 filename=$4 output=$5 limit=$6 pin=${7:-}
+    local route url status result reason base bytes expected offset=0
+    local -a resume=()
+    # output is new and private to this operation. Never resume from the
+    # package cache, another invocation, an unpinned input or a signature.
+    [[ ! -e "$output" && ! -L "$output" ]] || neko_package_error unsafe_cache "$name"
+    [[ -z "$pin" || ( "$pin" =~ ^[0-9a-f]{64}$ && "$filename" != *.sig ) ]] ||
+        neko_package_error invalid_plan "$name"
     for route in primary secondary packages; do
         case "$route" in
             primary)   base="https://archive.archlinux.org/repos/$snapshot/$repo/os/x86_64" ;;
@@ -16,30 +22,69 @@ neko_fetch_file() {
             packages)  base="https://umea.archive.pkgbuild.com/packages/${name:0:1}/$name" ;;
         esac
         url="$base/$filename"
-        result=0
-        status=$(curl -q --silent --show-error --fail --location --proto '=https' --proto-redir '=https' \
-            --connect-timeout 8 --speed-time 30 --speed-limit 1024 --max-time 600 --max-filesize "$limit" \
-            --write-out '%{response_code}' --output "$output" "$url") || result=$?
-        [[ "$status" =~ ^[0-9]{3}$ ]] || neko_package_error transfer_status "$name"
-        if [[ "$result" == 0 && "$status" == 200 ]]; then
-            printf 'NEKO_PACKAGE_FETCH package=%s route=%s http=200 bytes=%s file=%s\n' \
-                "$name" "$route" "$(stat -c %s -- "$output")" "$filename"
-            return 0
-        fi
-        case "$result:$status" in
-            22:404|22:410) reason=not_found ;;
-            22:408|22:429|22:5??) reason=http_unavailable ;;
-            5:*|6:*|7:*|18:*|28:*|52:*|55:*|56:*|92:*) reason=network ;;
-            23:*) neko_package_error local_write "$name" ;;
-            63:*) neko_package_error size_limit "$name" ;;
-            51:*|58:*|60:*|77:*|83:*|90:*|91:*) neko_package_error tls_trust "$name" ;;
-            *) neko_package_error transfer_refused "$name" ;;
-        esac
-        printf 'NEKO_PACKAGE_ROUTE_FAILURE package=%s route=%s reason=%s http=%s curl=%s\n' \
-            "$name" "$route" "$reason" "$status" "$result" >&2
-        # A partial response must not be used by another route.
-        rm -f -- "$output"
+        while :; do
+            expected=200
+            resume=()
+            if (( offset )); then
+                expected=206
+                resume=(--continue-at "$offset")
+            fi
+            result=0
+            status=$(curl -q --silent --show-error --fail --location --proto '=https' --proto-redir '=https' \
+                --connect-timeout 8 --speed-time 30 --speed-limit 1024 --max-time 600 \
+                --max-filesize "$((limit - offset))" "${resume[@]}" --write-out '%{response_code}' \
+                --output "$output" -- "$url") || result=$?
+            [[ "$status" =~ ^[0-9]{3}$ ]] || neko_package_error transfer_status "$name"
+            bytes=0
+            if [[ -e "$output" || -L "$output" ]]; then
+                [[ -f "$output" && ! -L "$output" && "$(stat -c %h -- "$output")" == 1 ]] ||
+                    neko_package_error unsafe_cache "$name"
+                bytes=$(stat -c %s -- "$output")
+                (( bytes <= limit )) || neko_package_error size_limit "$name"
+            fi
+            if [[ "$result" == 0 && "$status" == "$expected" ]]; then
+                (( bytes > offset )) || neko_package_error transfer_status "$name"
+                # The caller still checks the entire package digest and its
+                # detached signature before any cache entry can be published.
+                printf 'NEKO_PACKAGE_FETCH package=%s route=%s http=%s bytes=%s file=%s resumed=%s\n' \
+                    "$name" "$route" "$status" "$bytes" "$filename" "$offset"
+                return 0
+            fi
+            if (( offset )) && [[ "$result:$status" == 33:200 || "$result:$status" == 63:200 ||
+                                  "$result:$status" == 22:416 ]]; then
+                # A server ignoring Range may hit curl's suffix cap first.
+                # Make exactly one whole-file attempt on this route.
+                printf 'NEKO_PACKAGE_RESTART package=%s route=%s http=%s curl=%s\n' \
+                    "$name" "$route" "$status" "$result" >&2
+                rm -f -- "$output"
+                offset=0
+                continue
+            fi
+            case "$result:$status" in
+                22:404|22:410) reason=not_found ;;
+                22:408|22:429|22:5??) reason=http_unavailable ;;
+                5:*|6:*|7:*|18:*|28:*|52:*|55:*|56:*|92:*) reason=network ;;
+                23:*) neko_package_error local_write "$name" ;;
+                63:*) neko_package_error size_limit "$name" ;;
+                51:*|58:*|60:*|77:*|83:*|90:*|91:*) neko_package_error tls_trust "$name" ;;
+                *) neko_package_error transfer_refused "$name" ;;
+            esac
+            printf 'NEKO_PACKAGE_ROUTE_FAILURE package=%s route=%s reason=%s http=%s curl=%s bytes=%s\n' \
+                "$name" "$route" "$reason" "$status" "$result" "$bytes" >&2
+            # A failed request with no body can leave the prior prefix
+            # intact. Error bodies and truncated or oversized data cannot
+            # become the next offset.
+            if [[ -n "$pin" && "$reason" == network && "$status" == "$expected" ]] &&
+                    (( bytes >= 1048576 && bytes > offset && bytes < limit )); then
+                offset=$bytes
+            elif (( !offset || bytes != offset )); then
+                rm -f -- "$output"
+                offset=0
+            fi
+            break
+        done
     done
+    rm -f -- "$output"
     if [[ "$filename" == *.sig && "$reason" == not_found ]]; then
         neko_package_error signature_missing "$name"
     fi
@@ -102,7 +147,8 @@ neko_package_plan() {
             archive="$work/package"
             available=$(df --output=avail -B1 "$work" | tail -n 1)
             (( available > 512 * 1024 * 1024 )) || neko_package_error space "$name"
-            neko_fetch_file "$snapshot" "$repo" "$name" "$filename" "$archive" "$((available - 512 * 1024 * 1024))"
+            neko_fetch_file "$snapshot" "$repo" "$name" "$filename" "$archive" \
+                "$((available - 512 * 1024 * 1024))" "$digest"
         fi
         printf '%s  %s\n' "$digest" "$archive" | sha256sum --status -c - ||
             neko_package_error "$origin-checksum" "$name"

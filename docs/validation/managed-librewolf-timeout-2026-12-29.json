@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "commit": "22f5a0c7ccd63e9ef1b8c3ea9dc01ef3d1388b61",
+  "job": "test-managed-apps",
+  "stage": "install",
+  "serial_sha256": "afa6f62764e9144002b3cb3174b7c555afa981e91a12d5f9b958a6a9c2e40a8f",
+  "package_helper_sha256": "e4d7d2d1fc5464fe3dac3a94daf9743d0aa8c62606eab03b36cc5e1a7f825114",
+  "lines": [
+    "curl: (28) Operation timed out after 600000 milliseconds with 100597688 out of 102321020 bytes received",
+    "NEKO_PACKAGE_ROUTE_FAILURE package=librewolf route=primary reason=network http=200 curl=28",
+    "NEKO_PACKAGE_ROUTE_FAILURE package=librewolf route=secondary reason=http_unavailable http=503 curl=22",
+    "NEKO_PACKAGE_FETCH package=librewolf route=packages http=200 bytes=102321020 file=librewolf-156.0.1_1-1-x86_64.pkg.tar.zst",
+    "NEKO_PACKAGE_VERIFIED package=librewolf source=download sha256=131729e586f71560f3dbd76d0ace6132ce7a6f6c46781c857e661b6cb05cf63d signature=ok"
+  ]
+}

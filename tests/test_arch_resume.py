@@ -1,6 +1,7 @@
 """Exercise real curl, TLS and range semantics on loopback only."""
 import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
 import os
 from pathlib import Path
 import shutil
@@ -14,11 +15,60 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import arch_snapshot as snapshot
+import measure_guest_resume as replay
 
 
 SPLIT = 1024**2 + 3
 DATA = bytes(range(256)) * 5000
 SHA = hashlib.sha256(DATA).hexdigest()
+LIBRARY = Path(__file__).resolve().parents[1] / 'arch/airootfs/usr/local/lib/nekoos/packages.sh'
+
+# Substitute only the endpoint before passing the original options to
+# curl. No external URL, network proxy or signature bypass in the helper.
+GUEST = r'''
+set -euo pipefail
+source "$LIBRARY"
+mkdir cache work
+df() { printf 'Avail\n%s\n' "$((536870912+SIZE))"; }
+pacman() { printf 'demo demo-1-x86_64.pkg.tar.zst %s core cHJvb2Y=\n' "$SHA"; }
+pacman-key() {
+    [[ $1 == --verify && $(cat "$2") == proof ]]
+    printf 'checked\n' >> keys
+    [[ $SIGNATURE == good ]]
+}
+curl() {
+    local url="${!#}" endpoint
+    case "$url" in
+        https://archive.archlinux.org/repos/*) endpoint=/drop ;;
+        https://umea.archive.pkgbuild.com/repos/*) endpoint=$SECOND ;;
+        https://umea.archive.pkgbuild.com/packages/*) endpoint=/range ;;
+        *) return 2 ;;
+    esac
+    command curl "${@:1:$#-1}" "$BASE$endpoint"
+}
+if [[ $MODE == unpinned ]]; then
+    neko_fetch_file 2026/10/01 core demo sample.sig work/signature "$SIZE"
+else
+    neko_package_plan conf 2026/10/01 cache work
+fi
+'''
+
+
+class ManagedTransfer(unittest.TestCase):
+    def test_require_the_whole_transaction_around_the_measured_prefix(self):
+        baseline = json.loads((replay.ROOT / replay.EARLIER).read_bytes())
+        old = baseline['lines']
+        rows = ['NEKO_RESUME_SEED bytes=102321020 verified=1', old[1] + ' bytes=100597688',
+                old[2] + ' bytes=100597688', old[3].replace('http=200', 'http=206') + ' resumed=100597688',
+                old[4], 'NEKO_RESUME_GUEST_OK']
+        self.assertEqual(replay.verified(rows, baseline)['http_body_bytes'], 1723332)
+        retried = rows[:3] + ['NEKO_PACKAGE_RESTART package=librewolf route=packages http=200 curl=63',
+                              old[3] + ' resumed=0'] + rows[4:]
+        self.assertEqual(replay.verified(retried, baseline)['reused_bytes'], 0)
+        for bad in [rows[:-1], list(reversed(rows)), [r.replace('signature=ok', 'signature=bad') for r in rows],
+                    [r.replace('resumed=100597688', 'resumed=0') for r in rows], retried[1:]]:
+            with self.assertRaises(RuntimeError):
+                replay.verified(bad, baseline)
 
 
 class Mirror(BaseHTTPRequestHandler):
@@ -103,3 +153,51 @@ class ArchiveRange(unittest.TestCase):
             self.download('/drop', '/bad', '/full')
         self.assertEqual(self.server.transfers, [('/drop', None), ('/bad', f'bytes={SPLIT}-')])
         self.assertEqual(list(self.dest.parent.iterdir()), [])
+
+    def guest(self, second, *, signature='good', mode='package', error=None):
+        env = dict(os.environ, **self.env, LIBRARY=str(LIBRARY), SIZE=str(len(DATA)), SHA=SHA,
+                   BASE=self.base, SECOND=second, MODE=mode, SIGNATURE=signature)
+        p = subprocess.run(['bash', '-c', GUEST], cwd=self.dest.parent, env=env, text=True,
+                           capture_output=True, timeout=20)
+        dest = self.dest.parent / 'cache/demo-1-x86_64.pkg.tar.zst'
+        if error:
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn('NEKO_PACKAGE_ERROR code=' + error, p.stderr)
+            self.assertFalse(any(dest.parent.iterdir()))
+        else:
+            self.assertEqual(p.returncode, 0, p.stderr)
+            if mode == 'package':
+                self.assertEqual(dest.read_bytes(), DATA)
+                self.assertIn('signature=ok', p.stdout)
+        self.assertEqual((self.dest.parent / 'keys').exists(),
+                         error != 'download-checksum' and mode == 'package')
+        return p.stdout
+
+    @unittest.skipUnless(sys.platform == 'linux', 'guest helper needs GNU utilities')
+    def test_guest_range_after_unavailable_mirror_and_detached_verification(self):
+        output = self.guest('/missing')
+        self.assertIn('http=206 bytes=' + str(len(DATA)), output)
+        self.assertIn('resumed=' + str(SPLIT), output)
+        span = f'bytes={SPLIT}-'
+        self.assertEqual(self.server.transfers, [('/drop', None), ('/missing', span), ('/range', span)])
+
+    @unittest.skipUnless(sys.platform == 'linux', 'guest helper needs GNU utilities')
+    def test_guest_restarts_on_mirror_without_range(self):
+        output = self.guest('/full')
+        self.assertIn('resumed=0', output)
+        self.assertEqual(self.server.transfers, [('/drop', None), ('/full', f'bytes={SPLIT}-'), ('/full', None)])
+
+    @unittest.skipUnless(sys.platform == 'linux', 'guest helper needs GNU utilities')
+    def test_guest_rejects_wrong_suffix_without_a_further_request(self):
+        self.guest('/bad', error='download-checksum')
+        self.assertEqual(self.server.transfers, [('/drop', None), ('/bad', f'bytes={SPLIT}-')])
+
+    @unittest.skipUnless(sys.platform == 'linux', 'guest helper needs GNU utilities')
+    def test_guest_resumed_file_still_requires_signature(self):
+        self.guest('/range', signature='bad', error='signature_invalid')
+        self.assertEqual(self.server.transfers, [('/drop', None), ('/range', f'bytes={SPLIT}-')])
+
+    @unittest.skipUnless(sys.platform == 'linux', 'guest helper needs GNU utilities')
+    def test_guest_does_not_resume_a_signature(self):
+        self.guest('/full', mode='unpinned')
+        self.assertEqual(self.server.transfers, [('/drop', None), ('/full', None)])

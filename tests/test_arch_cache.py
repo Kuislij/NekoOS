@@ -15,6 +15,19 @@ import arch_package_test as package
 
 
 class PrepareHooks(unittest.TestCase):
+    def test_completed_files_and_only_the_final_http_body_are_separate(self):
+        serial = ('NEKO_PACKAGE_FETCH package=one route=primary http=200 bytes=900 file=a\n'
+                  'NEKO_PACKAGE_FETCH package=two route=secondary http=206 bytes=2000000 file=b resumed=1050000\n')
+        data = trial.measure(serial, 1)
+        self.assertEqual(data['successful_response_bytes'], 950900)
+        self.assertEqual(data['completed_file_bytes'], 2000900)
+        self.assertEqual(data['resumed_within_transaction_bytes'], 1050000)
+        for bad in ('2000000', '-1', '0', '2000001', 'abc'):
+            with self.subTest(offset=bad), self.assertRaises(RuntimeError):
+                trial.measure(serial.replace('1050000', bad), 1)
+        with self.assertRaises(RuntimeError):
+            trial.measure(serial.replace('206', '200'), 1)
+
     def test_partial_transfer_has_an_unambiguous_guest_reading(self):
         serial = 'NEKO_CUT_SPACE=4096 50 4096 42\nNEKO_PARTIAL_BYTES=780320\n'
         self.assertEqual(trial.measure(serial, 1)['guest_at_cut'],

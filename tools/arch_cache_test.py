@@ -30,7 +30,9 @@ curl() {
         prev=$arg
     done
     [[ "$out" == /var/cache/pacman/pkg/.neko-update.*/package ]] || return 2
-    /usr/bin/curl "$@" --limit-rate 512k &
+    [[ "$1" == -q ]] || return 2
+    shift
+    /usr/bin/curl -q --limit-rate 512k "$@" &
     pid=$!
     while kill -0 "$pid" 2>/dev/null; do
         if [[ -s "$out" ]]; then
@@ -62,7 +64,17 @@ def require(condition, reason):
 
 
 def measure(serial, elapsed):
-    fetched = re.findall(r'^NEKO_PACKAGE_FETCH package=(\S+) route=\w+ http=200 bytes=(\d+) file=\S+$', serial, re.M)
+    fetched = re.findall(r'^NEKO_PACKAGE_FETCH package=\S+ route=\w+ http=(200|206) '
+                         r'bytes=(\d+) file=\S+(?: resumed=(\d+))?$', serial, re.M)
+    require(len(fetched) == len(re.findall(r'^NEKO_PACKAGE_FETCH ', serial, re.M)),
+            'Malformed transfer observation')
+    total = resumed = 0
+    for status, size, offset in fetched:
+        n, prefix = int(size), int(offset or 0)
+        require(0 <= prefix < n and (status == '206') == (prefix > 0),
+                'Inconsistent transfer offset')
+        total += n
+        resumed += prefix
     verified = re.findall(r'^NEKO_PACKAGE_VERIFIED package=(\S+) source=(\w+) sha256=([0-9a-f]{64}) signature=ok$',
                           serial, re.M)
     stored = re.findall(r'^NEKO_PACKAGE_STORED package=(\S+) bytes=(\d+)$', serial, re.M)
@@ -74,7 +86,8 @@ def measure(serial, elapsed):
         available = {'root_free_bytes': block * free, 'cache_free_bytes': cache_block * cache_free}
     else:
         available = None
-    return {'successful_response_bytes': sum(int(size) for _, size in fetched),
+    return {'successful_response_bytes': total - resumed,
+            'completed_file_bytes': total, 'resumed_within_transaction_bytes': resumed,
             'guest_at_cut': available,
             'received_at_cut': int(partial[1]) if partial else None,
             'stored': {name: int(size) for name, size in stored},
@@ -115,7 +128,9 @@ def compare(cold, cut, retry):
     require('firefox' not in retry['reused'] and retry['reused'] == sorted(cut['stored']),
             'Retry used partial data or missed a stored object')
     require(cold['verified'] == retry['verified'], 'Retry used a different package set')
-    saved = cold['successful_response_bytes'] - retry['successful_response_bytes']
+    # Prefixes retained within one transfer are separate from reusing
+    # complete, verified cache objects from an earlier interrupted boot.
+    saved = cold['completed_file_bytes'] - retry['completed_file_bytes']
     require(saved == sum(cut['stored'].values()), 'Transfer delta does not match the reused package bytes')
     return saved
 
