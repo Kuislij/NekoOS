@@ -44,10 +44,16 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def package_view(root):
+def package_view(root, *, previous=False):
     """Observe the running desktop package through /proc/PID/root."""
     db = Path('/var/lib/pacman/local')
     local = root / 'var/lib/pacman/local'
+    if previous:
+        require(os.path.samefile(local, db)
+                and os.path.samefile(root / 'etc/pacman.d/mirrorlist', '/etc/pacman.d/mirrorlist')
+                and os.path.samefile(root / 'etc/pacman.conf', '/etc/pacman.conf'),
+                'Unexpected package view for the earlier component')
+        return
     records = ('wine-11.18-1', 'ntsync-autoload-1-1')
     require(set(os.listdir(local)) == {'ALPM_DB_VERSION', *records}
             and os.listdir(local.parent) == ['local']

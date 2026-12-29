@@ -414,14 +414,15 @@ def sources(root):
     return {path: vm.sha256_file(root / path) for path in HARNESS}
 
 
-def common(details):
+def common(details, *, upgrade=False):
     rows = details['packages']
-    return (ENV.replace('@TOTAL@', str(sum(row['bytes'] for row in rows.values())))
+    amount = rows[bundle.COMPONENT]['bytes'] if upgrade else sum(row['bytes'] for row in rows.values())
+    return (ENV.replace('@TOTAL@', str(amount))
             .replace('@SIZE@', str(sum(row['installed'] for row in rows.values())))
             .replace('@ROOT@', details['trust']['release.tsv']).replace('@BASE@', bundle.BASE))
 
 
-def play(guest, stage, previews, data):
+def play(guest, stage, previews, data, *, prefix='arch-windows-preview'):
     prelude = ''
     if stage == 'play':
         prelude = r'''
@@ -435,7 +436,7 @@ cp /mnt/center/observe/*.py /mnt/center/observe/busy.sh /mnt/center/lantern/refe
     guest.send('bash -c ' + shlex.quote(command) + ' || ' + vm.marker_command('ARCH_GUEST_FAILED'))
     for label in CYCLE[stage]:
         guest.wait('NEKO_PREVIEW_SHOT ' + label)
-        path = previews / f'arch-windows-preview-{label}.png'
+        path = previews / f'{prefix}-{label}.png'
         guest.qmp.screenshot(path)
         data['captures'][label] = vm.sha256_file(path)
         print('NEKO_PREVIEW_SHOT', label, flush=True)
@@ -449,30 +450,48 @@ cp /mnt/center/observe/*.py /mnt/center/observe/busy.sh /mnt/center/lantern/refe
 
 def verify_games(data):
     play, resume, removed = (data['games'][name] for name in CAPTURES)
-    require(removed == dict(resume, events=[]) and play['document'] == resume['document'] == kit.digest(b'Outside\n')
-            and play['shortcut'] == resume['shortcut'] and vm.valid_digest(play['shortcut']),
-            'Changed shortcut, document or save after removal')
-    require(len(play['events']) == 2 and len(resume['events']) == 3, 'Incomplete launch sequence')
-    profiles = {}
-    fixtures = [('portable', 'x86', '1.0', '1.2'), ('installed', 'x64', '1.0', '1.2'),
-                ('folder', 'x64', '1.2', '2.3'), ('menu', 'x64', '2.3', '2.2'),
-                ('portable-resumed', 'x86', '1.2', '2.3')]
-    events = play['events'] + resume['events']
+    require(removed == dict(resume, events=[]), 'Changed progress after removal')
+    again = data['games'].get('again')
     if data['schema'] == 2:
-        again, final = data['games']['again'], data['games']['final']
-        require(len(again['events']) == 2 and final == dict(again, events=[])
-                and again['document'] == resume['document'] and again['shortcut'] == resume['shortcut']
-                and again['saves'] == sorted(e['save'] for e in again['events']),
-                'Missing progress after reinstall or final removal')
-        fixtures += [('again', 'x64', '2.2', '2.1'), ('archive-again', 'x86', '2.3', '2.2')]
-        events += again['events']
-    for item, (case, arch, start, end) in zip(events, fixtures, strict=True):
+        require(again and data['games']['final'] == dict(again, events=[]), 'Changed progress after second removal')
+    check_progress(data['reference'], play, resume, again)
+
+
+LAUNCHES = {
+    'play': [('portable', 'x86', '1.0', '1.2'), ('installed', 'x64', '1.0', '1.2')],
+    'resume': [('folder', 'x64', '1.2', '2.3'), ('menu', 'x64', '2.3', '2.2'),
+               ('portable-resumed', 'x86', '1.2', '2.3')],
+    'again': [('again', 'x64', '2.2', '2.1'), ('archive-again', 'x86', '2.3', '2.2')],
+    'busy': [('busy', 'x64', '1.2', '2.3')],
+}
+
+
+def save_digest(arch, end):
+    return kit.digest(f'Lantern 1.0\n{game.SEASONS[arch]}\n{end.replace(".", " ")}\n'.encode())
+
+
+def check_launches(reference, stage, events, profiles):
+    require(len(events) == len(LAUNCHES[stage]), 'Incomplete launch sequence')
+    for item, (case, arch, start, end) in zip(events, LAUNCHES[stage], strict=True):
         profile = profiles.setdefault(arch, item['profile'])
-        save = f'Lantern 1.0\n{game.SEASONS[arch]}\n{end.replace(".", " ")}\n'.encode()
         require(vm.valid_digest(profile) and item['active_lock'] is True and item['private_session'] is True
                 and item == dict(case=case, arch=arch, profile=profile,
-                binary=data['reference']['fixture']['binaries'][arch]['Game.exe'], before=start, after=end,
-                save=kit.digest(save), private_session=True, active_lock=True), 'Different launch, boundary or save')
+                binary=reference['fixture']['binaries'][arch]['Game.exe'], before=start, after=end,
+                save=save_digest(arch, end), private_session=True, active_lock=True), 'Different launch, boundary or save')
+
+
+def check_progress(reference, play, resume, again):
+    require(play['document'] == resume['document'] == kit.digest(b'Outside\n')
+            and play['shortcut'] == resume['shortcut'] and vm.valid_digest(play['shortcut']),
+            'Changed shortcut, document or save after removal')
+    profiles = {}
+    check_launches(reference, 'play', play['events'], profiles)
+    check_launches(reference, 'resume', resume['events'], profiles)
+    if again is not None:
+        check_launches(reference, 'again', again['events'], profiles)
+        require(again['document'] == resume['document'] and again['shortcut'] == resume['shortcut']
+                and again['saves'] == sorted(e['save'] for e in again['events']),
+                'Missing progress after reinstall or final removal')
     require(profiles['x86'] != profiles['x64']
             and play['saves'] == sorted(e['save'] for e in play['events'])
             and resume['saves'] == sorted(e['save'] for e in resume['events'][1:]),
@@ -609,13 +628,22 @@ def main(argv=None):
     scenario = cli.add_mutually_exclusive_group()
     scenario.add_argument('--games', type=Path, help='directory of the original Lantern test kit and reference results')
     scenario.add_argument('--local', type=Path, help='directory of the #83 kit with the original EXE builds')
+    cli.add_argument('--upgrade-from', type=Path, help='previous approved package directory, requires --games')
     cli.add_argument('--timeout', type=int, default=900)
     args = cli.parse_args(argv)
     try:
         require(os.geteuid() and 120 <= args.timeout <= 3600, 'Use an ordinary Linux user and 120–3600 seconds')
         folder = args.package.absolute()
         require(folder.resolve() == folder and not str(folder).startswith('/mnt/'), 'Use a local Linux build')
-        run(folder, args.timeout, args.games, args.local)
+        if args.upgrade_from:
+            require(args.games is not None, 'The upgrade check requires --games')
+            previous = args.upgrade_from.absolute()
+            require(previous.resolve() == previous and not str(previous).startswith('/mnt/')
+                    and previous != folder, 'Use distinct local Linux builds')
+            import arch_preview_upgrade
+            arch_preview_upgrade.run(previous, folder, args.games, args.timeout)
+        else:
+            run(folder, args.timeout, args.games, args.local)
         return 0
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         print('NEKO_WINDOWS_PREVIEW_FAILED:', error, file=sys.stderr)

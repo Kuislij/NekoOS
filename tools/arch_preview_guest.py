@@ -145,7 +145,9 @@ def window(caption, file):
 
     proc = wait_for(process, 'Missing mapped Windows executable', 10)
     root = proc / 'root'
-    package_view(root)
+    revision = output('/usr/bin/pacman', '-Q', 'neko-windows').strip()
+    require(revision in ('neko-windows 0.1.0-1', 'neko-windows 0.1.0-2'), 'Unexpected Windows component')
+    package_view(root, previous=revision == 'neko-windows 0.1.0-1')
     require(os.path.samefile(root / 'work' / file.name, work)
             and os.readlink(proc / 'ns/net') != os.readlink('/proc/self/ns/net')
             and os.readlink(proc / 'ns/mnt') != os.readlink('/proc/self/ns/mnt')
@@ -159,7 +161,7 @@ def inventory(folder):
     return {str(p.relative_to(folder)): digest(p) for p in sorted(folder.rglob('*')) if p.is_file()}
 
 
-def play(case, file, start, end):
+def play(case, file, start, end, *, during=None):
     arch, season = ('x86', 'Весна') if file == PORTABLE else ('x64', 'Зима')
     review = plan(file, arch)
     before = inventory(file.parent)
@@ -170,8 +172,8 @@ def play(case, file, start, end):
     prefix = 'Lantern 1.0 | ' + season + ' | '
     key('ctrl+Return')
     env, handle, frame = window(prefix + start + (' | OK' if start != '1.0' else ''), file)
-    if case == 'again':
-        subprocess.run(['/usr/bin/bash', str(CHECK / 'busy.sh')], check=True, timeout=160)
+    if during:
+        subprocess.run(['/usr/bin/bash', str(during)], check=True, timeout=160)
         # Verify the original game survived, and can still save a change.
         require(x('getwindowname', handle, env=env) == prefix + start + ' | OK', 'Lost running game')
         x('windowactivate', '--sync', frame)
@@ -294,7 +296,7 @@ def main(stage):
             play('menu', INSTALLED, '2.3', '2.2')
             play('portable-resumed', PORTABLE, '1.2', '2.3')
         elif stage == 'again':
-            play('again', INSTALLED, '2.2', '2.1')
+            play('again', INSTALLED, '2.2', '2.1', during=CHECK / 'busy.sh')
             play('archive-again', PORTABLE, '2.3', '2.2')
         elif stage in ('after-removal', 'final'):
             require(not Path(WORKER).exists() and not MARKER.exists(), 'Worker still present')
