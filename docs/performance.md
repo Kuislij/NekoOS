@@ -263,6 +263,23 @@ bash os arch measure peak test-update --timeline rollback
 bash os arch measure peak test-disks --timeline guards
 bash os arch measure peak test-packages --timeline signatures
 bash os arch measure peak test-space --timeline nospace
+bash os arch measure peak test-space-compact --timeline smaller
+```
+
+Оба опыта с нехваткой места создают собственную tmpfs. Один и тот же
+тестовый диск содержит 4 МиБ псевдослучайных данных и 4 МиБ повторяющихся
+байтов. Это вынуждает обе версии превысить лимит записи 2 МиБ. Сначала
+проверяется отказ до создания копии. Во второй попытке стенд уменьшает
+доступное место непосредственно перед записью. После контролируемого
+отказа он проверяет защиту активной системы, предыдущего поколения,
+документа и занятой копии. После освобождения места `qemu-img compare`
+проверяет повторную копию. Отдельно сверяются оба отчёта.
+
+```bash
+bash os arch measure peak-report --check-sources build/logs/arch-peak-test-space-nospace.json \
+  --scenario build/logs/arch-space-summary.json
+bash os arch measure peak-report --check-sources build/logs/arch-peak-test-space-compact-smaller.json \
+  --scenario build/logs/arch-space-compact-summary.json
 ```
 
 Для сравнения независимых системных копий есть отдельный эксперимент.
@@ -284,7 +301,8 @@ bash os arch measure peak-report --check-sources build/logs/arch-peak-test-updat
 байтов гостевого диска покрыто сжатыми участками после проверки кандидата.
 Поле `allocated_bytes` показывает занятые блоки файла в Linux. Чтобы узнать
 пик места за время подготовки, используйте весь временной ряд. Ключ
-`--compact` доступен только на одноразовых дисках команды `update test`.
+`--compact` доступен только на одноразовых дисках команд `update test`
+и `update test-space`.
 
 Для [проверки дополнительных дисков Live](live-iso.md) используйте
 `iso-test-disks` вместо `iso-test`. Для пересчёта по готовым журналам

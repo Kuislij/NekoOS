@@ -113,6 +113,17 @@ def source_set(inputs, required):
     return inputs
 
 
+def check_copy(data, compact):
+    if not compact and 'system_copy' not in data:
+        return  # The first plain-disk trials predate the image map.
+    disk = data.get('system_copy')
+    require(isinstance(disk, dict) and disk['method'] == ('zstd' if compact else 'plain')
+            and all(integer(disk[k]) for k in ('virtual_bytes', 'allocated_bytes', 'compressed_logical_bytes'))
+            and disk['allocated_bytes'] > 0 and disk['allocated_bytes'] % 512 == 0
+            and disk['virtual_bytes'] >= disk['compressed_logical_bytes'] and disk['virtual_bytes'] > 0
+            and bool(disk['compressed_logical_bytes']) == compact, 'Неверные данные о сжатии копии')
+
+
 def managed_guest(job, data):
     """Reconcile the reported savings or rollback before printing its disk readings."""
     digest = measure.vm.valid_digest
@@ -144,14 +155,7 @@ def managed_guest(job, data):
                 'Очистка или повтор обновления не соответствуют плану')
         return source_set(data['inputs_sha256'], 'tools/arch_cache_test.py')
     require(job in ('test-update', 'test-update-compact'), 'Неизвестный сценарий обновления')
-    compact = job == 'test-update-compact'
-    if compact or 'system_copy' in data:
-        disk = data['system_copy']
-        require(disk['method'] == ('zstd' if compact else 'plain')
-                and all(integer(disk[k]) for k in ('virtual_bytes', 'allocated_bytes', 'compressed_logical_bytes'))
-                and disk['allocated_bytes'] > 0 and disk['allocated_bytes'] % 512 == 0
-                and disk['virtual_bytes'] >= disk['compressed_logical_bytes'] and disk['virtual_bytes'] > 0
-                and bool(disk['compressed_logical_bytes']) == compact, 'Неверные данные о сжатии копии')
+    check_copy(data, job == 'test-update-compact')
     flags = ('offline_preserved_active', 'both_archives_down_preserved_active', 'primary_archive_outage_updated',
              'interrupted_alpm_preserved_active', 'wrong_database_pin_preserved_active', 'candidate_bios_uefi',
              'home_survived_update_and_rollback', 'post_update_gui_file_survived_rollback')
@@ -169,6 +173,9 @@ def managed_guest(job, data):
 
 def scenario(job, data):
     """Keep pass/fail checks distinct from measurements of guest block I/O."""
+    compact = job == 'test-space-compact'
+    if compact:
+        job = 'test-space'
     required = {
         'test-managed-apps': ('kept_documents_across_rollback_and_removal', 'menu_launch_verified',
                               'profile_sentinels_after_removal', 'busy_candidate_refused', 'bios_uefi_staging'),
@@ -218,8 +225,15 @@ def scenario(job, data):
                 and all(re.fullmatch('[a-f0-9]{64}', value) for value in revisions),
                 'Не подтверждена смена сборки Flatpak и русского перевода')
     elif job == 'test-space':
+        check_copy(data, compact)
+        original = data['confirmed_unchanged_sha256']
         require(data['errno'] == 'ENOSPC' and data['phase'] == 'failed' and data['filesystem'] == 'tmpfs'
-                and all(integer(data[key]) and data[key] > 0 for key in ('partial_bytes', 'discard_free_change_bytes')),
+                and set(original) == {'active', 'previous', 'document'}
+                and all(measure.vm.valid_digest(v) for v in original.values()) and len(set(original.values())) == 3
+                and all(integer(data[key]) and data[key] > 0 for key in
+                        ('partial_bytes', 'discard_free_change_bytes', 'after_failure_free_bytes', 'copy_budget_bytes'))
+                and data['partial_bytes'] == data['discard_free_change_bytes']
+                and data['after_failure_free_bytes'] + data['partial_bytes'] <= data['copy_budget_bytes'],
                 'Не подтверждено восстановление после заполнения диска')
     elif job == 'test-packages':
         from arch_package_test import CASES, FIXTURE

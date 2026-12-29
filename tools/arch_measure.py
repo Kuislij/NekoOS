@@ -38,6 +38,7 @@ JOBS = {
     'test-packages': ['update', 'test-packages'],
     'test-disks': ['update', 'test-disks'],
     'test-space': ['update', 'test-space'],
+    'test-space-compact': ['update', 'test-space', '--compact'],
     'test-flatpak': ['update', 'test-flatpak', '--timeout', '2700'],
     'test-windows-update': ['test-windows-update', '--kit', 'build/probes-01', '--games', 'build/lantern-01',
                             '--timeout', '1500', '--require-kvm'],
@@ -64,6 +65,7 @@ SCENARIO_SUMMARIES = {
     'test-managed-window': 'arch-managed-window-summary.json',
     'test-flatpak': 'arch-managed-flatpak-summary.json',
     'test-space': 'arch-space-summary.json',
+    'test-space-compact': 'arch-space-compact-summary.json',
     'test-disks': 'arch-disk-test-summary.json',
     'test-packages': 'arch-package-test-summary.json',
 }

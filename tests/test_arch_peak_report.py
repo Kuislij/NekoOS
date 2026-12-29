@@ -223,6 +223,8 @@ class StorageReplay(unittest.TestCase):
         data = dict(result='passed', inputs_sha256={'tools/arch_space_test.py': '0' * 64},
                     preflight_refused=True, activation_refused=True, fallback_removal_refused=True,
                     busy_discard_refused=True, copy_retry_matches=True, phase='failed', filesystem='tmpfs',
+                    confirmed_unchanged_sha256=dict(active='a' * 64, previous='b' * 64, document='c' * 64),
+                    after_failure_free_bytes=4, copy_budget_bytes=24,
                     errno='ENOSPC', partial_bytes=20, discard_free_change_bytes=20)
         job = 'test-space'
         with tempfile.TemporaryDirectory() as name:
@@ -241,9 +243,18 @@ class StorageReplay(unittest.TestCase):
             with self.assertRaises(ValueError):
                 report.validate(dict(host, job='build', command=measure.peak_command('build')))
         for defect in ({'copy_retry_matches': 1}, {'activation_refused': False}, {'partial_bytes': 0},
+                       {'after_failure_free_bytes': 0}, {'discard_free_change_bytes': 21}, {'copy_budget_bytes': 23},
+                       {'confirmed_unchanged_sha256': {'active': 'a' * 64}},
                        {'inputs_sha256': {**data['inputs_sha256'], '../file': '2' * 64}}, {'result': 'running'}):
             with self.subTest(defect=defect), self.assertRaises(ValueError):
                 report.scenario(job, dict(data, **defect))
+        with self.assertRaises(ValueError):
+            report.scenario('test-space-compact', data)
+        data['system_copy'] = dict(method='zstd', virtual_bytes=4096, allocated_bytes=1536,
+                                   compressed_logical_bytes=2048)
+        report.scenario('test-space-compact', data)
+        with self.assertRaises(ValueError):
+            report.scenario(job, data)
 
     def test_staging_limit_must_match_the_actual_command(self):
         data = example()

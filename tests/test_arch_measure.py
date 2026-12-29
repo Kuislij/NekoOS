@@ -109,6 +109,9 @@ class MeasurementTests(unittest.TestCase):
         self.assertEqual(measure.peak_command('test-update-compact'),
                          ['bash', 'os', 'arch', 'update', 'test', '--compact'])
         self.assertNotEqual(measure.GUEST_SUMMARIES['test-update'], measure.GUEST_SUMMARIES['test-update-compact'])
+        self.assertEqual(measure.peak_command('test-space-compact'),
+                         ['bash', 'os', 'arch', 'update', 'test-space', '--compact'])
+        self.assertNotEqual(measure.SCENARIO_SUMMARIES['test-space'], measure.SCENARIO_SUMMARIES['test-space-compact'])
         for job in ('build', 'test-apps', 'test-flatpak', 'iso-build', 'test-windows-update'):
             with self.assertRaises(ValueError):
                 measure.peak(self.root, job, timeout=3600)

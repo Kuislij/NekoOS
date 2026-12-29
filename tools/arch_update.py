@@ -1300,8 +1300,8 @@ def main(argv=None):
         parser.error('--timeout must be positive')
     if args.no_cache and args.action not in ('prepare', 'plan'):
         parser.error('--no-cache is valid only with prepare or plan')
-    if args.compact and args.action != 'test':
-        parser.error('--compact is experimental and only available in the disposable test')
+    if args.compact and args.action not in ('test', 'test-space'):
+        parser.error('--compact is experimental and only available for test and test-space')
     if args.confirm_cache is not None and (args.action != 'clean-cache' or
                                            not re.fullmatch('[a-f0-9]{64}', args.confirm_cache)):
         parser.error('pass the confirmation from cache-plan only with clean-cache')
@@ -1317,7 +1317,7 @@ def main(argv=None):
         return
     if args.action == 'test-space':
         from arch_space_test import test_space
-        test_space(ROOT)
+        test_space(ROOT, compact=args.compact)
         return
     for tool in ('qemu-img', 'qemu-system-x86_64', 'mkfs.ext4'):
         if shutil.which(tool) is None:
