@@ -255,7 +255,26 @@ bash os arch measure peak test-cache --timeline retry
 bash os arch measure peak test-update --timeline rollback
 bash os arch measure peak test-disks --timeline guards
 bash os arch measure peak test-packages --timeline signatures
+bash os arch measure peak test-space --timeline nospace
 ```
+
+Для [проверки дополнительных дисков Live](live-iso.md) используйте
+`iso-test-disks` вместо `iso-test`. Для пересчёта по готовым журналам
+без запуска виртуальных машин выполните
+
+```bash
+bash os arch measure peak-report --check-sources \
+  build/logs/arch-peak-build-cold.json build/logs/arch-peak-build-warm.json \
+  build/logs/arch-peak-reuse-verified.json
+```
+
+Команда сверяет длительность, общий пик, записи, трафик и изменение
+свободного места с выборками. Положительное изменение свободного места
+в Windows означает, что на томе стало больше места. Для Linux и VHDX
+положительное изменение означает рост занятого места. При пропуске
+счётчика итог остаётся неизвестным. В режиме `--json` дополнительно видны
+пики групп файлов и время, когда они наблюдались. Эти пики могут приходиться
+на разные моменты. Складывать их для оценки общего расхода нельзя.
 
 Каждую пару из команды и метки можно использовать один раз.
 На машине с включённым WSL один вспомогательный процесс PowerShell

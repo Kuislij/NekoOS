@@ -27,6 +27,9 @@ LOGS = re.compile(
     r'settings-(?:initial|rebooted|updated|returned)))\.log')
 KINDS = ('templates', 'iso', 'cache', 'downloads', 'system', 'home', 'other_disks')
 HOST = ('free_bytes', 'vhdx_length_bytes', 'vhdx_allocated_bytes')
+TIMELINE_COLUMNS = ['elapsed_ms', 'linux_free_bytes', 'windows_free_bytes', 'vhdx_length_bytes',
+                    'vhdx_allocated_bytes', 'scan_errors', 'collection_ms']
+TIMELINE_COLUMNS += [kind + '_' + metric + '_bytes' for kind in KINDS for metric in ('logical', 'allocated')]
 
 
 class WindowsSamples:
@@ -216,10 +219,7 @@ class Timeline:
         self.samples.append([at, free, *windows, errors, cost, *(n for k in KINDS for n in sizes[k])])
 
     def report(self):
-        columns = ['elapsed_ms', 'linux_free_bytes', 'windows_free_bytes', 'vhdx_length_bytes',
-                   'vhdx_allocated_bytes', 'scan_errors', 'collection_ms']
-        columns += [kind + '_' + metric + '_bytes' for kind in KINDS for metric in ('logical', 'allocated')]
-        return dict(columns=columns, samples=self.samples, windows_requested=self.available,
+        return dict(columns=TIMELINE_COLUMNS.copy(), samples=self.samples, windows_requested=self.available,
                     windows_complete=self.available and bool(self.samples) and
                     all(None not in row[2:5] for row in self.samples),
                     first_log_activity_ms=self.events,

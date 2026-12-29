@@ -413,6 +413,11 @@ def main(argv=None):
     peak_cmd = sub.add_parser('peak', allow_abbrev=False)
     peak_cmd.add_argument('job', choices=sorted(JOBS))
     peak_cmd.add_argument('--timeline', metavar='TAG', help='record space by file type and the host volume')
+    review_peak = sub.add_parser('peak-report', allow_abbrev=False,
+                                 help='Recompute peak space, device writes and host deltas from saved timelines')
+    review_peak.add_argument('reports', type=Path, nargs='+')
+    review_peak.add_argument('--check-sources', action='store_true')
+    review_peak.add_argument('--json', action='store_true')
     bench = sub.add_parser('desktop', allow_abbrev=False)
     bench.add_argument('--profile', choices=('nekoos', 'arch-xfce', 'both'), default='both')
     bench.add_argument('--pairs', type=int, default=5, help='fresh and repeat boots per profile')
@@ -449,6 +454,9 @@ def main(argv=None):
         comparison.add_argument('--component', choices=('all', 'boot', 'applications', 'idle', 'latency'), default='all')
         comparison.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
+    if args.operation == 'peak-report':
+        import arch_peak_report
+        return arch_peak_report.main(args)
     if args.operation == 'catalog-report':
         import arch_catalog_report
         return arch_catalog_report.main(args)
