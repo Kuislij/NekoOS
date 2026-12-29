@@ -16,7 +16,7 @@ import arch_app as base
 import neko_apps as apps
 
 from neko_managed import (BROWSER, VIEWER, SUPPORT, TESTING, WOLF, INVENTORIES, SYSTEM_UPDATES, SYSTEM_DOWNLOAD,
-                          OPERATIONS, current, match_inventory, build, transaction, validate_request)
+                          OPERATIONS, current, match_inventory, support_plan, build, transaction, validate_request)
 
 
 def validate_candidate(state):
@@ -36,8 +36,14 @@ def command(token, plan, release):
     if plan['operation'] not in ('install', 'remove') or not plan['change']:
         raise RuntimeError('A package operation cannot replace the complete release upgrade')
     db = base.DATABASES if plan['current_snapshot'] == base.SNAPSHOT else release['databases']
-    return ['sudo', '-n', '/run/neko-stage-app', token, plan['operation'], plan['current_snapshot'],
+    args = ['sudo', '-n', '/run/neko-stage-app', token, plan['operation'], plan['current_snapshot'],
             db['core'], db['extra'], plan['package'], plan['version'], plan['sha256'], str(plan['archive_bytes'])]
+    if plan['id'] == SUPPORT:
+        source = {'snapshot': plan['current_snapshot'], 'facts': {'PACKAGES': plan['before_sha256']}}
+        if transaction(source, release, {'id': SUPPORT, 'operation': 'install'}) != plan:
+            raise RuntimeError('Flatpak selection does not match the reviewed source system')
+        args.append(support_plan(match_inventory(source)[2])[3])
+    return args
 
 
 def explicit(plan):

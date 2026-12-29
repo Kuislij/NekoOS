@@ -138,10 +138,12 @@ class ManagedAppTests(unittest.TestCase):
             step = change(before, 'install', support)
             self.assertEqual(step['package'], 'flatpak')
             self.assertFalse(step['full_upgrade'])
-            self.assertEqual(len(set(step['extra_packages'])), 34)
-            self.assertIn('xdg-desktop-portal-gtk', step['extra_packages'])
-            self.assertEqual(step['download_bytes'], 29247539)
-            self.assertEqual(step['installed_bytes_including_dependencies'], 143989387)
+            self.assertEqual(len(set(step['extra_packages'])), 26)
+            self.assertNotIn('xdg-desktop-portal-gtk', step['extra_packages'])
+            self.assertNotIn('pipewire', step['extra_packages'])
+            self.assertIn('python-gobject', step['extra_packages'])
+            self.assertEqual(step['download_bytes'], 21575113)
+            self.assertEqual(step['installed_bytes_including_dependencies'], 105694740)
             after = record(TESTING, set(installed) | {'flatpak'})
             self.assertEqual(step['after_sha256'], after['facts']['PACKAGES'])
             self.assertIn(support, {r['id'] for r in managed.inventory(after)['installed']})
@@ -160,8 +162,9 @@ class ManagedAppTests(unittest.TestCase):
         self.assertEqual(plan['version'], '157.0.0_1-1')
         self.assertTrue(plan['full_upgrade'])
         self.assertIn('openssl', plan['extra_packages'])
-        self.assertEqual(len(plan['extra_packages']), 11)
-        self.assertEqual(plan['download_bytes'], 267842772)
+        self.assertEqual(len(plan['extra_packages']), 14)
+        self.assertIn('wireplumber', plan['extra_packages'])
+        self.assertEqual(plan['download_bytes'], 268597417)
         self.assertEqual(plan['after_sha256'], record(TESTING, installed)['facts']['PACKAGES'])
         for source, identity in ((record(TESTING, installed), BROWSER), (record(installed=installed), VIEWER)):
             no_op = change(source, 'update', identity)
@@ -242,6 +245,29 @@ class ManagedAppTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
                 main(['install', VIEWER, '--conf'])
             self.assertEqual(failure.exception.code, 2)
+
+    def test_each_flatpak_request_selects_one_exact_package_set_for_its_root(self):
+        for family in (shared.BEFORE_ARCHIVES, shared.BEFORE_AUDIO, shared.INVENTORIES):
+            audio = family is shared.INVENTORIES
+            start = {'snapshot': TESTING, 'facts': {'PACKAGES': family[TESTING][()]}}
+            step = change(start, 'install', shared.SUPPORT)
+            command = managed.command('f' * 32, step, APPROVED)
+            self.assertEqual(len(command), 13)
+            self.assertEqual(command[-1], shared.SUPPORT_SELECTION if audio else shared.OLDER_SELECTION)
+            self.assertIn(command[-1], (ROOT / 'tools/arch_stage_app.sh').read_text())
+            self.assertEqual(len(step['extra_packages']), 26 if audio else 34)
+            self.assertEqual(step['download_bytes'], 21575113 if audio else 29247539)
+            self.assertEqual(step['installed_bytes_including_dependencies'], 105694740 if audio else 143989387)
+            with self.assertRaises(RuntimeError):
+                managed.command('f' * 32, dict(step, extra_packages=[]), APPROVED)
+            with self.assertRaises(RuntimeError):
+                managed.command('f' * 32, dict(step, before_sha256='0' * 64), APPROVED)
+            source = {'snapshot': 'imported',
+                      'facts': {'PACKAGES': family[base.SNAPSHOT][('librewolf',)]}}
+            upgrade = change(source, 'update')
+            self.assertEqual(len(upgrade['extra_packages']), 14 if audio else 11)
+            self.assertEqual(upgrade['download_bytes'], 268597417 if audio else 267842772)
+            self.assertEqual(upgrade['after_sha256'], family[TESTING][('librewolf',)])
 
     def test_guest_receives_only_reviewed_data(self):
         for source in (record(), record(TESTING)):

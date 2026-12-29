@@ -3,13 +3,15 @@
 set -euo pipefail
 export LC_ALL=C
 die() { printf 'NEKO_STAGE_APP_ERROR: %s\n' "$*" >&2; exit 1; }
-[[ $# == 9 && $EUID == 0 ]] || die 'Internal managed application operation only.'
+[[ ( $# == 9 || $# == 10 ) && $EUID == 0 ]] || die 'Internal managed application operation only.'
 token=$1 operation=$2 snapshot=$3 core=$4 extra=$5 package=$6 version=$7 digest=$8 bytes=$9
 [[ "$token" =~ ^[0-9a-f]{32}$ && "$snapshot" =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2}$ &&
    "$core" =~ ^[0-9a-f]{64}$ && "$extra" =~ ^[0-9a-f]{64}$ &&
    "$digest" =~ ^[0-9a-f]{64}$ && "$bytes" =~ ^[1-9][0-9]{0,9}$ &&
-   ( ( "$version" =~ ^[0-9._-]+$ && ( "$package" == ristretto || "$package" == librewolf ) ) ||
-     ( "$package" == flatpak && "$version" == 1:1.18.4-1 && "$snapshot" == 2026/10/01 && "$operation" == install ) ) &&
+   ( ( $# == 9 && "$version" =~ ^[0-9._-]+$ && ( "$package" == ristretto || "$package" == librewolf ) ) ||
+     ( $# == 10 && "$package" == flatpak && "$version" == 1:1.18.4-1 && "$snapshot" == 2026/10/01 &&
+       "$operation" == install && ( "${10}" == cd44e26de01044c5004cae4c4c9a00c7917ba2a743c9ff041cf3b6ea945de3fa ||
+       "${10}" == cb6b24575a51ae659cd2a9aa765d072e66719794435e918783990a60d34f1c7f ) ) ) &&
    ( "$operation" == install || "$operation" == remove ) ]] || die 'Invalid package request.'
 [[ -f /run/neko-update-staging && ! -L /run/neko-update-staging &&
    "$(cat /run/neko-update-staging)" == "$token" &&
@@ -52,7 +54,8 @@ if [[ "$operation" == install ]]; then
     grep -Fxq -- "extra $package $version $file $bytes $digest" "$work/selection" ||
         neko_package_error dependency transaction
     if [[ "$package" == flatpak ]]; then
-        printf '%s  %s\n' cd44e26de01044c5004cae4c4c9a00c7917ba2a743c9ff041cf3b6ea945de3fa "$work/selection" |
+        # The host chooses exactly one reviewed list for this generation.
+        printf '%s  %s\n' "${10}" "$work/selection" |
             sha256sum --status -c - || neko_package_error dependency transaction
     else
         [[ $(wc -l < "$work/selection") == 1 ]] || neko_package_error dependency transaction

@@ -26,7 +26,7 @@ git status --short --branch
 git log -5 --oneline
 gh issue list --repo Kuislij/NekoOS --state open --limit 100 --json number,title,labels,milestone
 gh issue view 73 --repo Kuislij/NekoOS
-gh issue view 39 --repo Kuislij/NekoOS --comments
+gh issue view 38 --repo Kuislij/NekoOS --comments
 wsl -d Ubuntu -u neko --cd /home/neko/src/NekoOS -- git status --short --branch
 ```
 
@@ -55,6 +55,7 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | [Сборка или полная проверка собственного актуального шаблона GRUB](performance.md#повторная-сборка-без-перезаписи-шаблона) | `bash os arch build --reuse` |
 | Синтаксис команд и пускателей | `bash scripts/check-shell.sh` в Linux и `.\scripts\check-launchers.ps1` в PowerShell |
 | Клавиатура и мышь QEMU | `bash os arch test-input --timeout 720`, [проверка физического ввода](desktop-input.md) отдельно |
+| [Звук, сеть и параметры Xfce](desktop-settings.md) до и после обновления и возврата | `bash os arch test-settings --timeout 1500` |
 | Настройки и ввод VirtualBox | `.\tests\Test-NekoLive.ps1` и [проверка Live в отдельной VM](virtualbox.md#виртуальная-мышь-и-клавиатура-29-декабря) |
 | Выбор приложения без загрузки пакетов | `bash os arch apps plan org.xfce.Thunar --json` |
 | Установка, запуск, повторная загрузка и удаление в одноразовой VM | `bash os arch test-apps --installed-client` |

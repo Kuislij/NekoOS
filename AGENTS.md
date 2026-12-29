@@ -160,7 +160,10 @@ MSI, дополнительная DLL, прерывания, ремонт и о�
 данными (`test-windows-update`). В [№44 и №34](docs/desktop-input.md)
 проверены виртуальные мышь и клавиатура в VirtualBox и QEMU (`test-input`).
 Физический ввод при разных масштабах Windows требуется проверить отдельно.
-Продолжайте [№39](https://github.com/Kuislij/NekoOS/issues/39) со звука и настроек Xfce.
+В [№39](docs/desktop-settings.md) проверены виртуальные выходы, проводное
+соединение и сохранение настроек после обновления и возврата (`test-settings`).
+Продолжайте [№38](https://github.com/Kuislij/NekoOS/issues/38) с личного входа.
+Не переносите демонстрационные пароли и автоматическую консоль в личный профиль.
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client`, `bash os arch test-archives` и

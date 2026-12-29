@@ -1,0 +1,108 @@
+"""Replay the wired Xfce and playback observations, including failed variants."""
+from copy import deepcopy
+import json
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+import wave
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import arch_workstation as probe
+
+
+class WaveCapture(unittest.TestCase):
+    def test_padding_does_not_change_the_rms_and_onset_stays_visible(self):
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / 'capture.wav'
+            path.touch()
+            empty = probe.samples(path, 44)
+            self.assertEqual(empty, dict(frames=0, peak=0, rms=0, audible_frames=0))
+            with wave.open(str(path), 'wb') as stream:
+                stream.setnchannels(2)
+                stream.setsampwidth(2)
+                stream.setframerate(44100)
+                stream.writeframes(struct.pack('<hh', 32000, -32000) * 127)
+                stream.writeframes(bytes(4 * 19) + struct.pack('<hh', 120, -120) * 31 + bytes(4 * 11))
+            self.assertEqual(probe.samples(path, 44 + 127 * 4),
+                             dict(frames=61, peak=120, rms=120, audible_frames=31))
+            self.assertEqual(probe.samples(path, 44)['peak'], 32000)
+            path.write_bytes(path.read_bytes() + b'x')
+            with self.assertRaises(RuntimeError):
+                probe.samples(path, 44)
+            path.write_bytes(b'bad')
+            with self.assertRaises(RuntimeError):
+                probe.samples(path, 44)
+
+    def test_documented_command_and_invalid_timeout_do_not_boot_a_vm(self):
+        result = subprocess.run(['bash', 'os', 'arch', 'test-settings', '--help'], cwd=ROOT, timeout=10,
+                                capture_output=True, text=True, check=True)
+        self.assertIn('--timeout', result.stdout)
+        result = subprocess.run(['bash', 'os', 'arch', 'test-settings', '--timeout', '0'], cwd=ROOT, timeout=10,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('positive timeout', result.stderr)
+
+
+class DesktopEvidence(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report = json.loads((ROOT / 'docs/validation/desktop-settings-2026-12-29.json').read_bytes())
+
+    def test_hardware_claims_are_separate_from_virtual_playback(self):
+        self.assertEqual(self.report['result'], 'passed')
+        self.assertEqual(self.report['wifi'], 'not-tested')
+        self.assertEqual(self.report['physical_audio'], 'not-tested')
+        probe.verify_result(self.report)
+
+    def reject(self, edits):
+        for index, keys, value in edits:
+            with self.subTest(stage=index, path=keys):
+                changed = deepcopy(self.report)
+                row = changed['logins'][index]
+                for key in keys[:-1]:
+                    row = row[key]
+                row[keys[-1]] = value
+                with self.assertRaises(RuntimeError):
+                    probe.verify_result(changed)
+
+    def test_a_volume_label_is_not_proof_of_audible_sound(self):
+        audio = self.report['logins'][0]['playback']
+        self.reject([
+            (0, ['playback', 'quiet', 'pcm'], audio['loud']['pcm']),
+            (0, ['playback', 'muted', 'pcm'], audio['loud']['pcm']),
+            (0, ['playback', 'again', 'pcm'], audio['muted']['pcm']),
+            (0, ['playback', 'first', 'pcm'], audio['again']['pcm']),
+            (0, ['playback', 'loud', 'volume'], 55),
+            (1, ['session', 'sound', 'default'], probe.FIRST),
+            (2, ['session', 'services', 'pipewire'], 'failed'),
+            (3, ['playback', 'pcm'], audio['muted']['pcm']),
+        ])
+
+    def test_renewed_dhcp_dns_and_offline_document_are_all_required(self):
+        self.reject([
+            (0, ['disconnected', 'route'], True),
+            (0, ['reconnected', 'dhcp'], 'not-tested'),
+            (1, ['link', 'dns'], 'not-tested'),
+            (2, ['link', 'https'], 'skipped'),
+            (3, ['document', 'previous'], '0' * 64),
+            (3, ['document', 'document'], self.report['logins'][2]['document']['document']),
+        ])
+
+    def test_new_logins_require_unchanged_settings_and_an_actual_upgrade_and_return(self):
+        rows = self.report['logins']
+        self.reject([
+            (0, ['configured', 'scale'], 1.0),
+            (1, ['settings', 'shortcuts'], ['alt_shift']),
+            (1, ['settings', 'us_ru'], False),
+            (1, ['session', 'boot'], rows[0]['session']['boot']),
+            (2, ['settings', 'actual_dpi'], 96),
+            (2, ['settings', 'timezone'], 'Europe/Moscow'),
+            (2, ['package_inventory'], rows[0]['package_inventory']),
+            (2, ['session', 'packages', 'wireplumber'], '0.5.17-2'),
+            (3, ['generation'], rows[2]['generation']),
+            (3, ['settings', 'mode'], '1280x800'),
+        ])

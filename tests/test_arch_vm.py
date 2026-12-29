@@ -246,6 +246,61 @@ class ArchVMTests(unittest.TestCase):
             arch_vm.prepare_persistent(self.root, arch_vm.verify_images(self.root))
         self.assertEqual(disk.read_bytes(), changed_disk)
 
+    def test_new_profile_keeps_the_ordinary_vm_and_uses_a_relative_base(self):
+        ordinary, *_ = arch_vm.prepare_persistent(self.root, arch_vm.verify_images(self.root))
+        original = ordinary.read_bytes()
+        arch_vm.create_profile(self.root, 'sound-check', True)
+        disk, mode, _, _ = arch_vm.prepare_persistent(self.root, profile='sound-check')
+        self.assertEqual(mode, 'grub')
+        info = arch_vm.qcow_info(disk)
+        self.assertEqual(Path(info['full-backing-filename']).parent, disk.parent)
+        self.assertEqual(Path(info['full-backing-filename']).name, info['backing-filename'])
+        self.assertTrue(os.path.samefile(info['full-backing-filename'], self.images / 'system-template.img'))
+        self.assertFalse(os.path.samefile(disk, ordinary))
+        before = disk.read_bytes()
+        with self.assertRaisesRegex(RuntimeError, 'already exists'):
+            arch_vm.create_profile(self.root, 'sound-check', True)
+        self.assertEqual(ordinary.read_bytes(), original)
+        self.assertEqual(disk.read_bytes(), before)
+        self.assertFalse((disk.parent / 'system.creating.json').exists())
+
+    def test_new_profile_failure_does_not_publish_a_partial_disk_or_replace_an_existing_folder(self):
+        parent = self.root / 'out/arch/profiles'
+        with patch.object(arch_vm, 'create_qcow', side_effect=OSError('full volume')):
+            with self.assertRaisesRegex(OSError, 'full volume'):
+                arch_vm.create_profile(self.root, 'fresh')
+        self.assertEqual(list(parent.iterdir()), [])
+        (parent / 'fresh').mkdir()
+        with self.assertRaisesRegex(RuntimeError, 'already exists'):
+            arch_vm.create_profile(self.root, 'fresh')
+        (parent / 'link').symlink_to(parent / 'fresh', target_is_directory=True)
+        with self.assertRaisesRegex(RuntimeError, 'already exists'):
+            arch_vm.create_profile(self.root, 'link')
+        self.assertEqual(list((parent / 'fresh').iterdir()), [])
+        for invalid in (None, '', '..', 'a/b', '../disks', '-bad', 'A', 'a' * 49):
+            with self.subTest(invalid=invalid), self.assertRaises(RuntimeError):
+                arch_vm.create_profile(self.root, invalid)
+
+    def test_new_profile_cli_never_runs_the_ordinary_disk_or_creates_on_a_typo(self):
+        if os.geteuid() == 0:
+            self.skipTest('CLI runs as a regular user')
+        with patch.object(arch_vm, 'ROOT', self.root), \
+                patch.object(arch_vm.shutil, 'which', return_value='/fake/tool'), \
+                patch.object(arch_vm, 'run_vm') as launch:
+            arch_vm.main(['run', '--new-profile', 'a1', '--offline', '--headless'])
+            with self.assertRaisesRegex(RuntimeError, 'already exists'):
+                arch_vm.main(['run', '--new-profile', 'a1', '--headless'])
+            with self.assertRaises(RuntimeError):
+                arch_vm.main(['run', '--profile', 'a2', '--headless'])
+            arch_vm.main(['run', '--profile', 'a1', '--offline', '--headless'])
+            self.assertEqual(launch.call_count, 2)
+            for entry in launch.call_args_list:
+                cmd = entry.args[0]
+                self.assertIn('profiles/a1/system.qcow2', cmd[cmd.index('-drive') + 1])
+                self.assertEqual(cmd[cmd.index('-nic') + 1], 'none')
+        self.assertFalse((self.root / 'out/arch/disks').exists())
+        self.assertFalse((self.root / 'out/arch/profiles/a2').exists())
+
     def test_no_build_missing_images_never_invokes_a_builder_or_qemu(self):
         if os.geteuid() == 0:
             self.skipTest('CLI runs as a regular user')

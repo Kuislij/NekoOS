@@ -52,6 +52,8 @@ def qemu_command(iso, headless=False, usb=False, firmware=None, qmp=None, probe=
                '-display', 'none' if headless else 'gtk', '-device', 'virtio-vga',
                '-device', 'qemu-xhci', '-device', 'usb-kbd', '-device', 'usb-tablet',
                '-nic', 'user,model=virtio-net-pci']
+    if not test:
+        command += vm.desktop_audio(headless)
     if test:
         command.append('-no-reboot')
     if usb:

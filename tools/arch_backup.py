@@ -1,32 +1,19 @@
 #!/usr/bin/env python3
 """Export an offline VM as a self-contained raw disk. Restore into a new profile."""
 import argparse
-from contextlib import contextmanager
 import hashlib
 import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 
 import arch_vm as vm
+from arch_vm import new_directory
 
 
 FILES = {'base': 'system.raw', 'kernel': 'vmlinuz-linux', 'initramfs': 'initramfs-linux.img'}
 MANIFEST = 'backup.json'
 CHECKSUM = 'backup.sha256'
-
-
-@contextmanager
-def new_directory(path):
-    if os.path.lexists(path):
-        raise RuntimeError(f'Destination already exists. Choose a new name: {path}')
-    vm.safe_directory(path.parent, create=True)
-    with tempfile.TemporaryDirectory(prefix='.neko-transfer-', dir=path.parent) as name:
-        work = Path(name)
-        yield work
-        vm.sync_directory(work)
-        vm.publish_new(work, path)
 
 
 def verify_layout(path, mode):

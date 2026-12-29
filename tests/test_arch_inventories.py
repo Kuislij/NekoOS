@@ -15,6 +15,7 @@ import arch_inventories as check
 from arch_inventories import base, plans
 
 REPORT = json.loads((ROOT / 'docs/validation/archive-inventories-2026-12-29.json').read_bytes())
+AUDIO = json.loads((ROOT / 'docs/validation/audio-inventories-2026-12-29.json').read_bytes())
 RELEASE = json.loads((ROOT / 'arch/releases/testing.json').read_bytes())
 
 
@@ -45,15 +46,41 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(REPORT['testing_databases'], RELEASE['databases'])
         self.assertEqual(set(REPORT['added']), check.ARCHIVES)
         seen = set()
-        for name, family in [('before', plans.BEFORE_ARCHIVES), ('current', plans.INVENTORIES)]:
+        for name, family in [('before', plans.BEFORE_ARCHIVES), ('current', plans.BEFORE_AUDIO)]:
             for day, entries in family.items():
                 self.assertEqual(REPORT[name][day], {'+'.join(key) or 'base': val for key, val in entries.items()})
                 self.assertFalse(seen.intersection(entries.values()))
                 seen.update(entries.values())
         self.assertEqual(len(seen), 24)
 
+    def test_audio_inventory_and_precise_package_budgets_are_bound_to_the_system(self):
+        self.assertEqual(AUDIO['result'], 'passed')
+        self.assertEqual(AUDIO['before'], REPORT['before'])
+        self.assertEqual(AUDIO['archives'], REPORT['current'])
+        self.assertEqual(AUDIO['build_databases'], base.DATABASES)
+        self.assertEqual(AUDIO['testing_databases'], RELEASE['databases'])
+        self.assertEqual(set(AUDIO['added']), check.AUDIO)
+        seen = set()
+        for name, family in [('before', plans.BEFORE_ARCHIVES), ('archives', plans.BEFORE_AUDIO),
+                             ('current', plans.INVENTORIES)]:
+            data = AUDIO['budgets'][name]
+            changes, download = plans.system_plan(family)
+            deps, amount, size, selection = plans.support_plan(family)
+            self.assertEqual(data, dict(system=sorted(changes), system_download=download,
+                                        support=sorted(deps + ['flatpak']), support_selection=selection,
+                                        support_download=amount, support_size=size))
+            for day, entries in family.items():
+                self.assertEqual(AUDIO[name][day], {'+'.join(key) or 'base': val for key, val in entries.items()})
+                self.assertFalse(seen.intersection(entries.values()))
+                seen.update(entries.values())
+        self.assertEqual(len(seen), 36)
+        self.assertEqual(set(plans.OLDER_DEPS) - set(plans.SUPPORT_DEPS), set(plans.OLDER_DEPS) & check.AUDIO)
+        for plan in (plans.system_plan, plans.support_plan):
+            with self.assertRaises(RuntimeError):
+                plan({})
+
     def test_application_changes_never_upgrade_or_retire_archive_tools(self):
-        for family in (plans.BEFORE_ARCHIVES, plans.INVENTORIES):
+        for family in (plans.BEFORE_ARCHIVES, plans.BEFORE_AUDIO, plans.INVENTORIES):
             for day, entries in family.items():
                 for optional, digest in entries.items():
                     source = record('imported' if day == base.SNAPSHOT else day, digest)

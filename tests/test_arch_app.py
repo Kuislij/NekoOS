@@ -290,6 +290,29 @@ class ArchAppTests(unittest.TestCase):
             self.assertFalse(json.loads(out.getvalue())['applied'])
             self.assertFalse(list(Path(home).iterdir()))
 
+    def test_new_profile_gets_only_one_volume_control_next_to_its_clock(self):
+        root = ET.fromstring('''<channel>
+          <property name="panels"><property name="panel-1">
+            <property name="plugin-ids" type="array"><value value="2"/><value value="4"/></property>
+          </property></property>
+          <property name="plugins">
+            <property name="plugin-1" value="launcher"/>
+            <property name="plugin-2" value="systray"/>
+            <property name="plugin-4" value="clock"/>
+          </property></channel>''')
+        panel.add_volume(root)
+        first = ET.tostring(root)
+        panel.add_volume(root)
+        self.assertEqual(first, ET.tostring(root))
+        top = root.find(".//property[@name='plugin-ids']")
+        self.assertEqual([v.attrib['value'] for v in top], ['2', '3', '4'])
+        self.assertEqual(root.find(".//property[@name='plugin-3']").attrib['value'], 'pulseaudio')
+        with self.assertRaises(ValueError):
+            panel.add_volume(ET.fromstring('<channel/>'))
+        top.append(ET.Element('value', value='99'))
+        with self.assertRaisesRegex(ValueError, 'Invalid Xfce panel slot'):
+            panel.add_volume(root)
+
     def test_new_profile_keeps_existing_dock_entries(self):
         root = ET.fromstring('''<channel>
           <property name="panels"><property name="panel-2">

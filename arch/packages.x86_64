@@ -25,6 +25,12 @@ lightdm
 lightdm-gtk-greeter
 networkmanager
 network-manager-applet
+pipewire
+wireplumber
+pipewire-pulse
+pipewire-alsa
+xfce4-pulseaudio-plugin
+pavucontrol
 gvfs
 thunar-archive-plugin
 xarchiver

@@ -237,6 +237,19 @@ def publish_new(source, destination):
     sync_directory(destination.parent)
 
 
+@contextmanager
+def new_directory(path):
+    """Reserve a new name only after the private tree is complete."""
+    if os.path.lexists(path):
+        raise RuntimeError(f'Destination already exists. Choose a new name: {path}')
+    safe_directory(path.parent, create=True)
+    with tempfile.TemporaryDirectory(prefix='.neko-transfer-', dir=path.parent) as name:
+        work = Path(name)
+        yield work
+        sync_directory(work)
+        publish_new(work, path)
+
+
 def write_new_json(path, value):
     descriptor, name = tempfile.mkstemp(prefix='.metadata-new-', dir=path.parent)
     temporary = Path(name)
@@ -297,7 +310,7 @@ def saved_images(directory, record):
     return assets
 
 
-def begin_creation(directory, verified):
+def begin_creation(directory, verified, *, relative=False):
     images, hashes, mode = verified
     record = {'version': 1, 'base': hashes['system-template.img'], 'mode': mode}
     if mode == 'direct':
@@ -309,7 +322,7 @@ def begin_creation(directory, verified):
             snapshot_file(images / name, directory / f'{key}-{record[key]}.img', record[key])
     staged = directory / ('.system-new-' + uuid.uuid4().hex)
     journal = directory / 'system.creating.json'
-    create_qcow(staged, directory / f'base-{record["base"]}.img')
+    create_qcow(staged, directory / f'base-{record["base"]}.img', relative=relative)
     try:
         # A durable intent precedes both public names. Never infer ownership
         # from a familiar filename or backing file alone.
@@ -362,6 +375,18 @@ def profile_path(root, profile=None):
     if not isinstance(profile, str) or not re.fullmatch('[a-z0-9][a-z0-9_-]{0,47}', profile):
         raise RuntimeError('Choose a profile name with 1-48 lowercase letters, digits, _ or -')
     return root / 'out/arch/profiles' / profile
+
+
+def create_profile(root, name, no_build=False):
+    """Use a new private overlay, never import an existing VM's files or HOME."""
+    if name is None:
+        raise RuntimeError('Choose a new profile name')
+    destination = profile_path(root, name)
+    with new_directory(destination) as work:
+        ensure_images(root, no_build)
+        with file_lock(root / 'build/arch/.build.lock', shared=True):
+            begin_creation(work, verify_images(root), relative=True)
+            finish_creation(work)
 
 
 def prepare_persistent(root, verified=None, *, profile=None):
@@ -418,6 +443,54 @@ def unix_socket(path):
     return str(path)
 
 
+def audio_device(driver, index=0):
+    """Output-only Intel HDA. Physical input must never be attached implicitly."""
+    if index not in (0, 1):
+        raise ValueError('Expected at most two playback devices')
+    controller = ('ich9-intel-hda', 'intel-hda')[index]
+    card = f'neko-hda{index}'
+    output = f'neko-audio{index}'
+    return ['-audiodev', f'{driver},id={output}',
+            '-device', f'{controller},id={card},addr={0x1b-index:x}',
+            '-device', f'hda-output,audiodev={output},bus={card}.0']
+
+
+def desktop_audio(headless):
+    """WSLg exports a Unix Pulse socket. Never forward a microphone or choose a remote server."""
+    if headless:
+        return []
+    runtime = os.environ.get('XDG_RUNTIME_DIR')
+    pulse = os.environ.get('PULSE_SERVER', '')
+    candidates = []
+    if pulse.startswith('unix:/'):
+        candidates.append(('pa', Path(pulse[5:])))
+    elif not pulse:
+        if runtime and Path(runtime).is_absolute():
+            candidates.append(('pa', Path(runtime) / 'pulse/native'))
+            if not any(os.environ.get(key) for key in ('PIPEWIRE_REMOTE', 'PIPEWIRE_RUNTIME_DIR', 'PIPEWIRE_CORE')):
+                candidates.append(('pipewire', Path(runtime) / 'pipewire-0'))
+        candidates.append(('pa', Path('/mnt/wslg/PulseServer')))
+    for driver, path in candidates:
+        # A stale WSLg socket makes QEMU exit before boot. Check the actual
+        # backend on a paused empty machine, with no disk or sound card.
+        if any(c.isspace() for c in str(path)):
+            continue  # Pulse accepts whitespace-separated lists of servers.
+        try:
+            if not path.is_socket():
+                continue
+            backend = 'pa,server=unix:' + str(path).replace(',', ',,') if driver == 'pa' else 'pipewire'
+            device = audio_device(backend)
+            probe = subprocess.run(['qemu-system-x86_64', '-machine', 'none', '-nodefaults', '-display', 'none',
+                                    '-S', '-monitor', 'stdio', *device[:2]], input=b'quit\n', timeout=3,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if probe.returncode == 0:
+                return device
+        except (OSError, subprocess.SubprocessError):
+            continue
+    print('Локальный вывод звука недоступен. Продолжаем загрузку без воспроизведения.', file=sys.stderr)
+    return audio_device('none')
+
+
 def qemu_command(disk, mode, kernel=None, initramfs=None, headless=False, qmp_path=None,
                  firmware=None, no_reboot=False, offline=False):
     command = ['qemu-system-x86_64', '-machine', 'q35', *acceleration(),
@@ -426,8 +499,9 @@ def qemu_command(disk, mode, kernel=None, initramfs=None, headless=False, qmp_pa
                '-monitor', 'none', '-serial', 'stdio',
                '-device', 'virtio-vga', '-device', 'qemu-xhci',
                '-device', 'usb-kbd', '-device', 'usb-tablet',
-               '-nic', 'none' if offline else 'user,model=virtio-net-pci',
+               '-nic', 'none' if offline else 'user,model=virtio-net-pci,id=neko-net',
                '-drive', f'file={str(disk).replace(",", ",,")},format=qcow2,if=virtio']
+    command += desktop_audio(headless)
     if no_reboot:
         command.append('-no-reboot')
     if qmp_path is not None:
@@ -991,7 +1065,9 @@ def main(argv=None):
     parser.add_argument('--require-https', action='store_true', help='also require a route and HTTPS in the desktop test')
     parser.add_argument('--network-cases', action='store_true', help='test isolated networking and login failures')
     parser.add_argument('--boot-menu', action='store_true', help='test GRUB navigation under BIOS and UEFI')
-    parser.add_argument('--profile', help='run an explicitly restored copy, leaving the ordinary disk alone')
+    profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument('--profile', help='open a saved ordinary VM with this name')
+    profiles.add_argument('--new-profile', help='create a separate ordinary VM from the template under a new name')
     parser.add_argument('--uefi', action='store_true',
                         help='run with private UEFI firmware, or add a third UEFI test boot')
     parser.add_argument('--timeout', type=int, default=480,
@@ -999,8 +1075,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.timeout < 1:
         parser.error('--timeout must be positive')
-    if args.profile is not None and args.action != 'run':
-        parser.error('--profile requires run')
+    if (args.profile is not None or args.new_profile is not None) and args.action != 'run':
+        parser.error('--profile and --new-profile require run')
     if args.require_https and (args.offline or args.action != 'test'):
         parser.error('--require-https requires a network-enabled test')
     if args.network_cases and (args.action != 'test' or args.offline or args.uefi or args.require_https):
@@ -1014,6 +1090,10 @@ def main(argv=None):
     for tool in ('qemu-img', 'qemu-system-x86_64'):
         if shutil.which(tool) is None:
             raise RuntimeError(f'Missing host tool: {tool}')
+    if args.new_profile is not None:
+        create_profile(ROOT, args.new_profile, args.no_build or args.offline)
+        args.profile = args.new_profile
+        print(f'Профиль {args.profile} создан. Повторный запуск — bash os arch run --profile {args.profile}', flush=True)
     directory = profile_path(ROOT, args.profile)
     if args.profile is not None:
         safe_directory(directory)

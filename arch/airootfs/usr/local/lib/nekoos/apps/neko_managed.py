@@ -19,6 +19,24 @@ TESTING = apps.TESTING_SNAPSHOT
 INVENTORIES = {
     base.SNAPSHOT: {
         (): base.BASE,
+        ('ristretto',): 'b871df4b605cf52685667857ae8a54372d06ed6e71726ee061da46a856376881',
+        ('librewolf',): '794d1afb7b5f7c62ec73478075df26cc6ccf9e94a8d82ba9333871ccd866730d',
+        ('librewolf', 'ristretto'): '5ce7d2d56d486d46cf9dc8e6839cd49731fc5ecf2856e66d33b3efd27f66255b',
+    },
+    TESTING: {
+        (): 'dff4711c2185f4cfe05ffa55f20ab1c926b8a338c8352db29e8d83c1189ff3bc',
+        ('ristretto',): '21f8f29d1ea9c8fbd07d001025781a7861754f6d180c205db3ee90eba9d1ae11',
+        ('librewolf',): 'ecd993b51f2ebe51d18296152a29dc26d4a4036867d95d824202e4de5999614b',
+        ('librewolf', 'ristretto'): '7b1de27dd16ec901d55bd68ba3b68dde6aa94fbfaac9f868f9091ffa0db5a001',
+        ('flatpak',): 'd3af8684f6fcb5446682b33c242bc719bb9cdc74683a13ec73b681b03056f178',
+        ('flatpak', 'ristretto'): 'f4ce278fee6b9a3d92bba38d6ac8c60f86209f90260beb1bfda48b42b956a281',
+        ('flatpak', 'librewolf'): 'dc4651bd8a2ded5349fde5597f951d6b6413853d321a3d2b7da6008aa3afd31b',
+        ('flatpak', 'librewolf', 'ristretto'): '35ccb2163c73bf2b48687d180e6055fcfcc47c7f487ec51eb7ee829bfc91c2c9',
+    },
+}
+BEFORE_AUDIO = {
+    base.SNAPSHOT: {
+        (): base.BEFORE_AUDIO,
         ('ristretto',): '87dd0a808e0a6301f4252b82a6766d0736d18901c562dbe58c80ca31737884f0',
         ('librewolf',): '8629238f8067d5a8bf555b63d8a44a7e01c2f36430b8ad2d70a3386169584b5f',
         ('librewolf', 'ristretto'): 'f4b263e9c9809afb938cc41d86e68da2094fe88a7d79e50729c38a036f7f4f53',
@@ -61,19 +79,26 @@ WOLF = {
     TESTING: ('157.0.0_1-1', 102821625, 454688805,
               '085638da291d7bf9a525cc69ea62447bfe6f313a435a891a2544dbf60641573a'),
 }
-SYSTEM_UPDATES = ['firefox', 'firefox-i18n-ru', 'gdb', 'gdb-common', 'libpng', 'llvm-libs',
-                  'mesa', 'openssl', 'pam', 'pcre2', 'tzdata']
-SYSTEM_DOWNLOAD = 165021147
+OLDER_UPDATES = ['firefox', 'firefox-i18n-ru', 'gdb', 'gdb-common', 'libpng', 'llvm-libs',
+                 'mesa', 'openssl', 'pam', 'pcre2', 'tzdata']
+SYSTEM_UPDATES = sorted(OLDER_UPDATES + ['libwireplumber', 'pangomm-2.48', 'wireplumber'])
+SYSTEM_DOWNLOAD = 165775792
 # All dependencies in the signed 2026/10/01 databases. The staging helper
 # checks pacman's exact ordered plan, including filenames, versions and hashes.
-SUPPORT_DEPS = (
+OLDER_DEPS = (
     'accountsservice appstream cfitsio composefs gobject-introspection-runtime graphene '
     'gst-plugins-base-libs gstreamer hdf5 hwloc imath libaec libblake3 libcgif libfyaml '
     'libgirepository libimagequant libmalcontent libmatio libpipewire libraw libvips libxmlb '
     'onetbb openexr openjph orc ostree pipewire python-gobject xdg-dbus-proxy '
     'xdg-desktop-portal xdg-desktop-portal-gtk xdg-utils').split()
-SUPPORT_DOWNLOAD = 29247539
-SUPPORT_SIZE = 143989387
+SUPPORT_DEPS = sorted(set(OLDER_DEPS) - {
+    'graphene', 'gst-plugins-base-libs', 'gstreamer', 'libpipewire', 'orc', 'pipewire',
+    'xdg-desktop-portal', 'xdg-desktop-portal-gtk',
+})
+SUPPORT_DOWNLOAD = 21575113
+SUPPORT_SIZE = 105694740
+SUPPORT_SELECTION = 'cb6b24575a51ae659cd2a9aa765d072e66719794435e918783990a60d34f1c7f'
+OLDER_SELECTION = 'cd44e26de01044c5004cae4c4c9a00c7917ba2a743c9ff041cf3b6ea945de3fa'
 OPERATIONS = ('install', 'remove', 'update')
 PORT = 'org.nekoos.update.1'
 SENT = Path(f'/run/user/{os.getuid()}/nekoos-update-sent')
@@ -125,7 +150,7 @@ def send_request(reviewed):
 
 def match_inventory(record):
     snapshot = base.SNAPSHOT if record['snapshot'] == 'imported' else record['snapshot']
-    for family in (INVENTORIES, BEFORE_ARCHIVES):
+    for family in (INVENTORIES, BEFORE_AUDIO, BEFORE_ARCHIVES):
         for installed, packages in family.get(snapshot, {}).items():
             if record['facts']['PACKAGES'] == packages:
                 return snapshot, set(installed), family
@@ -135,6 +160,24 @@ def match_inventory(record):
 def current(record):
     snapshot, installed, _ = match_inventory(record)
     return snapshot, installed
+
+
+def system_plan(family):
+    """System package changes depend on what the imported root already contains."""
+    if family is INVENTORIES:
+        return SYSTEM_UPDATES, SYSTEM_DOWNLOAD
+    if family is BEFORE_AUDIO or family is BEFORE_ARCHIVES:
+        return OLDER_UPDATES, 165021147
+    raise RuntimeError('Неизвестный состав исходной системы.')
+
+
+def support_plan(family):
+    """The desktop already supplies eight dependencies on new audio images."""
+    if family is INVENTORIES:
+        return SUPPORT_DEPS, SUPPORT_DOWNLOAD, SUPPORT_SIZE, SUPPORT_SELECTION
+    if family is BEFORE_AUDIO or family is BEFORE_ARCHIVES:
+        return OLDER_DEPS, 29247539, 143989387, OLDER_SELECTION
+    raise RuntimeError('Неизвестный состав исходной системы.')
 
 
 def build(snapshot, identity):
@@ -184,17 +227,19 @@ def transaction(source, release, request):
         target = snapshot
     download = size if changed and operation != 'remove' else 0
     enable = identity == SUPPORT and changed
+    updates, system_bytes = system_plan(family)
+    dependencies, support_bytes, support_size, _ = support_plan(family)
     return {'operation': operation, 'id': identity, 'package': package, 'source': 'arch',
             'channel': 'extra', 'current_snapshot': snapshot, 'target_snapshot': target,
             'generation_snapshot': target if upgrade else source['snapshot'],
             'installed_version': previous[1] if present else None, 'version': version,
             'change': changed, 'full_upgrade': upgrade, 'sha256': digest,
             'application_download_bytes': download, 'archive_bytes': size,
-            'download_bytes': SUPPORT_DOWNLOAD if enable else download + (SYSTEM_DOWNLOAD if upgrade else 0),
+            'download_bytes': support_bytes if enable else download + (system_bytes if upgrade else 0),
             'application_delta_bytes': (0 if operation == 'remove' else footprint) -
                                        (previous[3] if present else 0),
-            'extra_packages': SUPPORT_DEPS if enable else SYSTEM_UPDATES if upgrade else [],
-            **({'installed_bytes_including_dependencies': SUPPORT_SIZE} if enable else {}),
+            'extra_packages': dependencies if enable else updates if upgrade else [],
+            **({'installed_bytes_including_dependencies': support_size} if enable else {}),
             'before_sha256': source['facts']['PACKAGES'],
             'after_sha256': family[target][tuple(sorted(installed))]}
 

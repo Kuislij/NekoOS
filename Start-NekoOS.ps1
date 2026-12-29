@@ -7,6 +7,8 @@ param(
     [switch]$Offline,
     [ValidatePattern('^[a-z0-9][a-z0-9_-]{0,47}$')]
     [string]$ProfileName,
+    [ValidatePattern('^[a-z0-9][a-z0-9_-]{0,47}$')]
+    [string]$NewProfile,
     [switch]$Uefi,
     [switch]$Iso,
     [switch]$Usb,
@@ -38,9 +40,11 @@ if ($PSBoundParameters.ContainsKey('BootTimeout')) {
     if (!$Managed -or $Test) { throw '-BootTimeout selects the first managed boot only.' }
     $nekoArguments += @('--timeout', "$BootTimeout")
 }
-if ($ProfileName) {
-    if ($Build -or $Test -or $Iso -or $Managed) { throw '-ProfileName selects a restored ordinary VM only.' }
-    $nekoArguments += @('--profile', $ProfileName)
+if ($ProfileName -or $NewProfile) {
+    if ($ProfileName -and $NewProfile) { throw 'Choose either -ProfileName or -NewProfile.' }
+    if ($Build -or $Test -or $Iso -or $Managed) { throw 'Named profiles apply to ordinary VM runs only.' }
+    if ($NewProfile) { $nekoArguments += @('--new-profile', $NewProfile) }
+    else { $nekoArguments += @('--profile', $ProfileName) }
 }
 if ($Offline) {
     if ($Build -or $Iso -or $Managed) { throw '-Offline applies to the ordinary VM only.' }
