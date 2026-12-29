@@ -1,0 +1,793 @@
+{
+  "schema": 1,
+  "suite": "neko-collisions-1",
+  "result": "passed",
+  "network": "none",
+  "windows_guest": false,
+  "reference_sha256": "ae5ca08126a0046ae8adef3f024e452e08caca117734ff0938602dbbdca8fcf1",
+  "programs": {
+    "Desk.exe": "86f85f1765cce3845316e8a0bf68e3a4cef0c91079f395968b4393ed52a4d271",
+    "Relay.exe": "01b836cd4b7e5a05ab3fa684539d270ced9901b2f884d42d14f7bf811a129068",
+    "Gauge.exe": "b6e3a403a527ec0c890b4a001e161951deebdbdd2a99b0d0413f1231eebef849"
+  },
+  "system_sha256": "bb8047ca668f11aa395a11a512a408ea3983dfc0a7dfc8b061137fb49a59c000",
+  "packages_sha256": "f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33",
+  "inputs": {
+    "compat/windows/pair/Cargo.toml": "b8c54cf16409e49098ba5ba44e0f8846cb45f63a7de61bceb43a19991af9223b",
+    "compat/windows/pair/Cargo.lock": "146389a04ecbbc0042ba1838a39ea086e0cc59630ed3393017b081c17781a84a",
+    "compat/windows/pair/main.rs": "1050c2a9e510f0bfeb6f37fcb0d6bb0fdc3c99a26615d47c572bb29ea9903708",
+    "compat/windows/pair/store.rs": "4b6414c7ee71659669ce6fbb27307d493d10a4011150f4f8f0da66ea43e65476",
+    "compat/windows/pair/handles.rs": "8efb98393454c90ee2abd7cb946996d45dd6e11b526ea1b2b5d938b6b859b8a9",
+    "compat/windows/pair/abi.rs": "00ec5b9d07b11788cd8ca4799ae441db7acafae84e13f89e5be6f5fb1c5782e8",
+    "compat/windows/pair/registry.rs": "f2b2fdeb3ea9cd253fb0a385751b4eec12e48fc7de6e20dcdd8cdea2b8a731db",
+    "compat/windows/native/sealed.rs": "8494dee849b33e7560f0dda0184b332547ca9aef2bd8485cdcfa9360c77620dd",
+    "compat/windows/probes/pair/pair.h": "97215de87cca7558795ef538b15298d3ed1ecc028c8cb0adad61a99720cf7044",
+    "compat/windows/probes/pair/desk.c": "31644abe82c94f4e456da1227b4315840c5818da804c4e857799f9b5e64389d9",
+    "compat/windows/probes/pair/relay.c": "44736da449ee21b36f21574660442f5d519a811dfad171d613335e95584e9164",
+    "tools/arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a",
+    "tools/arch_windows_kit.py": "099590001e86afa09f62f743d5b4bc13aef4d269a11dd57688d33bc83c411888",
+    "tools/arch_snapshot.py": "a237813520a98abd3e3d58a1826707569d7049a17c01f9386479b57cbfafabcd",
+    "tools/arch_window_packages.py": "347bc83c96dc57d6c2d71aa98c14b14df603442c36623e242a7ee3dc80fe50c0",
+    "tools/arch_windows_test.py": "85b1cf46bbd3be39502ccbe94dd2b4d8fafc830511e2f0d6de955ce78ab9bdcb",
+    "tools/arch_windows_native.py": "db841992c7eb696a10c837478a1d392ac91e5f6dd47956f70a9b04b613624d35",
+    "tools/arch_windows_pair.py": "0e894147b9e5f850037f9c0d908c191a7ab44385ef8912d1f9e82cc4671c5a19",
+    "tools/arch_pair_guest.py": "78d675278e00309d63cc6546ae8d1404055ed975c183fa42f71feb3c70c312ce",
+    "tools/windows_pair.py": "d5af4387352ba54ab1e97023a1155390738f6d1028dba42479b39dc6fa7af7b7",
+    "tools/windows_pair_report.py": "6ab366a5687927d9be5dc9962a36caf7b56b492aa696f005524d86d38572f60c",
+    "tools/windows_native_report.py": "880024369cd8568744eae96af6f234079912fb1b6945b68ca2b0e6fba2872ced",
+    "tools/Build-WindowsProbes.ps1": "4810c4eb0ccd8c45cce55b46468ea7db8a6eca6ff496c23bf9d1180f021840cd",
+    "tools/windows_collisions.py": "73ad4b892ccd514d3f52bd0b7f561ea18f5df90fed7e3c0da6e690c2c58d4664",
+    "compat/windows/probes/gauge/gauge.c": "0eed9387a7ee0c36c7f4de923b6205bdc8ed7fc86960eae129ca051a9c02b583"
+  },
+  "boots": [
+    "bios"
+  ],
+  "media": {
+    "collisions": "13d5593aae9988279018e132d739e1076c9dcf8c0224f54e185b1ed30145b8b4"
+  },
+  "events": {
+    "collisions": [
+      {
+        "label": "boot",
+        "stage": "collisions",
+        "boot": "52ce804e-4aff-4235-a775-eb45fe441856",
+        "uid": 1000,
+        "kernel": "7.2.7-arch1-1"
+      },
+      {
+        "label": "invocation",
+        "group": "editor",
+        "role": "A",
+        "rows": [
+          {
+            "cwd": "/Workspace",
+            "generation": 1,
+            "image": {
+              "entry_in_file": true,
+              "interfaces": "loopback-only",
+              "modules": [
+                "[vdso]",
+                "[vsyscall]",
+                "fixture",
+                "ld-linux-x86-64.so.2",
+                "libc.so.6",
+                "libgcc_s.so.1",
+                "neko-pair-qa"
+              ],
+              "no_new_privs": true,
+              "pid": 1,
+              "sha256": "86f85f1765cce3845316e8a0bf68e3a4cef0c91079f395968b4393ed52a4d271",
+              "text_offset": 4096,
+              "text_permissions": "r-xp"
+            },
+            "inherited": [
+              0,
+              1,
+              2
+            ],
+            "kind": "entry",
+            "role": "A"
+          },
+          {
+            "cwd": "/Workspace/Pages",
+            "generation": 1,
+            "image": {
+              "entry_in_file": true,
+              "interfaces": "loopback-only",
+              "modules": [
+                "[vdso]",
+                "[vsyscall]",
+                "fixture",
+                "ld-linux-x86-64.so.2",
+                "libc.so.6",
+                "libgcc_s.so.1",
+                "neko-pair-qa"
+              ],
+              "no_new_privs": true,
+              "pid": 2,
+              "sha256": "01b836cd4b7e5a05ab3fa684539d270ced9901b2f884d42d14f7bf811a129068",
+              "text_offset": 4096,
+              "text_permissions": "r-xp"
+            },
+            "inherited": [
+              0,
+              1,
+              2
+            ],
+            "kind": "entry",
+            "role": "H"
+          },
+          {
+            "calls": {
+              "CloseHandle": 2,
+              "ExitProcess": 1,
+              "GetCommandLineW": 1,
+              "GetCurrentDirectoryW": 1,
+              "GetLastError": 1,
+              "GetStdHandle": 2,
+              "OpenEventW": 2,
+              "ReadFile": 2,
+              "SetEvent": 2,
+              "WriteFile": 1
+            },
+            "exit": 37,
+            "kind": "exit",
+            "role": "H"
+          },
+          {
+            "calls": {
+              "CloseHandle": 11,
+              "CreateEventW": 4,
+              "CreateFileW": 1,
+              "CreatePipe": 2,
+              "CreateProcessW": 1,
+              "ExitProcess": 1,
+              "GetCommandLineW": 1,
+              "GetCurrentDirectoryW": 1,
+              "GetExitCodeProcess": 1,
+              "GetLastError": 2,
+              "GetStdHandle": 12,
+              "ReadFile": 3,
+              "RegCloseKey": 2,
+              "RegCreateKeyExW": 1,
+              "RegDeleteValueW": 1,
+              "RegOpenKeyExW": 1,
+              "RegQueryValueExW": 5,
+              "RegSetValueExW": 2,
+              "SetEvent": 1,
+              "SetHandleInformation": 5,
+              "WaitForSingleObject": 5,
+              "WriteFile": 10
+            },
+            "exit": 0,
+            "kind": "exit",
+            "role": "A"
+          }
+        ]
+      },
+      {
+        "label": "invocation",
+        "group": "editor",
+        "role": "R",
+        "rows": [
+          {
+            "cwd": "/Workspace",
+            "generation": 1,
+            "image": {
+              "entry_in_file": true,
+              "interfaces": "loopback-only",
+              "modules": [
+                "[vdso]",
+                "[vsyscall]",
+                "fixture",
+                "ld-linux-x86-64.so.2",
+                "libc.so.6",
+                "libgcc_s.so.1",
+                "neko-pair-qa"
+              ],
+              "no_new_privs": true,
+              "pid": 1,
+              "sha256": "86f85f1765cce3845316e8a0bf68e3a4cef0c91079f395968b4393ed52a4d271",
+              "text_offset": 4096,
+              "text_permissions": "r-xp"
+            },
+            "inherited": [
+              0,
+              1,
+              2
+            ],
+            "kind": "entry",
+            "role": "R"
+          },
+          {
+            "calls": {
+              "ExitProcess": 1,
+              "GetCommandLineW": 1,
+              "GetCurrentDirectoryW": 1,
+              "GetStdHandle": 1,
+              "RegCloseKey": 1,
+              "RegOpenKeyExW": 1,
+              "RegQueryValueExW": 1,
+              "WriteFile": 1
+            },
+            "exit": 0,
+            "kind": "exit",
+            "role": "R"
+          }
+        ]
+      },
+      {
+        "label": "invocation",
+        "group": "editor",
+        "role": "S",
+        "rows": [
+          {
+            "cwd": "/Workspace",
+            "generation": 1,
+            "image": {
+              "entry_in_file": true,
+              "interfaces": "loopback-only",
+              "modules": [
+                "[vdso]",
+                "[vsyscall]",
+                "fixture",
+                "ld-linux-x86-64.so.2",
+                "libc.so.6",
+                "libgcc_s.so.1",
+                "neko-pair-qa"
+              ],
+              "no_new_privs": true,
+              "pid": 1,
+              "sha256": "86f85f1765cce3845316e8a0bf68e3a4cef0c91079f395968b4393ed52a4d271",
+              "text_offset": 4096,
+              "text_permissions": "r-xp"
+            },
+            "inherited": [
+              0,
+              1,
+              2
+            ],
+            "kind": "entry",
+            "role": "S"
+          },
+          {
+            "calls": {
+              "CloseHandle": 2,
+              "ExitProcess": 1,
+              "GetCommandLineW": 1,
+              "GetCurrentDirectoryW": 1,
+              "GetStdHandle": 3,
+              "OpenEventW": 2,
+              "ReadFile": 1,
+              "RegCloseKey": 1,
+              "RegOpenKeyExW": 1,
+              "RegQueryValueExW": 1,
+              "RegSetValueExW": 1,
+              "SetEvent": 1,
+              "WaitForSingleObject": 1,
+              "WriteFile": 2
+            },
+            "exit": 0,
+            "kind": "exit",
+            "role": "S"
+          }
+        ]
+      },
+      {
+        "label": "invocation",
+        "group": "editor",
+        "role": "I",
+        "rows": [
+          {
+            "cwd": "/Workspace",
+            "generation": 1,
+            "image": {
+              "entry_in_file": true,
+              "interfaces": "loopback-only",
+              "modules": [
+                "[vdso]",
+                "[vsyscall]",
+                "fixture",
+                "ld-linux-x86-64.so.2",
+                "libc.so.6",
+                "libgcc_s.so.1",
+                "neko-pair-qa"
+              ],
+              "no_new_privs": true,
+              "pid": 1,
+              "sha256": "86f85f1765cce3845316e8a0bf68e3a4cef0c91079f395968b4393ed52a4d271",
+              "text_offset": 4096,
+              "text_permissions": "r-xp"
+            },
+            "inherited": [
+              0,
+              1,
+              2
+            ],
+            "kind": "entry",
+            "role": "I"
+          },
+          {
+            "calls": {
+              "ExitProcess": 1,
+              "GetCommandLineW": 1,
+              "GetCurrentDirectoryW": 1,
+              "GetLastError": 4,
+              "GetStdHandle": 1,
+              "OpenEventW": 4,
+              "WriteFile": 1
+            },
+            "exit": 0,
+            "kind": "exit",
+            "role": "I"
+          }
+        ]
+      },
+      {
+        "label": "invocation",
+        "group": "editor",
+        "role": "R",
+        "rows": [
+          {
+            "cwd": "/Workspace",
+            "generation": 1,
+            "image": {
+              "entry_in_file": true,
+              "interfaces": "loopback-only",
+              "modules": [
+                "[vdso]",
+                "[vsyscall]",
+                "fixture",
+                "ld-linux-x86-64.so.2",
+                "libc.so.6",
+                "libgcc_s.so.1",
+                "neko-pair-qa"
+              ],
+              "no_new_privs": true,
+              "pid": 1,
+              "sha256": "86f85f1765cce3845316e8a0bf68e3a4cef0c91079f395968b4393ed52a4d271",
+              "text_offset": 4096,
+              "text_permissions": "r-xp"
+            },
+            "inherited": [
+              0,
+              1,
+              2
+            ],
+            "kind": "entry",
+            "role": "R"
+          },
+          {
+            "calls": {
+              "ExitProcess": 1,
+              "GetCommandLineW": 1,
+              "GetCurrentDirectoryW": 1,
+              "GetStdHandle": 1,
+              "RegCloseKey": 1,
+              "RegOpenKeyExW": 1,
+              "RegQueryValueExW": 1,
+              "WriteFile": 1
+            },
+            "exit": 0,
+            "kind": "exit",
+            "role": "R"
+          }
+        ]
+      },
+      {
+        "label": "invocation",
+        "group": "shared-event",
+        "role": "M",
+        "rows": [
+          {
+            "cwd": "/Workspace",
+            "generation": 1,
+            "image": {
+              "entry_in_file": true,
+              "interfaces": "loopback-only",
+              "modules": [
+                "[vdso]",
+                "[vsyscall]",
+                "fixture",
+                "ld-linux-x86-64.so.2",
+                "libc.so.6",
+                "libgcc_s.so.1",
+                "neko-pair-qa"
+              ],
+              "no_new_privs": true,
+              "pid": 1,
+              "sha256": "b6e3a403a527ec0c890b4a001e161951deebdbdd2a99b0d0413f1231eebef849",
+              "text_offset": 4096,
+              "text_permissions": "r-xp"
+            },
+            "inherited": [
+              0,
+              1,
+              2
+            ],
+            "kind": "entry",
+            "role": "M"
+          },
+          {
+            "calls": {
+              "CloseHandle": 1,
+              "ExitProcess": 1,
+              "GetCommandLineW": 1,
+              "OpenEventW": 1
+            },
+            "exit": 74,
+            "kind": "exit",
+            "role": "M"
+          }
+        ]
+      },
+      {
+        "label": "invocation",
+        "group": "independent",
+        "role": "M",
+        "rows": [
+          {
+            "cwd": "/Workspace",
+            "generation": 1,
+            "image": {
+              "entry_in_file": true,
+              "interfaces": "loopback-only",
+              "modules": [
+                "[vdso]",
+                "[vsyscall]",
+                "fixture",
+                "ld-linux-x86-64.so.2",
+                "libc.so.6",
+                "libgcc_s.so.1",
+                "neko-pair-qa"
+              ],
+              "no_new_privs": true,
+              "pid": 1,
+              "sha256": "b6e3a403a527ec0c890b4a001e161951deebdbdd2a99b0d0413f1231eebef849",
+              "text_offset": 4096,
+              "text_permissions": "r-xp"
+            },
+            "inherited": [
+              0,
+              1,
+              2
+            ],
+            "kind": "entry",
+            "role": "M"
+          },
+          {
+            "calls": {
+              "CloseHandle": 1,
+              "CreateEventW": 1,
+              "ExitProcess": 1,
+              "GetCommandLineW": 1,
+              "GetLastError": 2,
+              "OpenEventW": 1,
+              "RegCloseKey": 1,
+              "RegCreateKeyExW": 1,
+              "RegQueryValueExW": 2,
+              "RegSetValueExW": 1,
+              "SetEvent": 1,
+              "WaitForSingleObject": 2
+            },
+            "exit": 0,
+            "kind": "exit",
+            "role": "M"
+          }
+        ]
+      },
+      {
+        "label": "invocation",
+        "group": "independent",
+        "role": "N",
+        "rows": [
+          {
+            "cwd": "/Workspace",
+            "generation": 1,
+            "image": {
+              "entry_in_file": true,
+              "interfaces": "loopback-only",
+              "modules": [
+                "[vdso]",
+                "[vsyscall]",
+                "fixture",
+                "ld-linux-x86-64.so.2",
+                "libc.so.6",
+                "libgcc_s.so.1",
+                "neko-pair-qa"
+              ],
+              "no_new_privs": true,
+              "pid": 1,
+              "sha256": "b6e3a403a527ec0c890b4a001e161951deebdbdd2a99b0d0413f1231eebef849",
+              "text_offset": 4096,
+              "text_permissions": "r-xp"
+            },
+            "inherited": [
+              0,
+              1,
+              2
+            ],
+            "kind": "entry",
+            "role": "N"
+          },
+          {
+            "calls": {
+              "CloseHandle": 1,
+              "CreateEventW": 1,
+              "ExitProcess": 1,
+              "GetCommandLineW": 1,
+              "GetLastError": 2,
+              "OpenEventW": 1,
+              "RegCloseKey": 1,
+              "RegCreateKeyExW": 1,
+              "RegQueryValueExW": 2,
+              "RegSetValueExW": 1,
+              "SetEvent": 1,
+              "WaitForSingleObject": 2
+            },
+            "exit": 0,
+            "kind": "exit",
+            "role": "N"
+          }
+        ]
+      },
+      {
+        "label": "invocation",
+        "group": "shared-key",
+        "role": "M",
+        "rows": [
+          {
+            "cwd": "/Workspace",
+            "generation": 1,
+            "image": {
+              "entry_in_file": true,
+              "interfaces": "loopback-only",
+              "modules": [
+                "[vdso]",
+                "[vsyscall]",
+                "fixture",
+                "ld-linux-x86-64.so.2",
+                "libc.so.6",
+                "libgcc_s.so.1",
+                "neko-pair-qa"
+              ],
+              "no_new_privs": true,
+              "pid": 1,
+              "sha256": "b6e3a403a527ec0c890b4a001e161951deebdbdd2a99b0d0413f1231eebef849",
+              "text_offset": 4096,
+              "text_permissions": "r-xp"
+            },
+            "inherited": [
+              0,
+              1,
+              2
+            ],
+            "kind": "entry",
+            "role": "M"
+          },
+          {
+            "calls": {
+              "CreateEventW": 1,
+              "ExitProcess": 1,
+              "GetCommandLineW": 1,
+              "GetLastError": 2,
+              "OpenEventW": 1,
+              "RegCreateKeyExW": 1,
+              "RegQueryValueExW": 1,
+              "WaitForSingleObject": 1
+            },
+            "exit": 66,
+            "kind": "exit",
+            "role": "M"
+          }
+        ]
+      },
+      {
+        "label": "separation",
+        "same_names": true,
+        "editor_scale": 125,
+        "gauge_scale": 200,
+        "events_released": true
+      },
+      {
+        "label": "step",
+        "index": 0,
+        "row": {
+          "role": "A",
+          "ready": 125,
+          "events": [
+            [
+              "missing",
+              2
+            ],
+            [
+              "before",
+              0
+            ],
+            [
+              "pending",
+              258
+            ],
+            [
+              "child",
+              37
+            ],
+            [
+              "finished",
+              0
+            ],
+            [
+              "readonly",
+              5
+            ],
+            [
+              "ready",
+              125
+            ]
+          ]
+        }
+      },
+      {
+        "label": "step",
+        "index": 1,
+        "row": {
+          "role": "M",
+          "profile": "shared-event",
+          "exit": 74
+        }
+      },
+      {
+        "label": "step",
+        "index": 2,
+        "row": {
+          "role": "M",
+          "profile": "independent",
+          "exit": 0
+        }
+      },
+      {
+        "label": "step",
+        "index": 3,
+        "row": {
+          "role": "N",
+          "profile": "independent",
+          "exit": 0
+        }
+      },
+      {
+        "label": "step",
+        "index": 4,
+        "row": {
+          "role": "R",
+          "exit": 0,
+          "events": [
+            [
+              "scale",
+              125
+            ]
+          ]
+        }
+      },
+      {
+        "label": "step",
+        "index": 5,
+        "row": {
+          "role": "S",
+          "exit": 0,
+          "events": [
+            [
+              "scale",
+              125
+            ],
+            [
+              "ack",
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "label": "step",
+        "index": 6,
+        "row": {
+          "role": "A",
+          "exit": 0,
+          "events": [
+            [
+              "missing",
+              2
+            ],
+            [
+              "before",
+              0
+            ],
+            [
+              "pending",
+              258
+            ],
+            [
+              "child",
+              37
+            ],
+            [
+              "finished",
+              0
+            ],
+            [
+              "readonly",
+              5
+            ],
+            [
+              "ready",
+              125
+            ],
+            [
+              "wait",
+              0
+            ],
+            [
+              "document",
+              436811746
+            ]
+          ]
+        }
+      },
+      {
+        "label": "step",
+        "index": 7,
+        "row": {
+          "role": "I",
+          "exit": 0,
+          "events": [
+            [
+              "released",
+              4
+            ]
+          ]
+        }
+      },
+      {
+        "label": "step",
+        "index": 8,
+        "row": {
+          "role": "M",
+          "profile": "shared-key",
+          "exit": 66
+        }
+      },
+      {
+        "label": "step",
+        "index": 9,
+        "row": {
+          "role": "R",
+          "exit": 0,
+          "events": [
+            [
+              "scale",
+              125
+            ]
+          ]
+        }
+      },
+      {
+        "label": "finish",
+        "stage": "collisions",
+        "unchanged": true,
+        "media": true
+      }
+    ]
+  },
+  "native_without_wine": true,
+  "restored": true,
+  "wine_packages": {},
+  "workers": {
+    "1": {
+      "bytes": 672688,
+      "sha256": "77b70e6f84ad246045ff9aed984bb8b8e26f5968cb88f4301c24232d1f0e6a63"
+    },
+    "2": {
+      "bytes": 684976,
+      "sha256": "45fa214533a2369f31c7bc7fa3d3a436c4632f0f197fc695aefe2facfd427394"
+    }
+  }
+}

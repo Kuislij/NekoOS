@@ -77,9 +77,13 @@ def prepare(root, base, *, collisions=False):
         numbers = report.check_reference(reference)
         fixture, samples = pair.fixture(base, root)
         expected = 'pair-windows-2026-12-29.json'
-    require(fixture == reference['fixture']
-            and reference == report.read(root / 'docs/validation' / expected),
-            'Expected the original programs from the recorded Windows session')
+    # A new Windows measurement generates two fresh document contents.
+    # Derive the observations from those numbers, never from the log.
+    recorded = report.read(root / 'docs/validation' / expected)
+    steps = (col if collisions else pair).expected(numbers)
+    report.same(reference, dict(recorded, documents=numbers, steps=steps),
+                'Expected the same Windows environment, programs and observations')
+    report.same(fixture, recorded['fixture'], 'Expected the reviewed fixture')
     return samples, numbers
 
 
