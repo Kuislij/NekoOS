@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "scope": "offline-qa",
+  "terms": "Тестовый компонент NekoOS для локальной проверки на одноразовом диске. Файлы останутся только на стенде.",
+  "fixture": {
+    "schema": 1,
+    "suite": "neko-components-1",
+    "compiler": "19.44.35228.0",
+    "sdk": "10.0.26100.0",
+    "roslyn": "4.1400.26.36408",
+    "core": "8.0.34",
+    "sources": {
+      "count.c": "e6154981e9f47340e45c8135f90330e6ce0845c84268bfc9749df39da110c89e",
+      "editor.c": "48fd034492cb727d8f6439de17d3393e2820b066594d2955d462c9863832a4a3",
+      "start.c": "0bb595b5ba22ca2711683ca9c46516a3af82e38039244e0fef4134e302ca5580",
+      "Counter.cs": "095be935d888d0268a51f8872c327a7a3803e6832a1442407730e61a1f98ea0a",
+      "Classic.exe.config": "60438c2442e09b949d94e934fa3bc9a7b4adb3768f4d28d7fe6dab17ce0bd2e6",
+      "Modern.runtimeconfig.json": "4369cee75d40e8257b2be4dd1da2e854ca8b42a35f3bb34d4ee6aaecfbf6924a",
+      "extra.manifest": "279f0a4e2ac43f7cf47ff71b9345ab5b15b8c50844cabc183eaf19085988df91"
+    },
+    "outputs": {
+      "x86/Start.exe": "be702ee4e9506de1deef6a15b042edeb5623d7865011240c9b0da962a396e640",
+      "x86/Start.exe.manifest": "279f0a4e2ac43f7cf47ff71b9345ab5b15b8c50844cabc183eaf19085988df91",
+      "x86/Editor.exe": "5b694fb87366bbc7cdfe12dd118d7083932f2dd6f527ef375beb4e451d127df5",
+      "x86/Shared.exe": "65dd26402054174e0c2f9af82f5123bc0663ca1e71c00f5dbbf065b8d1aefa53",
+      "x86/v1/NoteMath.dll": "9aa23f466f3c23d1e7931c08d7c723db5c7b8df5f06a7b4601cd4e7cd3f4b775",
+      "x86/v2/NoteMath.dll": "caee6ee57a021967606a81c881bc9d23a9e7b13a5101bd2af4cee164a52f91c3",
+      "x64/Start.exe": "a49a12abfa778d866918923787134e9cb83fa75135d83fdbded6a1b7c55f06d4",
+      "x64/Start.exe.manifest": "279f0a4e2ac43f7cf47ff71b9345ab5b15b8c50844cabc183eaf19085988df91",
+      "x64/Editor.exe": "d7e1b70f6502522bb943f76fad59f9bb28dda338e3d78ef78f41dcc9b100f91e",
+      "x64/Shared.exe": "544ddd950a8170644a11e47ca2848f76b6c2dc4108f1f52307627a87eb5f3419",
+      "x64/v1/NoteMath.dll": "7fa98eb9b3d13d03091a863b18719200667a340107bc262a9314872fc8905ae8",
+      "x64/v2/NoteMath.dll": "af139cd7e36bfff4b4d677dc4cf08f619e20c00ee14d38e972eca923aca9b975",
+      "managed/Classic.exe": "d4744863472239b167c7fa149a5e95af0035854058e440861e26b94005011fcf",
+      "managed/Classic.exe.config": "60438c2442e09b949d94e934fa3bc9a7b4adb3768f4d28d7fe6dab17ce0bd2e6",
+      "managed/Modern.dll": "bdc3fca122b9442ee7db4891d2bf33d29a5bd533a94f675148be8b5f9aae5bf5",
+      "managed/Modern.runtimeconfig.json": "4369cee75d40e8257b2be4dd1da2e854ca8b42a35f3bb34d4ee6aaecfbf6924a"
+    }
+  },
+  "library": "NoteMath.dll",
+  "bytes": {
+    "x86": 85504,
+    "x64": 103936
+  }
+}
