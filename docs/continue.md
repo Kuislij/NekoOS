@@ -116,8 +116,10 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 функциональный результат с той же серией. [Имена файлов](performance.md#временной-ряд-по-видам-файлов)
 зависят от сценария. Сохраните оба файла до повтора.
 В [№81](validation-catalog-2026-12-29.md) проверены закрепление,
-управляемая установка и возврат. Проверьте смену источника через
-`peak test-flatpak --timeline sources`. Для [№37](live-iso.md) нужны четыре загрузки с
+управляемая установка, возврат, смена источника и обновление без смены
+версии. Для повтора используйте `peak test-flatpak --timeline sources`.
+Смотрите на `NEKO_FLATPAK_PASSED_STEP` и итог `NEKO_MANAGED_FLATPAK_PASSED`.
+Для [№37](live-iso.md) нужны четыре загрузки с
 `--disks`. Рабочие версии перенесены в main, архивные ветки WIP сохранены.
 
 Для оригинальных EXE сверяйте [порядок вызовов](windows-trace.md),
@@ -179,8 +181,12 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 реестры. Повтор на копиях — `bash os arch test-windows --providers --kit build/components-03 --timeout 1500`.
 Сравните с [отчётом](validation/providers-guest-2026-12-29.json) через
 `python3 -IB tools/windows_components_report.py`. WinForms пока не проверены.
-В [№88](windows-preview.md) проверяйте выбор EXE и MSI по отдельности
-и изменение пользовательского выбора до отключения компонента.
+В [№88](windows-preview.md) на копии прошли установка, пять запусков,
+смена обработчиков и удаление. Повторите `bash os arch test-windows-preview`
+с `--package build/windows-preview-01` и по очереди `--games build/lantern-01`
+и `--local build/local-01`. Между прогонами сохраните предыдущий отчёт.
+Проверяйте повторное включение, отказ удаления занятой программы, потерю
+места и отдельное обновление на копии. Личные диски не подключайте.
 В [№85](windows-documents.md) прошли три загрузки с двумя редакторами,
 конфликт, сохранение копии и возврат старого Wine со свежим файлом.
 См. `bash os arch test-windows --documents --kit build/documents-01`.
