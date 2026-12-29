@@ -1,0 +1,425 @@
+"""Install the signed opt-in Windows component on a disposable disk through Xfce.
+
+Only the reference image and approved local inputs are opened. The two
+read-only devices deliver the test centre and package media separately.
+"""
+import argparse
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import arch_center_test as center
+import arch_vm as vm
+import arch_windows_kit as kit
+import arch_windows_lantern as game
+import windows_preview_bundle as bundle
+from windows_desktop_build import require, encode
+
+ROOT = vm.ROOT
+HELPERS = {'integration.py': 'tools/arch_integration_guest.py', 'exercise.py': 'tools/arch_packages_guest.py',
+           'archive.py': 'tools/arch_archive_guest.py', 'play.py': 'tools/arch_preview_guest.py'}
+HARNESS = ('tools/arch_windows_preview.py', 'tools/arch_center_test.py', 'tools/arch_vm.py',
+           'tools/arch_windows_lantern.py', *HELPERS.values())
+CAPTURES = {'play': ('review', 'play-portable', 'wizard'), 'resume': ('menu', 'play-menu'), 'after-removal': ()}
+
+# All public credentials and input simulation below belong only to the
+# throwaway development VM. No part of this harness goes into the package.
+MOUNT = r'''
+test "$(id -u)" = 1000
+test "$(ls -1 /sys/class/net)" = lo
+test "$(cat /sys/block/vdb/ro)" = 1
+test "$(cat /sys/block/vdc/ro)" = 1
+test ! -e /usr/local/lib/nekoos/apps/windows-control
+test ! -e /usr/local/lib/nekoos/windows/neko
+test ! -e /usr/bin/wine
+test ! -e /usr/local/share/nekoos/windows-qa
+test ! -e /usr/local/share/nekoos/windows-preview
+test ! -e /var/cache/nekoos/windows-preview
+test ! -e /usr/local/bin/neko-windows-open
+printf 'neko\n' | sudo -S -p '' mkdir -m 755 /mnt/center /mnt/packages
+sudo -n mount -t ext4 -o ro,nosuid,nodev,noexec,noload /dev/vdb /mnt/center
+sudo -n mount -t ext4 -o ro,nosuid,nodev,noexec,noload /dev/vdc /mnt/packages
+cd /mnt/center
+echo '@ANCHOR@  checksums' | sha256sum -c -
+sha256sum -c checksums
+cd /mnt/packages
+echo '@PACKAGE@  checksums' | sha256sum -c -
+sha256sum -c checksums
+cd "$HOME"
+export LC_ALL=C
+pacman -Q | sha256sum | grep -Fx '@BASE@  -'
+sudo -n sha256sum /etc/pacman.d/gnupg/pubring.gpg > "$HOME/.preview-system-ring"
+sudo -n install -d -m 0755 /usr/local/share/nekoos/windows-preview /var/cache/nekoos/windows-preview
+cd /mnt/center
+dir=/usr/local/lib/nekoos/apps
+sudo -n install -m 0755 windows-control windows-defaults neko-apps-gtk "$dir/"
+sudo -n install -m 0644 panel.py "$dir/windows-panel.py"
+sudo -n install -m 0644 org.nekoos.windows.policy /usr/share/polkit-1/actions/
+sudo -n install -m 0644 release.tsv release.tsv.sig authority.gpg /usr/local/share/nekoos/windows-preview/
+sudo -n install -m 0644 /mnt/packages/*.pkg.tar.zst* /var/cache/nekoos/windows-preview/
+cd "$HOME"
+pkaction --action-id org.nekoos.windows.enable --verbose | grep -F 'auth_admin'
+pkaction --action-id org.nekoos.windows.disable --verbose | grep -F 'auth_admin'
+'''
+
+ENV = center.UI + r'''
+dir=/usr/local/lib/nekoos/apps
+bin="$dir/windows-control"
+defs="$dir/windows-defaults"
+media=/var/cache/nekoos/windows-preview
+anchor=/usr/local/share/nekoos/windows-preview
+entry=/usr/local/share/applications/org.nekoos.Windows.desktop
+plan="$XDG_RUNTIME_DIR/preview-status"
+panel='Программы Windows'
+dialog='Подтверждение изменения'
+state() {
+    "$bin" status | tee "$plan"
+    grep -Fxq "state=$1" "$plan"
+    grep -Fxq "bytes=@TOTAL@" "$plan"
+    grep -Fxq "installed=@SIZE@" "$plan"
+    grep -Fxq "release=@ROOT@" "$plan"
+    token=$(sed -n 's/^ticket=//p' "$plan")
+    test "$(printf '%s' "$token" | wc -c)" = 64
+}
+wait_panel() {
+    local expected="$panel — $1" attempts=0
+    until wmctrl -l | grep -Fq "$expected"; do
+        if wmctrl -l | grep -Fq "$panel — ошибка проверки"; then wmctrl -lx; return 1; fi
+        attempts=$((attempts + 1))
+        if ((attempts > 6)) && wmctrl -l | grep -Fq "$panel — " && ! wmctrl -l | grep -Fq "$panel — проверка"; then
+            wmctrl -lx; tail -25 /var/log/pacman.log; return 1
+        fi
+        if ((attempts > 250)); then wmctrl -lx; tail -25 /var/log/pacman.log; return 1; fi
+        sleep 1
+    done
+    focus_title "$expected"
+}
+open_panel() {
+    key alt+F2
+    focus_class Xfce4-appfinder
+    key ctrl+a
+    xdotool type --delay 85 'neko-apps'
+    key Return
+    focus_class Neko-apps-gtk
+    key ctrl+4
+    wait_panel "$1"
+}
+close_panel() {
+    key Escape
+    focus_class Neko-apps-gtk
+    key alt+F4
+}
+check_ring() {
+    printf 'neko\n' | sudo -S -p '' sha256sum -c "$HOME/.preview-system-ring"
+    test -z "$(find /run -maxdepth 1 -name 'neko-win-*' -print)"
+}
+unchanged() {
+    test ! -e /usr/bin/wine
+    test ! -e "$entry"
+    test ! -e /usr/local/bin/neko-windows-open
+    test ! -e /var/lib/pacman/db.lck
+    LC_ALL=C pacman -Q | sha256sum | grep -Fx '@BASE@  -'
+}
+'''
+
+DENIALS = r'''
+state disabled
+test ! -e /var/lib/nekoos-windows-preview.receipt
+# Exercise the exact privileged entry point with invalid plans and damaged
+# staging media. Do not edit the installed OS or skip signature validation.
+printf 'neko\n' | sudo -S -p '' true
+if sudo -n "$bin" enable "$(printf '%064d' 0)"; then exit 1; fi
+if sudo -n "$bin" disable "$token"; then exit 1; fi
+if sudo -n "$bin" enable "$token" /tmp; then exit 1; fi
+if sudo -n flock -x /run/nekoos-apps.lock "$bin" enable "$token"; then exit 1; fi
+unchanged
+sudo -n install -m 0644 /dev/null "$anchor/release.tsv.sig"
+if "$bin" status; then exit 1; fi
+sudo -n install -m 0644 /mnt/center/release.tsv.sig "$anchor/"
+state disabled
+name='@APP@'
+sudo -n install -m 0644 "$anchor/release.tsv.sig" "$media/$name.sig"
+if sudo -n "$bin" enable "$token"; then exit 1; fi
+unchanged
+sudo -n install -m 0644 "/mnt/packages/$name.sig" "$media/"
+sudo -n truncate -s 1024 "$media/$name"
+if sudo -n "$bin" enable "$token"; then exit 1; fi
+unchanged
+sudo -n install -m 0644 "/mnt/packages/$name" "$media/"
+test ! -e /var/lib/nekoos-windows-preview.receipt
+check_ring
+'''
+
+CANCEL = r'''
+state disabled
+"$defs" status > "$HOME/.preview-initial"
+grep -Fxq application/x-msi=false "$HOME/.preview-initial"
+grep -Fxq application/vnd.microsoft.portable-executable=false "$HOME/.preview-initial"
+open_panel отключено
+key ctrl+i
+focus_title "$dialog"
+key Escape
+wait_panel отключено
+key ctrl+i
+focus_title "$dialog"
+key Tab space
+polkit_dialog
+key Escape
+wait_panel отключено
+unchanged
+check_ring
+'''
+
+CONFIRM = r'''
+state disabled
+focus_title "$panel — отключено"
+key ctrl+i
+focus_title "$dialog"
+'''
+
+INSTALL = r'''
+focus_title "$dialog"
+key Tab space
+authorize_qa
+wait_panel включено
+state enabled
+test -x /usr/local/bin/neko-windows-open
+test -x /usr/local/lib/nekoos/windows/neko
+test ! -e /usr/local/bin/neko
+test -x /usr/bin/wine
+test -x /usr/bin/Xephyr
+test ! -e /usr/local/share/nekoos/windows-qa
+test -f "$entry"
+if grep -q '^MimeType=' "$entry"; then exit 1; fi
+pacman -Qk neko-windows wine xorg-server-xephyr
+cmp "$defs" /usr/local/lib/nekoos/windows/neko-windows-defaults
+"$defs" status | cmp "$HOME/.preview-initial" -
+check_ring
+'''
+
+ASSOCIATE = r'''
+focus_title "$panel — включено"
+key ctrl+e
+wait_panel включено
+"$defs" status > "$plan"
+grep -Fxq application/vnd.microsoft.portable-executable=true "$plan"
+grep -Fxq application/x-msi=false "$plan"
+key ctrl+m
+wait_panel включено
+test "$("$defs" status | grep -c '=true$')" = 3
+close_panel
+state enabled
+printf 'neko\n' | sudo -S -p '' true
+if sudo -n flock -s /usr/local/share/nekoos/windows/local-enabled "$bin" disable "$token"; then exit 1; fi
+state enabled
+check_ring
+'''
+
+REOPEN = r'''
+test "$(ls -1 /sys/class/net)" = lo
+test ! -e /dev/vdb
+test ! -e /dev/vdc
+state enabled
+test "$("$defs" status | grep -c '=true$')" = 3
+check_ring
+open_panel включено
+'''
+
+REMOVE = r'''
+focus_title "$panel — включено"
+key ctrl+d
+focus_title "$dialog"
+key Tab space
+authorize_qa
+wait_panel отключено
+state disabled
+unchanged
+test ! -e /var/lib/nekoos-windows-preview.receipt
+test "$("$defs" status | grep -c '=false$')" = 3
+check_ring
+close_panel
+'''
+
+
+def media(work, stage, name, size):
+    container = work / name
+    container.mkdir()
+    return kit.pack(container, stage / name, size=size)
+
+
+def sources(root):
+    return {path: vm.sha256_file(root / path) for path in HARNESS}
+
+
+def common(details):
+    rows = details['packages']
+    return (ENV.replace('@TOTAL@', str(sum(row['bytes'] for row in rows.values())))
+            .replace('@SIZE@', str(sum(row['installed'] for row in rows.values())))
+            .replace('@ROOT@', details['trust']['release.tsv']).replace('@BASE@', bundle.BASE))
+
+
+def play(guest, stage, previews, data):
+    prelude = ''
+    if stage == 'play':
+        prelude = r'''
+mkdir -m 0700 "$HOME/.preview-check"
+cp /mnt/center/observe/*.py /mnt/center/lantern/reference.json "$HOME/.preview-check/"
+'''
+    marker = 'NEKO_PREVIEW_PLAY_' + stage + ' '
+    done = 'NEKO_PREVIEW_DONE_' + stage
+    command = 'set -euo pipefail\n' + vm.GUEST_HELPERS + '\ndesktop_environment\n' + prelude + (
+        f'python3 -IBu "$HOME/.preview-check/play.py" {stage}\n' + vm.marker_command(done))
+    guest.send('bash -c ' + shlex.quote(command) + ' || ' + vm.marker_command('ARCH_GUEST_FAILED'))
+    for label in CAPTURES[stage]:
+        guest.wait('NEKO_PREVIEW_SHOT ' + label)
+        path = previews / f'arch-windows-preview-{label}.png'
+        guest.qmp.screenshot(path)
+        data['captures'][label] = vm.sha256_file(path)
+        print('NEKO_PREVIEW_SHOT', label, flush=True)
+    guest.wait(done)
+    items = [vm.parse_json(line[len(marker):], 'Windows game progress') for line in guest.content().splitlines()
+             if line.startswith(marker)]
+    require(len(items) == 1, 'Expected one progress report per session')
+    data.setdefault('games', {})[stage] = items[0]
+    data['checks'].append(stage)
+
+
+def verify_games(data):
+    play, resume, removed = (data['games'][name] for name in CAPTURES)
+    require(removed == dict(resume, events=[]) and play['document'] == resume['document'] == kit.digest(b'Outside\n')
+            and play['shortcut'] == resume['shortcut'] and vm.valid_digest(play['shortcut']),
+            'Changed shortcut, document or save after removal')
+    require(len(play['events']) == 2 and len(resume['events']) == 3, 'Incomplete launch sequence')
+    profiles = {}
+    fixtures = [('portable', 'x86', '1.0', '1.2'), ('installed', 'x64', '1.0', '1.2'),
+                ('folder', 'x64', '1.2', '2.3'), ('menu', 'x64', '2.3', '2.2'),
+                ('portable-resumed', 'x86', '1.2', '2.3')]
+    for item, (case, arch, start, end) in zip(play['events'] + resume['events'], fixtures):
+        profile = profiles.setdefault(arch, item['profile'])
+        save = f'Lantern 1.0\n{game.SEASONS[arch]}\n{end.replace(".", " ")}\n'.encode()
+        require(vm.valid_digest(profile) and item == dict(case=case, arch=arch, profile=profile,
+                binary=data['reference']['fixture']['binaries'][arch]['Game.exe'], before=start, after=end,
+                save=kit.digest(save), private_session=True, active_lock=True), 'Different launch, boundary or save')
+    require(profiles['x86'] != profiles['x64']
+            and play['saves'] == sorted(e['save'] for e in play['events'])
+            and resume['saves'] == sorted(e['save'] for e in resume['events'][1:]),
+            'Installed and portable progress not independently preserved')
+
+
+def run(folder, timeout, games=None):
+    root = ROOT
+    images, hashes, mode = vm.verify_images(root)
+    require(mode == 'grub' and hashes['packages.lock'] == bundle.BASE, 'Need the original desktop image')
+    logs = vm.safe_directory(root / 'build/logs', create=True)
+    previews = vm.safe_directory(root / 'out/previews', create=True)
+    summary = logs / 'arch-windows-preview-summary.json'
+    data = dict(schema=1, suite='windows-preview', inputs=sources(root), images=hashes, result='incomplete',
+                offline=True, acceleration=vm.acceleration()[1], boots=[], checks=[], captures={})
+
+    def save():
+        with vm.open_guarded_log(summary) as log:
+            log.write(encode(data))
+
+    save()
+    with tempfile.TemporaryDirectory(prefix='wp-', dir=root / 'build') as temp:
+        work = Path(temp)
+        stage = work / 'stage'
+        stage.mkdir(mode=0o700)
+        details = bundle.stage(root, folder, stage)
+        data['component'] = details
+        if games:
+            data['reference'] = game.prepare(games, stage / 'trust', root)
+            observe = stage / 'trust/observe'
+            observe.mkdir()
+            for name, source in HELPERS.items():
+                shutil.copyfile(root / source, observe / name)
+                require(vm.sha256_file(observe / name) == data['inputs'][source], 'Observer changed')
+        anchor, key = media(work, stage, 'trust', '24M')
+        payload, digest = media(work, stage, 'packages', '112M')
+        data['media'] = dict(anchor=key, packages=digest)
+        env = common(details)
+        save()
+        disk = work / 'system.qcow2'
+        vm.create_qcow(disk, images / 'system-template.img')
+        for label in ('bios', 'uefi'):
+            print('NEKO_PREVIEW_BOOT', label, flush=True)
+            socket = work / f'{label}.sock'
+            firmware = vm.uefi_firmware(work) if label == 'uefi' else None
+            cmd = vm.qemu_command(disk, mode, headless=True, qmp_path=socket,
+                                  firmware=firmware, offline=True, no_reboot=True)
+            if label == 'bios':
+                for image in (anchor, payload):
+                    cmd.extend(['-drive', f'file={str(image).replace(",", ",,")},format=raw,if=virtio,readonly=on'])
+            with vm.Guest(cmd, logs / f'arch-windows-preview-{label}.log', timeout=timeout) as guest:
+                guest.wait_for_shell()
+                guest.qmp = vm.QMP(socket)
+
+                def step(name, script, *, shot=False):
+                    print('NEKO_PREVIEW_STEP', name, flush=True)
+                    guest.check(script, 'NEKO_PREVIEW_CHECK_' + name.upper())
+                    if shot:
+                        item = previews / f'arch-windows-preview-{name}.png'
+                        guest.qmp.screenshot(item)
+                        data['captures'][name] = vm.sha256_file(item)
+                    data['checks'].append(name)
+                    save()
+
+                try:
+                    step('desktop-' + label, vm.DESKTOP_CHECK)
+                    if label == 'bios':
+                        step('media', MOUNT.replace('@ANCHOR@', key).replace('@PACKAGE@', digest)
+                             .replace('@BASE@', bundle.BASE))
+                        step('denials', env + DENIALS.replace('@APP@', bundle.build.PKG))
+                        step('cancel', env + CANCEL, shot=True)
+                        step('confirm', env + CONFIRM, shot=True)
+                        step('install', env + INSTALL, shot=True)
+                        step('associate', env + ASSOCIATE)
+                        if games:
+                            play(guest, 'play', previews, data)
+                            save()
+                    else:
+                        step('reopen', env + REOPEN, shot=True)
+                        if games:
+                            step('close', env + 'close_panel')
+                            play(guest, 'resume', previews, data)
+                            step('centre', env + 'open_panel включено')
+                        step('remove', env + REMOVE)
+                        if games:
+                            play(guest, 'after-removal', previews, data)
+                            verify_games(data)
+                    guest.poweroff()
+                except Exception:
+                    if guest.process.poll() is None:
+                        guest.qmp.screenshot(previews / 'arch-windows-preview-failure.png')
+                    raise
+                data['boots'].append(label)
+                save()
+    require(sources(root) == data['inputs'] and vm.verify_images(root)[1] == hashes, 'Changed test inputs')
+    data['result'] = 'passed'
+    save()
+    print('NEKO_WINDOWS_PREVIEW_PASSED', flush=True)
+
+
+def main(argv=None):
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('--package', required=True, type=Path, help='reviewed build directory on the Linux filesystem')
+    cli.add_argument('--games', type=Path, help='directory of the original Lantern test kit and reference results')
+    cli.add_argument('--timeout', type=int, default=900)
+    args = cli.parse_args(argv)
+    try:
+        require(os.geteuid() and 120 <= args.timeout <= 3600, 'Use an ordinary Linux user and 120–3600 seconds')
+        folder = args.package.absolute()
+        require(folder.resolve() == folder and not str(folder).startswith('/mnt/'), 'Use a local Linux build')
+        run(folder, args.timeout, args.games)
+        return 0
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        print('NEKO_WINDOWS_PREVIEW_FAILED:', error, file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
