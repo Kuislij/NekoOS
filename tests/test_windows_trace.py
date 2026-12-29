@@ -39,6 +39,24 @@ class Compare(unittest.TestCase):
         self.assertEqual(self.step('delete.held_bytes')[1:], [1, 0])
         self.assertEqual(self.step('delete.path_bytes')[1:], [2, 0])
 
+    def test_offline_guest_reports_reproduce_all_three_comparisons(self):
+        def path(mode):
+            return REPORT.with_name(f'trace-{mode}-2026-12-29.json')
+
+        summary = trace.read(path('summary'))
+        self.assertEqual((summary['suite'], summary['network'], summary['result']),
+                         (trace.SUITE, 'none', 'match'))
+        names = ('windows', 'wine', 'neko')
+        self.assertEqual(summary['reports'], {k: trace.sha(path(k).read_bytes()) for k in names})
+        ref, stock, integrated = (trace.read(path(k)) for k in names)
+        self.assertEqual([x['environment'] for x in (ref, stock, integrated)],
+                         ['windows-host', 'wine', 'neko'])
+        replay = dict(wine=trace.compare(ref, stock), neko=trace.compare(ref, integrated),
+                      neko_vs_wine=trace.compare(stock, integrated))
+        self.assertEqual(summary['comparison'], replay)
+        for result in replay.values():
+            self.assertEqual(result, dict(status='match', events=936, runs=12))
+
     def test_first_error_is_visible_even_with_equal_bytes_and_later_failures(self):
         self.step('read.replace')[2] = 5
         self.step('sync.priority')[1] = 1
