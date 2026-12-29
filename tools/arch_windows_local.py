@@ -145,6 +145,12 @@ def check(stage, info):
     return script
 
 
+def msi_observations(content, stage):
+    observed = [line for line in content.splitlines() if line.startswith('NEKO_LOCAL_MSI ')]
+    expected = ['NEKO_LOCAL_MSI private wizard', 'NEKO_LOCAL_MSI private direct'] if stage == 'install' else []
+    require(observed == expected, 'Unexpected or missing MSI process observations')
+
+
 def collect(guest, stage, previews):
     require(stage in SHOTS, 'Invalid local test stage')
     script = 'set -euo pipefail\n' + vm.GUEST_HELPERS + '\ndesktop_environment\n' + (
@@ -157,6 +163,7 @@ def collect(guest, stage, previews):
         captured.append(label)
         print('NEKO_LOCAL_STEP', label, flush=True)
     guest.wait('NEKO_LOCAL_DONE_' + stage)
+    msi_observations(guest.content(), stage)
     marker = 'NEKO_LOCAL_EVENT_' + stage + ' '
     events = [vm.parse_json(line[len(marker):], 'Local application event') for line in guest.content().splitlines()
               if line.startswith(marker)]

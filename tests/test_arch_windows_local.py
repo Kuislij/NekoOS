@@ -13,6 +13,18 @@ import arch_windows_local as local
 
 
 class LocalFiles(unittest.TestCase):
+    def test_require_the_two_private_msi_processes_before_reboot(self):
+        wizard = 'NEKO_LOCAL_MSI private wizard'
+        direct = 'NEKO_LOCAL_MSI private direct'
+        local.msi_observations(wizard + '\n' + direct, 'install')
+        local.msi_observations('', 'reopen')
+        for log in ('', wizard, direct, wizard + '\n' + wizard, direct + '\n' + wizard,
+                    wizard.replace('private', 'unknown') + '\n' + direct):
+            with self.subTest(log=log), self.assertRaises(RuntimeError):
+                local.msi_observations(log, 'install')
+        with self.assertRaises(RuntimeError):
+            local.msi_observations(direct, 'reopen')
+
     def test_exclusive_qa_medium(self):
         for other in ('profiles', 'desktop', 'games', 'access', 'window_access',
                       'history', 'rebuild', 'installers', 'integration', 'review'):

@@ -1,4 +1,5 @@
 """Ordinary Xfce input inside the disposable offline test VM only."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -6,6 +7,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import threading
 import time
 
 TOOLS = Path('/usr/local/share/nekoos/windows-qa')
@@ -179,6 +181,7 @@ def running(file, arch, *, wizard=False):
     require(all(g == groups[0] for g in groups), 'Process left the shared private session')
     if wizard:
         require(not list((work.parent / 'Install').iterdir()), 'Installer wrote before the wizard completed')
+        return groups[0]
     else:
         require(sum(b'--page' in (p / 'cmdline').read_bytes() for p in procs) == 1,
                 'Editor child missing')
@@ -342,22 +345,55 @@ def preparation():
     passed('same_name', 'different_arch')
 
 
-def wait_msi():
-    deadline = time.monotonic() + 120
-    while time.monotonic() < deadline:
-        for proc in process_list('msiexec.exe'):
-            try:
-                line = (proc / 'cmdline').read_bytes().lower()
-                if b'notebook.msi' in line:
-                    separation(proc)
-                    print('NEKO_LOCAL_MSI', 'private', flush=True)
-                    return
-            except FileNotFoundError:
-                continue
-        if visible('NekoOS') or visible('Программа установлена'):
-            break
-        time.sleep(.045)
-    raise RuntimeError('No verified MSI process inside the isolated session')
+def observe_msi(start, package, wizard=None):
+    """Observe the child while Xfce handles the keypress, even for a short MSI."""
+    digest_before = digest(package)
+    watching, stop = threading.Event(), threading.Event()
+    counts = dict(arguments=0, image=0, package=0)
+
+    def observe():
+        watching.set()
+        while not stop.is_set():
+            for proc in Path('/proc').iterdir():
+                if not proc.name.isdigit():
+                    continue
+                try:
+                    command = (proc / 'cmdline').read_bytes().lower()
+                    if b'notebook.msi' not in command:
+                        continue
+                    counts['arguments'] += 1
+                    if not any(row.lower().endswith('/msiexec.exe')
+                               for row in (proc / 'maps').read_text(errors='replace').splitlines()):
+                        continue
+                    counts['image'] += 1
+                    active = proc / 'root/work/Notebook.msi'
+                    if not os.path.samefile(active, BASE / 'stage/work/Notebook.msi'):
+                        continue
+                    counts['package'] += 1
+                    require(digest(active) == digest_before and not os.path.samefile(active, package),
+                            'Wrong MSI or access to original installer')
+                    group = separation(proc)
+                    require(wizard is None or group == wizard, 'MSI left the wizard session')
+                    print('NEKO_LOCAL_MSI private', 'wizard' if wizard else 'direct', flush=True)
+                    return True
+                except (FileNotFoundError, ProcessLookupError, PermissionError):
+                    continue
+            stop.wait(.01)
+        return False
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        result = pool.submit(observe)
+        try:
+            require(watching.wait(5), 'MSI observer unavailable')
+            start()
+            deadline = time.monotonic() + 120
+            while not result.done() and time.monotonic() < deadline:
+                if visible('NekoOS') or visible('Программа установлена'):
+                    break
+                time.sleep(.12)
+        finally:
+            stop.set()
+        require(result.result(timeout=5), f'No verified MSI process inside the isolated session {counts}')
 
 
 def install(file, destination, arch, action):
@@ -376,10 +412,12 @@ def install(file, destination, arch, action):
     focus(WIZARD)
     if action == 'install' and not is_msi:
         shot('install')
-    accept(WIZARD)
-    if not is_msi:
+    if is_msi:
+        observe_msi(lambda: accept(WIZARD), file)
+    else:
+        accept(WIZARD)
         nested('Leaf Setup ' + arch)
-        running(file, arch, wizard=True)
+        group = running(file, arch, wizard=True)
         if action == 'cancel':
             key('Escape')
             idle()
@@ -390,15 +428,16 @@ def install(file, destination, arch, action):
             return
         if action == 'install':
             shot('wizard')
-        x('key', '--clearmodifiers', 'Left', 'Return')
+            observe_msi(lambda: x('key', '--clearmodifiers', 'Left', 'Return'),
+                        file.with_name('Notebook.msi'), group)
         if action == 'missing':
+            x('key', '--clearmodifiers', 'Left', 'Return')
             refused('missing_package')
             require(not destination.exists() and not list(MENU.glob('neko-local-*.desktop')),
                     'Failed wizard published an application')
             passed('missing_package')
             close(file.parent)
             return
-    wait_msi()
     focus('Программа установлена', 155)
     if not is_msi:
         shot('installed')
