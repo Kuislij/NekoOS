@@ -169,7 +169,22 @@ focus_title "$dialog"
 APPROVE = r'''
 focus_title "$dialog"
 key Tab space
+# The agent advertises its toplevel before the password entry accepts
+# input on the first request after a boot. Check the same active agent
+# again after mapping, including while a game has a nested X server.
+polkit_dialog
+agent=$(xdotool getactivewindow)
+sleep 1
+test "$(xdotool getactivewindow)" = "$agent"
 authorize_qa
+for attempt in {1..35}; do
+    test "$(xdotool getactivewindow)" = "$agent" || break
+    sleep 1
+done
+if test "$(xdotool getactivewindow)" = "$agent"; then
+    printf 'NEKO_UPGRADE_AUTH_NOT_CONFIRMED\n' >&2
+    exit 1
+fi
 '''
 
 FINISHED = r'''
