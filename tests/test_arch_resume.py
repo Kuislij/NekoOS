@@ -31,7 +31,7 @@ set -euo pipefail
 source "$LIBRARY"
 mkdir cache work
 df() { printf 'Avail\n%s\n' "$((536870912+SIZE))"; }
-pacman() { printf 'demo demo-1-x86_64.pkg.tar.zst %s core cHJvb2Y=\n' "$SHA"; }
+pacman() { printf 'demo demo-1-x86_64.pkg.tar.zst %s core %s cHJvb2Y=\n' "$SHA" "$SIZE"; }
 pacman-key() {
     [[ $1 == --verify && $(cat "$2") == proof ]]
     printf 'checked\n' >> keys

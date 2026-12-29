@@ -9,13 +9,25 @@ neko_package_error() {
 neko_fetch_file() {
     local snapshot=$1 repo=$2 name=$3 filename=$4 output=$5 limit=$6 pin=${7:-}
     local route url status result reason base bytes expected offset=0
+    local size=${8:-0} speed fallback=0 deadline=600
     local -a resume=()
     # output is new and private to this operation. Never resume from the
     # package cache, another invocation, an unpinned input or a signature.
     [[ ! -e "$output" && ! -L "$output" ]] || neko_package_error unsafe_cache "$name"
     [[ -z "$pin" || ( "$pin" =~ ^[0-9a-f]{64}$ && "$filename" != *.sig ) ]] ||
         neko_package_error invalid_plan "$name"
-    for route in primary secondary packages; do
+    [[ "$size" =~ ^(0|[1-9][0-9]{0,11})$ ]] || neko_package_error invalid_plan "$name"
+    for route in primary secondary packages last; do
+        speed=1024
+        # A sustained rate below size/deadline cannot finish this package
+        # on time. Try the other routes early. Keep the original policy as
+        # a last resort if the primary is the only one with a working body.
+        if [[ "$route" == last ]]; then
+            (( fallback )) || break
+            route=primary
+        elif [[ "$route" == primary && -n "$pin" ]] && (( size >= 16 * 1024 * 1024 )); then
+            speed=$(((size + deadline - 1) / deadline))
+        fi
         case "$route" in
             primary)   base="https://archive.archlinux.org/repos/$snapshot/$repo/os/x86_64" ;;
             secondary) base="https://umea.archive.pkgbuild.com/repos/$snapshot/$repo/os/x86_64" ;;
@@ -31,7 +43,7 @@ neko_fetch_file() {
             fi
             result=0
             status=$(curl -q --silent --show-error --fail --location --proto '=https' --proto-redir '=https' \
-                --connect-timeout 8 --speed-time 30 --speed-limit 1024 --max-time 600 \
+                --connect-timeout 8 --speed-time 30 --speed-limit "$speed" --max-time "$deadline" \
                 --max-filesize "$((limit - offset))" "${resume[@]}" --write-out '%{response_code}' \
                 --output "$output" -- "$url") || result=$?
             [[ "$status" =~ ^[0-9]{3}$ ]] || neko_package_error transfer_status "$name"
@@ -71,6 +83,9 @@ neko_fetch_file() {
             esac
             printf 'NEKO_PACKAGE_ROUTE_FAILURE package=%s route=%s reason=%s http=%s curl=%s bytes=%s\n' \
                 "$name" "$route" "$reason" "$status" "$result" "$bytes" >&2
+            if [[ "$result:$status" == 28:200 ]] && (( speed > 1024 && bytes > 0 )); then
+                fallback=1
+            fi
             # A failed request with no body can leave the prior prefix
             # intact. Error bodies and truncated or oversized data cannot
             # become the next offset.
@@ -110,7 +125,7 @@ neko_save_download() (
 
 neko_package_plan() {
     local config=$1 snapshot=$2 cache=$3 work=$4 shared=${5:-}
-    local name filename digest repo signature surplus archive proof origin available
+    local name filename digest repo size signature surplus archive proof origin available
     local -A seen=()
     local -a selection=(-Sup)
     if (( $# > 5 )); then
@@ -123,12 +138,13 @@ neko_package_plan() {
             neko_package_error invalid_plan transaction
         fi
     fi
-    pacman --config "$config" "${selection[@]}" --print-format '%n %f %h %r %g' > "$work/plan" ||
+    pacman --config "$config" "${selection[@]}" --print-format '%n %f %h %r %s %g' > "$work/plan" ||
         neko_package_error plan_failed transaction
-    while read -r name filename digest repo signature surplus; do
+    while read -r name filename digest repo size signature surplus; do
         [[ "$name" =~ ^[a-zA-Z0-9@_+.-]+$ && "$name" != . && "$name" != .. &&
            "$filename" == "$name"-*.pkg.tar.* && "$filename" =~ ^[a-zA-Z0-9@_+.~:-]+$ &&
-           "$digest" =~ ^[0-9a-f]{64}$ && "$repo" =~ ^(core|extra)$ && -z "$surplus" ]] ||
+           "$digest" =~ ^[0-9a-f]{64}$ && "$repo" =~ ^(core|extra)$ &&
+           "$size" =~ ^(0|[1-9][0-9]{0,11})$ && -z "$surplus" ]] ||
             neko_package_error invalid_plan transaction
         [[ ! -v "seen[$name]" ]] || neko_package_error duplicate_plan "$name"
         seen[$name]=1
@@ -147,8 +163,9 @@ neko_package_plan() {
             archive="$work/package"
             available=$(df --output=avail -B1 "$work" | tail -n 1)
             (( available > 512 * 1024 * 1024 )) || neko_package_error space "$name"
+            (( size <= available - 512 * 1024 * 1024 )) || neko_package_error space "$name"
             neko_fetch_file "$snapshot" "$repo" "$name" "$filename" "$archive" \
-                "$((available - 512 * 1024 * 1024))" "$digest"
+                "$((available - 512 * 1024 * 1024))" "$digest" "$size"
         fi
         printf '%s  %s\n' "$digest" "$archive" | sha256sum --status -c - ||
             neko_package_error "$origin-checksum" "$name"

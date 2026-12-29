@@ -26,9 +26,9 @@ pacman() {
     fi
     # Keep the transaction set intact. Fetch the small target first so tests
     # need not download a browser before rejecting a broken signature.
-    local name file sha repo sig other
+    local name file sha repo size sig other
     /usr/bin/pacman "$@" > "$FIXTURE/plan" || return 1
-    read -r name file sha repo sig < <(awk '$1 == "tzdata"' "$FIXTURE/plan") || return 1
+    read -r name file sha repo size sig < <(awk '$1 == "tzdata"' "$FIXTURE/plan") || return 1
     [[ "$name" == tzdata && "$file" =~ ^tzdata-[A-Za-z0-9._+-]+$ && "$sha" =~ ^[0-9a-f]{64}$ ]] || return 1
     if [[ "$CASE" != not-found && "$CASE" != network ]]; then
         # Acquire a genuine archive file and verify its pinned checksum before
@@ -47,12 +47,12 @@ pacman() {
             cp -- "$FIXTURE/valid" "$target" || return 1
             printf damaged >> "$target" ;;
         wrong-signature)
-            other=$(awk '$1 != "tzdata" && length($5)>40 {print $5; exit}' "$FIXTURE/plan")
+            other=$(awk '$1 != "tzdata" && length($6)>40 {print $6; exit}' "$FIXTURE/plan")
             [[ -n "$other" && "$other" != "$sig" ]] || return 1
             printf %s "$other" | base64 -d > "$target.sig" || return 1 ;;
         missing-signature) sig='(null)' ;;
     esac
-    printf '%s %s %s %s %s\n' "$name" "$file" "$sha" "$repo" "$sig"
+    printf '%s %s %s %s %s %s\n' "$name" "$file" "$sha" "$repo" "$size" "$sig"
     awk '$1 != "tzdata"' "$FIXTURE/plan"
 }
 

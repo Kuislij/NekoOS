@@ -18,7 +18,7 @@ FILE = 'demo-1:2.0-1-any.pkg.tar.zst'
 PAYLOAD = b'fixture'
 DIGEST = hashlib.sha256(PAYLOAD).hexdigest()
 SIGNATURE = base64.b64encode(b'proof').decode()
-PLAN = f'demo {FILE} {DIGEST} core {SIGNATURE}'
+PLAN = f'demo {FILE} {DIGEST} core {len(PAYLOAD)} {SIGNATURE}'
 HARNESS = r'''
 set -euo pipefail
 source "$LIBRARY"
@@ -33,9 +33,10 @@ pacman-key() {
 }
 df() { printf 'Avail\n%s\n' "$AVAILABLE"; }
 curl() {
-    local url="${!#}" out route reply
+    local url="${!#}" out route reply speed
     [[ "$1" == -q ]]
     while (( $# )); do
+        if [[ "$1" == --speed-limit ]]; then speed=$2; fi
         if [[ "$1" == --output ]]; then out=$2; break; fi
         shift
     done
@@ -45,8 +46,23 @@ curl() {
         https://umea.archive.pkgbuild.com/packages/d/demo/*) route=packages; reply=$THIRD ;;
         *) return 2 ;;
     esac
-    printf '%s\n' "$route" >> calls
     if [[ "$url" == *.sig ]]; then reply=$DETACHED; fi
+    if [[ $reply == slow ]]; then
+        # A recoverable, partial HTTP transfer on a large file. The last
+        # resort on the same host must allow the original low rate.
+        if [[ -s calls ]]; then
+            [[ $speed == 1024 ]] || return 2
+            reply=ok
+        fi
+    fi
+    printf '%s\n' "$route" >> calls
+    if [[ $reply == slow ]]; then
+        [[ $speed == 170536 ]] || return 2
+        printf fix > "$out"
+        printf 200
+        return 28
+    fi
+    [[ $speed == 1024 || $route == primary && "$url" != *.sig ]] || return 2
     case "$reply" in
         ok) if [[ "$url" == *.sig ]]; then printf proof; else printf fixture; fi > "$out"; printf 200 ;;
         damaged) printf changed > "$out"; printf 200 ;;
@@ -158,6 +174,62 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(self.attempt(FIRST=reply, error=error), ['primary'])
         self.assertEqual(self.attempt(AVAILABLE='1', error='space'), [])
 
+    def test_slow_initial_transfer_keeps_a_last_chance_on_one_working_mirror(self):
+        large = PLAN.replace(' core 7 ', ' core 102321020 ')
+        self.assertEqual(self.attempt(PLAN=large, FIRST='slow'), ['primary', 'secondary', 'key'])
+        self.assertEqual(self.attempt(PLAN=large, FIRST='slow', SECOND='busy', THIRD='missing'),
+                         ['primary', 'secondary', 'packages', 'primary', 'key'])
+        self.assertEqual(self.attempt(PLAN=large, FIRST='slow', SECOND='cert', error='tls_trust'),
+                         ['primary', 'secondary'])
+        self.assertEqual(self.attempt(PLAN=large, FIRST='slow', SECOND='damaged', error='download-checksum'),
+                         ['primary', 'secondary'])
+        self.assertEqual(self.attempt(PLAN=large, FIRST='timeout', SECOND='busy', THIRD='missing',
+                                      error='not_found'), ['primary', 'secondary', 'packages'])
+        self.assertEqual(self.attempt(PLAN=large, AVAILABLE=str(512 * 1024**2 + 10), error='space'), [])
+
+    def test_slow_fallback_keeps_the_prefix_and_does_not_repeat_forever(self):
+        script = r'''
+set -euo pipefail
+source "$LIBRARY"
+curl() {
+    local url="${!#}" speed offset=0
+    while (( $# )); do
+        if [[ $1 == --speed-limit ]]; then speed=$2; fi
+        if [[ $1 == --continue-at ]]; then offset=$2; fi
+        shift
+    done
+    echo "$speed $offset" >> calls
+    if [[ $url == https://umea.* ]]; then printf 503; return 22; fi
+    if (( !offset )); then
+        truncate -s 2097152 out
+        printf 200
+        return 28
+    fi
+    printf 206
+    if [[ $COMPLETE == yes ]]; then truncate -s 16777216 out; else return 28; fi
+}
+neko_fetch_file 2026/10/01 core demo sample.pkg out 16777216 "$PIN" 16777216
+'''
+        digest = hashlib.sha256()
+        for _ in range(16):
+            digest.update(bytes(1024**2))
+        for complete in ('yes', 'no'):
+            with self.subTest(complete=complete), tempfile.TemporaryDirectory() as name:
+                root = Path(name)
+                env = dict(os.environ, LIBRARY=str(LIBRARY), PIN=digest.hexdigest(), COMPLETE=complete)
+                result = subprocess.run(['bash', '-c', script], cwd=root, env=env,
+                                        text=True, capture_output=True, timeout=8)
+                self.assertEqual((root / 'calls').read_text().splitlines(), ['27963 0'] + ['1024 2097152'] * 3)
+                if complete == 'yes':
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn('resumed=2097152', result.stdout)
+                    with (root / 'out').open('rb') as stream:
+                        self.assertEqual(hashlib.file_digest(stream, 'sha256').digest(), digest.digest())
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn('code=network', result.stderr)
+                    self.assertFalse((root / 'out').exists())
+
     def test_cache_hit_still_requires_checksum_and_signature(self):
         pair = {FILE: PAYLOAD, FILE + '.sig': b'proof'}
         self.assertEqual(self.attempt(files=pair), ['key'])
@@ -178,6 +250,10 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(self.attempt(PLAN=PLAN.replace(SIGNATURE, '???'), error='signature_encoding'), ['primary'])
 
     def test_invalid_plan_does_not_initiate_transfers(self):
+        for size in ('0777', '-1', '+2', '1+1', '9' * 13, 'nan'):
+            with self.subTest(size=size):
+                self.assertEqual(self.attempt(PLAN=PLAN.replace(' core 7 ', f' core {size} '),
+                                              error='invalid_plan'), [])
         for bad in (PLAN.replace('demo ', '../demo '), PLAN.replace(FILE, 'demo-/bad.pkg.tar.zst'),
                     PLAN.replace('core', 'unknown'), PLAN.replace(DIGEST, 'x' * 64), PLAN + ' extra'):
             self.assertEqual(self.attempt(PLAN=bad, error='invalid_plan'), [])
