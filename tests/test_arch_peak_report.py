@@ -54,7 +54,7 @@ def paired(job='test-apps'):
                              for i, stage in enumerate(report.REVIEW)]
     elif job == 'test-windows-preview-upgrade':
         for row in rows:
-            row['shared_volume'] = row['stage'].startswith('baseline-')
+            row['shared_volume'] = False
         summary['records'] = {name: dict(guest_storage=rows[2*i:2*i+2])
                               for i, name in enumerate(report.PREVIEW_UPGRADE)}
     else:
@@ -145,11 +145,8 @@ class GuestReplay(unittest.TestCase):
                 self.assertEqual([x['elapsed_ms'] for x in rows], [110+100*i for i in range(len(rows))])
                 self.assertEqual(sum(r['written_since_first_bytes'] is None for r in rows),
                                  len(report.guest_boots(job)))
-                if job == 'test-windows-preview-upgrade':
-                    self.assertEqual([r['home_free_bytes'] for r in rows], [None] * 2 + [2000] * 8)
-                else:
-                    shared = job not in ('test-update', 'test-update-compact')
-                    self.assertTrue(all((r['home_free_bytes'] is None) == shared for r in rows))
+                shared = job not in ('test-update', 'test-update-compact', 'test-windows-preview-upgrade')
+                self.assertEqual([r['home_free_bytes'] for r in rows], [None if shared else 2000] * len(rows))
                 if job == 'test-apps':
                     self.assertEqual([x['written_since_first_bytes'] for x in rows],
                                      [None, 512, None, 512, None, 512, 1024])
@@ -171,10 +168,12 @@ class GuestReplay(unittest.TestCase):
         data['games'] = {}
         with self.assertRaisesRegex(ValueError, 'сценарий'):
             report.guest_points(data, host)
-        host, data = paired('test-windows-preview-upgrade')
-        data['records']['restored']['guest_storage'][0]['shared_volume'] = True
-        with self.assertRaisesRegex(ValueError, 'профилей'):
+        for stage in report.PREVIEW_UPGRADE:
+            host, data = paired('test-windows-preview-upgrade')
             report.guest_points(data, host)
+            data['records'][stage]['guest_storage'][0]['shared_volume'] = True
+            with self.subTest(stage=stage), self.assertRaisesRegex(ValueError, 'профилей'):
+                report.guest_points(data, host)
 
     def test_invalid_times_disks_and_order_do_not_look_like_usable_points(self):
         host, summary = paired()

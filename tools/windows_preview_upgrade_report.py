@@ -23,7 +23,8 @@ ACTIONS = ('baseline', 'reject-interruption', 'reject-save', 'activate', 'rollba
 BASE = ['desktop', 'data', 'before', 'prepare']
 CHANGE = ['confirm', 'approve', 'updated']
 CHECKS = {
-    'baseline': ['desktop', 'media', 'cancel', 'confirm', 'install', 'associate', 'play', 'baseline', 'data'],
+    'baseline': ['fresh', 'data', 'desktop', 'media', 'cancel', 'confirm', 'install', 'associate', 'play',
+                 'profiles', 'baseline'],
     'interrupted': BASE + ['denials', 'busy', 'hook', 'confirm', 'approve', 'interrupted'],
     'damaged': BASE + CHANGE + ['damage', 'after'],
     'candidate': BASE + CHANGE + ['after', 'resume'],

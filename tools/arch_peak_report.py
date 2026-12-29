@@ -80,7 +80,7 @@ def guest_points(data, host):
             previous_ms = elapsed
             shared = row['shared_volume']
             if job.startswith('test-windows-preview'):
-                require(shared is (job != 'test-windows-preview-upgrade' or stage.startswith('baseline-')),
+                require(shared is (job != 'test-windows-preview-upgrade'),
                         'Неверное расположение профилей Windows')
             require(type(shared) is bool and (not shared or row['root_bytes'] == row['home_bytes'])
                     and not (shared and job in ('test-update', 'test-update-compact')) and all(row[name + '_bytes'] > 0 and

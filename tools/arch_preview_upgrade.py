@@ -22,9 +22,12 @@ TOOLS = (*preview.HARNESS, 'tools/arch_preview_upgrade.py', 'tools/arch_preview_
          'tools/windows_preview_report.py', 'tools/windows_preview_upgrade_report.py')
 DATA_MIB = 4096
 
-# Keep the entire test account on one filesystem. The launcher checks
-# st_dev and publishes a complete profile with an atomic rename.
+# Provision the empty account before the first launch. A file-by-file
+# transfer changes the inode and birth time used to distinguish portable
+# copies. Subsequent generations inherit the whole filesystem as a block device.
 IMPORT_HOME = r'''
+test ! -e "$HOME/.local/share/nekoos/windows"
+test ! -L "$HOME/.local/share/nekoos/windows"
 cd /
 sudo -n bash -ec '
 test -z "$(findmnt -rn -S /dev/vdd)"
@@ -38,7 +41,9 @@ uuid=$(blkid -s UUID -o value /dev/vdd)
 test -n "$uuid"
 printf "UUID=%s /home/neko ext4 nodev,nosuid,discard 0 2\n" "$uuid" >> /etc/fstab
 umount /mnt/neko-home-import
+systemctl daemon-reload
 mount /home/neko
+systemctl start lightdm.service
 '
 cd "$HOME"
 '''
@@ -55,6 +60,10 @@ test "$(sudo -n blkid -s LABEL -o value /dev/@DEV@)" = NEKOPROFILES
 test "$(findmnt -n -o SOURCE /home/neko)" = /dev/@DEV@
 test "$(findmnt -n -o FSTYPE /home/neko)" = ext4
 test "$(stat -c %u "$HOME")" = 1000
+test "$(stat -c %d "$HOME")" != "$(stat -c %d /)"
+'''
+
+CHECK_PROFILES = r'''
 base="$HOME/.local/share/nekoos/windows"
 test -d "$base" && test ! -L "$base"
 test "$(stat -c %u "$base")" = 1000
@@ -369,7 +378,14 @@ def boot(stage, disks, devices, data, logs, target, timeout):
             observe(guest, name, phase, target, record)
 
         try:
+            data_mount = (MOUNT_DATA.replace('@DEV@', 'vdb' if restored else 'vdd')
+                          .replace('@SECTORS@', str(2048 * DATA_MIB)))
+            if baseline:
+                step('fresh', vm.DESKTOP_CHECK)
+                step('data', data_mount.replace('@SEED@', IMPORT_HOME))
             step('desktop', vm.DESKTOP_CHECK)
+            if not baseline:
+                step('data', data_mount.replace('@SEED@', '') + CHECK_PROFILES)
             record['guest_storage'] = [vm.guest_storage(guest, stage + '-before')]
             if baseline:
                 step('media', preview.MOUNT)
@@ -378,12 +394,9 @@ def boot(stage, disks, devices, data, logs, target, timeout):
                 step('install', original + preview.INSTALL)
                 step('associate', original + preview.ASSOCIATE)
                 preview.play(guest, 'play', target, record, prefix=PREFIX)
+                step('profiles', CHECK_PROFILES)
                 inspect('baseline')
-                # Import the test home only after both readings on the original device.
                 record['guest_storage'].append(vm.guest_storage(guest, stage + '-after'))
-            seed = IMPORT_HOME if baseline else ''
-            step('data', MOUNT_DATA.replace('@DEV@', 'vdb' if restored else 'vdd')
-                 .replace('@SECTORS@', str(2048 * DATA_MIB)).replace('@SEED@', seed))
             if restored:
                 step('recover', original + RESTORED)
                 inspect('restored')
