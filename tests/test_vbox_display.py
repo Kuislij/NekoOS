@@ -26,7 +26,7 @@ class VBoxDisplayTests(unittest.TestCase):
                 'udevadm': 'printf "%s" "$EVENTS"',
                 'xrandr': ('echo "$*" >>calls; if [ "$1" = --query ]; then cat modes; '
                            'if [ -f second ]; then mv second modes; fi; else exit "$FAIL"; fi'),
-                'vbox-windows': 'echo "fit $*" >>calls',
+                'fit-windows': 'echo "fit $*" >>calls',
             }.items():
                 tool = root / name
                 tool.write_text('#!/bin/sh\n' + body + '\n')

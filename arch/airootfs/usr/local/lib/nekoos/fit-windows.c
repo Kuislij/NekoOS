@@ -1,4 +1,4 @@
-/* Keep normal Xfce windows reachable when the single VirtualBox monitor shrinks. */
+/* Keep normal Xfce windows reachable when a single virtual monitor shrinks. */
 #include <errno.h>
 #include <stdlib.h>
 #include <gtk/gtk.h>

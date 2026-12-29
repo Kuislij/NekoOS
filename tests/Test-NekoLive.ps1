@@ -1,0 +1,82 @@
+# Run in Windows PowerShell or pwsh. Does not require or run VirtualBox.
+$ErrorActionPreference = 'Stop'
+Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts/NekoLive.psm1') -Force
+$testRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
+$tag = 'neko-live-' + [Guid]::NewGuid().ToString('N')
+$folder = Join-Path $testRoot $tag
+$files = [ordered]@{
+    'nekoos-live-x86_64.iso' = 'synthetic image'
+    'packages.lock' = 'virtualbox-guest-utils 7.2.0-1'
+    'build-info.json' = '{"format":1,"live_persistence":false}'
+    'archiso-version.txt' = '90-1'
+    'boot-modes.txt' = 'BIOS UEFI'
+}
+function Write-NekoSample {
+    $rows = foreach ($key in $files.Keys) {
+        $path = Join-Path $folder $key
+        [IO.File]::WriteAllText($path, $files[$key], [Text.Encoding]::ASCII)
+        $sha = (Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant()
+        $sha + '  ' + $key
+    }
+    Set-Content -LiteralPath (Join-Path $folder 'SHA256SUMS') -Encoding Ascii -Value $rows
+}
+function Assert-NekoRefused([string]$Expected) {
+    try { $null = Get-NekoLiveBundle $folder }
+    catch {
+        if ($_.Exception.Message -like "$Expected*") { return }
+        throw
+    }
+    throw "Invalid bundle accepted ($Expected)"
+}
+function Assert-NekoOptions([string[]]$Values, [string]$Cable) {
+    if ($Values.Count % 2 -ne 0) { throw 'Broken option pairs' }
+    $options = @{}
+    for ($i = 0; $i -lt $Values.Count; $i += 2) {
+        $options.Add($Values[$i], $Values[$i+1])
+    }
+    $expected = @{
+        '--mouse' = 'usbtablet'; '--keyboard' = 'ps2'; '--graphicscontroller' = 'vmsvga'
+        '--nic1' = 'nat'; '--cable-connected1' = $Cable; '--nat-localhostreachable1' = 'off'
+        '--clipboard-mode' = 'disabled'; '--drag-and-drop' = 'disabled'
+        '--audio-in' = 'off'; '--boot1' = 'dvd'; '--boot2' = 'none'
+    }
+    foreach ($key in $expected.Keys) {
+        if ($options[$key] -cne $expected[$key]) { throw "Unexpected value of $key" }
+    }
+}
+
+$created = New-Item -ItemType Directory -Path $folder
+try {
+    Assert-NekoOptions (Get-NekoLiveSettings) 'on'
+    Assert-NekoOptions (Get-NekoLiveSettings -Offline) 'off'
+    Write-NekoSample
+    $bundle = Get-NekoLiveBundle $folder
+    if ($bundle.Sha256 -ne (Get-FileHash -LiteralPath $bundle.Path).Hash) { throw 'Wrong ISO digest' }
+    $manifest = Join-Path $folder 'SHA256SUMS'
+    $lines = @(Get-Content -LiteralPath $manifest)
+    Set-Content -LiteralPath $manifest -Encoding Ascii -Value $lines[0..3]
+    Assert-NekoRefused 'Unexpected Live ISO manifest'
+    Set-Content -LiteralPath $manifest -Encoding Ascii -Value ($lines[0..3] + $lines[1])
+    Assert-NekoRefused 'Invalid or duplicate'
+    Set-Content -LiteralPath $manifest -Encoding Ascii -Value $lines
+    Add-Content -LiteralPath (Join-Path $folder 'packages.lock') -Value 'changed' -Encoding Ascii
+    Assert-NekoRefused 'Checksum mismatch'
+    $files['build-info.json'] = '{"format":1,"live_persistence":true}'
+    Write-NekoSample
+    Assert-NekoRefused 'Expected an ephemeral'
+    $files['build-info.json'] = '{"format":1,"live_persistence":false}'
+    $files['packages.lock'] = 'linux 1-1'
+    Write-NekoSample
+    Assert-NekoRefused 'Rebuild the Live ISO'
+    Write-Output 'NEKO_LIVE_SETTINGS_PASSED'
+} finally {
+    # Delete just the fixed test files, with no recursive directory operations.
+    if ($created.FullName -ne [IO.Path]::GetFullPath($folder) -or $created.Name -cne $tag) {
+        throw 'Unexpected test folder'
+    }
+    foreach ($file in (@($files.Keys) + 'SHA256SUMS')) {
+        $path = Join-Path $created.FullName $file
+        if (Test-Path -LiteralPath $path -PathType Leaf) { Remove-Item -LiteralPath $path }
+    }
+    [IO.Directory]::Delete($created.FullName, $false)
+}

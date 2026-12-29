@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=NekoOS window placement in QEMU
+Name[ru]=Положение окон NekoOS в QEMU
+Exec=/usr/bin/bash /usr/local/lib/nekoos/fit-qemu.sh
+OnlyShowIn=XFCE;
+NoDisplay=true
+Terminal=false

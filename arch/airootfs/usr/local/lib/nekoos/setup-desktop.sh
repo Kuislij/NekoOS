@@ -45,6 +45,15 @@ fi
 chmod 0755 /usr/local/lib/nekoos/setup-desktop.sh /usr/local/lib/nekoos/desktop-first-login.sh
 chmod 0755 /usr/local/bin/neko-update
 bash /usr/local/lib/nekoos/apps/build.sh
+(
+    cd /usr/local/lib/nekoos
+    clean=(/usr/bin/env -i HOME=/ PATH=/usr/bin LC_ALL=C)
+    "${clean[@]}" /usr/bin/pkg-config --exists 'libwnck-3.0 >= 43'
+    read -r -a flags <<< "$("${clean[@]}" /usr/bin/pkg-config --cflags --libs libwnck-3.0)"
+    "${clean[@]}" /usr/bin/cc -std=c17 -O2 -Wall -Wextra -Wformat=2 -Werror -fPIE -pie -Wl,-z,relro,-z,now \
+        -fstack-protector-strong -D_FORTIFY_SOURCE=3 -o fit-windows fit-windows.c "${flags[@]}"
+    chmod 0755 fit-windows
+)
 
 # Upstream grub-mkconfig reads /etc/default/grub, not grub.d drop-ins.
 # Source our small override explicitly, keeping the packaged defaults.

@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $name = 'NekoOS Live'
-$isoName = 'nekoos-live-x86_64.iso'
+Import-Module (Join-Path $PSScriptRoot 'scripts\NekoLive.psm1') -Force
 $install = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Oracle\VirtualBox').InstallDir
 $manager = (Get-Item -LiteralPath (Join-Path $install 'VBoxManage.exe')).FullName
 $frontend = (Get-Item -LiteralPath (Join-Path $install 'VirtualBoxVM.exe')).FullName
@@ -35,30 +35,7 @@ function Get-NekoLiveConfig([string]$Machine) {
     return $current
 }
 
-# Require a complete Live download from a trusted source, never an arbitrary DVD.
-$manifest = Get-Content -LiteralPath (Join-Path $IsoDirectory 'SHA256SUMS') -Encoding Ascii
-$files = @($isoName, 'packages.lock', 'build-info.json', 'archiso-version.txt', 'boot-modes.txt')
-if ($manifest.Count -ne $files.Count) { throw 'Unexpected Live ISO manifest.' }
-$hashes = @{}
-foreach ($line in $manifest) {
-    if ($line -cnotmatch '^([a-f0-9]{64})  ([a-z][a-z0-9._-]*)$' -or
-        $files -cnotcontains $Matches[2] -or $hashes.ContainsKey($Matches[2])) {
-        throw 'Invalid or duplicate Live ISO manifest entry.'
-    }
-    $hashes[$Matches[2]] = $Matches[1]
-}
-foreach ($file in $files[1..4]) {
-    if ((Get-FileHash -LiteralPath (Join-Path $IsoDirectory $file)).Hash -ne $hashes[$file]) {
-        throw "Checksum mismatch for $file."
-    }
-}
-$info = Get-Content -LiteralPath (Join-Path $IsoDirectory 'build-info.json') -Raw | ConvertFrom-Json
-if ($info.format -ne 1 -or $info.live_persistence -isnot [bool] -or $info.live_persistence) {
-    throw 'Expected an ephemeral NekoOS Live ISO.'
-}
-if (!(Select-String -LiteralPath (Join-Path $IsoDirectory 'packages.lock') -Pattern '^virtualbox-guest-utils\s')) {
-    throw 'Rebuild the Live ISO with virtualbox-guest-utils before setting up VirtualBox.'
-}
+$bundle = Get-NekoLiveBundle -IsoDirectory $IsoDirectory
 
 $vmFolder = Join-Path $Storage $name
 $registered = @(Invoke-NekoVBox list vms | Where-Object { $_ -like ('"' + $name + '" *') })
@@ -87,16 +64,16 @@ if ((Test-Path -LiteralPath $link) -and (!$registered.Count -or
 
 # Use a Windows-local read-only DVD so launching does not require WSL.
 [IO.Directory]::CreateDirectory($Storage) | Out-Null
-$iso = Join-Path $Storage ("nekoos-live-" + $hashes[$isoName].Substring(0, 12) + '.iso')
+$iso = Join-Path $Storage ("nekoos-live-" + $bundle.Sha256.Substring(0, 12) + '.iso')
 if (Test-Path -LiteralPath $iso) {
-    if ((Get-FileHash -LiteralPath $iso).Hash -ne $hashes[$isoName]) {
+    if ((Get-FileHash -LiteralPath $iso).Hash -ne $bundle.Sha256) {
         throw "Existing copy has a different checksum. Check $iso."
     }
 } else {
     $temporary = Join-Path $Storage ([IO.Path]::GetRandomFileName())
     try {
-        [IO.File]::Copy((Join-Path $IsoDirectory $isoName), $temporary, $false)
-        if ((Get-FileHash -LiteralPath $temporary).Hash -ne $hashes[$isoName]) {
+        [IO.File]::Copy($bundle.Path, $temporary, $false)
+        if ((Get-FileHash -LiteralPath $temporary).Hash -ne $bundle.Sha256) {
             throw 'ISO checksum mismatch. The current DVD was not changed.'
         }
         [IO.File]::Move($temporary, $iso)
@@ -113,16 +90,7 @@ if (!$registered.Count) {
     Invoke-NekoVBox setextradata $id NekoOS/Live 1
 }
 if (!$registered.Count -or $config -notcontains 'storagecontrollername0="NekoLive"') {
-    $settings = @(
-        '--memory', '4096', '--cpus', '2', '--ioapic', 'on', '--vram', '128',
-        '--graphicscontroller', 'vmsvga', '--accelerate-3d', 'off',
-        '--boot1', 'dvd', '--boot2', 'none', '--boot3', 'none', '--boot4', 'none',
-        '--firmware', 'bios', '--rtc-use-utc', 'on', '--usb-ohci', 'on',
-        '--mouse', 'usbtablet', '--keyboard', 'ps2', '--nic1', 'nat',
-        '--nic-type1', '82540EM', '--cable-connected1', 'on', '--nat-localhostreachable1', 'off',
-        '--clipboard-mode', 'disabled', '--drag-and-drop', 'disabled',
-        '--audio-enabled', 'on', '--audio-in', 'off', '--audio-out', 'on', '--audio-controller', 'hda'
-    )
+    $settings = Get-NekoLiveSettings
     Invoke-NekoVBox modifyvm $id @settings
     Invoke-NekoVBox storagectl $id --name NekoLive --add sata --controller IntelAhci --portcount 1 --bootable on
 }

@@ -80,8 +80,10 @@ if findmnt -rn -S /dev/vda | grep -q .; then exit 1; fi
 test "$(systemctl is-enabled sshd.service 2>/dev/null || true)" = masked
 systemctl is-active --quiet neko-live-font-cache.service
 test "$(systemctl show -p Result --value neko-live-font-cache.service)" = success
-test -x /usr/local/lib/nekoos/vbox-windows
-/usr/local/lib/nekoos/vbox-windows 1280 800 1440 900
+fit=/usr/local/lib/nekoos/fit-windows
+if [[ ! -x "$fit" ]]; then fit=/usr/local/lib/nekoos/vbox-windows; fi
+test -x "$fit"
+"$fit" 1280 800 1440 900
 '''
 
 

@@ -44,7 +44,7 @@ fit_window() {
     if ((width < before_w || height < before_h)); then
         # Allow Xfwm to publish its updated work area. No background poller.
         sleep 0.15
-        "${BASH_SOURCE[0]%/*}/vbox-windows" "$before_w" "$before_h" "$width" "$height"
+        "${BASH_SOURCE[0]%/*}/fit-windows" "$before_w" "$before_h" "$width" "$height"
     fi
 }
 

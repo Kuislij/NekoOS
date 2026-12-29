@@ -157,8 +157,10 @@ MSI, дополнительная DLL, прерывания, ремонт и о�
 проверены две сборки собственной игры. Ещё нужны оригинальные экспорты
 двух поколений RPG Maker. В [№60](docs/windows-updates.md) проверены
 смена Wine, отказ при порче сохранения и возврат старых профилей с новыми
-данными (`test-windows-update`). Продолжайте [№44](https://github.com/Kuislij/NekoOS/issues/44)
-и [№34](https://github.com/Kuislij/NekoOS/issues/34) с проверки управления и экрана.
+данными (`test-windows-update`). В [№44 и №34](docs/desktop-input.md)
+проверены виртуальные мышь и клавиатура в VirtualBox и QEMU (`test-input`).
+Физический ввод при разных масштабах Windows требуется проверить отдельно.
+Продолжайте [№39](https://github.com/Kuislij/NekoOS/issues/39) со звука и настроек Xfce.
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client`, `bash os arch test-archives` и

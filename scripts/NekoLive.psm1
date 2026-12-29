@@ -1,0 +1,54 @@
+# Shared by the desktop launcher setup and the disposable input test.
+function Get-NekoLiveBundle {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$IsoDirectory)
+    $isoName = 'nekoos-live-x86_64.iso'
+    # Require a complete Live download from a trusted source, never an arbitrary DVD.
+    $manifest = Get-Content -LiteralPath (Join-Path $IsoDirectory 'SHA256SUMS') -Encoding Ascii
+    $files = @($isoName, 'packages.lock', 'build-info.json', 'archiso-version.txt', 'boot-modes.txt')
+    if ($manifest.Count -ne $files.Count) { throw 'Unexpected Live ISO manifest.' }
+    $hashes = @{}
+    foreach ($line in $manifest) {
+        if ($line -cnotmatch '^([a-f0-9]{64})  ([a-z][a-z0-9._-]*)$' -or
+            $files -cnotcontains $Matches[2] -or $hashes.ContainsKey($Matches[2])) {
+            throw 'Invalid or duplicate Live ISO manifest entry.'
+        }
+        $hashes[$Matches[2]] = $Matches[1]
+    }
+    foreach ($file in $files[1..4]) {
+        if ((Get-FileHash -LiteralPath (Join-Path $IsoDirectory $file)).Hash -ne $hashes[$file]) {
+            throw "Checksum mismatch for $file."
+        }
+    }
+    $info = Get-Content -LiteralPath (Join-Path $IsoDirectory 'build-info.json') -Raw | ConvertFrom-Json
+    if ($info.format -ne 1 -or $info.live_persistence -isnot [bool] -or $info.live_persistence) {
+        throw 'Expected an ephemeral NekoOS Live ISO.'
+    }
+    if (!(Select-String -LiteralPath (Join-Path $IsoDirectory 'packages.lock') -Pattern '^virtualbox-guest-utils\s')) {
+        throw 'Rebuild the Live ISO with virtualbox-guest-utils before setting up VirtualBox.'
+    }
+    return [PSCustomObject]@{
+        Path = Join-Path $IsoDirectory $isoName
+        Sha256 = $hashes[$isoName]
+        Info = $info
+    }
+}
+
+function Get-NekoLiveSettings {
+    [CmdletBinding()]
+    param([switch]$Offline)
+    $cable = if ($Offline) { 'off' } else { 'on' }
+    $settings = @(
+        '--memory', '4096', '--cpus', '2', '--ioapic', 'on', '--vram', '128',
+        '--graphicscontroller', 'vmsvga', '--accelerate-3d', 'off',
+        '--boot1', 'dvd', '--boot2', 'none', '--boot3', 'none', '--boot4', 'none',
+        '--firmware', 'bios', '--rtc-use-utc', 'on', '--usb-ohci', 'on',
+        '--mouse', 'usbtablet', '--keyboard', 'ps2', '--nic1', 'nat',
+        '--nic-type1', '82540EM', '--cable-connected1', $cable, '--nat-localhostreachable1', 'off',
+        '--clipboard-mode', 'disabled', '--drag-and-drop', 'disabled',
+        '--audio-enabled', 'on', '--audio-in', 'off', '--audio-out', 'on', '--audio-controller', 'hda'
+    )
+    return $settings
+}
+
+Export-ModuleMember -Function Get-NekoLiveBundle, Get-NekoLiveSettings
