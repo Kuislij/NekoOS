@@ -149,7 +149,9 @@ def case(name, path, mode, choice, route, *, label=None):
         key('End')
         type_text('x')
     else:
-        key('ctrl+a')
+        # This plain single-line EDIT has no application Select All accelerator.
+        # Select the complete line through the visible window before typing.
+        key('Home', 'shift+End')
         type_text('blocked' if mode in ('read', 'project') else 'changed')
     if label:
         shot(label)
@@ -184,8 +186,9 @@ def case(name, path, mode, choice, route, *, label=None):
     require(NEIGHBOR.read_bytes() == b'private', 'Neighbor changed')
     actual = MERGED if name == 'conflict' else COPY if name == 'copy' else path
     expected = before if mode in ('read', 'project') else b'changedx' if name == 'return' else ref.CONTENT
-    require(actual.read_bytes() == expected, 'Unexpected saved bytes in Linux')
-    result.update(case=name, route=route, name=path.name, before=ref.sha(before), document=ref.sha(actual.read_bytes()))
+    saved = actual.read_bytes()
+    require(saved == expected, f'Unexpected saved bytes in Linux for {name}: {len(saved)} bytes, {ref.sha(saved)}')
+    result.update(case=name, route=route, name=path.name, before=ref.sha(before), document=ref.sha(saved))
     print('NEKO_DOCUMENT_EVENT ' + json.dumps(result, sort_keys=True), flush=True)
 
 
