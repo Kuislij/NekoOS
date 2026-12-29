@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +15,25 @@ import windows_pair_report as report
 class PairChecks(unittest.TestCase):
     def setUp(self):
         self.ref = json.loads((ROOT / 'docs/validation/pair-windows-2026-12-29.json').read_bytes())
+
+    def test_replay_the_same_originals_and_reject_crossed_evidence(self):
+        windows = ROOT / 'docs/validation/pair-windows-2026-12-29.json'
+        guest = windows.with_name('pair-guest-2026-12-29.json')
+        self.assertEqual(report.replay(windows, guest), dict(observations=26, invocations=58, boots=5))
+        record = report.read(guest)
+        with tempfile.TemporaryDirectory() as work:
+            trial = Path(work) / 'record.json'
+            for phase, label, key, wrong in [('wine', 'step', 'index', 1), ('wine', 'control', 'remote', True),
+                    ('initial', 'invocation', 'group', 'peer'), ('initial', 'separation', 'uid', 1101),
+                    ('initial', 'convert', 'complete', 1), ('upgrade', 'update', 'rejected_checksum', 0),
+                    ('return', 'return', 'recovered', 125), ('clean', 'finish', 'media', True),
+                    ('return', 'boot', 'boot', record['events']['initial'][0]['boot'])]:
+                data = deepcopy(record)
+                item = next(row for row in data['events'][phase] if row['label'] == label)
+                item[key] = wrong
+                trial.write_text(json.dumps(data))
+                with self.subTest(phase=phase, field=key), self.assertRaises(ValueError):
+                    report.replay(windows, trial)
 
     def test_windows_record_and_sources(self):
         self.assertEqual(self.ref['environment'], 'windows-host')
