@@ -21,9 +21,12 @@ jobs:
             xvfb xauth xdotool dosfstools fdisk
       - name: Check shell syntax
         run: bash scripts/check-shell.sh
-      - name: Parse PowerShell launchers
+      - name: Parse PowerShell launchers and test offline Live downloads
         shell: pwsh
-        run: ./scripts/check-launchers.ps1
+        run: |
+          ./scripts/check-launchers.ps1
+          ./tests/Test-NekoLive.ps1
+          ./tests/Test-NekoLiveDownload.ps1
       - name: Verify the local testing catalog
         run: bash os arch update check-release
       - name: Compile the Xfce catalog and validate its launcher

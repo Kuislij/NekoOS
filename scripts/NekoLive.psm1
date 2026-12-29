@@ -1,5 +1,6 @@
-# Shared by the desktop launcher setup and the disposable input test.
-function Get-NekoLiveBundle {
+# The download path and VirtualBox both check the manifest and its sidecars.
+# Callers stream and hash the ISO separately to avoid reading it twice.
+function Get-NekoLiveContents {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$IsoDirectory)
     $isoName = 'nekoos-live-x86_64.iso'
@@ -24,14 +25,21 @@ function Get-NekoLiveBundle {
     if ($info.format -ne 1 -or $info.live_persistence -isnot [bool] -or $info.live_persistence) {
         throw 'Expected an ephemeral NekoOS Live ISO.'
     }
-    if (!(Select-String -LiteralPath (Join-Path $IsoDirectory 'packages.lock') -Pattern '^virtualbox-guest-utils\s')) {
-        throw 'Rebuild the Live ISO with virtualbox-guest-utils before setting up VirtualBox.'
-    }
     return [PSCustomObject]@{
         Path = Join-Path $IsoDirectory $isoName
         Sha256 = $hashes[$isoName]
         Info = $info
     }
+}
+
+function Get-NekoLiveBundle {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$IsoDirectory)
+    $bundle = Get-NekoLiveContents -IsoDirectory $IsoDirectory
+    if (!(Select-String -LiteralPath (Join-Path $IsoDirectory 'packages.lock') -Pattern '^virtualbox-guest-utils\s')) {
+        throw 'Rebuild the Live ISO with virtualbox-guest-utils before setting up VirtualBox.'
+    }
+    return $bundle
 }
 
 function Get-NekoLiveSettings {
@@ -51,4 +59,4 @@ function Get-NekoLiveSettings {
     return $settings
 }
 
-Export-ModuleMember -Function Get-NekoLiveBundle, Get-NekoLiveSettings
+Export-ModuleMember -Function Get-NekoLiveBundle, Get-NekoLiveSettings, Get-NekoLiveContents
