@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "mode": "simulated-prefix-real-mirrors",
+  "filename": "linux-7.2.7.arch1-1-x86_64.pkg.tar.zst",
+  "sha256": "4c922b4be698a85e13647928992d4d099dc5a530915bf82a631c2624784802a4",
+  "size": 168888609,
+  "prefix": 149598208,
+  "routes": [
+    "https://archive.archlinux.org/repos/2026/09/29/core/os/x86_64/linux-7.2.7.arch1-1-x86_64.pkg.tar.zst",
+    "https://umea.archive.pkgbuild.com/repos/2026/09/29/core/os/x86_64/linux-7.2.7.arch1-1-x86_64.pkg.tar.zst",
+    "https://umea.archive.pkgbuild.com/packages/l/linux/linux-7.2.7.arch1-1-x86_64.pkg.tar.zst",
+    "https://archive.archlinux.org/packages/l/linux/linux-7.2.7.arch1-1-x86_64.pkg.tar.zst"
+  ],
+  "attempts": [
+    {
+      "route": 0,
+      "simulated": true,
+      "offset": 0,
+      "http": 200,
+      "curl": 28,
+      "bytes_after": 149598208
+    },
+    {
+      "route": 1,
+      "simulated": false,
+      "offset": 149598208,
+      "http": 404,
+      "curl": 22,
+      "bytes_after": 149598208
+    },
+    {
+      "route": 2,
+      "simulated": false,
+      "offset": 149598208,
+      "http": 206,
+      "curl": 0,
+      "bytes_after": 168888609
+    }
+  ],
+  "reused_bytes": 149598208,
+  "elapsed_seconds": 36.963,
+  "curl": "8.18.0",
+  "resolver_sha256": "092cede31dafc1fff6b00e1a422782b738f2c271a6f252480319fb0d3ed1c38e"
+}

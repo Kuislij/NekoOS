@@ -105,6 +105,70 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), b'correct')
         self.assertEqual(list(self.root.iterdir()), [self.target])
 
+    def exercise_resume(self, steps, digest_value, limit=32):
+        routes = [f'{PRIMARY}/{i}' for i in range(len(steps))]
+        expected = list(steps)
+
+        def transfer(command, **kwargs):
+            route, offset, status, code, payload = expected.pop(0)
+            self.assertEqual(command[-1], routes[route])
+            self.assertEqual(command[:2], ['curl', '-q'])
+            for flag in ('--proto', '--proto-redir'):
+                self.assertEqual(command[command.index(flag)+1], '=https')
+            self.assertEqual(command[command.index('--max-filesize')+1], str(limit - offset))
+            dest = Path(command[command.index('--output')+1])
+            self.assertFalse(self.target.exists())
+            if offset:
+                self.assertEqual(command[command.index('--continue-at')+1], str(offset))
+                self.assertEqual(dest.stat().st_size, offset)
+            else:
+                self.assertNotIn('--continue-at', command)
+                self.assertFalse(dest.exists())
+            with dest.open('ab') as stream:
+                stream.write(payload)
+            return subprocess.CompletedProcess(command, code, status)
+        with patch.object(snapshot, 'RESUME_MIN', 3), patch.object(subprocess, 'run', side_effect=transfer):
+            try:
+                snapshot.fetch(self.target, routes, digest_value, limit)
+            finally:
+                self.assertEqual(expected, [])
+                self.assertFalse(list(self.root.glob('.fetch-*')))
+
+    def test_partial_file_survives_timeout_missing_snapshot_and_another_disconnect(self):
+        self.exercise_resume([(0, 0, '200', 28, b'big'), (1, 3, '404', 22, b''),
+                              (2, 3, '206', 18, b'pk'), (3, 5, '206', 0, b'g')], digest(b'bigpkg'))
+        self.assertEqual(self.target.read_bytes(), b'bigpkg')
+
+    def test_unsupported_range_restarts_only_once_on_that_mirror(self):
+        for reply, rc in (('200', 33), ('416', 22)):
+            self.exercise_resume([(0, 0, '200', 18, b'big'), (1, 3, reply, rc, b''),
+                                  (1, 0, '200', 0, b'bigpkg')], digest(b'bigpkg'))
+            self.assertEqual(self.target.read_bytes(), b'bigpkg')
+            self.target.unlink()
+
+    def test_only_pinned_success_bodies_are_used_for_resume(self):
+        for result, pin in [(('200', 18), None), (('503', 22), digest(b'bigpkg')),
+                            (('000', 28), digest(b'bigpkg'))]:
+            self.exercise_resume([(0, 0, *result, b'bad'), (1, 0, '200', 0, b'bigpkg')], pin)
+            self.assertEqual(self.target.read_bytes(), b'bigpkg')
+            self.target.unlink()
+
+    def test_reject_broken_continuation_without_further_downloads(self):
+        for code, rc, payload in [('206', 0, b'bad'), ('206', 0, b''), ('206', 0, b'a'*33),
+                                  ('200', 0, b'pkg'), ('206', 60, b'pkg'), ('000', 63, b'')]:
+            with self.subTest(code=code, rc=rc), self.assertRaises(RuntimeError):
+                self.exercise_resume([(0, 0, '200', 28, b'big'), (1, 3, code, rc, payload)], digest(b'bigpkg'))
+            self.assertFalse(self.target.exists())
+
+    def test_retry_ignores_truncated_prefix_and_rejects_bad_local_file(self):
+        work = self.root / 'private'
+        work.write_bytes(b'abc')
+        self.assertEqual(snapshot.next_offset(work, digest(b'big'), 20, 5, '206', True), 0)
+        self.target.symlink_to(work)
+        with self.assertRaises(RuntimeError):
+            snapshot.next_offset(self.target, digest(b'big'), 20, 3, '206', True)
+        self.assertEqual(work.read_bytes(), b'abc')
+
     def test_bad_bytes_or_certificate_do_not_try_second_route(self):
         for reply in [('200', 0, b'tampered'), ('000', 60, b''), ('200', 0, b'oversize' * 8)]:
             self.routes.clear()

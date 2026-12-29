@@ -41,37 +41,79 @@ def verify_file(path, digest, limit):
         require(check.hexdigest() == digest, f'Archive checksum mismatch: {path.name}')
 
 
+RESUME_MIN = 1024**2
+
+
+def request(work, url, limit, offset):
+    """Continue only a private partial file. Require HTTPS through every redirect."""
+    return subprocess.run([
+        'curl', '-q', '--silent', '--show-error', '--location', '--fail', '--proto', '=https',
+        '--proto-redir', '=https', '--connect-timeout', '10', '--max-time', '600',
+        '--speed-limit', '1024', '--speed-time', '30', '--max-filesize', str(limit - offset),
+        *(['--continue-at', str(offset)] if offset else []),
+        '--write-out', '%{response_code}', '--output', str(work), '--', url],
+        text=True, capture_output=True)
+
+
+def next_offset(work, digest, limit, previous, response, transport_error):
+    if digest is None or not os.path.lexists(work):
+        return 0
+    info = work.lstat()
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size <= limit,
+            f'Invalid partial download: {work.name}')
+    # A missing route (including a 404 with --fail) can leave the partial
+    # bytes intact. Never retain error response bodies or a truncated prefix.
+    if previous and info.st_size == previous:
+        return previous
+    if (transport_error and response == ('206' if previous else '200')
+            and previous < info.st_size < limit and info.st_size >= RESUME_MIN):
+        return info.st_size
+    return 0
+
+
 def fetch(path, urls, digest, limit):
-    """Only transport failures allow another URL. Publish verified bytes atomically."""
+    """Publish only a whole, verified file. Discard partial data at the end of this call."""
+    if digest is not None:
+        require(SHA.fullmatch(digest), 'Invalid SHA-256 pin')
     if os.path.lexists(path):
         verify_file(path, digest, limit)
         return
     with tempfile.TemporaryDirectory(prefix='.fetch-', dir=path.parent) as tmp:
         work = Path(tmp) / path.name
         failures = []
+        offset = 0
         for url in dict.fromkeys(urls):
             target = urlsplit(url)
             require(target.scheme == 'https' and target.hostname and not target.username, 'HTTPS mirror required')
-            work.unlink(missing_ok=True)
-            result = subprocess.run([
-                'curl', '-q', '--silent', '--show-error', '--location', '--fail', '--proto', '=https',
-                '--proto-redir', '=https', '--connect-timeout', '10', '--max-time', '600',
-                '--speed-limit', '1024', '--speed-time', '30', '--max-filesize', str(limit),
-                '--write-out', '%{response_code}', '--output', str(work), '--', url],
-                text=True, capture_output=True)
-            code = result.stdout.strip()
-            remote = f'{target.netloc} {code} curl={result.returncode}'
-            if result.returncode == 0 and code == '200':
-                verify_file(work, digest, limit)
-                work.chmod(0o644)
-                os.link(work, path, follow_symlinks=False)
-                print(f'NEKO_ARCHIVE_FILE {path.name} {target.netloc} attempts={len(failures)+1}', flush=True)
-                return
-            if result.returncode in TRANSPORT or (result.returncode == 22 and
-                    (code in ('404', '408', '410', '429') or re.fullmatch('5[0-9]{2}', code))):
-                failures.append(remote)
-                continue
-            raise RuntimeError(f'Archive request rejected: {path.name} {remote}')
+            while True:
+                if not offset:
+                    work.unlink(missing_ok=True)
+                result = request(work, url, limit, offset)
+                code = result.stdout.strip()
+                remote = f'{target.netloc} {code} curl={result.returncode}'
+                if result.returncode == 0 and code == ('206' if offset else '200'):
+                    if offset:
+                        require(work.lstat().st_size > offset, f'Empty continuation: {path.name}')
+                    verify_file(work, digest, limit)
+                    work.chmod(0o644)
+                    os.link(work, path, follow_symlinks=False)
+                    print(f'NEKO_ARCHIVE_FILE {path.name} {target.netloc} attempts={len(failures)+1} '
+                          f'resumed_bytes={offset}', flush=True)
+                    return
+                if offset and ((result.returncode == 33 and code == '200') or
+                               (result.returncode == 22 and code == '416')):
+                    # This mirror has the file but cannot serve our range.
+                    # One fresh attempt here, still subject to the same pin.
+                    failures.append(remote)
+                    offset = 0
+                    continue
+                transport = result.returncode in TRANSPORT
+                if transport or (result.returncode == 22 and
+                        (code in ('404', '408', '410', '429') or re.fullmatch('5[0-9]{2}', code))):
+                    failures.append(remote)
+                    offset = next_offset(work, digest, limit, offset, code, transport)
+                    break
+                raise RuntimeError(f'Archive request rejected: {path.name} {remote}')
         raise RuntimeError(f'All archive routes failed for {path.name}: {", ".join(failures)}')
 
 
