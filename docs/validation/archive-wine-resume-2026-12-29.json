@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "mode": "simulated-prefix-real-mirrors",
+  "filename": "wine-11.17-1-x86_64.pkg.tar.zst",
+  "sha256": "d251b09f2c7a46b5c434b3b3830c8e0632aeadfff4de9ce7aa0ea0a887f89285",
+  "size": 81886262,
+  "prefix": 41631690,
+  "routes": [
+    "https://archive.archlinux.org/repos/2026/09/19/extra/os/x86_64/wine-11.17-1-x86_64.pkg.tar.zst",
+    "https://umea.archive.pkgbuild.com/repos/2026/09/19/extra/os/x86_64/wine-11.17-1-x86_64.pkg.tar.zst",
+    "https://umea.archive.pkgbuild.com/packages/w/wine/wine-11.17-1-x86_64.pkg.tar.zst",
+    "https://archive.archlinux.org/packages/w/wine/wine-11.17-1-x86_64.pkg.tar.zst"
+  ],
+  "attempts": [
+    {
+      "route": 0,
+      "simulated": true,
+      "offset": 0,
+      "http": 200,
+      "curl": 28,
+      "bytes_after": 41631690
+    },
+    {
+      "route": 1,
+      "simulated": false,
+      "offset": 41631690,
+      "http": 404,
+      "curl": 22,
+      "bytes_after": 41631690
+    },
+    {
+      "route": 2,
+      "simulated": false,
+      "offset": 41631690,
+      "http": 206,
+      "curl": 0,
+      "bytes_after": 81886262
+    }
+  ],
+  "reused_bytes": 41631690,
+  "elapsed_seconds": 53.503,
+  "curl": "8.18.0",
+  "resolver_sha256": "a237813520a98abd3e3d58a1826707569d7049a17c01f9386479b57cbfafabcd",
+  "kit_sha256": "099590001e86afa09f62f743d5b4bc13aef4d269a11dd57688d33bc83c411888"
+}

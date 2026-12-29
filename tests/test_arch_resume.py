@@ -56,6 +56,26 @@ fi
 
 
 class ManagedTransfer(unittest.TestCase):
+    def test_published_replays_separate_fixture_traffic_from_real_ranges(self):
+        baseline = (replay.ROOT / replay.EARLIER).read_bytes()
+        folder = replay.ROOT / 'docs/validation'
+        guest = json.loads((folder / 'managed-librewolf-resume-2026-12-29.json').read_bytes())
+        self.assertEqual(guest['result'], 'passed')
+        self.assertEqual(guest['inputs'][replay.EARLIER], hashlib.sha256(baseline).hexdigest())
+        self.assertEqual(guest['simulated'], ['primary_timeout', 'secondary_503'])
+        for key, value in replay.verified(guest['events'], json.loads(baseline)).items():
+            self.assertEqual(guest[key], value, key)
+        self.assertEqual(guest['http_body_bytes'], 1723332)
+        wine = json.loads((folder / 'archive-wine-resume-2026-12-29.json').read_bytes())
+        self.assertEqual((wine['filename'], wine['size'], wine['sha256']), kit.OLDER_PACKAGES['wine-11.17-1'])
+        self.assertEqual(wine['prefix'], 41631690)
+        self.assertEqual(wine['reused_bytes'], wine['prefix'])
+        self.assertEqual(wine['size'] - wine['reused_bytes'], 40254572)
+        self.assertEqual([(t['simulated'], t['http'], t['curl'], t['offset'], t['bytes_after'])
+                          for t in wine['attempts']], [(True, 200, 28, 0, wine['prefix']),
+                                                      (False, 404, 22, wine['prefix'], wine['prefix']),
+                                                      (False, 206, 0, wine['prefix'], wine['size'])])
+
     def test_require_the_whole_transaction_around_the_measured_prefix(self):
         baseline = json.loads((replay.ROOT / replay.EARLIER).read_bytes())
         old = baseline['lines']

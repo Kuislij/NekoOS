@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "result": "passed",
+  "template": "bb8047ca668f11aa395a11a512a408ea3983dfc0a7dfc8b061137fb49a59c000",
+  "inputs": {
+    "docs/validation/managed-librewolf-timeout-2026-12-29.json": "c2203416ec2f0220792127ae434c1ae22b4f5a2ea27fabda630f5071f20364b6",
+    "arch/airootfs/usr/local/lib/nekoos/packages.sh": "245f75434667004a3f39b33401908aefa8472798eda943c053a3e5e084dd6d52",
+    "tests/fixtures/arch-guest-resume.sh": "018af9110df087d94e1bb899eaedadad142ad68478ec3567105c4ac36565248b",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_managed.py": "5c321ba0c71ee320324c5c65107a50d4a329bc69a007af007a9c1c1e64600a27",
+    "tests/measure_guest_resume.py": "6acd1151a785553b60b648f4ec9d479966dd992053cc41ec6b5d0bac46977575",
+    "tools/arch_update.py": "a01b5dbffee171cebd1c93a9ad5cc24fcf54434714ab177fbeeb6013327ff6c7",
+    "tools/arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a"
+  },
+  "simulated": [
+    "primary_timeout",
+    "secondary_503"
+  ],
+  "real": "HTTPS package archive",
+  "serial_sha256": "0dc8a7d30c0ac145a06fdf3bfa1e74e742a74d6447f9b27d2403f15fb90d6bcd",
+  "preparation_bytes": 102321020,
+  "prefix_from_verified_file": 100597688,
+  "http_body_bytes": 1723332,
+  "reused_bytes": 100597688,
+  "package_bytes": 102321020,
+  "package_sha256": "131729e586f71560f3dbd76d0ace6132ce7a6f6c46781c857e661b6cb05cf63d",
+  "events": [
+    "NEKO_RESUME_SEED bytes=102321020 verified=1",
+    "NEKO_PACKAGE_ROUTE_FAILURE package=librewolf route=primary reason=network http=200 curl=28 bytes=100597688",
+    "NEKO_PACKAGE_ROUTE_FAILURE package=librewolf route=secondary reason=http_unavailable http=503 curl=22 bytes=100597688",
+    "NEKO_PACKAGE_FETCH package=librewolf route=packages http=206 bytes=102321020 file=librewolf-156.0.1_1-1-x86_64.pkg.tar.zst resumed=100597688",
+    "NEKO_PACKAGE_VERIFIED package=librewolf source=download sha256=131729e586f71560f3dbd76d0ace6132ce7a6f6c46781c857e661b6cb05cf63d signature=ok",
+    "NEKO_RESUME_GUEST_OK"
+  ]
+}
