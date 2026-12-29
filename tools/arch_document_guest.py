@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import time
@@ -111,6 +112,20 @@ def finish(result):
     return event
 
 
+def describe_draft():
+    # This runs after the private display and the editor have exited.
+    # Do not open the editor's output or print its text in the serial log.
+    drafts = [p for p in STATE.glob('draft-*') if stat.S_ISDIR(p.lstat().st_mode)]
+    require(len(drafts) == 1, 'Expected one pending editor workspace')
+    details = []
+    for file in drafts[0].iterdir():
+        info = file.lstat()
+        details.append(dict(owner=info.st_uid, mode=oct(info.st_mode), links=info.st_nlink,
+                            size=info.st_size, known=file.name in ref.NAMES,
+                            attrs=os.listxattr(file, follow_symlinks=False)))
+    print('NEKO_DRAFT_METADATA ' + json.dumps(details), flush=True)
+
+
 def editor(mode, index):
     focus(ACCESS)
     for _ in range(index):
@@ -164,13 +179,17 @@ def case(name, path, mode, choice, route, *, label=None):
         key('Escape')
         outcome = 'read-only'
     elif name in ('conflict', 'copy'):
-        focus('Две версии документа' if name == 'conflict' else 'Сохранить как', timeout=55)
+        title = 'Две версии документа' if name == 'conflict' else 'Сохранить как'
+        dialog = focus(title, timeout=55)
+        describe_draft()
         dest = MERGED if name == 'conflict' else COPY
         require(not dest.exists() and path.read_bytes() == (b'Linux' if name == 'conflict' else before),
                 'Unexpected publication without confirmation')
         type_text(dest.name)
         shot(name)
         key('Return')
+        wait(lambda: LAST.is_file() or visible(title) not in (None, dialog), 'copy response', 20)
+        require(LAST.is_file(), 'Editor copy was refused')
         outcome = 'copied'
     else:
         outcome = 'saved'
