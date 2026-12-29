@@ -17,6 +17,16 @@ import arch_workstation as probe
 
 
 class WaveCapture(unittest.TestCase):
+    def test_explicit_codec_route_needs_two_unmuted_stereo_amplifiers(self):
+        route = dict(profiles=['neko-qemu-hda.conf'] * 2, ports=['neko-qemu-hda'] * 2,
+                     amplifiers=[[74, 74], [74, 74]])
+        probe.check_route(route)
+        for key, bad in (('ports', ['analog-output', 'neko-qemu-hda']), ('profiles', ['default.conf'] * 2),
+                         ('amplifiers', [[128, 128], [74, 74]]), ('amplifiers', [[74, 73], [74, 74]]),
+                         ('amplifiers', [[74, 74]]), ('amplifiers', [[0, 0], [74, 74]])):
+            with self.subTest(key=key, bad=bad), self.assertRaises(RuntimeError):
+                probe.check_route({**route, key: bad})
+
     def test_padding_does_not_change_the_rms_and_onset_stays_visible(self):
         with tempfile.TemporaryDirectory() as name:
             path = Path(name) / 'capture.wav'

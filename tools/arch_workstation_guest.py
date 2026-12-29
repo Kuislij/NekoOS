@@ -127,6 +127,19 @@ def play():
     return state
 
 
+def hda_route():
+    cards = json.loads(run('pactl', '-f', 'json', 'list', 'cards'))
+    sinks = wait_for(devices, 'Expected two HDA outputs')
+    # Read the amplifier of the two emulated output codecs only.
+    amplifiers = []
+    for path in sorted(Path('/proc/asound').glob('card[0-9]*/codec#*')):
+        raw = path.read_text()
+        settings = re.findall(r'Amp-Out vals:\s+\[0x([0-9a-f]{2}) 0x([0-9a-f]{2})\]', raw)
+        amplifiers.extend([[int(left, 16), int(right, 16)] for left, right in settings])
+    return dict(profiles=[c['properties'].get('device.profile-set') for c in cards],
+                ports=[s.get('active_port') for s in sinks.values()], amplifiers=amplifiers)
+
+
 def session():
     units = {unit: run('systemctl', '--user', 'is-active', unit + '.service') for unit in UNITS}
     require(set(units.values()) == {'active'}, 'Audio services unavailable')
@@ -147,7 +160,7 @@ def session():
                 packages=dict(row.split(' ', 1) for row in run('pacman', '-Q', *PACKAGES).splitlines()),
                 boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
                 kernel=run('uname', '-r'), volume_control='pulseaudio', sound=sound_status(), cards=cards,
-                monitors=sorted(r['name'] for r in sources))
+                monitors=sorted(r['name'] for r in sources), route=hda_route())
 
 
 def display():

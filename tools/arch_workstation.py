@@ -215,7 +215,17 @@ def edit(guest, tag, screenshot=None, *, report=None, lock_picture=None):
     return dict(**before, **observe(guest, f'saved{step}'))
 
 
-def verify_login(row, *, legacy=False):
+def check_route(route):
+    require(isinstance(route, dict) and route.get('profiles') == ['neko-qemu-hda.conf'] * 2
+            and route.get('ports') == ['neko-qemu-hda'] * 2, 'QEMU output route is not active')
+    amps = route.get('amplifiers')
+    require(isinstance(amps, list) and len(amps) == 2
+            and all(isinstance(pair, list) and len(pair) == 2 and pair[0] == pair[1]
+                    and all(type(value) is int and 0 < value < 128 for value in pair) for pair in amps),
+            'QEMU stereo amplifier missing, muted or unbalanced')
+
+
+def verify_login(row, *, legacy=False, route=False):
     stage, environment = row['tag'], row['session']
     require(stage in STAGES, 'Unknown desktop login')
     updated = stage == 'updated'
@@ -227,6 +237,8 @@ def verify_login(row, *, legacy=False):
             and versions['pipewire-pulse'] == versions['pipewire'] == '1:1.6.9-1',
             'Incomplete playback session')
     family = inventories.plans.BEFORE_LOCK if legacy else inventories.plans.INVENTORIES
+    if route:
+        check_route(environment.get('route'))
     require(environment['cards'] == {
         'alsa_card.' + FIRST: dict(model='0x293e', label='QEMU HDA (ICH9)', software=True),
         'alsa_card.' + SECOND: dict(model='0x2668', label='QEMU HDA (ICH6)', software=True)},
@@ -274,7 +286,7 @@ def verify_login(row, *, legacy=False):
 
 
 def verify_result(data):
-    require(data['schema'] in (1, 2), 'Unknown desktop settings report')
+    require(data['schema'] in (1, 2, 3), 'Unknown desktop settings report')
     rows = data['logins']
     require([r['tag'] for r in rows] == list(STAGES) and [r['firmware'] for r in rows] ==
             ['bios', 'uefi', 'uefi', 'bios'], 'Missing desktop login')
@@ -285,7 +297,7 @@ def verify_result(data):
     require(before['generation'] == again['generation'] == returned['generation'] != update_row['generation'],
             'Unexpected boot selection after the rollback')
     for row in rows:
-        verify_login(row, legacy=data['schema'] == 1)
+        verify_login(row, legacy=data['schema'] == 1, route=data['schema'] >= 3)
 
 
 def login(manager, tag, identifier, report, *, uefi=False):
@@ -333,7 +345,7 @@ def login(manager, tag, identifier, report, *, uefi=False):
     state = manager.load()
     require(state['active'] == identifier and state['trial'] is None, 'Selected login not confirmed')
     row['package_inventory'] = state['generations'][identifier]['facts']['PACKAGES']
-    verify_login(row)
+    verify_login(row, route=True)
     print('NEKO_SETTINGS_CONFIRMED', tag, flush=True)
 
 
@@ -360,7 +372,9 @@ def scenario(manager, verified, result):
 INPUTS = tuple(dict.fromkeys((*disk_test.INPUTS, 'tools/arch_workstation.py', 'tools/arch_workstation_guest.py',
                               'tools/arch_inventories.py', 'arch/packages.x86_64',
                               'arch/airootfs/usr/local/lib/nekoos/apps/panel.py',
-                              'arch/airootfs/etc/wireplumber/wireplumber.conf.d/55-neko-qemu-hda.conf')))
+                              'arch/airootfs/etc/wireplumber/wireplumber.conf.d/55-neko-qemu-hda.conf',
+                              'arch/airootfs/etc/alsa-card-profile/paths/neko-qemu-hda.conf',
+                              'arch/airootfs/etc/alsa-card-profile/profile-sets/neko-qemu-hda.conf')))
 
 
 def preserve(manager, logs, previews):
@@ -377,7 +391,7 @@ def run(timeout):
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
     previews = vm.safe_directory(ROOT / 'out/previews', create=True)
     summary = logs / f'{PREFIX}-summary.json'
-    result = dict(schema=2, result='incomplete', logins=[], adapter='virtio-net-pci', network='user',
+    result = dict(schema=3, result='incomplete', logins=[], adapter='virtio-net-pci', network='user',
                   wifi='not-tested', physical_audio='not-tested', pcm='QEMU WAV 44100 Hz stereo s16le',
                   acceleration=vm.acceleration()[1])
     update.atomic_json(summary, result)
