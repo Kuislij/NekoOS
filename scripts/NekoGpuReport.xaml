@@ -95,6 +95,8 @@
             </ItemsControl>
           </StackPanel>
         </Border>
+        <TextBlock Name="Display" Visibility="Collapsed" TextWrapping="Wrap" FontWeight="SemiBold"
+                   Margin="2,10,2,0" Foreground="#124D4B"/>
         <TextBlock Text="Время для 95% кадров после прогрева. Загрузка CPU указана относительно одного ядра."
                    Margin="2,8,2,12" Style="{StaticResource Hint}"/>
         <Border Background="#DBEFED" CornerRadius="8" Padding="14,10">

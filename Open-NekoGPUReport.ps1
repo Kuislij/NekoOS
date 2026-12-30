@@ -45,7 +45,7 @@ function Read-NekoGpuExport([string]$Source) {
         if (!$process.WaitForExit(30000)) { throw 'Программа проверки не ответила за 30 секунд.' }
         if ($process.ExitCode -ne 0) {
             if ($err.Result.Contains('NEKO_GPU_REPORT_FAILED')) {
-                throw 'Нужен целый отчёт из Live GPU 8597425. Запустите обе серии в одном окне и сохраните файл заново.'
+                throw 'Нужен целый отчёт из Live GPU 8597425 или 0821473. Запустите обе серии в одном окне и сохраните файл заново.'
             }
             throw 'Не удалось запустить проверку в Ubuntu WSL. Проверьте копию NekoOS в /home/neko/src/NekoOS.'
         }
@@ -57,7 +57,8 @@ function Read-NekoGpuExport([string]$Source) {
     $hasher = [Security.Cryptography.SHA256]::Create()
     try { $sha = [BitConverter]::ToString($hasher.ComputeHash($raw)).Replace('-', '').ToLowerInvariant() }
     finally { $hasher.Dispose() }
-    if ($result.report_sha256 -cne $sha -or $result.commit -cne '8597425335480c4427372da725b7145cb2db9b91' -or
+    $commits = @('8597425335480c4427372da725b7145cb2db9b91', '0821473e76ce91888ea2b2af25dbcea8c4f43ebe')
+    if ($result.report_sha256 -cne $sha -or $result.commit -cnotin $commits -or
         $result.physical_verified -isnot [bool] -or $result.physical_verified -or !$result.runs) {
         throw 'Данные проверки не совпадают с выбранным файлом или сборкой.'
     }
@@ -104,10 +105,15 @@ function New-NekoGpuWindow($Data) {
         'unknown' { 'Среда не определена' }
         default { 'Виртуальная среда  ·  ' + $Data.environment.ToUpperInvariant() }
     }
-    if ($Data.report_sha256 -ceq '2e6a6d78343213c180fb9d614651874e7c601387ef643593e3cc648641e29fbd') {
+    if ($Data.report_sha256 -cin @('2e6a6d78343213c180fb9d614651874e7c601387ef643593e3cc648641e29fbd',
+                                   'f24dcb2dc67f3412c5c98c0b8ff99f60466ba4bc70980e783e783738d0843b41')) {
         $environment = 'Пример из виртуальной машины  ·  KVM'
     }
     $window.FindName('Build').Text = 'Live GPU  ' + $Data.commit.Substring(0,7) + '     /     ' + $environment
+    if ($Data.output) {
+        $window.FindName('Display').Text = $Data.output
+        $window.FindName('Display').Visibility = 'Visible'
+    }
     $rows = foreach ($bits in 64,32) {
         foreach ($api in 'OpenGL','Vulkan') {
             $key = $api.ToLowerInvariant() + $bits

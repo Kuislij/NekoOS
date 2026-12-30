@@ -25,6 +25,22 @@ try {
     }
 } finally { $view.Close() }
 
+$withDisplay = Join-Path $root 'docs\validation\live-gpu-outputs-usb-2026-12-30.json'
+$current = Read-NekoGpuExport $withDisplay
+$view = New-NekoGpuWindow $current
+try {
+    $panel = $view.Content
+    $panel.Measure([Windows.Size]::new(720,1000))
+    $panel.Arrange([Windows.Rect]::new(0,0,720,[Math]::Ceiling($panel.DesiredSize.Height)))
+    $panel.UpdateLayout()
+    if ($current.commit -cne '0821473e76ce91888ea2b2af25dbcea8c4f43ebe' -or
+        $current.physical_verified -or $view.FindName('Display').ActualHeight -lt 12 -or
+        $view.FindName('Display').Text -cne 'Виртуальный экран → virtio_gpu 1af4:1050' -or
+        $view.FindName('Build').Text -notmatch 'Пример' -or $panel.ActualHeight -gt 600) {
+        throw 'Missing or clipped display route'
+    }
+} finally { $view.Close() }
+
 $mock = [PSCustomObject]@{ status='passed'; mode='observed'; pci='10de:25a2'; evidence='NVML'; p95_ns=16000000; cpu_percent=42 }
 if ((Format-NekoGpuCase $mock).Title -cne 'NVIDIA 10de:25a2  ·  NVML') { throw 'Unexpected label' }
 $mock.pci = '8086:9a68'

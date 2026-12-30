@@ -1,0 +1,2599 @@
+{
+  "result": "passed",
+  "iso_sha256": "57cc0d680cda07dc42de4fb5f8541b81deba16c95988cee45c2e768690601e66",
+  "boot_modes": [
+    "bios-cd",
+    "uefi-cd",
+    "bios-usb",
+    "uefi-usb"
+  ],
+  "internal_probe_sha256": "53f48fcc8b6327aba75ab06f149078d1e2deba5c7bd6b18adb5ac95387dcd05b",
+  "internal_disk_unchanged": true,
+  "live_state_reset_between_boots": true,
+  "catalog_search_bios_cd": true,
+  "network": {
+    "bios-cd": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    },
+    "uefi-cd": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    },
+    "bios-usb": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    },
+    "uefi-usb": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    }
+  },
+  "guest_storage": [
+    {
+      "stage": "bios-cd-desktop",
+      "observed_unix_ms": 1798654836961,
+      "collection_ms": 403,
+      "uptime_ms": 21530,
+      "root_bytes": 1519923200,
+      "root_free_bytes": 1500131328,
+      "home_bytes": 1519923200,
+      "home_free_bytes": 1500131328,
+      "shared_volume": true,
+      "block_devices": 4,
+      "read_bytes": 47312896,
+      "written_bytes": 0
+    },
+    {
+      "stage": "bios-cd-end",
+      "observed_unix_ms": 1798654879856,
+      "collection_ms": 408,
+      "uptime_ms": 64480,
+      "root_bytes": 1519923200,
+      "root_free_bytes": 1500090368,
+      "home_bytes": 1519923200,
+      "home_free_bytes": 1500090368,
+      "shared_volume": true,
+      "block_devices": 4,
+      "read_bytes": 47312896,
+      "written_bytes": 0
+    },
+    {
+      "stage": "uefi-cd-desktop",
+      "observed_unix_ms": 1798654930761,
+      "collection_ms": 407,
+      "uptime_ms": 27330,
+      "root_bytes": 1516806144,
+      "root_free_bytes": 1497014272,
+      "home_bytes": 1516806144,
+      "home_free_bytes": 1497014272,
+      "shared_volume": true,
+      "block_devices": 4,
+      "read_bytes": 47333376,
+      "written_bytes": 0
+    },
+    {
+      "stage": "uefi-cd-end",
+      "observed_unix_ms": 1798654952450,
+      "collection_ms": 408,
+      "uptime_ms": 49010,
+      "root_bytes": 1516806144,
+      "root_free_bytes": 1496977408,
+      "home_bytes": 1516806144,
+      "home_free_bytes": 1496977408,
+      "shared_volume": true,
+      "block_devices": 4,
+      "read_bytes": 47333376,
+      "written_bytes": 0
+    },
+    {
+      "stage": "bios-usb-desktop",
+      "observed_unix_ms": 1798654992334,
+      "collection_ms": 403,
+      "uptime_ms": 26160,
+      "root_bytes": 1519919104,
+      "root_free_bytes": 1500127232,
+      "home_bytes": 1519919104,
+      "home_free_bytes": 1500127232,
+      "shared_volume": true,
+      "block_devices": 5,
+      "read_bytes": 747792384,
+      "written_bytes": 0
+    },
+    {
+      "stage": "bios-usb-end",
+      "observed_unix_ms": 1798655013069,
+      "collection_ms": 406,
+      "uptime_ms": 46900,
+      "root_bytes": 1519919104,
+      "root_free_bytes": 1500090368,
+      "home_bytes": 1519919104,
+      "home_free_bytes": 1500090368,
+      "shared_volume": true,
+      "block_devices": 5,
+      "read_bytes": 934594560,
+      "written_bytes": 0
+    },
+    {
+      "stage": "uefi-usb-desktop",
+      "observed_unix_ms": 1798655053675,
+      "collection_ms": 405,
+      "uptime_ms": 26450,
+      "root_bytes": 1516802048,
+      "root_free_bytes": 1497010176,
+      "home_bytes": 1516802048,
+      "home_free_bytes": 1497010176,
+      "shared_volume": true,
+      "block_devices": 6,
+      "read_bytes": 753166336,
+      "written_bytes": 0
+    },
+    {
+      "stage": "uefi-usb-end",
+      "observed_unix_ms": 1798655121675,
+      "collection_ms": 419,
+      "uptime_ms": 94420,
+      "root_bytes": 1516802048,
+      "root_free_bytes": 1496850432,
+      "home_bytes": 1516802048,
+      "home_free_bytes": 1496850432,
+      "shared_volume": true,
+      "block_devices": 6,
+      "read_bytes": 1113348096,
+      "written_bytes": 22016
+    }
+  ],
+  "internal_gpt": {
+    "fixtures": {
+      "virtio": {
+        "serial": "nekoqa-virtio",
+        "partitions": [
+          {
+            "label": "NKV_EFI",
+            "fs": "vfat",
+            "uuid": "B553-3F06",
+            "partuuid": "366a8336-da7d-4bd2-bfbb-d45b3ebd4de0",
+            "guid": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+          },
+          {
+            "label": "NKV_DATA",
+            "fs": "ext4",
+            "uuid": "36de75f9-0422-46cd-8ff6-242b952d71c2",
+            "partuuid": "7fae0c63-69c0-4d4b-93b1-fef5a3f4369e",
+            "guid": "0fc63daf-8483-4772-8e79-3d69d8477de4"
+          },
+          {
+            "label": "NKV_SWAP",
+            "fs": "swap",
+            "uuid": "3dfabe99-7706-4c59-9ca9-46225ed4941d",
+            "partuuid": "b4d0dbdd-b83c-4a20-b61e-10e2e32a148e",
+            "guid": "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f"
+          }
+        ],
+        "before_sha256": "ec866bd0b25cd30613f288f2f6bcb8165992b2a09a2a8b89b5c8b5a05a75a249"
+      },
+      "sata": {
+        "serial": "nekoqa-sata",
+        "partitions": [
+          {
+            "label": "NKS_EFI",
+            "fs": "vfat",
+            "uuid": "B559-27C8",
+            "partuuid": "badb42bf-72aa-4640-81b5-b1ad8247f5bb",
+            "guid": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+          },
+          {
+            "label": "NKS_DATA",
+            "fs": "ext4",
+            "uuid": "52de9638-8346-4c15-bfce-bfc54ff3e73b",
+            "partuuid": "4c083871-6a51-4800-aed8-64ecaab90adf",
+            "guid": "0fc63daf-8483-4772-8e79-3d69d8477de4"
+          },
+          {
+            "label": "NKS_SWAP",
+            "fs": "swap",
+            "uuid": "e083dfce-76eb-4a8f-b716-57fb50255fe8",
+            "partuuid": "0c341b81-0228-4a24-b5fe-73eef7596edd",
+            "guid": "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f"
+          }
+        ],
+        "before_sha256": "1ef4b4bcc2933175ec171fb05598d2c21f3ba4e6daca0b946529b563254d851a"
+      },
+      "nvme": {
+        "serial": "nekoqa-nvme",
+        "partitions": [
+          {
+            "label": "NKN_EFI",
+            "fs": "vfat",
+            "uuid": "B560-0608",
+            "partuuid": "c26d0b27-d38c-43ed-8629-34b9b8f0ae5d",
+            "guid": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+          },
+          {
+            "label": "NKN_DATA",
+            "fs": "ext4",
+            "uuid": "313427cb-fb86-4a91-9185-651cc2fa07f0",
+            "partuuid": "6517a375-7d36-4f9d-b9be-c62d8eace1de",
+            "guid": "0fc63daf-8483-4772-8e79-3d69d8477de4"
+          },
+          {
+            "label": "NKN_SWAP",
+            "fs": "swap",
+            "uuid": "5571766e-71c4-49f0-b62f-43ea5272dc1b",
+            "partuuid": "14641aae-4543-41ab-88dc-9b79833783fd",
+            "guid": "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f"
+          }
+        ],
+        "before_sha256": "2113a9d26aa8cc89bc31650af5defc79e4337d44e18277e5e038f70c1a98aa19"
+      }
+    },
+    "negative_control": "one byte changed, detected and restored on each fixture before first boot",
+    "modes": {
+      "bios-cd": {
+        "desktop": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "access": {
+          "virtio": {
+            "NKV_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKV_DATA": "NotAuthorized"
+          },
+          "sata": {
+            "NKS_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKS_DATA": "NotAuthorized"
+          },
+          "nvme": {
+            "NKN_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKN_DATA": "NotAuthorized"
+          }
+        },
+        "end": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "qmp": {
+          "virtio": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "sata": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "nvme": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          }
+        },
+        "after_sha256": {
+          "virtio": "ec866bd0b25cd30613f288f2f6bcb8165992b2a09a2a8b89b5c8b5a05a75a249",
+          "sata": "1ef4b4bcc2933175ec171fb05598d2c21f3ba4e6daca0b946529b563254d851a",
+          "nvme": "2113a9d26aa8cc89bc31650af5defc79e4337d44e18277e5e038f70c1a98aa19"
+        }
+      },
+      "uefi-cd": {
+        "desktop": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "access": {
+          "virtio": {
+            "NKV_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKV_DATA": "NotAuthorized"
+          },
+          "sata": {
+            "NKS_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKS_DATA": "NotAuthorized"
+          },
+          "nvme": {
+            "NKN_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKN_DATA": "NotAuthorized"
+          }
+        },
+        "end": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "qmp": {
+          "virtio": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "sata": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "nvme": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          }
+        },
+        "after_sha256": {
+          "virtio": "ec866bd0b25cd30613f288f2f6bcb8165992b2a09a2a8b89b5c8b5a05a75a249",
+          "sata": "1ef4b4bcc2933175ec171fb05598d2c21f3ba4e6daca0b946529b563254d851a",
+          "nvme": "2113a9d26aa8cc89bc31650af5defc79e4337d44e18277e5e038f70c1a98aa19"
+        }
+      },
+      "bios-usb": {
+        "desktop": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "access": {
+          "virtio": {
+            "NKV_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKV_DATA": "NotAuthorized"
+          },
+          "sata": {
+            "NKS_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKS_DATA": "NotAuthorized"
+          },
+          "nvme": {
+            "NKN_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKN_DATA": "NotAuthorized"
+          }
+        },
+        "end": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "qmp": {
+          "virtio": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "sata": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "nvme": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          }
+        },
+        "after_sha256": {
+          "virtio": "ec866bd0b25cd30613f288f2f6bcb8165992b2a09a2a8b89b5c8b5a05a75a249",
+          "sata": "1ef4b4bcc2933175ec171fb05598d2c21f3ba4e6daca0b946529b563254d851a",
+          "nvme": "2113a9d26aa8cc89bc31650af5defc79e4337d44e18277e5e038f70c1a98aa19"
+        }
+      },
+      "uefi-usb": {
+        "desktop": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "access": {
+          "virtio": {
+            "NKV_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKV_DATA": "NotAuthorized"
+          },
+          "sata": {
+            "NKS_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKS_DATA": "NotAuthorized"
+          },
+          "nvme": {
+            "NKN_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKN_DATA": "NotAuthorized"
+          }
+        },
+        "end": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "qmp": {
+          "virtio": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "sata": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "nvme": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          }
+        },
+        "after_sha256": {
+          "virtio": "ec866bd0b25cd30613f288f2f6bcb8165992b2a09a2a8b89b5c8b5a05a75a249",
+          "sata": "1ef4b4bcc2933175ec171fb05598d2c21f3ba4e6daca0b946529b563254d851a",
+          "nvme": "2113a9d26aa8cc89bc31650af5defc79e4337d44e18277e5e038f70c1a98aa19"
+        }
+      }
+    },
+    "inputs_sha256": {
+      "tools/arch_vm.py": "e3ba1821dc79775288a669ae4dfd5103cd82b2586615d740a0098e8a03cba3f0",
+      "tools/arch_iso.py": "f0de793493b8af7d06f981e10335f4deaecd6465cb4bf9b36a4beb32ce0ebd5a",
+      "tools/arch_live_disks.py": "692fe2c61d5635db4d42c8293f42860e74e22d0c903bc2298bd65c1b4643f437",
+      "tools/arch_live_guest.py": "20996eb243a0a11cdd68ac9204c7cf6ac34ee66a2b2c0246c2b285627292c432",
+      "scripts/arch-iso.sh": "1efc9a6ffb0e7ab980fe2879edeb7d916ba9e1e7e6c52e02c044e565c62e67ec"
+    }
+  },
+  "build_info": {
+    "modes": {
+      "bios-cd": {
+        "commit": "0821473e76ce91888ea2b2af25dbcea8c4f43ebe",
+        "sha256": "92bca61d4438baf97f373278693a6fc29c74662871a20efff69172227e06ef9b"
+      },
+      "uefi-cd": {
+        "commit": "0821473e76ce91888ea2b2af25dbcea8c4f43ebe",
+        "sha256": "92bca61d4438baf97f373278693a6fc29c74662871a20efff69172227e06ef9b"
+      },
+      "bios-usb": {
+        "commit": "0821473e76ce91888ea2b2af25dbcea8c4f43ebe",
+        "sha256": "92bca61d4438baf97f373278693a6fc29c74662871a20efff69172227e06ef9b"
+      },
+      "uefi-usb": {
+        "commit": "0821473e76ce91888ea2b2af25dbcea8c4f43ebe",
+        "sha256": "92bca61d4438baf97f373278693a6fc29c74662871a20efff69172227e06ef9b"
+      }
+    },
+    "sources": {
+      "scripts/arch-iso-build-root.sh": "a474b17145c3f4cd48dda0ccb6a54a00b970ca82aeedcfcb01b0199d6f623126",
+      "live/profiledef.sh": "764da695e6bc08b6b1bf50858b96d26dcb75e8d44803597557bafc9eb93bf11d",
+      "tools/arch_graphics_test.py": "9d0390e853ceb63a01bc2c9d7c5d67ac41e078ad414f55b86ef80823ad65cee8",
+      "live/airootfs/usr/local/bin/neko-live-info": "ca0712224d7cffd87473c7a38232d82afa4882063ff368878584323dabf5caba",
+      "live/airootfs/usr/share/applications/neko-live-info.desktop": "c768d8d8437e5bece0521589151c11e2cb62e402b3a256808b9b1efecaa97899",
+      "live/airootfs/usr/local/lib/nekoos/setup-live.sh": "a2b53a507c3be5c65a29b3bce117d569ce0aa0753f6eeb7f0f355b59ef2c53a5"
+    },
+    "window_uefi_cd": "3a5d8b7260af9f02ccabecfe054c5a8a8985e753fef14baee9365764188cf7d8"
+  },
+  "archives_uefi_usb": {
+    "packages": {
+      "thunar": "4.20.10-1",
+      "thunar-archive-plugin": "0.6.0-1",
+      "xarchiver": "0.5.4.27-1",
+      "7zip": "26.03-1"
+    },
+    "files": [
+      {
+        "format": "zip",
+        "folder": "\u041c\u0438\u0440  \u0412\u0435\u0441\u043d\u0430",
+        "handler": "xarchiver.desktop",
+        "uid": 1000,
+        "archive_sha256": "7be9521f1a90bbafdbeb8b4ba4d44c5a94a345a68c3c3c07f7126589354ba238",
+        "contents": {
+          "Game.exe": "ba5b5f9f326897b66b64c3b435980225eca19166d7a0ae4af537f8b0fd595517",
+          "Data/\u0421\u0446\u0435\u043d\u0430  01.txt": "771bb405b28e07add9f9397700010c3732fa0c5cecb29d538cbf841e33f245d4",
+          "Data/empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "Images/level.bin": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193"
+        },
+        "game_mode": 420
+      },
+      {
+        "format": "7z",
+        "folder": "\u041c\u0438\u0440  \u0417\u0438\u043c\u0430",
+        "handler": "xarchiver.desktop",
+        "uid": 1000,
+        "archive_sha256": "9a0e4ce5934b6cfa01daf1fecb5d00f7d850d63d2ec36a124ddd9d5c6e57d224",
+        "contents": {
+          "Game.exe": "ba5b5f9f326897b66b64c3b435980225eca19166d7a0ae4af537f8b0fd595517",
+          "Data/\u0421\u0446\u0435\u043d\u0430  01.txt": "04b1ea10ec75f9a0baac9e6428a7603bbdaf77b09b49ed98e388fc962fe59fc2",
+          "Data/empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "Images/level.bin": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193"
+        },
+        "game_mode": 420
+      }
+    ]
+  },
+  "graphics": {
+    "modes": {
+      "bios-cd": {
+        "schema": 1,
+        "kernel": "7.2.7-arch1-1",
+        "firmware": "bios",
+        "secure_boot": "na",
+        "default_route": true,
+        "nvidia_module": "-",
+        "complete": true,
+        "cards": [
+          {
+            "pci": "1af4:1050",
+            "family": "virtio",
+            "branch": "virtual",
+            "model": "Virtio 1.0 GPU",
+            "driver": "virtio_gpu",
+            "module": "virtio_gpu",
+            "boot_display": "yes"
+          }
+        ],
+        "gl": {
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "mode": "software",
+          "pci": null,
+          "matched": false
+        },
+        "free": 1500094464,
+        "live": true,
+        "snapshot": "2026/09/29",
+        "reasons": [
+          "live",
+          "virtual"
+        ],
+        "mode": "diagnostic",
+        "physical_nvidia_tested": false,
+        "can_install": false,
+        "options": []
+      },
+      "uefi-cd": {
+        "schema": 1,
+        "kernel": "7.2.7-arch1-1",
+        "firmware": "uefi",
+        "secure_boot": "unknown",
+        "default_route": true,
+        "nvidia_module": "-",
+        "complete": true,
+        "cards": [
+          {
+            "pci": "1af4:1050",
+            "family": "virtio",
+            "branch": "virtual",
+            "model": "Virtio 1.0 GPU",
+            "driver": "virtio_gpu",
+            "module": "virtio_gpu",
+            "boot_display": "yes"
+          }
+        ],
+        "gl": {
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "mode": "software",
+          "pci": null,
+          "matched": false
+        },
+        "free": 1496977408,
+        "live": true,
+        "snapshot": "2026/09/29",
+        "reasons": [
+          "live",
+          "virtual",
+          "firmware"
+        ],
+        "mode": "diagnostic",
+        "physical_nvidia_tested": false,
+        "can_install": false,
+        "options": []
+      },
+      "bios-usb": {
+        "schema": 1,
+        "kernel": "7.2.7-arch1-1",
+        "firmware": "bios",
+        "secure_boot": "na",
+        "default_route": true,
+        "nvidia_module": "-",
+        "complete": true,
+        "cards": [
+          {
+            "pci": "1af4:1050",
+            "family": "virtio",
+            "branch": "virtual",
+            "model": "Virtio 1.0 GPU",
+            "driver": "virtio_gpu",
+            "module": "virtio_gpu",
+            "boot_display": "yes"
+          }
+        ],
+        "gl": {
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "mode": "software",
+          "pci": null,
+          "matched": false
+        },
+        "free": 1500090368,
+        "live": true,
+        "snapshot": "2026/09/29",
+        "reasons": [
+          "live",
+          "virtual"
+        ],
+        "mode": "diagnostic",
+        "physical_nvidia_tested": false,
+        "can_install": false,
+        "options": []
+      },
+      "uefi-usb": {
+        "schema": 1,
+        "kernel": "7.2.7-arch1-1",
+        "firmware": "uefi",
+        "secure_boot": "unknown",
+        "default_route": true,
+        "nvidia_module": "-",
+        "complete": true,
+        "cards": [
+          {
+            "pci": "1af4:1050",
+            "family": "virtio",
+            "branch": "virtual",
+            "model": "Virtio 1.0 GPU",
+            "driver": "virtio_gpu",
+            "module": "virtio_gpu",
+            "boot_display": "yes"
+          }
+        ],
+        "gl": {
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "mode": "software",
+          "pci": null,
+          "matched": false
+        },
+        "free": 1496973312,
+        "live": true,
+        "snapshot": "2026/09/29",
+        "reasons": [
+          "live",
+          "virtual",
+          "firmware"
+        ],
+        "mode": "diagnostic",
+        "physical_nvidia_tested": false,
+        "can_install": false,
+        "options": []
+      }
+    },
+    "sources": {
+      "tools/arch_graphics_test.py": "9d0390e853ceb63a01bc2c9d7c5d67ac41e078ad414f55b86ef80823ad65cee8",
+      "tools/arch_vm.py": "e3ba1821dc79775288a669ae4dfd5103cd82b2586615d740a0098e8a03cba3f0",
+      "tools/arch_input.py": "376c1b9cf58e952788b89de35c4cfab5451bfa7396747dd0ac49a62bbdc5856a",
+      "tools/arch_report.py": "19a2c88d6535b76d8f7693cfd74cc304526d06005abe34f1d4e1aac17b2ac1f6",
+      "arch/graphics/probe.rs": "d724067039a905a19845f2855996952774082b20674275aa2e1e4d1b99ba5898",
+      "arch/graphics/build.sh": "7a729a5a9edd44ded5efc678c260b375fb15fca3dacc55e7005d0c65df56b3f0",
+      "scripts/arch.sh": "187c246c2476164ac6ffedb462143d0c952bf407937be16362bd4475661961cc",
+      "scripts/arch-build.sh": "e5fc74090a93d8c83d5552900335a0a1118c45bc9e6d7042c0eee94b6aca73ae",
+      "scripts/arch-build-root.sh": "d89f1c366f77179fef72edec72f5eb6e4bb256203b1789029148c432e1f9679f",
+      "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "b7375777d9c38233562fee1ef44eb476a8de8053e6a41d8c35d027eaa8d6e947",
+      "arch/airootfs/usr/local/bin/neko-graphics": "7ab7d1de615fd3469ad837e6d404b0d0ad8b9d0dd7f88877d5bf0e1a08669131",
+      "arch/airootfs/usr/share/applications/neko-graphics.desktop": "50daa384c4b4117f26b821c257603f9cb189cc570851c6079b5972cfe77c20e8",
+      "arch/airootfs/etc/skel/.config/autostart/neko-desktop-defaults.desktop": "e0ff38645e0b7e7d14269ca76f977210fcb10453b4dc2db901135a3a4d718753",
+      "arch/airootfs/usr/local/lib/nekoos/desktop-first-login.sh": "2d08b3e85e7396fc3037600021383a22689ef493e6872e897e578b557df79749",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/window.py": "021e18a2f41c6ea6492115c2418c7cafb7d80a889c75eb951c1ce87ca88ac8e0",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/diagnostics.py": "fc5389debb9463a43a871b271eeec211fe8699797734537061a98ab82f650cfd",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/renderer.py": "e3a7e34f43c787e24ae20b0b25992afd3df18a79017d99cf3274ccc1babb0d3b",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/catalog.json": "5dcda12387c57db0b656004886b95eb9d0a5f6dfb3c7bb8569baa9b16f514436",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/nvidia.ids": "7839ac9304558fc04bd16676662a907683cce5e9f71b67c8c57c5cfedcdfcc08",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/frames.py": "34b0ca056c15cd66370b30b33c0b79a9f44d7d93b9696df5b95e67ce5d18a3d0",
+      "arch/graphics/scene.rs": "6a0252ecc50120b8bd64a13417f02aa5fdc5f383016058f9e9c019fe38feb31b",
+      "arch/graphics/scene/sdl.rs": "7088052f8776679d98de81de0947eff5441e24cd50c83a3c8ad0ae8c62bb0262",
+      "arch/graphics/scene/gpu.rs": "57fda15e7f382ac1d1ee8aee3e8854ef5be0b03621e56b4117c3e56ae08899ab",
+      "arch/graphics/scene/draw.rs": "309f9a2bcda77d6f278a6f0cd45b4af4842a7d98e63b37cced127c08b9e725bd",
+      "arch/graphics/scene/usage.rs": "6d9135f8b2f1c7f4d7f419e6513b213656c5c89c90d5bf6a9c5f3fe27f3e678f",
+      "arch/video/lighthouse.rs": "fed7e69cbc7949a2fe03b441c1caffc8025b4d47bfd4ab80f1e4580bb781891c",
+      "arch/packages.x86_64": "990be242aa32f5128e775b9dba8f2299765731b5a4c7bc0193ef7e80b5f4ac0d",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/video.py": "135f1d30b3fe267254facf6381c68c228c4b55419664daa3ccfcdb212544b71d",
+      "arch/airootfs/etc/mpv/mpv.conf": "eeab9ed73bcfb9be8370c629944b9537cea1123f49c32e0dd36b33178fd26a9c",
+      "arch/airootfs/etc/xdg/mimeapps.list": "bbd14cbe9368615d0e99e1abde174078afeca8dd9c977ea96f4233beb049424a",
+      "arch/graphics/scene/nvidia.rs": "064e3328229748b335a338ec27874944958bf0a3145948281d2a51464c84530a",
+      "arch/graphics/outputs.rs": "b3e4ecfaa5cc84749333907244e1de93668fdfe10a5974bd9133de25b151c479"
+    },
+    "probe": "6a314358aa7112e5286be1eacaf88cef0d86af66c9409946fc499706219987a6",
+    "overview_bios_usb": "33574ac7955c4497c1c0d0c3ec589626684194ccdeefc8f2fe2434d27ea4f919"
+  },
+  "gpu_profile": {
+    "boot": {
+      "efi": {
+        "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901",
+        "initramfs-linux.img": "3662beb7929ed3e6f87cc3030387d5b7c66690756baf029991e042abfc12d58e"
+      },
+      "iso": {
+        "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901",
+        "initramfs-linux.img": "3662beb7929ed3e6f87cc3030387d5b7c66690756baf029991e042abfc12d58e"
+      },
+      "early": "b3cb79e4ee8a3c10570b2d89cdb52649ae5c9400003bbe849e96e34822da825d"
+    },
+    "sources": {
+      "tools/arch_render_kit.py": "e51719e8f8a481a6290ec3dc3a7fd4ec8e362baaf2a7ec9fc703237cb9c8d41b",
+      "tools/arch_render_test.py": "181de8da24a1cc7e06f29d4c03047143b026478b389aa6c11ece02f832325ac8",
+      "tools/arch_render_report.py": "6d8e309a1a77c16577ed62f50e440a5eb935d4dd7e8a60a96de97a81b746da79",
+      "tools/arch_graphics_audit.py": "55388a7f3c777a3edb53aff283776942e2856c70ffe26654a1855a2fd28f30ff",
+      "tools/arch_snapshot.py": "530f079b61ab558337de80445a7782242f2d699978680fcc49c3923ede1ee9ab",
+      "tools/arch_update.py": "f5b3a73bc2c6cf11ebcf3fee68ac320298091493c27695419385de61a6d21e71",
+      "arch/sources.sh": "94e459f6ea0696c6cc0adecd140e0e52012aeb3d307b16b71323420c85fe97b7",
+      "tools/arch_live_gpu.py": "3594528544bb939e39446adc5d8d28ca805ab49beb2e570b9dfdb9e39e5e4762",
+      "tools/arch_live_report.py": "d17a1fc0502b449f15ee6f81c5b7d7beb58a1487b0437d40c42ac4b40be7d1bf",
+      "tools/arch_driver_kit.py": "eb4f6a4061c754df4a3d437276cf087c7932bc3a5e54b3f9bcac575de2d3a80d",
+      "tools/arch_driver_report.py": "62b1928ba8f7b20d319cf7c64e6ac37b20fb6b394ac876e862a174b5491bed85",
+      "scripts/arch-iso-build.sh": "c467d47c5c0e7e9e75a53ccbdee4796e1b607a72bba37c5d9ea715dd751f69ac",
+      "live/packages.x86_64": "a2003ba98823c237f479a7637d9ae7046c1670938ed05e8f17542f2115ebf310",
+      "live/packages.gpu.x86_64": "8cdb25129745dfb8b68624e7e1e7e89395297aa76925efc9bed31f24003edd41"
+    },
+    "probe32": "91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5",
+    "installations": {
+      "bios-cd": {
+        "packages": "273894777825ab51c9d28a4c87db6f183fb9b2689829402b2e4d23ca0518d9af",
+        "probe32": "91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5",
+        "files": "563f11622319e96411fb6b3b374650737e56901392d5641bb9f7bacb3f05f843",
+        "extra": {
+          "usr/lib/libnvidia-ml.so.1": "283793c0c30dc32f87c0e9fc9b5326fe764bad156e61afa3e997684c47b29a95",
+          "usr/lib32/libnvidia-ml.so.1": "1d032a6516ab3b7f488aefe21138522c605dfc7b26dd860f7f8cc104261cc01e",
+          "usr/share/vulkan/implicit_layer.d/nvidia_layers.json": "9ee88154bd4970863404e3ca9aa8665d454e283b128a06f2f9bea6cad4ea6bbb"
+        }
+      },
+      "uefi-cd": {
+        "packages": "273894777825ab51c9d28a4c87db6f183fb9b2689829402b2e4d23ca0518d9af",
+        "probe32": "91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5",
+        "files": "563f11622319e96411fb6b3b374650737e56901392d5641bb9f7bacb3f05f843",
+        "extra": {
+          "usr/lib/libnvidia-ml.so.1": "283793c0c30dc32f87c0e9fc9b5326fe764bad156e61afa3e997684c47b29a95",
+          "usr/lib32/libnvidia-ml.so.1": "1d032a6516ab3b7f488aefe21138522c605dfc7b26dd860f7f8cc104261cc01e",
+          "usr/share/vulkan/implicit_layer.d/nvidia_layers.json": "9ee88154bd4970863404e3ca9aa8665d454e283b128a06f2f9bea6cad4ea6bbb"
+        }
+      },
+      "bios-usb": {
+        "packages": "273894777825ab51c9d28a4c87db6f183fb9b2689829402b2e4d23ca0518d9af",
+        "probe32": "91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5",
+        "files": "563f11622319e96411fb6b3b374650737e56901392d5641bb9f7bacb3f05f843",
+        "extra": {
+          "usr/lib/libnvidia-ml.so.1": "283793c0c30dc32f87c0e9fc9b5326fe764bad156e61afa3e997684c47b29a95",
+          "usr/lib32/libnvidia-ml.so.1": "1d032a6516ab3b7f488aefe21138522c605dfc7b26dd860f7f8cc104261cc01e",
+          "usr/share/vulkan/implicit_layer.d/nvidia_layers.json": "9ee88154bd4970863404e3ca9aa8665d454e283b128a06f2f9bea6cad4ea6bbb"
+        }
+      },
+      "uefi-usb": {
+        "packages": "273894777825ab51c9d28a4c87db6f183fb9b2689829402b2e4d23ca0518d9af",
+        "probe32": "91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5",
+        "files": "563f11622319e96411fb6b3b374650737e56901392d5641bb9f7bacb3f05f843",
+        "extra": {
+          "usr/lib/libnvidia-ml.so.1": "283793c0c30dc32f87c0e9fc9b5326fe764bad156e61afa3e997684c47b29a95",
+          "usr/lib32/libnvidia-ml.so.1": "1d032a6516ab3b7f488aefe21138522c605dfc7b26dd860f7f8cc104261cc01e",
+          "usr/share/vulkan/implicit_layer.d/nvidia_layers.json": "9ee88154bd4970863404e3ca9aa8665d454e283b128a06f2f9bea6cad4ea6bbb"
+        }
+      }
+    },
+    "accelerator": "kvm",
+    "fallback": {
+      "bios": {
+        "menu": "ce0d255e0fe70f6f260621874e1e708e4bd8add937a2f75a0c889a30bc90e5dc",
+        "desktop": "e9338f09c67c4efe81255616be604079637f7fbb20088a10beeb286d5f2df05c",
+        "stamp": {
+          "commit": "0821473e76ce91888ea2b2af25dbcea8c4f43ebe",
+          "sha256": "92bca61d4438baf97f373278693a6fc29c74662871a20efff69172227e06ef9b"
+        },
+        "blacklist": "module_blacklist=nvidia,nvidia_modeset,nvidia_drm,nvidia_uvm,nouveau",
+        "poweroff": true
+      },
+      "uefi": {
+        "menu": "4651b88f60518fcd6a34ba0ee82e8dc20dae10315685ed650690c9604a6c7605",
+        "desktop": "2b045161c4a50402f8767e0a2b4d316f9ccf9994e211d6fcbbb9dd23fedeadbf",
+        "stamp": {
+          "commit": "0821473e76ce91888ea2b2af25dbcea8c4f43ebe",
+          "sha256": "92bca61d4438baf97f373278693a6fc29c74662871a20efff69172227e06ef9b"
+        },
+        "blacklist": "module_blacklist=nvidia,nvidia_modeset,nvidia_drm,nvidia_uvm,nouveau",
+        "poweroff": true
+      }
+    },
+    "automatic": {
+      "schema": 1,
+      "interactive": false,
+      "system": {
+        "kernel": "7.2.7-arch1-1",
+        "nvidia_module": "-",
+        "complete": true,
+        "environment": "kvm",
+        "cards": [
+          {
+            "pci": "1af4:1050",
+            "driver": "virtio_gpu",
+            "module": "virtio_gpu",
+            "branch": "virtual"
+          }
+        ],
+        "packages": {
+          "glibc": "2.44+r50+g1848099f063e-1",
+          "lib32-glibc": "2.44+r50+g1848099f063e-1",
+          "lib32-libdrm": "2.4.134-1",
+          "lib32-libglvnd": "1.7.0-1",
+          "lib32-llvm-libs": "1:22.1.8-1",
+          "lib32-mesa": "1:26.2.3-1",
+          "lib32-nvidia-utils": "615.71.09-1",
+          "lib32-sdl3": "3.4.16-1",
+          "lib32-vulkan-icd-loader": "1.4.357.0-1",
+          "lib32-vulkan-intel": "1:26.2.3-1",
+          "lib32-vulkan-swrast": "1:26.2.3-1",
+          "libdrm": "2.4.134-1",
+          "libglvnd": "1.7.0-3",
+          "linux": "7.2.7.arch1-1",
+          "llvm-libs": "22.1.8-2",
+          "mesa": "1:26.2.3-1",
+          "nvidia-open": "615.71.09-4",
+          "nvidia-prime": "1.0-6",
+          "nvidia-utils": "615.71.09-1",
+          "sdl3": "3.4.16-1",
+          "vulkan-icd-loader": "1.4.357.0-1",
+          "vulkan-intel": "1:26.2.3-1",
+          "vulkan-swrast": "1:26.2.3-1"
+        },
+        "helpers": {
+          "32": "91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5",
+          "64": "6a314358aa7112e5286be1eacaf88cef0d86af66c9409946fc499706219987a6"
+        },
+        "outputs": {
+          "complete": true,
+          "ports": [
+            {
+              "pci": "1af4:1050",
+              "driver": "virtio_gpu",
+              "kind": "virtual",
+              "state": "active"
+            }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "status": "passed",
+          "api": "opengl",
+          "bits": 64,
+          "sdl": 3004016,
+          "video": "x11",
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "version": "4.6 (Compatibility Profile) Mesa 26.2.3-arch1.1",
+          "pci": null,
+          "driver": null,
+          "engine_ns": 0,
+          "input": "synthetic",
+          "vsync": 0,
+          "first_us": 711728,
+          "before": [
+            448,
+            252
+          ],
+          "after": [
+            576,
+            324
+          ],
+          "points": 27,
+          "warmup": 30,
+          "frame_ns": [
+            10893372,
+            13410780,
+            13407479,
+            13345851,
+            13683845,
+            26314748,
+            13161643,
+            2066457,
+            11567723,
+            26604238,
+            13243907,
+            13478141,
+            13299081,
+            2212909,
+            11319903,
+            26406328,
+            2486829,
+            10710798,
+            13329792,
+            13427075,
+            13187776,
+            26796107,
+            1886091,
+            11400863,
+            13306903,
+            13568220,
+            26604339,
+            13445247,
+            2577110,
+            23824783,
+            2486561,
+            10978238,
+            13238098,
+            13308008,
+            13356151,
+            26623173,
+            13305505,
+            2237168,
+            11223731,
+            13512800,
+            26357675,
+            1916330,
+            26115754,
+            11972790,
+            2031500,
+            11523529,
+            13313293,
+            26543656,
+            2420207,
+            24352767,
+            2115268,
+            24477841,
+            2030487,
+            11455362,
+            13228738,
+            13256411,
+            13419165,
+            26517098,
+            1901285,
+            11480795,
+            26518443,
+            13363265,
+            13442956,
+            1961350,
+            11632789,
+            27015216,
+            12765500,
+            2134807,
+            11316448,
+            13216700,
+            13378798,
+            13379844,
+            26915733,
+            2333760,
+            10795989,
+            26602444,
+            13355135,
+            13264499,
+            2113212,
+            11478916,
+            13290089,
+            13342565,
+            13299518,
+            13329255,
+            26501184,
+            2373674,
+            11085066,
+            13365876,
+            13358973,
+            13440929,
+            26442914,
+            13353560,
+            2104884,
+            24386191,
+            2481529,
+            11067849,
+            21757949,
+            18708024,
+            3376712,
+            9551329,
+            26590291,
+            2487304,
+            10776956,
+            13332395,
+            14169877,
+            25831729,
+            13348063,
+            2336953,
+            24293644,
+            2179211,
+            11230927,
+            13351493,
+            26556336,
+            13127199,
+            2059870,
+            11509163,
+            13642381,
+            26350360,
+            1917560,
+            11495250
+          ],
+          "p50_ns": 13299081,
+          "p95_ns": 26602444,
+          "max_ns": 27015216,
+          "wall_ns": 1597858558,
+          "cpu_us": 327923,
+          "cpu_percent": 20.52,
+          "class": "cpu",
+          "mode": "software"
+        },
+        {
+          "status": "passed",
+          "api": "vulkan",
+          "bits": 64,
+          "sdl": 3004016,
+          "video": "x11",
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "version": "1.4.354 (109060099)",
+          "pci": null,
+          "driver": null,
+          "engine_ns": 0,
+          "input": "synthetic",
+          "vsync": 0,
+          "first_us": 561275,
+          "before": [
+            448,
+            252
+          ],
+          "after": [
+            576,
+            324
+          ],
+          "points": 27,
+          "warmup": 30,
+          "frame_ns": [
+            9284979,
+            13439996,
+            12894097,
+            13412884,
+            13515613,
+            2156952,
+            11063939,
+            12801685,
+            13882189,
+            13468436,
+            2154959,
+            14413183,
+            10086537,
+            13089543,
+            14267513,
+            15191266,
+            10669906,
+            13340694,
+            13987469,
+            11925439,
+            2360012,
+            12143302,
+            2423704,
+            9888341,
+            14464426,
+            11972762,
+            2006884,
+            12251843,
+            1717875,
+            11470210,
+            13382105,
+            1889571,
+            11387376,
+            12796271,
+            13354909,
+            13451707,
+            13036030,
+            14202748,
+            12805382,
+            3082881,
+            23540796,
+            13946286,
+            13154452,
+            13211221,
+            13456845,
+            2272264,
+            11817427,
+            2499903,
+            10123577,
+            13062019,
+            1797660,
+            11901099,
+            13299738,
+            12546392,
+            13804096,
+            13989444,
+            13318951,
+            12499209,
+            13596407,
+            13156264,
+            13562800,
+            12793893,
+            13876874,
+            12772749,
+            17975617,
+            2360974,
+            7980417,
+            15212892,
+            10300953,
+            13120061,
+            13599377,
+            17447547,
+            9566976,
+            13014914,
+            13581954,
+            13122970,
+            13528590,
+            13480130,
+            12645109,
+            13639658,
+            13274850,
+            13140986,
+            13361306,
+            13273520,
+            14513719,
+            12698967,
+            12403326,
+            13080687,
+            1830006,
+            12673621,
+            1695161,
+            11751364,
+            12877525,
+            2189410,
+            11674791,
+            2063411,
+            10389245,
+            1877230,
+            12112649,
+            2318605,
+            10526363,
+            12886323,
+            1647426,
+            12735228,
+            2036921,
+            11400896,
+            12829154,
+            12649057,
+            2385890,
+            11082479,
+            14205908,
+            13220047,
+            13490870,
+            13779370,
+            14228971,
+            14148355,
+            12551303,
+            3846426,
+            11668132,
+            4848824
+          ],
+          "p50_ns": 12796271,
+          "p95_ns": 14464426,
+          "max_ns": 23540796,
+          "wall_ns": 1311082445,
+          "cpu_us": 346969,
+          "cpu_percent": 26.46,
+          "class": "cpu",
+          "mode": "software"
+        },
+        {
+          "status": "passed",
+          "api": "opengl",
+          "bits": 32,
+          "sdl": 3004016,
+          "video": "x11",
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "version": "4.6 (Compatibility Profile) Mesa 26.2.3-arch1.1",
+          "pci": null,
+          "driver": null,
+          "engine_ns": 0,
+          "input": "synthetic",
+          "vsync": 0,
+          "first_us": 893252,
+          "before": [
+            448,
+            252
+          ],
+          "after": [
+            576,
+            324
+          ],
+          "points": 27,
+          "warmup": 30,
+          "frame_ns": [
+            34832998,
+            16366940,
+            13233143,
+            13791248,
+            13028097,
+            13031725,
+            3070549,
+            23705855,
+            2617361,
+            24119944,
+            13156540,
+            13474685,
+            2582747,
+            10823841,
+            13378266,
+            13204131,
+            13372161,
+            13311200,
+            13329686,
+            13336771,
+            13503515,
+            13222183,
+            26515727,
+            13199969,
+            2514491,
+            10971046,
+            13419648,
+            26498491,
+            13430308,
+            2562798,
+            24297929,
+            13126652,
+            13341340,
+            13336702,
+            3524805,
+            10003089,
+            13170822,
+            13416850,
+            13266903,
+            26602163,
+            13441998,
+            2835946,
+            10484220,
+            26624049,
+            13305874,
+            13325553,
+            2974695,
+            10654181,
+            26486000,
+            13190085,
+            13338857,
+            2730485,
+            10778287,
+            13331723,
+            26652321,
+            13151892,
+            13470735,
+            13460704,
+            13335042,
+            13293043,
+            13284297,
+            13428074,
+            13261265,
+            13349553,
+            13463822,
+            13201318,
+            13322425,
+            13301166,
+            13154136,
+            13526498,
+            13318896,
+            13307070,
+            22756055,
+            17354309,
+            13201601,
+            13245862,
+            2960383,
+            23800199,
+            13680288,
+            13218947,
+            13021457,
+            13589367,
+            13065885,
+            13460032,
+            13223185,
+            13406269,
+            2797494,
+            10619347,
+            13263939,
+            13280329,
+            13532312,
+            26900946,
+            2583107,
+            23648597,
+            15496089,
+            11092043,
+            2457743,
+            11096624,
+            26541463,
+            13323103,
+            14055787,
+            3882282,
+            8624190,
+            13574160,
+            13182042,
+            13433907,
+            13213370,
+            13478047,
+            2821633,
+            23767188,
+            13219244,
+            2806365,
+            23902434,
+            2495191,
+            11498215,
+            12853132,
+            13283920,
+            13382159,
+            14724671,
+            25101904
+          ],
+          "p50_ns": 13305874,
+          "p95_ns": 26515727,
+          "max_ns": 34832998,
+          "wall_ns": 1624394345,
+          "cpu_us": 505813,
+          "cpu_percent": 31.14,
+          "class": "cpu",
+          "mode": "software"
+        },
+        {
+          "status": "passed",
+          "api": "vulkan",
+          "bits": 32,
+          "sdl": 3004016,
+          "video": "x11",
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "version": "1.4.354 (109060099)",
+          "pci": null,
+          "driver": null,
+          "engine_ns": 0,
+          "input": "synthetic",
+          "vsync": 0,
+          "first_us": 685337,
+          "before": [
+            448,
+            252
+          ],
+          "after": [
+            576,
+            324
+          ],
+          "points": 27,
+          "warmup": 30,
+          "frame_ns": [
+            9111234,
+            13863833,
+            12378719,
+            13557865,
+            12805978,
+            2796740,
+            11883424,
+            12815069,
+            2353766,
+            11276126,
+            13215797,
+            2263801,
+            12037795,
+            11621729,
+            2435816,
+            11887797,
+            12239859,
+            2959934,
+            11741447,
+            12228817,
+            13297483,
+            2526095,
+            11896119,
+            12837357,
+            20292912,
+            7128113,
+            13049167,
+            2768072,
+            10182878,
+            2734157,
+            10419609,
+            2415667,
+            10488075,
+            2502146,
+            24233755,
+            13751125,
+            2585915,
+            11079850,
+            3276210,
+            10484720,
+            2769861,
+            10305280,
+            12821176,
+            12667813,
+            13935175,
+            2262199,
+            11814369,
+            12758634,
+            2383756,
+            12027276,
+            2397072,
+            10035220,
+            2560623,
+            11141364,
+            14181833,
+            2470290,
+            10688519,
+            11906421,
+            13246726,
+            13601767,
+            3052459,
+            10716205,
+            12358921,
+            2702864,
+            11286304,
+            14616237,
+            2362703,
+            9925736,
+            13331459,
+            13349431,
+            3016914,
+            10066343,
+            13232430,
+            13227040,
+            2900381,
+            14008882,
+            3386170,
+            7352919,
+            155307453,
+            95345880,
+            6781484,
+            8722714,
+            3510983,
+            9813227,
+            3681370,
+            9789366,
+            13247738,
+            3696031,
+            9932112,
+            3117604,
+            12703444,
+            24633311,
+            3993849,
+            12854085,
+            11656414,
+            11631028,
+            2773109,
+            10233828,
+            3068294,
+            10492893,
+            16060775,
+            9292198,
+            12910070,
+            3336358,
+            10351133,
+            2911692,
+            11031791,
+            13446006,
+            4048030,
+            19265097,
+            18295459,
+            11004267,
+            2483068,
+            13644652,
+            2911547,
+            8346652,
+            2452280,
+            10466666,
+            3905180,
+            14948739
+          ],
+          "p50_ns": 10492893,
+          "p95_ns": 18295459,
+          "max_ns": 155307453,
+          "wall_ns": 1348391620,
+          "cpu_us": 647055,
+          "cpu_percent": 47.99,
+          "class": "cpu",
+          "mode": "software"
+        }
+      ],
+      "physical_verified": false
+    },
+    "refusal": {
+      "schema": 1,
+      "interactive": false,
+      "system": {
+        "kernel": "7.2.7-arch1-1",
+        "nvidia_module": "-",
+        "complete": true,
+        "environment": "kvm",
+        "cards": [
+          {
+            "pci": "1af4:1050",
+            "driver": "virtio_gpu",
+            "module": "virtio_gpu",
+            "branch": "virtual"
+          }
+        ],
+        "packages": {
+          "glibc": "2.44+r50+g1848099f063e-1",
+          "lib32-glibc": "2.44+r50+g1848099f063e-1",
+          "lib32-libdrm": "2.4.134-1",
+          "lib32-libglvnd": "1.7.0-1",
+          "lib32-llvm-libs": "1:22.1.8-1",
+          "lib32-mesa": "1:26.2.3-1",
+          "lib32-nvidia-utils": "615.71.09-1",
+          "lib32-sdl3": "3.4.16-1",
+          "lib32-vulkan-icd-loader": "1.4.357.0-1",
+          "lib32-vulkan-intel": "1:26.2.3-1",
+          "lib32-vulkan-swrast": "1:26.2.3-1",
+          "libdrm": "2.4.134-1",
+          "libglvnd": "1.7.0-3",
+          "linux": "7.2.7.arch1-1",
+          "llvm-libs": "22.1.8-2",
+          "mesa": "1:26.2.3-1",
+          "nvidia-open": "615.71.09-4",
+          "nvidia-prime": "1.0-6",
+          "nvidia-utils": "615.71.09-1",
+          "sdl3": "3.4.16-1",
+          "vulkan-icd-loader": "1.4.357.0-1",
+          "vulkan-intel": "1:26.2.3-1",
+          "vulkan-swrast": "1:26.2.3-1"
+        },
+        "helpers": {
+          "32": "91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5",
+          "64": "6a314358aa7112e5286be1eacaf88cef0d86af66c9409946fc499706219987a6"
+        },
+        "outputs": {
+          "complete": true,
+          "ports": [
+            {
+              "pci": "1af4:1050",
+              "driver": "virtio_gpu",
+              "kind": "virtual",
+              "state": "active"
+            }
+          ]
+        }
+      },
+      "cases": [
+        {
+          "bits": 64,
+          "api": "opengl",
+          "status": "unavailable",
+          "reason": "prime-guest"
+        },
+        {
+          "bits": 64,
+          "api": "vulkan",
+          "status": "unavailable",
+          "reason": "prime-guest"
+        },
+        {
+          "bits": 32,
+          "api": "opengl",
+          "status": "unavailable",
+          "reason": "prime-guest"
+        },
+        {
+          "bits": 32,
+          "api": "vulkan",
+          "status": "unavailable",
+          "reason": "prime-guest"
+        }
+      ],
+      "physical_verified": false,
+      "requested": "nvidia-prime"
+    },
+    "interactive": {
+      "auto": {
+        "schema": 1,
+        "interactive": true,
+        "system": {
+          "kernel": "7.2.7-arch1-1",
+          "nvidia_module": "-",
+          "complete": true,
+          "environment": "kvm",
+          "cards": [
+            {
+              "pci": "1af4:1050",
+              "driver": "virtio_gpu",
+              "module": "virtio_gpu",
+              "branch": "virtual"
+            }
+          ],
+          "packages": {
+            "glibc": "2.44+r50+g1848099f063e-1",
+            "lib32-glibc": "2.44+r50+g1848099f063e-1",
+            "lib32-libdrm": "2.4.134-1",
+            "lib32-libglvnd": "1.7.0-1",
+            "lib32-llvm-libs": "1:22.1.8-1",
+            "lib32-mesa": "1:26.2.3-1",
+            "lib32-nvidia-utils": "615.71.09-1",
+            "lib32-sdl3": "3.4.16-1",
+            "lib32-vulkan-icd-loader": "1.4.357.0-1",
+            "lib32-vulkan-intel": "1:26.2.3-1",
+            "lib32-vulkan-swrast": "1:26.2.3-1",
+            "libdrm": "2.4.134-1",
+            "libglvnd": "1.7.0-3",
+            "linux": "7.2.7.arch1-1",
+            "llvm-libs": "22.1.8-2",
+            "mesa": "1:26.2.3-1",
+            "nvidia-open": "615.71.09-4",
+            "nvidia-prime": "1.0-6",
+            "nvidia-utils": "615.71.09-1",
+            "sdl3": "3.4.16-1",
+            "vulkan-icd-loader": "1.4.357.0-1",
+            "vulkan-intel": "1:26.2.3-1",
+            "vulkan-swrast": "1:26.2.3-1"
+          },
+          "helpers": {
+            "32": "91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5",
+            "64": "6a314358aa7112e5286be1eacaf88cef0d86af66c9409946fc499706219987a6"
+          },
+          "outputs": {
+            "complete": true,
+            "ports": [
+              {
+                "pci": "1af4:1050",
+                "driver": "virtio_gpu",
+                "kind": "virtual",
+                "state": "active"
+              }
+            ]
+          }
+        },
+        "cases": [
+          {
+            "status": "passed",
+            "api": "opengl",
+            "bits": 64,
+            "sdl": 3004016,
+            "video": "x11",
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+            "version": "4.6 (Compatibility Profile) Mesa 26.2.3-arch1.1",
+            "pci": null,
+            "driver": null,
+            "engine_ns": 0,
+            "input": "keyboard",
+            "vsync": 0,
+            "first_us": 784816,
+            "before": [
+              448,
+              252
+            ],
+            "after": [
+              576,
+              324
+            ],
+            "points": 27,
+            "warmup": 30,
+            "frame_ns": [
+              12721967,
+              2368329,
+              24460039,
+              1804120,
+              24959283,
+              2307495,
+              24418035,
+              1974078,
+              24802207,
+              2212462,
+              24284243,
+              13251732,
+              2358621,
+              11092255,
+              26586980,
+              1974766,
+              24615641,
+              2040815,
+              25025108,
+              2757892,
+              10792791,
+              12970797,
+              13492344,
+              26682576,
+              15570144,
+              10881398,
+              2445513,
+              10861870,
+              26520286,
+              2043047,
+              24688118,
+              2078906,
+              24919738,
+              13632961,
+              13378650,
+              12856478,
+              13107503,
+              13398982,
+              2758499,
+              24026145,
+              13227848,
+              2080025,
+              11529196,
+              26335202,
+              2269365,
+              24423754,
+              2300083,
+              24867650,
+              13000337,
+              22009971,
+              13329554,
+              4551560,
+              14744304,
+              12109729,
+              5411371,
+              21185927,
+              13428382,
+              2832532,
+              24225185,
+              13106552,
+              13316678,
+              13170119,
+              2258812,
+              24267771,
+              13293308,
+              2444681,
+              10962551,
+              26646605,
+              13186077,
+              2413566,
+              11156684,
+              13277560,
+              13659382,
+              26283253,
+              13351296,
+              2399986,
+              11161428,
+              13251915,
+              13312157,
+              26374078,
+              1911936,
+              24862803,
+              2018719,
+              24724528,
+              13192682,
+              13635617,
+              2156804,
+              11094281,
+              13327337,
+              13283979,
+              26684638,
+              1952939,
+              11403758,
+              13275533,
+              26654134,
+              13248307,
+              13277004,
+              2060414,
+              24619146,
+              14810133,
+              11840859,
+              2389602,
+              11266352,
+              13147824,
+              13379134,
+              13362364,
+              13249285,
+              26580078,
+              13657579,
+              13218023,
+              1767297,
+              11567076,
+              26542645,
+              2041169,
+              24573573,
+              2014625,
+              11487114,
+              26501496,
+              1912535,
+              24758536
+            ],
+            "p50_ns": 13227848,
+            "p95_ns": 26542645,
+            "max_ns": 26684638,
+            "wall_ns": 1599731106,
+            "cpu_us": 350051,
+            "cpu_percent": 21.88,
+            "class": "cpu",
+            "mode": "software"
+          },
+          {
+            "status": "passed",
+            "api": "vulkan",
+            "bits": 64,
+            "sdl": 3004016,
+            "video": "x11",
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+            "version": "1.4.354 (109060099)",
+            "pci": null,
+            "driver": null,
+            "engine_ns": 0,
+            "input": "pointer",
+            "vsync": 0,
+            "first_us": 544981,
+            "before": [
+              448,
+              252
+            ],
+            "after": [
+              576,
+              324
+            ],
+            "points": 27,
+            "warmup": 30,
+            "frame_ns": [
+              12857837,
+              2849053,
+              11237377,
+              12831776,
+              2623146,
+              10782710,
+              13149298,
+              2736531,
+              10443066,
+              12829817,
+              13950433,
+              2511639,
+              12320731,
+              11874163,
+              13020805,
+              43709901,
+              45451092,
+              79059050,
+              47665376,
+              5046702,
+              2710824,
+              73652425,
+              10215538,
+              12668765,
+              13609598,
+              13115274,
+              13752361,
+              12417802,
+              14184404,
+              12715751,
+              13677646,
+              13471264,
+              14086715,
+              2655817,
+              9773160,
+              13034202,
+              13207298,
+              15055746,
+              13170354,
+              1846106,
+              10485896,
+              14654597,
+              12384725,
+              14598303,
+              11875361,
+              13023065,
+              16305774,
+              11592440,
+              12159825,
+              13439975,
+              15296051,
+              5375197,
+              6476322,
+              13783202,
+              13055987,
+              12875519,
+              2119676,
+              11273848,
+              13304500,
+              2912695,
+              10630948,
+              13435319,
+              2843278,
+              10909685,
+              13877109,
+              11948343,
+              14098596,
+              3603224,
+              9325298,
+              13141755,
+              12448947,
+              13420763,
+              13018607,
+              13245557,
+              13948905,
+              14826574,
+              12826269,
+              2672900,
+              11196266,
+              1840054,
+              10506634,
+              2838424,
+              11388274,
+              2709181,
+              10673531,
+              12342578,
+              17053649,
+              3037582,
+              7032173,
+              2113421,
+              10268471,
+              12896146,
+              18715412,
+              2829235,
+              7700209,
+              12275742,
+              3162245,
+              9301264,
+              14127868,
+              12705388,
+              14207104,
+              12418699,
+              13380866,
+              13387499,
+              13478766,
+              13865554,
+              12565084,
+              13514182,
+              2946536,
+              11505486,
+              10905331,
+              2663467,
+              11618748,
+              13157432,
+              14424629,
+              13891483,
+              13557588,
+              13261056,
+              12096936,
+              2593059
+            ],
+            "p50_ns": 12565084,
+            "p95_ns": 17053649,
+            "max_ns": 79059050,
+            "wall_ns": 1509339840,
+            "cpu_us": 534319,
+            "cpu_percent": 35.4,
+            "class": "cpu",
+            "mode": "software"
+          },
+          {
+            "status": "passed",
+            "api": "opengl",
+            "bits": 32,
+            "sdl": 3004016,
+            "video": "x11",
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+            "version": "4.6 (Compatibility Profile) Mesa 26.2.3-arch1.1",
+            "pci": null,
+            "driver": null,
+            "engine_ns": 0,
+            "input": "keyboard",
+            "vsync": 0,
+            "first_us": 1391101,
+            "before": [
+              448,
+              252
+            ],
+            "after": [
+              576,
+              324
+            ],
+            "points": 27,
+            "warmup": 30,
+            "frame_ns": [
+              25639342,
+              13439525,
+              2763293,
+              23883033,
+              13796697,
+              12714707,
+              2290006,
+              24486385,
+              2771009,
+              23851638,
+              2495078,
+              11019057,
+              26401994,
+              2384775,
+              11200783,
+              26506461,
+              2362178,
+              11215049,
+              13082987,
+              13468624,
+              26720153,
+              13161936,
+              13352964,
+              2520643,
+              10808576,
+              13480045,
+              13510405,
+              13201361,
+              13271761,
+              26552703,
+              2493494,
+              10934292,
+              13548388,
+              26501843,
+              13284936,
+              13269669,
+              13297745,
+              13414369,
+              2377839,
+              10934277,
+              13342663,
+              13489596,
+              13623615,
+              13126994,
+              13524264,
+              13179778,
+              13241110,
+              13496792,
+              13021688,
+              13216916,
+              13600782,
+              13244329,
+              13329831,
+              13503233,
+              26449475,
+              13371470,
+              13333985,
+              3030150,
+              23656802,
+              13207598,
+              13403835,
+              13272512,
+              13277926,
+              13336396,
+              13548547,
+              13037479,
+              2594233,
+              24472816,
+              13119727,
+              13523327,
+              13062637,
+              13352563,
+              13335290,
+              13288759,
+              13405851,
+              13290919,
+              2470416,
+              24529421,
+              13217155,
+              13193603,
+              13414700,
+              13227814,
+              13421910,
+              13210639,
+              13410386,
+              13326374,
+              3300595,
+              10163760,
+              26625550,
+              13221300,
+              14067296,
+              13158607,
+              13307985,
+              12958932,
+              15046557,
+              11477923,
+              13295743,
+              13391851,
+              3444447,
+              23492430,
+              13556478,
+              12929786,
+              13065781,
+              2578041,
+              24197646,
+              2507181,
+              24327924,
+              13158818,
+              13375661,
+              13374520,
+              13274972,
+              3073366,
+              23540079,
+              13392940,
+              2499867,
+              10987409,
+              13323135,
+              13905298,
+              26132418,
+              13234395
+            ],
+            "p50_ns": 13290919,
+            "p95_ns": 26401994,
+            "max_ns": 26720153,
+            "wall_ns": 1612535017,
+            "cpu_us": 430326,
+            "cpu_percent": 26.69,
+            "class": "cpu",
+            "mode": "software"
+          },
+          {
+            "status": "passed",
+            "api": "vulkan",
+            "bits": 32,
+            "sdl": 3004016,
+            "video": "x11",
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+            "version": "1.4.354 (109060099)",
+            "pci": null,
+            "driver": null,
+            "engine_ns": 0,
+            "input": "pointer",
+            "vsync": 0,
+            "first_us": 995129,
+            "before": [
+              448,
+              252
+            ],
+            "after": [
+              576,
+              324
+            ],
+            "points": 27,
+            "warmup": 30,
+            "frame_ns": [
+              11685904,
+              3574540,
+              10173528,
+              4053809,
+              10219829,
+              12695222,
+              3620732,
+              10664352,
+              2788128,
+              10271645,
+              13494399,
+              2530064,
+              10595793,
+              2781566,
+              12611991,
+              3898974,
+              7593591,
+              13546913,
+              3777324,
+              10399410,
+              2478143,
+              9217251,
+              2833845,
+              11340770,
+              11451341,
+              5165123,
+              10717571,
+              11470864,
+              13563938,
+              13278290,
+              13188304,
+              2656669,
+              11777411,
+              3331641,
+              10078556,
+              2928593,
+              10332767,
+              12433134,
+              12960753,
+              12858620,
+              14083282,
+              4853565,
+              9500338,
+              2817587,
+              10716234,
+              3330227,
+              9820541,
+              3405897,
+              9328913,
+              2514320,
+              12113339,
+              11299164,
+              2543815,
+              12472875,
+              2808414,
+              24302813,
+              2477087,
+              22954720,
+              2310024,
+              10730485,
+              13078786,
+              2624139,
+              10713379,
+              12612756,
+              14820648,
+              3722412,
+              8463176,
+              11617288,
+              8850820,
+              6920036,
+              3800290,
+              22696020,
+              3035818,
+              11165400,
+              12645407,
+              3317069,
+              10971275,
+              11951413,
+              13647700,
+              3399331,
+              10302643,
+              25533423,
+              3378886,
+              12321561,
+              4313740,
+              20923278,
+              13357972,
+              13201207,
+              12877098,
+              2538892,
+              10844210,
+              14017153,
+              12828208,
+              12857125,
+              3021206,
+              9714853,
+              13852902,
+              3071693,
+              10782437,
+              2585930,
+              10910695,
+              3312452,
+              9823044,
+              12892052,
+              2302000,
+              12504148,
+              13169111,
+              2418477,
+              15029682,
+              8023137,
+              2502210,
+              10910206,
+              13501500,
+              13348887,
+              3397036,
+              10568942,
+              3700743,
+              9227105,
+              2496809,
+              11262051
+            ],
+            "p50_ns": 10332767,
+            "p95_ns": 14820648,
+            "max_ns": 25533423,
+            "wall_ns": 1093102805,
+            "cpu_us": 494101,
+            "cpu_percent": 45.2,
+            "class": "cpu",
+            "mode": "software"
+          }
+        ],
+        "physical_verified": false
+      },
+      "nvidia-prime": {
+        "schema": 1,
+        "interactive": true,
+        "system": {
+          "kernel": "7.2.7-arch1-1",
+          "nvidia_module": "-",
+          "complete": true,
+          "environment": "kvm",
+          "cards": [
+            {
+              "pci": "1af4:1050",
+              "driver": "virtio_gpu",
+              "module": "virtio_gpu",
+              "branch": "virtual"
+            }
+          ],
+          "packages": {
+            "glibc": "2.44+r50+g1848099f063e-1",
+            "lib32-glibc": "2.44+r50+g1848099f063e-1",
+            "lib32-libdrm": "2.4.134-1",
+            "lib32-libglvnd": "1.7.0-1",
+            "lib32-llvm-libs": "1:22.1.8-1",
+            "lib32-mesa": "1:26.2.3-1",
+            "lib32-nvidia-utils": "615.71.09-1",
+            "lib32-sdl3": "3.4.16-1",
+            "lib32-vulkan-icd-loader": "1.4.357.0-1",
+            "lib32-vulkan-intel": "1:26.2.3-1",
+            "lib32-vulkan-swrast": "1:26.2.3-1",
+            "libdrm": "2.4.134-1",
+            "libglvnd": "1.7.0-3",
+            "linux": "7.2.7.arch1-1",
+            "llvm-libs": "22.1.8-2",
+            "mesa": "1:26.2.3-1",
+            "nvidia-open": "615.71.09-4",
+            "nvidia-prime": "1.0-6",
+            "nvidia-utils": "615.71.09-1",
+            "sdl3": "3.4.16-1",
+            "vulkan-icd-loader": "1.4.357.0-1",
+            "vulkan-intel": "1:26.2.3-1",
+            "vulkan-swrast": "1:26.2.3-1"
+          },
+          "helpers": {
+            "32": "91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5",
+            "64": "6a314358aa7112e5286be1eacaf88cef0d86af66c9409946fc499706219987a6"
+          },
+          "outputs": {
+            "complete": true,
+            "ports": [
+              {
+                "pci": "1af4:1050",
+                "driver": "virtio_gpu",
+                "kind": "virtual",
+                "state": "active"
+              }
+            ]
+          }
+        },
+        "cases": [
+          {
+            "bits": 64,
+            "api": "opengl",
+            "status": "unavailable",
+            "reason": "prime-guest"
+          },
+          {
+            "bits": 64,
+            "api": "vulkan",
+            "status": "unavailable",
+            "reason": "prime-guest"
+          },
+          {
+            "bits": 32,
+            "api": "opengl",
+            "status": "unavailable",
+            "reason": "prime-guest"
+          },
+          {
+            "bits": 32,
+            "api": "vulkan",
+            "status": "unavailable",
+            "reason": "prime-guest"
+          }
+        ],
+        "physical_verified": false,
+        "requested": "nvidia-prime"
+      }
+    },
+    "screens": {
+      "intro": "df31e140ea7a0c116d40ed3673b638c55913867143b468618c7a3f10cc3c740c",
+      "opengl64": "3fb93ab20e79c0351832a8522741cabf54a995fbd7aefa1a5a311c383f6081bb",
+      "vulkan64": "da092db54033fc7d3f1aae18251bd74d0ce93d897cf3138bb28b0e067917042e",
+      "opengl32": "5dfa899ce23a931f676ae1fd4950a8661143d7e62557a01efbb59dd81762a926",
+      "vulkan32": "06800a1b8af1e6c2982575b3eb6890dfa7ed797523a500bb404b4e1ecc48d0ed",
+      "results": "fa73bb76b054876edb56e2418301de9353715c030650b0d09a1711adc59189b2",
+      "prime": "d61b5fe36eb63ddbcee85aef6067e0bbe961deced88e7210c0e004906b4c59b2",
+      "save": "3c22605187e942a8ef579c9e1b19861f32bbc37535f0258170452be72c3cde3e",
+      "save-usb": "c5a933e118584f183fbeee939b8d7df7587388dfa7a8ae819ab78c43652d1ddc"
+    },
+    "scanout": {
+      "opengl64": 9,
+      "vulkan64": 9,
+      "opengl32": 9,
+      "vulkan32": 9
+    },
+    "export_sha256": "f24dcb2dc67f3412c5c98c0b8ff99f60466ba4bc70980e783e783738d0843b41",
+    "usb": {
+      "before.txt": "c61584be5f7ec20779d33428e6b8adb058d7fb371e464195ce6abec6d2464bd7",
+      "frames.json": "f24dcb2dc67f3412c5c98c0b8ff99f60466ba4bc70980e783e783738d0843b41"
+    }
+  }
+}

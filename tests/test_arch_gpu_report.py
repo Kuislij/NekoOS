@@ -49,6 +49,25 @@ class Export(unittest.TestCase):
             with self.subTest(keys=keys), self.assertRaises((ValueError, RuntimeError)):
                 review.compare(data, self.ref)
 
+    def test_selects_an_exact_reviewed_build_and_requires_its_display_data(self):
+        controls = [('live-gpu-usb-2026-12-30.json', None),
+                    ('live-gpu-outputs-usb-2026-12-30.json', 'Виртуальный экран → virtio_gpu 1af4:1050')]
+        for name, output in controls:
+            raw = (VALIDATION / name).read_bytes()
+            parsed = review.stream_export(io.BytesIO(raw), None)
+            self.assertEqual(parsed['output'], output)
+            self.assertFalse(parsed['physical_verified'])
+        record = json.loads(raw)
+        with self.assertRaises(ValueError):
+            review.compare(record, self.ref)
+        for key in ['auto', 'nvidia-prime']:
+            del record['runs'][key]['system']['outputs']
+        with self.assertRaises(ValueError):
+            review.compare(record, None)
+        record['build']['commit'] = '../../unknown'
+        with self.assertRaises(ValueError):
+            review.compare(record, None)
+
     def test_simulated_intel_and_nvidia_need_corresponding_process_activity(self):
         auto, prime = (self.data['runs'][key] for key in ('auto', 'nvidia-prime'))
         system = copy.deepcopy(auto['system'])

@@ -36,7 +36,12 @@ NVIDIA и nouveau на одну загрузку. Он рассчитан на �
 
 ## Как читать результаты
 
-![Сравнение в виртуальной машине](validation/live-gpu-compare-2026-12-30.png)
+![Сравнение в виртуальной машине](validation/live-gpu-outputs-2026-12-30.png)
+
+Строка над результатами показывает, через какую карту подключён активный
+экран. На ноутбуке Intel может выводить изображение, пока NVIDIA рисует
+кадры приложения. Если экран определить не удалось, откройте «Обзор».
+При смене монитора повторите обе серии в одинаковых условиях.
 
 | Что видно в таблице | Как это проверить |
 | --- | --- |
@@ -56,16 +61,17 @@ NVIDIA и nouveau на одну загрузку. Он рассчитан на �
 ## Как прочитать файл в Windows
 
 На подготовленном компьютере откройте **NekoOS GPU Report** в папке
-`F:\NekoOS\out`. Сначала откроется [пример из виртуальной машины](validation/live-gpu-usb-2026-12-30.json).
+`F:\NekoOS\out`. Сначала откроется [пример из виртуальной машины](validation/live-gpu-outputs-usb-2026-12-30.json).
 Чтобы увидеть свои результаты, нажмите **Другой отчёт…** и выберите
 JSON с флешки. Два столбца относятся к разным способам запуска
 одной и той же сцены. Строка «Нет измерения» поясняет, почему замер
 не удалось получить.
 
-![Таблица в Windows](validation/live-gpu-review-2026-12-30.png)
+![Таблица в Windows](validation/live-gpu-outputs-review-2026-12-30.png)
 
-[Просмотрщик](../Open-NekoGPUReport.ps1) предназначен для выпуска
-`8597425`. Он читает обычный локальный файл до 256 КиБ и передаёт
+[Просмотрщик](../Open-NekoGPUReport.ps1) поддерживает выпуски
+`0821473` и `8597425`. В [предыдущем формате](validation/live-gpu-usb-2026-12-30.json)
+сведения об экране отсутствуют. Просмотрщик читает локальный файл до 256 КиБ и передаёт
 содержимое в Ubuntu WSL через стандартный ввод. Монтировать флешку
 в WSL не нужно. Для проверки требуется актуальная копия проекта
 в `/home/neko/src/NekoOS`. [Проверяющая программа](../tools/arch_gpu_report.py)
@@ -80,7 +86,7 @@ PowerShell 5.1 или PowerShell 7. Второй пример возвращае
 
 ```powershell
 .\Open-NekoGPUReport.ps1
-.\Open-NekoGPUReport.ps1 -Report .\docs\validation\live-gpu-usb-2026-12-30.json -Json
+.\Open-NekoGPUReport.ps1 -Report .\docs\validation\live-gpu-outputs-usb-2026-12-30.json -Json
 .\tests\Test-NekoGpuReport.ps1
 ```
 
@@ -120,10 +126,31 @@ pacman. Лицензии и URL приведены по метаданным Arc
 [идентификатора текущего устройства GL](https://github.com/KhronosGroup/OpenGL-Registry/blob/main/extensions/EXT/EXT_external_objects.txt)
 с NVML. Дополнительное ожидание показаний не входит в 120 интервалов.
 Отсутствие счётчика, неоднозначность и виртуальная машина не дают
-подтверждения работы физической карты. Правила допуска обновления в №68
-не изменены.
+подтверждения работы физической карты. [Проверка обновлений №68](driver-update.md)
+отдельно сверяет работу экрана и ускорение выбранной карты.
 
 ## Проверка 30 декабря 2026 года
+
+### Вывод изображения и выбор GPU
+
+Сборка [`0821473`](https://github.com/Kuislij/NekoOS/commit/0821473e76ce91888ea2b2af25dbcea8c4f43ebe),
+2 879 750 144 байта, SHA-256
+`57cc0d680cda07dc42de4fb5f8541b81deba16c95988cee45c2e768690601e66`.
+[Шесть загрузок](validation/live-gpu-outputs-2026-12-30.json) прошли
+в KVM, включая два запуска через резервный пункт меню. В четырёх основных
+загрузках проверены сеть, 633 пакета, 39 файлов графики и неизменность трёх
+виртуальных внутренних дисков. Восемь сцен отработали на CPU, оба запроса
+PRIME отклонены. Значения из [файла на виртуальной флешке](validation/live-gpu-outputs-usb-2026-12-30.json)
+совпали с показаниями в Xfce. Просмотрщик проверен в Windows PowerShell 5.1
+и PowerShell 7.
+
+В первом опыте Xorg видел экран, а в данных DRM он отсутствовал.
+У `card1/device` в этом ядре оказался прямой путь к PCI. Теперь
+[проверка](../arch/graphics/outputs.rs) учитывает и его, и устройство
+virtio под PCI. В новом отчёте виден виртуальный выход `virtio_gpu`.
+Идентификаторы мониторов и координаты PCI в файл не попадают.
+
+### Первый выпуск с PRIME
 
 Сборка [`8597425`](https://github.com/Kuislij/NekoOS/commit/8597425335480c4427372da725b7145cb2db9b91),
 2 879 750 144 байта, SHA-256
@@ -218,6 +245,6 @@ bash os arch iso gpu-report build/logs/arch-iso-gpu-export.json --reference buil
 По файлу нельзя установить подлинность самого физического запуска.
 
 ```bash
-bash os arch iso report docs/validation/live-gpu-2026-12-30.json --require-gpu --commit 8597425335480c4427372da725b7145cb2db9b91
-bash os arch iso gpu-report docs/validation/live-gpu-usb-2026-12-30.json
+bash os arch iso report docs/validation/live-gpu-outputs-2026-12-30.json --require-gpu --require-graphics --require-build-info --commit 0821473e76ce91888ea2b2af25dbcea8c4f43ebe
+bash os arch iso gpu-report docs/validation/live-gpu-outputs-usb-2026-12-30.json
 ```

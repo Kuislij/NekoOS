@@ -15,7 +15,7 @@ import arch_live_report
 from arch_report import replay, replay_bytes, require, same
 
 REFERENCE = ROOT / 'docs/validation/live-gpu-2026-12-30.json'
-REFERENCES = (REFERENCE,)
+REFERENCES = (REFERENCE, ROOT / 'docs/validation/live-gpu-outputs-2026-12-30.json')
 MODES = {'observed': 'есть показания процесса', 'software': 'на процессоре',
          'virtual': 'виртуальная среда', 'unknown': 'GPU не подтверждён'}
 REASONS = {'prime-guest': 'нет доступа к физической NVIDIA',
