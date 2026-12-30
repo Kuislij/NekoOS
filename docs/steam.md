@@ -2,6 +2,7 @@
 
 [№65](https://github.com/Kuislij/NekoOS/issues/65) · [№66](https://github.com/Kuislij/NekoOS/issues/66)
 · [Одна карточка приложения](adr/0031-one-application.md)
+· [Проверка клиента и обеих разрядностей](validation-steam-2026-12-30.md)
 
 **Для проверки интерфейса и клиента.** В этом профиле используется
 Steam для Linux. Окно запуска работает через WSLg и QEMU. Игры и рабочий

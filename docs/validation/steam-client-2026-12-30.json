@@ -1,0 +1,208 @@
+{
+  "boots": [
+    {
+      "blocked": true,
+      "card": true,
+      "client": false,
+      "free_mib": 3725,
+      "libraries": {
+        "32": {
+          "JSON-GLib": true,
+          "OpenGL": true,
+          "PipeWire": true,
+          "PulseAudio": true,
+          "SDL": true,
+          "Vulkan": true,
+          "glibc": true
+        },
+        "64": {
+          "JSON-GLib": true,
+          "OpenGL": true,
+          "PipeWire": true,
+          "PulseAudio": true,
+          "SDL": true,
+          "Vulkan": true,
+          "glibc": true
+        }
+      },
+      "phase": "space",
+      "ready": false,
+      "step": "done",
+      "uid": 1000
+    },
+    {
+      "blocked": true,
+      "card": true,
+      "client": false,
+      "comparison": "cancelled",
+      "demo": {
+        "frames": 14068,
+        "renderer": "software",
+        "seconds": 34.981,
+        "source": "MangoHud",
+        "tool": "vkcube"
+      },
+      "free_mib": 31929,
+      "libraries": {
+        "32": {
+          "JSON-GLib": true,
+          "OpenGL": true,
+          "PipeWire": true,
+          "PulseAudio": true,
+          "SDL": true,
+          "Vulkan": true,
+          "glibc": true
+        },
+        "64": {
+          "JSON-GLib": true,
+          "OpenGL": true,
+          "PipeWire": true,
+          "PulseAudio": true,
+          "SDL": true,
+          "Vulkan": true,
+          "glibc": true
+        }
+      },
+      "manifest": "fixture",
+      "phase": "offline",
+      "ready": false,
+      "scenes": [
+        "opengl64",
+        "vulkan64",
+        "opengl32",
+        "vulkan32"
+      ],
+      "sound": "virtual-sink",
+      "step": "done",
+      "uid": 1000
+    },
+    {
+      "bootstrap": true,
+      "cancelled": true,
+      "card": true,
+      "client": false,
+      "client_process": true,
+      "closed": true,
+      "free_mib": 31928,
+      "libraries": {
+        "32": {
+          "JSON-GLib": true,
+          "OpenGL": true,
+          "PipeWire": true,
+          "PulseAudio": true,
+          "SDL": true,
+          "Vulkan": true,
+          "glibc": true
+        },
+        "64": {
+          "JSON-GLib": true,
+          "OpenGL": true,
+          "PipeWire": true,
+          "PulseAudio": true,
+          "SDL": true,
+          "Vulkan": true,
+          "glibc": true
+        }
+      },
+      "library": false,
+      "other_client": "discord-cancelled",
+      "phase": "download",
+      "ready": true,
+      "step": "done",
+      "uid": 1000,
+      "webhelper": true,
+      "window": "sign-in"
+    },
+    {
+      "bootstrap": true,
+      "card": true,
+      "client": true,
+      "client_process": true,
+      "closed": true,
+      "diagnostic": {
+        "arch": [
+          "x86_64",
+          "i386"
+        ],
+        "context": "guest-system",
+        "i386_vulkan_sha256": "4585785a07ea14de76d77738d64e0274b60f0676b1d39592ae3467f1470622f7",
+        "renderer": "llvmpipe",
+        "tests": [
+          "glx/gl",
+          "x11/vulkan"
+        ],
+        "tool_sha256": "c5a6c7a01effe8d4c5a01c9736300ef1e87d7346ca89f8c306e95193f8c521d8"
+      },
+      "free_mib": 28630,
+      "libraries": {
+        "32": {
+          "JSON-GLib": true,
+          "OpenGL": true,
+          "PipeWire": true,
+          "PulseAudio": true,
+          "SDL": true,
+          "Vulkan": true,
+          "glibc": true
+        },
+        "64": {
+          "JSON-GLib": true,
+          "OpenGL": true,
+          "PipeWire": true,
+          "PulseAudio": true,
+          "SDL": true,
+          "Vulkan": true,
+          "glibc": true
+        }
+      },
+      "library": false,
+      "phase": "reopen",
+      "ready": true,
+      "step": "done",
+      "uid": 1000,
+      "webhelper": true,
+      "window": "sign-in"
+    }
+  ],
+  "document_unchanged": true,
+  "inventory": "12e2f58bfaa1e40c7d7b827fac5f57330f33b424e785f2af1ff30c7d0bbfe28f",
+  "result": "passed",
+  "schema": "neko-steam-1",
+  "sources": {
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "c1be5f9f29a263e94b8bbc0eafcd1855725017809839ff808b690d11a26b3efa",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "36b3b1921161061cbc129df269dd43bada3c878367cc7dfdd87464aef0818ccf",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "4cda69616c0a11e095fba68f9424ca9b08e72f9da6bfd90f683cc3486a64a9c2",
+    "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "b7375777d9c38233562fee1ef44eb476a8de8053e6a41d8c35d027eaa8d6e947",
+    "arch/packages.x86_64": "990be242aa32f5128e775b9dba8f2299765731b5a4c7bc0193ef7e80b5f4ac0d",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "games/airootfs/usr/local/lib/nekoos/apps/client_catalog.py": "b10e12b6aa6aafa45125d3b4ae210f7169efbf8686f927255498d11e4a3e72a2",
+    "games/airootfs/usr/local/lib/nekoos/apps/discord_client.py": "a0e1931c88b259db9e0aed04c55d4bdc0123476a1ce8ea5d023eba14eae37555",
+    "games/airootfs/usr/local/lib/nekoos/apps/game_choice.py": "8f3b4d9929041e0f83adad18ecdb22ef20545e4fb6b4269cbdbda6e2cda48256",
+    "games/airootfs/usr/local/lib/nekoos/apps/game_sources.py": "1ed328f57eed1b961eecb260cd417e2c93448a084c529069d6d03c1676628549",
+    "games/airootfs/usr/local/lib/nekoos/apps/game_window.py": "a8a9ec6d987e61431012aef1b48c998a7f914cb487a5d51359af77b33e6dfb34",
+    "games/airootfs/usr/local/lib/nekoos/apps/steam_client.py": "9b41e1f9aaa7211f1fbc112aade48b691b30112c1e7f1fea9679c4dc6bdfebb5",
+    "games/airootfs/usr/share/nekoos/steam-profile": "8700b5de6bf204c8d72a44a391ac1a0cb4759a8a6840d9f0145a7c4c7fe5f288",
+    "games/frame_log.rs": "468386026c122c386faa5728664f682e261153e470e1d7b8ee48d63a9ff5d6bf",
+    "games/packages.x86_64": "fb4bf42efbe54c61e43d23cd79cf1a6c51cd8859fd7aa76b236c7065d2ae91cb",
+    "live/packages.gpu.x86_64": "8cdb25129745dfb8b68624e7e1e7e89395297aa76925efc9bed31f24003edd41",
+    "personal/seat.rs": "bff8ef5479ecdd161e102d8f6a2ad4e8c38862f0e35c75ca5b44362bee9a41b8",
+    "scripts/arch-build-root.sh": "8c2fb295b01e636034c5b8f711894c45e388c6b334ebbcaeab3a788825d8d754",
+    "scripts/arch-build.sh": "80abdc47ad442d5d69fb213255d593ea50522b3fb2b93c4851502b33905137ae",
+    "scripts/arch-profile.sh": "a214d77a94e517aa2eca42428fbfcfec465f56697c53a7beb6d7bb72a80f6ffb",
+    "scripts/arch.sh": "187c246c2476164ac6ffedb462143d0c952bf407937be16362bd4475661961cc",
+    "tools/arch_inventories.py": "50ce8244546e1adad71063c61e387258866240f86f8cadaa154c5349c6462410",
+    "tools/arch_personal.py": "973703a3c954e5bfda0a279085d0d604095337cd3f4261dad05982f410392da0",
+    "tools/arch_personal_test.py": "edfe84d780134d94e2f8ba7d0585ac4315998d0adb12ae3d938aeafd3cbe3c3d",
+    "tools/arch_personal_vm.py": "ec65b4269384d0277a3b044bb4b1a3061ef9548c85bc0e7d12aeaa9e705d61b6",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_report.py": "19a2c88d6535b76d8f7693cfd74cc304526d06005abe34f1d4e1aac17b2ac1f6",
+    "tools/arch_steam_guest.py": "aa71d1b7fc726fb31fe85e2597abfd90e03577fca414e3540d8ba16267362210",
+    "tools/arch_steam_packages.py": "53e99de2c9f7ea5984fc2f9aece023549ef2a66ef2b645b02853aa097ba885f7",
+    "tools/arch_steam_test.py": "92df51c6f93d9217d1252d8ef5d0f103dff513612eae4a9300c3651814bf3448",
+    "tools/arch_update.py": "f5b3a73bc2c6cf11ebcf3fee68ac320298091493c27695419385de61a6d21e71",
+    "tools/arch_vm.py": "e3ba1821dc79775288a669ae4dfd5103cd82b2586615d740a0098e8a03cba3f0"
+  },
+  "template": "d22665e4ca753c1c15ba4cc644f828d360eb40e13154d4e102b94f23c4b7e61f"
+}
