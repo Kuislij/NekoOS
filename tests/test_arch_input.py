@@ -1,5 +1,6 @@
 """Replay observations from real virtual keyboards and tablets without booting a guest."""
 from copy import deepcopy
+from hashlib import sha256
 import json
 from pathlib import Path
 import shutil
@@ -52,6 +53,40 @@ class InputEvidence(unittest.TestCase):
                        dict(gl=dict(state['gl'], mode='accelerated')), dict(gl=dict(state['gl'], pci='10de:25a2'))):
             with self.assertRaises(RuntimeError):
                 guest.virtual_graphics(dict(state, **change))
+
+    def test_virtualbox_live_graphics_with_saved_document_and_two_screen_sizes(self):
+        data = json.loads((REPORTS / 'virtualbox-graphics-2026-12-30.json').read_bytes())
+        self.assertEqual((data['result'], data['phase']), ('passed', 'done'))
+        self.assertEqual(data['commit'], 'b3cfd0268e1b09ef80f1c6b79b47aef79f71811e')
+        self.assertEqual(data['iso'], '749a11abea24bcf5b39ab034b6c1725be052940915d957a0444fd5d83fd500f5')
+        self.assertIs(data['unregistered'], True)
+        self.assertIs(data['physical'], False)
+        self.assertEqual(data['network'], 'offline-then-nat-https-200')
+        for field in ('fullscreen', 'host_scaling'):
+            self.assertEqual(data[field], 'not-tested')
+        probe.verify_points(data['points'], live=True)
+        graphics = data['graphics']
+        self.assertEqual(graphics['note'], data['points']['saved']['sha256'])
+        self.assertEqual(graphics['note'], self.live['points']['saved']['sha256'])
+        adapter = graphics['adapter']
+        self.assertEqual((adapter['pci'], adapter['driver'], adapter['gl']),
+                         ('15ad:0405', 'vmwgfx', 'software'))
+        self.assertIn('llvmpipe', adapter['renderer'])
+        self.assertCountEqual(adapter['reasons'], ('live', 'virtual', 'offline'))
+        self.assertIs(adapter['physical_nvidia_tested'], False)
+        self.assertIs(adapter['can_install'], False)
+        for key, suffix, size in (('overview', '', [1280, 800]), ('small', '-small', [800, 600]),
+                                  ('drivers', '-drivers', [800, 600])):
+            page = graphics[key]
+            self.assertEqual(page['page'], 'drivers' if key == 'drivers' else 'overview')
+            self.assertEqual(page['screen'], size)
+            x, y, w, h = page['window']
+            self.assertTrue(0 <= x < x + w <= size[0] and 0 <= y < y + h <= size[1])
+            png = (REPORTS / f'virtualbox-graphics{suffix}-2026-12-30.png').read_bytes()
+            self.assertEqual(png[:8], b'\x89PNG\r\n\x1a\n')
+            self.assertEqual([int.from_bytes(png[i:i + 4], 'big') for i in (16, 20)], size)
+            if key == 'small':
+                self.assertEqual(sha256(png).hexdigest(), graphics['screenshot'])
 
     def test_active_graphics_page_must_fit_the_small_screen(self):
         for rect, fits in (([23, 58, 690, 512], True), ([23, 58, 690, 545], False), ([-5, 58, 690, 512], False)):

@@ -122,7 +122,12 @@ bash os arch test-graphics --verify docs/validation/graphics-2026-12-30.json \
 
 Для нового испытания в WSL выполните `bash os arch build --reuse`,
 затем `bash os arch test-graphics`. Для Live используйте
-[испытания ISO](live-iso.md). Физические видеокарты под NekoOS пока
+[испытания ISO](live-iso.md). На сборке [b3cfd02](https://github.com/Kuislij/NekoOS/commit/b3cfd0268e1b09ef80f1c6b79b47aef79f71811e)
+прошли четыре загрузки c DVD и USB в QEMU и [отдельный запуск
+в VirtualBox](virtualbox.md#графика-в-live-30-декабря). В VirtualBox
+определены VMSVGA, драйвер `vmwgfx` и программная отрисовка llvmpipe.
+На экране 800×600 обе страницы помещаются целиком.
+Физические видеокарты под NekoOS пока
 не проверены. Установка и возврат драйвера относятся к
 [№68](https://github.com/Kuislij/NekoOS/issues/68),
 аппаратная отрисовка — к [№69](https://github.com/Kuislij/NekoOS/issues/69).

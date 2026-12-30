@@ -126,7 +126,8 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 на чистой сборке. В [№67](graphics.md) для смены адаптера используйте
 `bash os arch test-graphics`. На Windows есть отдельная проверка
 `tools\Test-NekoLiveInput.ps1 -IsoDirectory <каталог> -Graphics -Network`.
-Она не требует изменения рабочей VM.
+Она не требует изменения рабочей VM. Сверьте [отчёт VirtualBox](virtualbox.md#графика-в-live-30-декабря)
+и запустите `python3 -B -m unittest discover -s tests -p test_arch_input.py`.
 Рабочие версии перенесены в main, архивные ветки WIP сохранены.
 
 Для оригинальных EXE сверяйте [порядок вызовов](windows-trace.md),

@@ -203,3 +203,32 @@ pwsh -NoProfile -File .\tools\Test-NekoLiveInput.ps1 -IsoDirectory .\out\Live-23
 → 1280×800. После подключения NAT получен HTTPS 200 от archlinux.org.
 Остаётся [проверка физического ввода и масштаба](desktop-input.md)
 в видимом окне. Основная машина и ярлык от этого теста не меняются.
+
+## Графика в Live 30 декабря
+
+На Windows 10.0.26300 в VirtualBox 7.2.24 с Guest Additions 7.2.20
+прошла [проверка ввода и графики](validation/virtualbox-graphics-2026-12-30.json).
+Образ [b3cfd02](https://github.com/Kuislij/NekoOS/commit/b3cfd0268e1b09ef80f1c6b79b47aef79f71811e)
+содержит 552 пакета. SHA-256 ISO —
+`749a11abea24bcf5b39ab034b6c1725be052940915d957a0444fd5d83fd500f5`.
+Для повтора укажите каталог со всеми шестью файлами комплекта.
+
+```powershell
+pwsh -NoProfile -File .\tools\Test-NekoLiveInput.ps1 -IsoDirectory .\out\Live-b3cfd02 -Graphics -Network
+```
+
+Сценарий из [24e84f5](https://github.com/Kuislij/NekoOS/commit/24e84f5f34a68bbd4fc3cb953851bae4f2c1483d)
+проверил перетаскивание Thunar, прокрутку Mousepad, ввод на двух
+раскладках, сохранение, Alt+Tab и смену разрешения. Пока кабель был
+отключён, через Alt+F2 открыли [«Графику» при 1280×800](validation/virtualbox-graphics-2026-12-30.png).
+При 800×600 поместились [обзор](validation/virtualbox-graphics-small-2026-12-30.png)
+и [страница драйверов](validation/virtualbox-graphics-drivers-2026-12-30.png).
+Виртуальный VMSVGA `15ad:0405` работал с `vmwgfx` и llvmpipe, 3D отключено.
+После закрытия окна и возврата исходного размера хеш документа совпал.
+После подключения сети через NAT гостевая система получила HTTP 200 по HTTPS.
+Тестовая VM выключилась и снята с регистрации. Рабочий ярлык, его машина
+и подключённый образ остались прежними.
+
+Ввод шёл через API VirtualBox в виртуальные USB-планшет и клавиатуру PS/2.
+Физическая мышь, полноэкранный режим, масштаб Windows и видеокарта
+хоста требуют отдельного испытания.
