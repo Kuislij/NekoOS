@@ -185,6 +185,15 @@ nohup gio launch /usr/share/applications/neko-graphics.desktop </dev/null >"$XDG
     validate_inventory(first, fw)
     guest.qmp.key('ctrl-2')
     focus(guest, DRIVERS)
+    check(guest, r'''desktop_environment
+id=$(xdotool getactivewindow)
+timeout 20 neko-graphics
+timeout 20 neko-graphics --welcome
+test "$(xdotool search --onlyvisible --name '^Графика NekoOS.*$')" = "$id"
+test "$(xdotool getactivewindow)" = "$id"
+if xdotool search --onlyvisible --name '^Видеоадаптеры NekoOS$'; then exit 1; fi''')
+    focus(guest, DRIVERS)
+    print(f'NEKO_GRAPHICS_REUSED {fw}', flush=True)
     capture('drivers')
     check(guest, r'''desktop_environment
 id=$(xdotool getactivewindow)

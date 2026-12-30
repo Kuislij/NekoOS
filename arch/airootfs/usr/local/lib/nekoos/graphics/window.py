@@ -279,7 +279,6 @@ class Settings:
 
     def closed(self, *_):
         self.alive = False
-        Gtk.main_quit()
 
     def key(self, widget, event):
         ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
@@ -353,11 +352,8 @@ class Settings:
             self.window.set_title('Графика недоступна')
 
 
-def welcome():
+def welcome(state, open_settings):
     """A first-login card in the corner, without grabbing keyboard focus."""
-    state = read_state()
-    if not state or not state['cards']:
-        return
     window = style(Gtk.Window(title='Видеоадаптеры NekoOS'), 'graphics')
     window.set_decorated(False)
     window.set_resizable(False)
@@ -379,19 +375,8 @@ def welcome():
     add(page, label(MODES[state['gl']['mode']], width=38))
     actions = box(False, space=7)
     page.inset.pack_end(actions, False, False, 0)
-    opened = False
-
-    def open_settings(*_):
-        nonlocal opened
-        opened = True
-        window.destroy()
-
-    def closed(*_):
-        Gtk.main_quit()
-
     add(actions, button('Подробнее', open_settings, True))
     add(actions, button('Скрыть', window.close))
-    window.connect('destroy', closed)
     area = geometry()
 
     def place(_, rect):
@@ -401,15 +386,65 @@ def welcome():
     window.show_all()
 
     def hide():
+        nonlocal timer
+        timer = None
         window.destroy()
         return False
 
+    def closed(*_):
+        if timer is not None:
+            GLib.source_remove(timer)
+
     timer = GLib.timeout_add_seconds(10, hide)
-    Gtk.main()
-    if opened:
-        GLib.source_remove(timer)
-        Settings()
-        Gtk.main()
+    window.connect('destroy', closed)
+    return window
+
+
+class Graphics:
+    """Keep the first-login notification and the settings window mutually exclusive."""
+    def __init__(self, app):
+        self.app = app
+        self.card = None
+        self.settings = None
+        self.started = False
+        app.connect('command-line', self.command)
+
+    def command(self, app, command):
+        if command.get_arguments()[1:] == ['welcome']:
+            if not self.started:
+                self.started = True
+                app.hold()
+
+                def check():
+                    GLib.idle_add(self.show_card, read_state())
+
+                threading.Thread(target=check, daemon=True).start()
+        else:
+            self.open_settings()
+        return 0
+
+    def show_card(self, state):
+        try:
+            # The user may already have opened (and closed) settings during the check.
+            if not self.settings and state and state['cards']:
+                self.card = welcome(state, self.open_settings)
+                self.app.add_window(self.card)
+                self.card.connect('destroy', self.card_closed)
+        finally:
+            self.app.release()
+        return False
+
+    def card_closed(self, *_):
+        self.card = None
+
+    def open_settings(self, *_):
+        self.started = True
+        if self.settings is None or not self.settings.alive:
+            self.settings = Settings()
+            self.app.add_window(self.settings.window)
+        if self.card:
+            self.card.destroy()
+        self.settings.window.present()
 
 
 def main():
@@ -428,18 +463,17 @@ def main():
     import gi
     gi.require_version('Gtk', '3.0')
     gi.require_version('Gdk', '3.0')
-    from gi.repository import Gdk, GLib, Gtk, Pango
+    from gi.repository import Gdk, Gio, GLib, Gtk, Pango
     GLib.set_prgname('neko-graphics')
     if not Gtk.init_check()[0]:
         raise SystemExit('Откройте настройки из графического сеанса.')
     provider = Gtk.CssProvider()
     provider.load_from_data(STYLE)
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-    if args.welcome:
-        welcome()
-    else:
-        Settings()
-        Gtk.main()
+    app = Gtk.Application(application_id='org.nekoos.Graphics',
+                          flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+    Graphics(app)
+    raise SystemExit(app.run(['neko-graphics', 'welcome' if args.welcome else 'open']))
 
 
 if __name__ == '__main__':
