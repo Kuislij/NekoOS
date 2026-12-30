@@ -99,6 +99,46 @@ class InputEvidence(unittest.TestCase):
                     with self.assertRaises(RuntimeError):
                         guest.graphics_window()
 
+    def test_build_panel_needs_the_expected_title_and_a_clean_stamp_that_fits(self):
+        data = dict(git_commit='a' * 40, source_dirty=False, live_persistence=False)
+        stamp = json.dumps(data).encode()
+        title = 'О сборке NekoOS · ' + 'a' * 10
+        for caption, left, ok in ((title, 10, True), (title, 302, False), (title + 'b', 10, False)):
+            with mock.patch.object(guest, 'x', side_effect=['42', caption]), \
+                    mock.patch.object(guest, 'display', return_value=[800, 600]), \
+                    mock.patch.object(guest, 'rectangle', return_value=[left, 22, 510, 398]):
+                if ok:
+                    self.assertEqual(guest.build_window(stamp)['stamp'], sha256(stamp).hexdigest())
+                else:
+                    with self.assertRaises(RuntimeError):
+                        guest.build_window(stamp)
+        for change in (dict(git_commit='z' * 40), dict(live_persistence=0), dict(source_dirty=True)):
+            with self.assertRaises(RuntimeError):
+                guest.build_window(json.dumps(dict(data, **change)).encode())
+
+    def test_virtualbox_copied_the_same_stamp_as_the_four_direct_boots(self):
+        data = json.loads((REPORTS / 'virtualbox-build-2026-12-30.json').read_bytes())
+        direct = json.loads((REPORTS / 'live-build-info-2026-12-30.json').read_bytes())
+        self.assertEqual((data['result'], data['phase']), ('passed', 'done'))
+        self.assertIs(data['unregistered'], True)
+        self.assertIs(data['physical'], False)
+        self.assertEqual(data['network'], 'offline-then-nat-https-200')
+        self.assertEqual(data['iso'], direct['iso_sha256'])
+        probe.verify_points(data['points'], live=True)
+        build = data['build']['window']
+        self.assertIs(build['copied'], True)
+        self.assertEqual(build['commit'], data['commit'])
+        self.assertEqual(build['screen'], [800, 600])
+        x, y, w, h = build['window']
+        self.assertTrue(0 <= x < x + w <= 800 and 0 <= y < y + h <= 600)
+        for mode in direct['build_info']['modes'].values():
+            self.assertEqual((mode['commit'], mode['sha256']), (build['commit'], build['stamp']))
+        for page, suffix in (('build', ''), ('graphics', '-graphics')):
+            self.assertEqual(data[page]['note'], data['points']['saved']['sha256'])
+            png = (REPORTS / f'virtualbox-build{suffix}-2026-12-30.png').read_bytes()
+            self.assertEqual(sha256(png).hexdigest(), data[page]['screenshot'])
+            self.assertEqual([int.from_bytes(png[i:i + 4], 'big') for i in (16, 20)], [800, 600])
+
     def test_virtualbox_live_input_with_the_audio_profile_and_optional_serial_log(self):
         baseline = None
         for suffix, serial in (('', False), ('-serial', True)):

@@ -147,7 +147,33 @@ def graphics_window():
     return dict(page=pages[title], screen=[w, h], window=[left, top, width, height])
 
 
+def build_window(stamp, copied=False):
+    info = json.loads(stamp)
+    commit = info['git_commit']
+    require(info['source_dirty'] is False and info['live_persistence'] is False
+            and len(commit) in (40, 64) and all(ch in '0123456789abcdef' for ch in commit),
+            'Expected an unmodified Live build')
+    active = x('getactivewindow')
+    require(x('getwindowname', active) == 'О сборке NekoOS · ' + commit[:10], 'Incorrect build title')
+    w, h = display()
+    left, top, width, height = rectangle(active)
+    require(left >= 0 and top >= 0 and width >= 320 and height >= 200
+            and left + width <= w and top + height <= h, 'Clipped Live build window')
+    if copied:
+        import gi
+        gi.require_version('Gtk', '3.0')
+        gi.require_version('Gdk', '3.0')
+        from gi.repository import Gdk, Gtk
+        require(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() == commit, 'Wrong copied build')
+    return dict(commit=commit, stamp=hashlib.sha256(stamp).hexdigest(), copied=copied,
+                screen=[w, h], window=[left, top, width, height])
+
+
 def observe(action):
+    if action in ('build-window', 'build-copied'):
+        stamp = subprocess.check_output(['/usr/local/bin/neko-live-info', '--json'], timeout=10)
+        require(stamp == Path('/usr/share/nekoos/live-build.json').read_bytes(), 'Inconsistent Live stamp')
+        return build_window(stamp, copied=action == 'build-copied')
     if action == 'gpu':
         return virtual_graphics(json.loads(command('/usr/local/bin/neko-graphics', '--json')))
     if action == 'gpu-window':

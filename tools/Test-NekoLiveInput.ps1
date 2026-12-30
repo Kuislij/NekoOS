@@ -7,6 +7,7 @@ param(
     [ValidateRange(60,1800)][int]$BootTimeout = 360,
     [switch]$Network,
     [switch]$Graphics,
+    [switch]$BuildInfo,
     [switch]$SerialDiagnostics
 )
 $ErrorActionPreference = 'Stop'
@@ -179,16 +180,44 @@ function Test-InputTrace {
     if ($final.sha256 -ne $saved.sha256) { throw 'Saved input changed during resizing' }
 }
 
+function Start-InputApplication([ValidateSet('neko-graphics','neko-live-info')][string]$Command) {
+    Send-InputKeys '38 3c bc b8'
+    [void](Wait-InputGuest gpu-window {param($p) $p.page -eq 'finder'})
+    Invoke-InputManager controlvm $id keyboardputstring "$Command " | Out-Null
+    Start-Sleep -Milliseconds 640
+    if ((Read-InputGuest gpu-window).page -ne 'finder') { throw 'Application finder lost focus' }
+    Send-InputKeys '1c 9c'
+}
+
+function Test-InputBuild {
+    $report.phase = 'build'
+    $expected = (Get-FileHash -LiteralPath (Join-Path $IsoDirectory 'build-info.json')).Hash.ToLowerInvariant()
+    [void](Set-InputDisplay 800 600)
+    Start-InputApplication 'neko-live-info'
+    $live = Wait-InputGuest build-window {param($p) ($p.screen -join 'x') -eq '800x600'} 32
+    if ($live.commit -cne $bundle.Info.git_commit -or $live.stamp -cne $expected) {
+        throw 'Live window does not match the mounted bundle'
+    }
+    Send-InputKeys '1d 2e ae 9d'
+    $copy = Wait-InputGuest build-copied {param($p) $p.copied -and $p.commit -ceq $live.commit -and $p.stamp -ceq $expected}
+    Save-InputScreen build
+    Send-InputKeys '01 81'
+    [void](Wait-InputGuest view {param($p) $p.active -eq 'mousepad'})
+    [void](Set-InputDisplay 1280 800)
+    $note = Read-InputGuest saved
+    if ($note.sha256 -ne $report.points.saved.sha256) { throw 'Document changed while copying the build' }
+    $report.build = [ordered]@{
+        window = $copy; note = $note.sha256
+        screenshot = (Get-FileHash -LiteralPath (Join-Path $work 'build.png')).Hash.ToLowerInvariant()
+    }
+    Write-Host "NEKO_VBOX_BUILD $($copy.commit)"
+}
+
 function Test-InputGraphics {
     $report.phase = 'graphics'
     $gpu = Read-InputGuest gpu
     Write-Host "NEKO_VBOX_GRAPHICS $($gpu.pci) $($gpu.driver) $($gpu.renderer)"
-    Send-InputKeys '38 3c bc b8'
-    [void](Wait-InputGuest gpu-window {param($p) $p.page -eq 'finder'})
-    Invoke-InputManager controlvm $id keyboardputstring 'neko-graphics ' | Out-Null
-    Start-Sleep -Milliseconds 640
-    if ((Read-InputGuest gpu-window).page -ne 'finder') { throw 'Application finder lost focus' }
-    Send-InputKeys '1c 9c'
+    Start-InputApplication 'neko-graphics'
     $large = Wait-InputGuest gpu-window {param($p) $p.page -eq 'overview' -and ($p.screen -join 'x') -eq '1280x800'} 32
     Save-InputScreen graphics
     [void](Set-InputDisplay 800 600)
@@ -314,6 +343,7 @@ try {
         if (!$session.Console.Mouse.AbsoluteSupported) { throw 'VirtualBox did not expose an absolute tablet' }
         Test-InputTrace
         if ($Graphics) { Test-InputGraphics }
+        if ($BuildInfo) { Test-InputBuild }
     } finally { $session.UnlockMachine() }
     if ($Network) {
         $report.phase = 'network'
