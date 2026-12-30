@@ -1,0 +1,52 @@
+{
+  "blocks512": 6474544,
+  "bytes": 12884901888,
+  "new": "5c8e22d21e6b7f9bd8a2755913e24b075ca9f9c36d82f187dbb606d9e86a6836",
+  "old": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a",
+  "python": "3.14.4",
+  "runs": [
+    {
+      "after_bytes": 3936493568,
+      "before_bytes": 0,
+      "cpu_ms": 17893,
+      "largest_bytes": 3939713024,
+      "samples": 42,
+      "sha256": "347a7f09ee4969e4296720dc562b694c233dfb41d0f64b5b10fd10161fa7d393",
+      "trial": "before",
+      "wall_ms": 18298
+    },
+    {
+      "after_bytes": 0,
+      "before_bytes": 0,
+      "cpu_ms": 15834,
+      "largest_bytes": 75497472,
+      "samples": 40,
+      "sha256": "347a7f09ee4969e4296720dc562b694c233dfb41d0f64b5b10fd10161fa7d393",
+      "trial": "after",
+      "wall_ms": 16262
+    },
+    {
+      "after_bytes": 0,
+      "before_bytes": 0,
+      "cpu_ms": 14438,
+      "largest_bytes": 75497472,
+      "samples": 36,
+      "sha256": "347a7f09ee4969e4296720dc562b694c233dfb41d0f64b5b10fd10161fa7d393",
+      "trial": "after",
+      "wall_ms": 14777
+    },
+    {
+      "after_bytes": 3053785088,
+      "before_bytes": 0,
+      "cpu_ms": 16229,
+      "largest_bytes": 3053785088,
+      "samples": 40,
+      "sha256": "347a7f09ee4969e4296720dc562b694c233dfb41d0f64b5b10fd10161fa7d393",
+      "trial": "before",
+      "wall_ms": 16720
+    }
+  ],
+  "schema": 1,
+  "sha256": "347a7f09ee4969e4296720dc562b694c233dfb41d0f64b5b10fd10161fa7d393",
+  "system": "6.18.33.2-microsoft-standard-WSL2"
+}

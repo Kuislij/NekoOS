@@ -82,15 +82,34 @@ def parse_json(data, name):
     return json.loads(data, object_pairs_hook=unique_keys)
 
 
+_IMAGE_CACHE_LIMIT = 512 * 1024**2
+_ADVICE_INTERVAL = 64 * 1024**2
+
+
 def sha256_file(path):
     safe_regular(path)
     descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     digest = hashlib.sha256()
     with os.fdopen(descriptor, 'rb') as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode):
             raise RuntimeError(f'Unsafe file: {path}')
+        # A sequential integrity check otherwise leaves even the holes of a
+        # 12 GiB sparse template in the page cache just before QEMU starts.
+        advise = (info.st_size >= _IMAGE_CACHE_LIMIT and Path(path).suffix in ('.img', '.iso', '.qcow2')
+                  and info.st_nlink == 1 and info.st_uid == os.geteuid()
+                  and hasattr(os, 'posix_fadvise') and hasattr(os, 'POSIX_FADV_DONTNEED'))
+        released = offset = 0
         for chunk in iter(lambda: stream.read(4 * 1024 * 1024), b''):
             digest.update(chunk)
+            offset += len(chunk)
+            if advise and (offset - released >= _ADVICE_INTERVAL or offset == info.st_size):
+                try:
+                    os.posix_fadvise(stream.fileno(), released, offset - released, os.POSIX_FADV_DONTNEED)
+                    released = offset
+                except OSError:
+                    # Hints are optional. Read and hash every remaining byte regardless.
+                    advise = False
     return digest.hexdigest()
 
 

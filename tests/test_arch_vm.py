@@ -21,6 +21,55 @@ arch_vm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(arch_vm)
 
 
+@unittest.skipUnless(sys.platform == 'linux', 'requires Linux image checks')
+class ImageReadCache(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.image = Path(work.name) / 'template.img'
+        with self.image.open('xb') as stream:
+            stream.write(b'image header')
+            stream.seek(8 * 1024**2 + 198)
+            stream.write(b'last')
+        self.digest = hashlib.sha256(self.image.read_bytes()).hexdigest()
+
+    @patch.object(arch_vm, '_IMAGE_CACHE_LIMIT', 8 * 1024**2)
+    @patch.object(arch_vm, '_ADVICE_INTERVAL', 4 * 1024**2)
+    def test_only_completed_ranges_of_a_private_image_are_hinted(self):
+        block = 4 * 1024**2
+        with patch.object(os, 'posix_fadvise') as advise:
+            self.assertEqual(arch_vm.sha256_file(self.image), self.digest)
+            self.assertEqual([call.args[1:] for call in advise.call_args_list],
+                             [(0, block, os.POSIX_FADV_DONTNEED), (block, block, os.POSIX_FADV_DONTNEED),
+                              (2 * block, 202, os.POSIX_FADV_DONTNEED)])
+
+    @patch.object(arch_vm, '_IMAGE_CACHE_LIMIT', 1)
+    @patch.object(arch_vm, '_ADVICE_INTERVAL', 4 * 1024**2)
+    def test_unsupported_advice_does_not_skip_the_tail_or_change_the_digest(self):
+        with patch.object(os, 'posix_fadvise', side_effect=OSError(errno.EINVAL, 'unavailable')) as advise:
+            self.assertEqual(arch_vm.sha256_file(self.image), self.digest)
+            advise.assert_called_once()
+            with self.image.open('r+b') as stream:
+                stream.seek(-1, os.SEEK_END)
+                stream.write(b'!')
+            self.assertNotEqual(arch_vm.sha256_file(self.image), self.digest)
+
+    def test_skip_small_unrelated_or_shared_files(self):
+        with patch.object(os, 'posix_fadvise') as advise:
+            self.assertEqual(arch_vm.sha256_file(self.image), self.digest)
+            with patch.object(arch_vm, '_IMAGE_CACHE_LIMIT', 1):
+                other = self.image.with_suffix('.txt')
+                self.image.rename(other)
+                self.assertEqual(arch_vm.sha256_file(other), self.digest)
+                os.link(other, self.image)
+                self.assertEqual(arch_vm.sha256_file(self.image), self.digest)
+                with self.assertRaises(RuntimeError):
+                    link = self.image.with_name('link.img')
+                    link.symlink_to(self.image)
+                    arch_vm.sha256_file(link)
+            advise.assert_not_called()
+
+
 @unittest.skipUnless(sys.platform == 'linux' and shutil.which('qemu-img'),
                      'requires Linux and qemu-img')
 class ArchVMTests(unittest.TestCase):
