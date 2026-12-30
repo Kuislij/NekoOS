@@ -1,0 +1,711 @@
+{
+  "accepted": false,
+  "commit": "eecb0ab059c398dbf1c93efb7347930d00a56cfa",
+  "host": {
+    "accelerator": "kvm",
+    "audio": "hda-output",
+    "display": [
+      1280,
+      800
+    ],
+    "gpu": "virtio-vga",
+    "host_audio": false,
+    "machine": "q35",
+    "memory_mb": 2048,
+    "network": "none",
+    "physical": false,
+    "qemu": "10.2.1",
+    "vcpus": 2
+  },
+  "images": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "987346636a4a305e6d883f7356b965261d77bc92ef9b4a19b884433a6791f24c",
+    "system-template.img": "347a7f09ee4969e4296720dc562b694c233dfb41d0f64b5b10fd10161fa7d393",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "kit": "fbb94c92c127144ec90f7551dd3e09454245565ba49e7abc5bb0faa9757af1ee",
+  "raw_sha256": "9d0aebd606f88b51e053e5372bf9819167eb0c2942bb722ac0886cee357d274d",
+  "runs": [
+    {
+      "key": "wine-x86-9",
+      "lag_ms": 64.42,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 142284,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 136644
+          },
+          {
+            "cycles": 84,
+            "end": 164689,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 155838
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 219840
+      },
+      "status": "ok"
+    },
+    {
+      "key": "wine-x64-9",
+      "lag_ms": null,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 140236,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 134596
+          },
+          {
+            "cycles": 53,
+            "end": 167935,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 155838
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 221760
+      },
+      "status": "Unexpected tone, swapped channels, clipping or crosstalk"
+    },
+    {
+      "key": "wine-x86-11",
+      "lag_ms": 17.35,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 138188,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 132548
+          },
+          {
+            "cycles": 90,
+            "end": 156668,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 151742
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 212160
+      },
+      "status": "ok"
+    },
+    {
+      "key": "wine-x64-11",
+      "lag_ms": 17.35,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 138188,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 132548
+          },
+          {
+            "cycles": 90,
+            "end": 156668,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 151742
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 214080
+      },
+      "status": "ok"
+    },
+    {
+      "key": "wine-x86-12",
+      "lag_ms": 2.48,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 146380,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 140740
+          },
+          {
+            "cycles": 103,
+            "end": 165585,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 159934
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 231360
+      },
+      "status": "ok"
+    },
+    {
+      "key": "wine-x64-12",
+      "lag_ms": 19.08,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 139212,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 133572
+          },
+          {
+            "cycles": 84,
+            "end": 159441,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 152766
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 211200
+      },
+      "status": "ok"
+    },
+    {
+      "key": "translated-x86-9",
+      "lag_ms": null,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 141260,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 135620
+          },
+          {
+            "cycles": 106,
+            "end": 165649,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 154814
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 221760
+      },
+      "status": "Wrong tone duration"
+    },
+    {
+      "key": "translated-x64-9",
+      "lag_ms": 2.48,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 137164,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 131524
+          },
+          {
+            "cycles": 103,
+            "end": 156369,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 150718
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 227520
+      },
+      "status": "ok"
+    },
+    {
+      "key": "translated-x86-11",
+      "lag_ms": 38.58,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 142284,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 136644
+          },
+          {
+            "cycles": 88,
+            "end": 162513,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 157696
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 216000
+      },
+      "status": "ok"
+    },
+    {
+      "key": "translated-x64-11",
+      "lag_ms": 38.54,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 145356,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 139716
+          },
+          {
+            "cycles": 103,
+            "end": 166417,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 160766
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 225600
+      },
+      "status": "ok"
+    },
+    {
+      "key": "translated-x86-12",
+      "lag_ms": 2.48,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 137164,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 131524
+          },
+          {
+            "cycles": 103,
+            "end": 156369,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 150718
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 210240
+      },
+      "status": "ok"
+    },
+    {
+      "key": "translated-x64-12",
+      "lag_ms": null,
+      "order": "wine-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 148428,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 142788
+          },
+          {
+            "cycles": 106,
+            "end": 200113,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 178174
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 270720
+      },
+      "status": "Wrong tone duration"
+    },
+    {
+      "key": "translated-x86-9",
+      "lag_ms": 2.48,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 136140,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 130500
+          },
+          {
+            "cycles": 103,
+            "end": 155345,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 149694
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 211200
+      },
+      "status": "ok"
+    },
+    {
+      "key": "translated-x64-9",
+      "lag_ms": 40.42,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 126924,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 121284
+          },
+          {
+            "cycles": 103,
+            "end": 148177,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 140478
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 205440
+      },
+      "status": "ok"
+    },
+    {
+      "key": "translated-x86-11",
+      "lag_ms": 17.35,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 138188,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 132548
+          },
+          {
+            "cycles": 90,
+            "end": 156668,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 151742
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 207360
+      },
+      "status": "ok"
+    },
+    {
+      "key": "translated-x64-11",
+      "lag_ms": 19.08,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 140236,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 134596
+          },
+          {
+            "cycles": 84,
+            "end": 160465,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 153790
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 208320
+      },
+      "status": "ok"
+    },
+    {
+      "key": "translated-x86-12",
+      "lag_ms": 19.08,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 140236,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 134596
+          },
+          {
+            "cycles": 84,
+            "end": 160465,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 153790
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 213120
+      },
+      "status": "ok"
+    },
+    {
+      "key": "translated-x64-12",
+      "lag_ms": null,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 139212,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 133572
+          },
+          {
+            "cycles": 71,
+            "end": 156671,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 152766
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 217920
+      },
+      "status": "Unexpected tone, swapped channels, clipping or crosstalk"
+    },
+    {
+      "key": "wine-x86-9",
+      "lag_ms": null,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 140236,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 134596
+          },
+          {
+            "cycles": 71,
+            "end": 157695,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 153790
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 225600
+      },
+      "status": "Unexpected tone, swapped channels, clipping or crosstalk"
+    },
+    {
+      "key": "wine-x64-9",
+      "lag_ms": null,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 153548,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 147908
+          },
+          {
+            "cycles": 106,
+            "end": 200529,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 168766
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 265920
+      },
+      "status": "Wrong tone duration"
+    },
+    {
+      "key": "wine-x86-11",
+      "lag_ms": 17.35,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 139212,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 133572
+          },
+          {
+            "cycles": 90,
+            "end": 157692,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 152766
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 213120
+      },
+      "status": "ok"
+    },
+    {
+      "key": "wine-x64-11",
+      "lag_ms": 2.48,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 139212,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 133572
+          },
+          {
+            "cycles": 103,
+            "end": 158417,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 152766
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 210240
+      },
+      "status": "ok"
+    },
+    {
+      "key": "wine-x86-12",
+      "lag_ms": 17.35,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 139212,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 133572
+          },
+          {
+            "cycles": 90,
+            "end": 157692,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 152766
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 218880
+      },
+      "status": "ok"
+    },
+    {
+      "key": "wine-x64-12",
+      "lag_ms": 2.48,
+      "order": "translated-first",
+      "sound": {
+        "channels": [
+          {
+            "cycles": 52,
+            "end": 139212,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 133572
+          },
+          {
+            "cycles": 103,
+            "end": 158417,
+            "opposite": 0,
+            "peak": 6000,
+            "start": 152766
+          }
+        ],
+        "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "rate": 48000,
+        "samples": 216000
+      },
+      "status": "ok"
+    }
+  ],
+  "schema": 1,
+  "sources": {
+    "arch/airootfs/usr/local/lib/nekoos/graphics/renderer.py": "e3a7e34f43c787e24ae20b0b25992afd3df18a79017d99cf3274ccc1babb0d3b",
+    "compat/windows/probes/wind/device.hpp": "5bda2f1a3a64bc031bd8e42796afc64ca76802d0f9879abcb5272b91cc8116cc",
+    "compat/windows/probes/wind/eleven.hpp": "86da69a6acd02c8e70d4fcd7cf88b3607ebdcdfba5eba0c563677334a1c0f278",
+    "compat/windows/probes/wind/nine.hpp": "12b214122871498a2cac4b69987aad7bf15e3fa0806ddba520e6891cd7da91f6",
+    "compat/windows/probes/wind/scene.hpp": "b1be413a9db7f3fd06703b0762d190b50a4aa81f66e19fe4678767fe8841cd55",
+    "compat/windows/probes/wind/twelve.hpp": "5d9df1bb430ad504fa5622ba3cc93f738efc7083662d9fa5b9d28be4a4e14cf4",
+    "compat/windows/probes/wind/wind.cpp": "6ae15ca89361c498c5707df8e9f7f35847c5753edb31f616ebd1c61d7c2caa46",
+    "compat/windows/probes/wind/wind.hlsl": "a7318edea50f856c4bf827d70a36adb3d27c3ace5ee6269c6f2d0a10e4eee805",
+    "docs/validation/wind-windows-2026-12-30.json": "6801806b45e2e5f3ed15ad7a18e44444583aa664e5305db423fc6d709cd22104",
+    "tools/Build-WindowsWind.ps1": "ae2036ccfd4b1f8429f894033e617a8a595e5a3a7d0ebe28f230e8d28b667639",
+    "tools/Test-WindowsWind.ps1": "84519230f991bcb48187d2758d1a5f6ee4a84ba05ad03956fcb8298759925c89",
+    "tools/arch_graphics_audit.py": "55388a7f3c777a3edb53aff283776942e2856c70ffe26654a1855a2fd28f30ff",
+    "tools/arch_graphics_test.py": "87221065ca3523890c288e0f858323f8f76eb522defc6f7ca6587db255c496a3",
+    "tools/arch_input.py": "376c1b9cf58e952788b89de35c4cfab5451bfa7396747dd0ac49a62bbdc5856a",
+    "tools/arch_render_kit.py": "e51719e8f8a481a6290ec3dc3a7fd4ec8e362baaf2a7ec9fc703237cb9c8d41b",
+    "tools/arch_render_test.py": "f0789820964a8d96ab258546025195b0bcea1e570db24653e7dcb0948e30540d",
+    "tools/arch_report.py": "703a2b39c73361cc9f5eb18dafde94ee0ebe66bd2425ec09f775d34d7af5858d",
+    "tools/arch_snapshot.py": "a237813520a98abd3e3d58a1826707569d7049a17c01f9386479b57cbfafabcd",
+    "tools/arch_video_desktop_guest.py": "179c592eddc8b4a7ce8b63733ce0a6bb0ba8eb72c300378446c6ce76ce74ace9",
+    "tools/arch_vm.py": "5c8e22d21e6b7f9bd8a2755913e24b075ca9f9c36d82f187dbb606d9e86a6836",
+    "tools/arch_wind.py": "caff27b8333c7d27ca1c2fdfee76ad181a4de8e4fdf7a3a60e91d54cd40c5307",
+    "tools/arch_wind_guest.py": "21a4f29e1145d8bdc73e432db48871c4450c17f636a65a219f4268db57207cec",
+    "tools/arch_wind_kit.py": "c8318ebeed3e9c5c316c150ca71c9140a22d121254e58ca5e4648e330e814786",
+    "tools/arch_wind_report.py": "37918282bfad2b0cde6c363a1d8298115c1975c0939c2ba07fcc5a23ac3afd26",
+    "tools/arch_wind_vm.py": "5fdf72c1f91cb46fe6920a684746411c9ae1ab229283a2029653f76243ec522a",
+    "tools/windows_wind_pixels.py": "a0e22eb94bb8760fd0c2ce3153910fe27b8abc35e90eb8412625772b2f974dd2",
+    "tools/windows_wind_report.py": "756587af0ccfc7a062a89ce406607ab22559f9238b8c9bdacb255212b1d1d74b"
+  },
+  "suite": "wind-audio"
+}

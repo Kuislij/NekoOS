@@ -266,6 +266,23 @@ def summarize(boots):
                 stopped_without_vulkan=len(boots), renderer='llvmpipe', physical=False)
 
 
+def screenshots(digests_png, runs):
+    require(digests(digests_png, PREVIEWS), 'Missing screenshots')
+    # Distinct captures of the same pixels may be byte-identical. D3D11 full-screen
+    # and D3D12 after Alt+Tab show the same unoccluded scene.
+    views = {row['key']: row['launches'][0]['views'] for row in runs}
+    seen = {}
+    for name in PREVIEWS:
+        if name.startswith('translated-'):
+            key, stage = name.rsplit('-', 1)
+            original_hash = views[key][stage]['screen']['sha256']
+        else:
+            original_hash = name  # two non-game dialogs must each have their own image
+        image = digests_png[name]
+        require(seen.setdefault(original_hash, image) == image, 'Two encodings of the same screen')
+    require(len(set(seen.values())) == len(seen), 'Unrelated screens have the same PNG')
+
+
 def checked(data):
     fixed(data, dict(schema=1, suite='wind-guest', windows=WINDOWS, result='passed'),
           ('platform', 'sources', 'kit', 'kit_after', 'images', 'after', 'boots', 'png'), 'Wind guest report')
@@ -275,8 +292,6 @@ def checked(data):
             and digests(data['images'], vm.IMAGE_NAMES) and same(data['after'], data['images'])
             and data['images']['boot-mode.txt'] == ref.sha(b'grub\n') and data['images']['packages.lock'] == BASE,
             'Invalid source, machine, disk or package inventory')
-    require(digests(data['png'], PREVIEWS) and len(set(data['png'].values())) == len(PREVIEWS),
-            'Missing independent screenshots')
     baseline = windows()
     media = data['kit']
     medium(media, data['sources'], baseline)
@@ -284,6 +299,7 @@ def checked(data):
             'Expected two isolated boots from the same medium')
     trials = [check_boot(boot, case, media, baseline) for boot, case in zip(data['boots'], ORDERS, strict=True)]
     left, right = data['boots']
+    screenshots(data['png'], left['runs'])
     require(left['guest']['boot'] != right['guest']['boot']
             and left['guest']['vulkan'] == right['guest']['vulkan']
             and left['guest']['opengl'] == right['guest']['opengl'], 'Different driver or repeated boot')

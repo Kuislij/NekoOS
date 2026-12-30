@@ -85,3 +85,37 @@ class Stereo(unittest.TestCase):
         self.assertRaises(ValueError, report.sound, dict(details, monitor='microphone'))
         self.assertRaises(ValueError, report.sound, dict(details, channels=details['channels'][::-1]))
         self.assertRaises(ValueError, guest.signals, array('h', [0]) * 96000)
+
+
+    def test_bad_output_in_first_pair_still_fails(self):
+        raw = ref.decode((EVIDENCE / 'wind-stereo-first-2026-12-30.json').read_bytes())
+        self.assertIs(raw['accepted'], False)
+        self.assertEqual(raw['commit'], 'eecb0ab059c398dbf1c93efb7347930d00a56cfa')
+        self.assertEqual([(t['order'], t['key']) for t in raw['runs']],
+                         [(order, key) for order in report.ORDERS for key in report.cases(order)])
+        failures = []
+        for record in raw['runs']:
+            try:
+                error = report.sound(record['sound'])
+            except ValueError as exc:
+                self.assertEqual(str(exc), record['status'])
+                self.assertIsNone(record['lag_ms'])
+                failures.append(record['key'])
+            else:
+                self.assertEqual(record['status'], 'ok')
+                self.assertEqual(record['lag_ms'], round(error, 2))
+        self.assertEqual(len(failures), 6)
+
+    def test_same_fullscreen_picture_must_be_confirmed_by_both_screen_buffers(self):
+        images, views = {}, {}
+        for name in report.PREVIEWS:
+            target = 'full' if name.endswith(('-full', '-back')) else name
+            images[name] = ref.sha((target + '.png').encode())
+            if name.startswith('translated-'):
+                key, stage = name.rsplit('-', 1)
+                views.setdefault(key, {})[stage] = dict(screen=dict(sha256=ref.sha(target.encode())))
+        runs = [dict(key=k, launches=[dict(views=v)]) for k, v in views.items()]
+        report.screenshots(images, runs)
+        self.assertRaises(ValueError, report.screenshots, dict(images, thunar=images['no-vulkan']), runs)
+        views['translated-x64-12']['back']['screen']['sha256'] = 'a' * 64
+        self.assertRaises(ValueError, report.screenshots, images, runs)
