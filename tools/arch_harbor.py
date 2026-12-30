@@ -77,17 +77,26 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--clip', action='store_true')
     mode.add_argument('--reference', type=Path, metavar='KIT')
+    mode.add_argument('--build-modules', type=Path, metavar='NEW_DIR')
     mode.add_argument('--verify', type=Path, metavar='REPORT')
+    parser.add_argument('--cache', type=Path, metavar='PRIVATE_DIR')
+    parser.add_argument('--download', action='store_true')
     parser.add_argument('--commit')
     args = parser.parse_args()
     if args.commit is not None and not args.verify:
         parser.error('--commit requires --verify')
+    if bool(args.build_modules) != bool(args.cache) or (args.download and not args.cache):
+        parser.error('Use --build-modules with --cache and optional --download')
     try:
         if args.verify:
             result = replay(args.verify, report.validate,
                             lambda data: report.sources(data, args.commit), args.commit is not None)
         elif args.clip:
             result = clip()
+        elif args.build_modules:
+            import arch_harbor_build as build
+
+            result = build.publish(args.build_modules, args.cache, args.download)
         else:
             result = reference(args.reference)
         print('NEKO_HARBOR_PASSED', json.dumps(result, sort_keys=True))

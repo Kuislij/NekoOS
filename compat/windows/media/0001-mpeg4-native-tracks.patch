@@ -1,0 +1,124 @@
+diff --git a/dlls/winegstreamer/media_source.c b/dlls/winegstreamer/media_source.c
+index 4e33d92..4c7a61a 100644
+--- a/dlls/winegstreamer/media_source.c
++++ b/dlls/winegstreamer/media_source.c
+@@ -1671,5 +1671,5 @@ static HRESULT media_source_create(struct object_context *context, IMFMediaSourc
+         goto fail;
+
+-    if (!(parser = wg_parser_create(WG_PARSER_CREATE_FLAG_NONE)))
++    if (!(parser = wg_parser_create(WG_PARSER_CREATE_FLAG_MF_NATIVE)))
+     {
+         hr = E_OUTOFMEMORY;
+diff --git a/dlls/winegstreamer/unixlib.h b/dlls/winegstreamer/unixlib.h
+index d274d6f..5e5e7a1 100644
+--- a/dlls/winegstreamer/unixlib.h
++++ b/dlls/winegstreamer/unixlib.h
+@@ -224,4 +224,5 @@ enum wg_parser_create_flag
+     WG_PARSER_CREATE_FLAG_OUTPUT_COMPRESSED = 1,
+     WG_PARSER_CREATE_FLAG_PTS_REBASED = 2,
++    WG_PARSER_CREATE_FLAG_MF_NATIVE = 4,
+ };
+
+diff --git a/dlls/winegstreamer/wg_parser.c b/dlls/winegstreamer/wg_parser.c
+index b3d5bbc..961b1d3 100644
+--- a/dlls/winegstreamer/wg_parser.c
++++ b/dlls/winegstreamer/wg_parser.c
+@@ -78,5 +78,5 @@ struct wg_parser
+
+     pthread_cond_t init_cond;
+-    bool output_compressed, pts_rebased;
++    bool output_compressed, pts_rebased, mf_native, parse_h264;
+     bool no_more_pads, has_duration, error;
+     bool err_on, warn_on;
+@@ -540,4 +540,12 @@ static bool parser_no_more_pads(struct wg_parser *parser)
+ static gboolean autoplug_continue_cb(GstElement * decodebin, GstPad *pad, GstCaps * caps, gpointer user)
+ {
++    struct wg_parser *parser = user;
++
++    /* MP4 supplies length-prefixed AVC. Let the MF branch convert it to Annex B
++     * instead of allowing decodebin to turn it into raw video first. */
++    if (parser->parse_h264 && gst_caps_is_fixed(caps)
++            && gst_structure_has_name(gst_caps_get_structure(caps, 0), "video/x-h264"))
++        return FALSE;
++
+     return !caps_is_compressed(caps);
+ }
+@@ -863,5 +871,11 @@ static gboolean sink_query_cb(GstPad *pad, GstObject *parent, GstQuery *query)
+             wg_format_from_caps(&format, caps);
+             wg_format_from_caps(&current_format, stream->desired_caps);
+-            ret = wg_format_compare(&format, &current_format);
++            /* wg_format_compare() doesn't implement compressed formats. Keep
++             * the negotiated constraints, including the H.264 stream layout. */
++            if (parser->mf_native && (current_format.major_type == WG_MAJOR_TYPE_VIDEO_H264
++                    || current_format.major_type == WG_MAJOR_TYPE_AUDIO_MPEG4))
++                ret = gst_caps_can_intersect(caps, stream->desired_caps);
++            else
++                ret = wg_format_compare(&format, &current_format);
+
+             pthread_mutex_unlock(&parser->mutex);
+@@ -950,5 +964,23 @@ static bool stream_create_post_processing_elements(GstPad *pad, struct wg_parser
+     gst_caps_unref(caps);
+
+-    if (!strcmp(name, "video/x-raw"))
++    if (parser->parse_h264 && !strcmp(name, "video/x-h264"))
++    {
++        if (!(element = create_element("h264parse", "bad"))
++                || !append_element(parser->container, element, &first, &last))
++            return false;
++        g_object_set(element, "config-interval", -1, NULL);
++
++        if (!(element = create_element("capsfilter", "core"))
++                || !append_element(parser->container, element, &first, &last))
++            return false;
++        caps = gst_caps_new_simple("video/x-h264", "stream-format", G_TYPE_STRING, "byte-stream",
++                "alignment", G_TYPE_STRING, "au", NULL);
++        g_object_set(element, "caps", caps, NULL);
++        gst_caps_unref(caps);
++
++        if (!link_src_to_element(pad, first) || !link_element_to_sink(last, stream->my_sink))
++            return false;
++    }
++    else if (!strcmp(name, "video/x-raw"))
+     {
+         /* decodebin doesn't provide framerate for raw video. This causes the
+@@ -1063,4 +1095,17 @@ static bool stream_decodebin_create(struct wg_parser_stream *stream)
+ }
+
++static bool stream_needs_decoder(struct wg_parser_stream *stream)
++{
++    struct wg_parser *parser = stream->parser;
++    struct wg_format format;
++
++    if (parser->output_compressed || !caps_is_compressed(stream->codec_caps))
++        return false;
++    if (!parser->mf_native)
++        return true;
++    wg_format_from_caps(&format, stream->codec_caps);
++    return format.major_type != WG_MAJOR_TYPE_AUDIO_MPEG4 && format.major_type != WG_MAJOR_TYPE_VIDEO_H264;
++}
++
+ static void pad_added_cb(GstElement *element, GstPad *pad, gpointer user)
+ {
+@@ -1078,5 +1123,5 @@ static void pad_added_cb(GstElement *element, GstPad *pad, gpointer user)
+
+     /* For compressed stream, create an extra decodebin to decode it. */
+-    if (!parser->output_compressed && caps_is_compressed(stream->codec_caps))
++    if (stream_needs_decoder(stream))
+     {
+         if (!stream_decodebin_create(stream))
+@@ -1916,4 +1961,15 @@ static NTSTATUS wg_parser_create(void *args)
+     parser->output_compressed = params->flags & WG_PARSER_CREATE_FLAG_OUTPUT_COMPRESSED;
+     parser->pts_rebased = params->flags & WG_PARSER_CREATE_FLAG_PTS_REBASED;
++    parser->mf_native = params->flags & WG_PARSER_CREATE_FLAG_MF_NATIVE;
++    if (parser->mf_native)
++    {
++        GstElementFactory *factory = gst_element_factory_find("h264parse");
++
++        if (factory)
++        {
++            parser->parse_h264 = true;
++            gst_object_unref(factory);
++        }
++    }
+     parser->err_on = params->err_on;
+     parser->warn_on = params->warn_on;
