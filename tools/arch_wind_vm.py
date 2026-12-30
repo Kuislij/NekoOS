@@ -104,9 +104,15 @@ def click_and_type(guest, area):
     controls.pointer(guest.qmp, SCREEN, x + w//2, y + h//2)
     controls.click(guest.qmp)
     controls.pointer(guest.qmp, SCREEN, 10, 640)
-    for code in ('right', 'a', 'alt-shift', 'a', 'alt-shift'):
+    for code in ('right', 'a', 'alt-shift', 'a'):
         guest.qmp.key(code)
         time.sleep(.26)
+    # The second typed character synchronously triggers a one-second waveOut buffer.
+    # Do not change the layout again or start polling X11 from the serial console
+    # in the middle of the tone. The independent monitor runs throughout.
+    time.sleep(2)
+    guest.qmp.key('alt-shift')
+    time.sleep(.26)
 
 
 def capture(guest, work):

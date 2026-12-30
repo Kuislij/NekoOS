@@ -1,0 +1,76 @@
+{
+  "alternate_applied": false,
+  "assets": {
+    "dxvk-3.2.1.tar.gz": "18798917339c189a6b310f7f72a52fb85bbffc3b2c947b7934b5d271e522405c",
+    "dxvk-LICENSE": "a5cb1a6ded7d2d7e92d550ba28edd21be2d1d4044662b399887351023e30ce64",
+    "vkd3d-proton-3.2.tar.zst": "48c7bec7ce0846d045d97998a66a9d1a34bc7643ef6dae75a3cb81e810d08d9b",
+    "vkd3d-proton-AUTHORS": "825ecce7c240aa4824cd80f27640cba19c74f7187b1ecdf8c1a2645ddb4d30c3",
+    "vkd3d-proton-COPYING": "f51ad4bf5a3bd2b5f383fe28150b23d01e6f5d7b620b194150e7c6a620c43c1f",
+    "vkd3d-proton-LICENSE": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+  },
+  "case": "translated-x86-9",
+  "events": [
+    "info:  DXVK: Using 2 compiler threads",
+    "err:   DxvkSubmissionQueue: Timeout occured, GPU likely hung.",
+    "err:   DxvkSubmissionQueue: Command submission failed: VK_ERROR_DEVICE_LOST",
+    "err:   DxvkSubmissionQueue: Command submission failed: VK_ERROR_DEVICE_LOST",
+    "err:   DxvkSubmissionQueue: Command submission failed: VK_ERROR_DEVICE_LOST"
+  ],
+  "files": {
+    "Wind9.exe": "9e56f431dba4fd47ffe2946ae4a116c3aa6c087e914749af0c61e6217dc72ea5",
+    "d3d9.dll": "a55b3977be2d0772acdecab9c8dd77737ca796482cc9153ebd98e4a915bcfa99"
+  },
+  "guest": {
+    "arch_video_desktop_guest.py": "179c592eddc8b4a7ce8b63733ce0a6bb0ba8eb72c300378446c6ce76ce74ace9",
+    "arch_wind_guest.py": "759a5f7be5830fd2f5b2fd4e6f4ec559e7ba98993e15e9cbbbacf851894889bd",
+    "windows_wind_pixels.py": "a0e22eb94bb8760fd0c2ce3153910fe27b8abc35e90eb8412625772b2f974dd2"
+  },
+  "iso": "74731a35fef6183b085c325f07fedc21550f11b58a0cee7e4eca3caca371e7b5",
+  "output": "77f09efc795a5dd2d06314c909feba5f3a7d72d2c8bff3a3f24eca00b8bb35d3",
+  "physical": false,
+  "schema": 1,
+  "suite": "wind-dxvk-device-lost",
+  "system": {
+    "audio": {
+      "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+      "server": "PulseAudio (on PipeWire 1.6.9)",
+      "volume": [
+        26214,
+        26214
+      ]
+    },
+    "boot": "d17381fc-bcf3-461b-9be3-1f9fd00403ba",
+    "copy_ms": 1001,
+    "init_ms": 21236,
+    "initial": {
+      "system.reg": "e3091624f47634fbf1f7a0a3a0f365ade6e828c726f41e93aae976e995c3fe45",
+      "user.reg": "81149f9595c035a20be28b026e4bb51e1599e6c4464ce525196dd20d6500680b",
+      "userdef.reg": "40977c1e503d54fb82579379e4f05a480ea0b31cb7cbb7f2cce48b892d8284cf"
+    },
+    "versions": {
+      "mesa": "1:26.2.3-1",
+      "ntsync-autoload": "1-1",
+      "pipewire": "1:1.6.9-1",
+      "vkd3d": "1.19-1",
+      "vulkan-icd-loader": "1.4.357.0-1",
+      "vulkan-mesa-implicit-layers": "1:26.2.3-1",
+      "vulkan-swrast": "1:26.2.3-1",
+      "vulkan-tools": "1.4.357.0-1",
+      "wine": "11.18-1",
+      "xcb-util-keysyms": "0.4.1-5"
+    },
+    "vulkan": {
+      "apiVersion": "1.4.354",
+      "deviceID": "0x0000",
+      "deviceName": "llvmpipe (LLVM 22.1.8, 256 bits)",
+      "deviceType": "PHYSICAL_DEVICE_TYPE_CPU",
+      "driverInfo": "Mesa 26.2.3-arch1.1 (LLVM 22.1.8)",
+      "driverName": "llvmpipe",
+      "driverVersion": "26.2.3",
+      "vendorID": "0x10005"
+    }
+  },
+  "wait": [
+    "RuntimeError: No NekoWind 9 x32 window"
+  ]
+}
