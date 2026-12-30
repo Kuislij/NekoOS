@@ -1,5 +1,6 @@
 """Wind has independent thresholds for the swap-chain buffer and guest desktop."""
 import base64
+import copy
 import hashlib
 from pathlib import Path
 import sys
@@ -7,6 +8,7 @@ import unittest
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
+EVIDENCE = ROOT / 'docs/validation'
 sys.path.insert(0, str(ROOT / 'tools'))
 import windows_wind_pixels as colors
 import windows_wind_report as ref
@@ -74,3 +76,60 @@ class WindPixels(unittest.TestCase):
             ref.manifest(b'{}')
         with self.assertRaises(ValueError):
             ref.decode(b'{"kind":"frame","kind":"done"}')
+
+
+class WindReference(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.reference = ref.decode((EVIDENCE / 'wind-windows-2026-12-30.json').read_bytes())
+
+    def test_windows_reference_includes_hardware_and_warp_with_no_claim_of_display(self):
+        checked = ref.validate(self.reference)
+        self.assertEqual((checked['launches'], checked['frames'], checked['pixels']), (28, 84, 23100))
+        self.assertEqual((checked['intervals'], checked['occluded']), (3360, 2880))
+        self.assertFalse(checked['hardware_output'] or checked['played_audio'] or checked['real_alt_tab'])
+        self.assertEqual(checked['max_channel_error'], 0)
+        for stage, expected in self.reference['png'].items():
+            png = (EVIDENCE / f'wind-windows-{stage}-2026-12-30.png').read_bytes()
+            self.assertEqual(hashlib.sha256(png).hexdigest(), expected)
+            w, h = ref.size(stage, self.reference['display'])
+            raw = zlib.decompress(png[41:])
+            self.assertEqual(len(raw), (w*3 + 1)*h)
+            self.assertEqual(set(raw[::w*3+1]), {0})
+            pixels = b''.join(raw[i+1:i+w*3+1] for i in range(0, len(raw), w*3+1))
+            self.assertEqual(colors.sample(f'P6\n{w} {h}\n255\n'.encode() + pixels),
+                             self.reference['runs']['x64-12-reference']['frames'][stage])
+
+    def test_swapped_api_source_or_bad_reference_fails(self):
+        key = 'x86-9-reference'
+        for fields, value in [
+            (('kit',), '{}'), (('host', 'devices', 0, 'driver'), '1.2.3.4'),
+            (('host', 'samples', key, 0, 'save'), 'a'*64), (('host', 'samples', key, 1, 'exe'), 'b'*64),
+            (('sources', ref.FIXTURES + 'wind.cpp'), '8'*64), (('runs', key, 'frames', 'input'), flat()),
+            (('runs', key, 'frames', 'again', 'sha256'), '2'*64), (('runs', key, 'logs', 1), '{}\n'),
+            (('display', 0), 800), (('runs', 'x64-11-reference-nvidia'), self.reference['runs']['x64-11-reference-warp'])
+        ]:
+            changed = copy.deepcopy(self.reference)
+            obj = changed
+            for field in fields[:-1]:
+                obj = obj[field]
+            obj[fields[-1]] = value
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                ref.validate(changed)
+
+    def test_changing_events_even_with_matching_hash_is_detected(self):
+        key = 'x64-12-reference'
+        for old, new in [
+            ('"bits":64', '"bits":32'), ('"api":12', '"api":11'), ('"focus_test":"private"', '"focus_test":"desktop"'),
+            ('"losses":1', '"losses":0'), ('"lamp":1', '"lamp":0'), ('"clicks":1', '"clicks":2'),
+            ('"save_us":', '"missing":'), ('"audio"', '"silent"'), ('"interval_us":[', '"interval_us":[0,'),
+            ('"present":142213121', '"present":-1'), (r'\u0444', r'\u0061'), ('"done"', '"quit"')
+        ]:
+            changed = copy.deepcopy(self.reference)
+            log = changed['runs'][key]['logs'][0]
+            self.assertIn(old, log)
+            log = log.replace(old, new, 1)
+            changed['runs'][key]['logs'][0] = log
+            changed['host']['samples'][key][0]['log'] = ref.sha(log.encode())
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                ref.validate(changed)
