@@ -18,32 +18,32 @@ import neko_apps as apps
 
 
 class CatalogTests(unittest.TestCase):
-    def test_completion_enter_is_targeted_and_never_reaches_another_window(self):
+    def test_finish_appfinder_word_and_send_enter_only_to_unchanged_window(self):
         body = r'''
 focus_class() { :; }
 sleep() { :; }
-key() { if test "$1" = Return; then first=yes; fi; }
+key() { if test "$1" = Return; then echo 'sent Return'; fi; }
 xdotool() {
     case "$1" in
-        type) test "$4" = neko-apps ;;
+        type) test "$4" = 'neko-apps '; typed=yes ;;
         getactivewindow)
-            if test "$first" = yes && test "$mode" = moved; then echo 405; else echo 303; fi ;;
+            if test "$typed" = yes && test "$mode" = moved; then echo 405; else echo 303; fi ;;
         search)
-            if test "$first" = yes && test "$mode" = hidden; then return 1; fi
+            if test "$typed" = yes && test "$mode" = hidden; then return 1; fi
             echo 303 ;;
-        key) echo "sent $*" ;;
         *) return 1 ;;
     esac
 }
-first=no
+typed=no
 launch_catalog
 '''
-        for mode in ('moved', 'hidden', 'completion'):
+        for mode in ('moved', 'hidden', 'focused'):
             script = 'set -euo pipefail\nmode=' + mode + '\ndesktop_environment() { :; }\n'
             result = subprocess.run(['bash', '-c', script + arch_center_test.UI + body],
-                                    text=True, capture_output=True, check=True, timeout=4)
+                                    text=True, capture_output=True, timeout=4)
+            self.assertEqual(result.returncode == 0, mode == 'focused')
             sent = [s for s in result.stdout.splitlines() if s.startswith('sent')]
-            self.assertEqual(sent, ['sent key --window 303 Return'] if mode == 'completion' else [])
+            self.assertEqual(sent, ['sent Return'] if mode == 'focused' else [])
 
     def setUp(self):
         self.catalog = apps.catalog_for_snapshot(helper.SNAPSHOT)

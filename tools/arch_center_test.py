@@ -49,16 +49,12 @@ launch_catalog() {
     finder=$(xdotool getactivewindow)
     xdotool search --onlyvisible --class '^Xfce4-appfinder$' | grep -Fx "$finder"
     key ctrl+a
-    xdotool type --delay 85 'neko-apps'
+    # Finish the word so the completion popover cannot consume Return or
+    # replace the command with an absolute filename for Thunar.
+    xdotool type --delay 85 'neko-apps '
     test "$(xdotool getactivewindow)" = "$finder"
+    xdotool search --onlyvisible --class '^Xfce4-appfinder$' | grep -Fx "$finder"
     key Return
-    # The first Enter may just select /usr/local/bin/neko-apps in
-    # Appfinder's completion list. Never send another Enter to a new window.
-    sleep .8
-    if test "$(xdotool getactivewindow)" = "$finder" &&
-       xdotool search --onlyvisible --class '^Xfce4-appfinder$' | grep -Fx "$finder"; then
-        xdotool key --window "$finder" Return
-    fi
     focus_class Neko-apps-gtk
 }
 viewer() {
