@@ -1,0 +1,167 @@
+"""Replay a managed graphics trial. Only locally selected source paths are passed to Git."""
+import hashlib
+import re
+
+import arch_driver_kit as kit
+import arch_driver_trial as trial
+import arch_graphics_test as ui
+from arch_report import require, same, verify_blob
+import arch_update as update
+import arch_vm as vm
+
+SOURCES = tuple(dict.fromkeys((*ui.SOURCES, *update.HELPER_INPUTS, *update.APP_INPUTS,
+                               trial.INSTALL, trial.GUARD, 'tools/arch_driver_trial.py', 'tools/arch_driver_kit.py',
+                               'tools/arch_driver_test.py', 'tools/arch_driver_report.py', 'tools/arch_render_kit.py',
+                               'tools/arch_graphics_audit.py', 'tools/arch_snapshot.py', 'tools/arch_update.py',
+                               'tools/arch_storage.py', 'tools/arch_cache.py', 'tools/arch_release.py',
+                               'tools/arch_release_qa.py', 'arch/sources.sh', 'arch/releases/qa-kernel.json')))
+FILES = {kit.BASE: '563f11622319e96411fb6b3b374650737e56901392d5641bb9f7bacb3f05f843',
+         kit.NEXT: '046c3750c64fe206c3c73a4bfe1fffa2288b9e9c3ca4373ae786d9c1c6fb2b5d'}
+NOTES = {
+    'Маяк 01.txt': 'Маяк на острове\n\nГотовы эскизы башни. Следующий шаг — свет.\n',
+    'Маяк 02.txt': 'Маяк на острове\n\nДобавил два источника света и отражение в воде.\n',
+    'Маяк 03.txt': 'Маяк на острове\n\nСвет и отражение готовы. Осталось нарисовать лодку.\n',
+}
+BOOTS = ('init', 'init-verify', 'seed', 'stage-before', 'before-bios', 'before-uefi', 'first-base',
+         'stage-incomplete', 'stage-after', 'after-bios', 'after-uefi', 'first-update', 'manual', 'acceleration',
+         'acceleration-recovered', 'restored-update', 'before-xorg', 'xorg', 'xorg-recovered', 'repeat')
+UEFI = ('before-uefi', 'after-uefi', 'first-update', 'restored-update', 'before-xorg', 'xorg', 'xorg-recovered')
+UPDATED = ('after-bios', 'after-uefi', 'first-update', 'acceleration', 'restored-update', 'xorg')
+RECOVERIES = {'acceleration-recovered': 'graphics_not_ready', 'xorg-recovered': 'desktop_not_ready'}
+INTERRUPTED = ('acceleration', 'xorg')
+SELECTED = ('first-base', 'first-update', 'manual', 'acceleration-recovered',
+            'restored-update', 'before-xorg', 'xorg-recovered', 'repeat')
+RENDERED = (*SELECTED, 'before-bios', 'before-uefi', 'after-bios', 'after-uefi')
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def note_hashes(number):
+    return [digest(t.encode()) for t in list(NOTES.values())[:number]]
+
+
+def source_check(data, commit):
+    for name in SOURCES:
+        verify_blob(commit, name, data['sources'][name])
+
+
+def hashes(values, names):
+    require(isinstance(values, dict) and set(values) == set(names) and all(vm.valid_digest(h) for h in values.values()),
+            'Wrong set of hashes')
+
+
+def check_kit(medium):
+    require(set(medium) == {'sha256', 'size', 'profiles', 'plans'} and vm.valid_digest(medium['sha256'])
+            and type(medium['size']) is int and 1334319995 < medium['size'] < 1400 * 1024**2
+            and set(medium['plans']) == set(medium['profiles']) == set(FILES), 'Wrong offline kit')
+    helper = medium['profiles'][kit.BASE]['probe32']
+    require(vm.valid_digest(helper), 'Invalid helper digest')
+    for stamp, expected in FILES.items():
+        plan = medium['plans'][stamp]
+        spec = kit.validate(plan, stamp)
+        profile = medium['profiles'][stamp]
+        require(digest(kit.encode(profile['files'])) == expected and len(profile['files']) == 36,
+                'Wrong signed files or firmware')
+        wanted = dict(schema=1, snapshot=stamp, plan=spec['plan'], kernel=spec['kernel'], version=kit.COMMON,
+                      files=profile['files'], repos=plan['repos'], probe32=helper,
+                      packages={k: p['version'] for k, p in plan['packages'].items()})
+        require(same(profile, wanted), 'Installed profile and approved plan disagree')
+
+
+def releases(data):
+    medium = data['kit']
+    check_kit(medium)
+    require(medium['sha256'] == data['kit_after'] and set(data['catalogs']) == set(data['verified'])
+            == set(trial.NAMES.values()), 'Changed medium or missing generation')
+    for sequence, (stamp, key) in enumerate(trial.NAMES.items(), 1):
+        spec = kit.PROFILES[stamp]
+        profile = medium['profiles'][stamp]
+        entry = data['catalogs'][key]
+        release = dict(format=1, architecture='x86_64', channel='testing', snapshot=stamp,
+                       databases={k: profile['repos'][k] for k in ('core', 'extra')})
+        approval = dict(format=1, key_id='qa-drivers', sequence=sequence, expires_utc=entry['expires'])
+        expected = digest(update.catalog.payload(release, approval))
+        require(same(entry, dict(sequence=sequence, snapshot=stamp, plan=spec['plan'], expires=entry['expires'],
+                                 approval=expected)), 'Unrelated approval')
+        verified = data['verified'][key]
+        info = verified['graphics']
+        update.check_graphics_record(dict(graphics=info))
+        facts = verified['facts']
+        require(vm.valid_digest(facts['PACKAGES']) and info['require'] == 'frames'
+                and info['guard'] == data['sources'][trial.GUARD] and info['profile'] == digest(kit.encode(profile)),
+                'Changed first-boot guard')
+        require(same(verified, dict(graphics=info, facts=dict(KERNEL=spec['kernel'], PACKAGES=facts['PACKAGES']),
+                                    archive_count=spec['packages'], installed=603, checked=36)),
+                'Wrong package or file inventory')
+    old, new = (data['verified'][k] for k in ('before', 'after'))
+    require(old['graphics']['initrd'] != new['graphics']['initrd']
+            and old['facts']['PACKAGES'] != new['facts']['PACKAGES'], 'Kernel components were not updated')
+    require(same(data['history'], update.catalog.checkpoint({'sequence': 2, 'sha256': expected})),
+            'Catalog checkpoint changed')
+
+
+def boots(rows):
+    require(isinstance(rows, list) and [r['tag'] for r in rows] == list(BOOTS), 'Missing or repeated boot')
+    seen = set()
+    for r in rows:
+        tag = r['tag']
+        firmware = 'uefi' if tag in UEFI else 'bios'
+        kernel = kit.PROFILES[kit.NEXT if tag in UPDATED else kit.BASE]['kernel']
+        require(re.fullmatch(trial.BOOT_ID, r['boot']) and r['boot'] not in seen, 'Repeated boot id')
+        seen.add(r['boot'])
+        expected = dict(boot=r['boot'], tag=tag, firmware=firmware, kernel=kernel, shutdown=tag not in INTERRUPTED)
+        if tag in RENDERED:
+            expected.update(renderer=trial.MODES, checked=kernel)
+        require(same(r, expected), 'Wrong kernel, renderer or boot status for ' + tag)
+
+
+def controls(data):
+    require(same(data['refused'], list(trial.FAILURES)), 'Missing staging control')
+    negative = data['incomplete']
+    hashes(negative['before'], ('active', 'previous', 'home'))
+    require(len(set(negative['before'].values())) == 3 and
+            same(negative, dict(before=negative['before'], after=negative['before'], activation='refused',
+                                discarded=True)), 'Changed disks or invalid activation')
+    require(same(data['acceleration'], dict(desktop='ready', required='nvidia',
+                                             renderer=trial.MODES, refused='acceleration')),
+            'Software frames were accepted as acceleration')
+    require(same(data['xorg'], dict(file=trial.XCONF, line=1, rejected='NekoInvalidDirective')),
+            'No Xorg configuration error')
+    hashes(data['screens'], ('first-update', *RECOVERIES))
+    selected = data['selections']
+    require(set(selected) == set(SELECTED) and set(data['documents']) == {'seed', *SELECTED},
+            'Missing selections or documents')
+    home = data['documents']['seed']['home']
+    require(re.fullmatch(trial.BOOT_ID, home), 'Invalid HOME UUID')
+    before, after = [selected[k]['generation'] for k in ('first-base', 'first-update')]
+    require(before != after and update.ID.fullmatch(before) and update.ID.fullmatch(after), 'Wrong generation ids')
+    for tag in ('seed', *SELECTED):
+        count = 1 if tag in ('seed', 'first-base') else 2 if tag == 'first-update' else 3
+        require(same(data['documents'][tag], dict(home=home, sha256=note_hashes(count))),
+                'Wrong volume or changed document')
+        if tag != 'seed':
+            generation, snapshot = (after, kit.NEXT) if tag in UPDATED else (before, kit.BASE)
+            require(same(selected[tag], dict(generation=generation, snapshot=snapshot, armed=tag != 'repeat',
+                                             reason=RECOVERIES.get(tag))), 'Wrong selection after ' + tag)
+
+
+def validate(data):
+    required = ('schema sources platform images after kit kit_after result boots catalogs verified documents '
+                'selections screens refused incomplete acceleration xorg history').split()
+    require(isinstance(data, dict) and set(data) == set(required) and same(data['schema'], 1)
+            and data['result'] == 'passed', 'Incomplete managed driver trial')
+    config = data['platform']
+    require(config['accelerator'] in ('kvm', 'tcg') and re.fullmatch(r'\d+\.\d+\.\d+[\w.+~-]*', config['qemu'])
+            and same(config, dict(machine='q35', gpu='virtio-vga', physical=False, network='none',
+                                  memory_mb=2048, vcpus=2, qemu=config['qemu'], accelerator=config['accelerator'])),
+            'Not the offline virtio control')
+    hashes(data['sources'], SOURCES)
+    hashes(data['images'], vm.IMAGE_NAMES)
+    require(data['after'] == data['images'], 'Desktop template changed')
+    releases(data)
+    boots(data['boots'])
+    controls(data)
+    return dict(boots=len(BOOTS), desktop_checks=len(RENDERED), recoveries=len(RECOVERIES),
+                controls=len(trial.FAILURES), documents=len(NOTES), archives=113, physical=False, accelerated=False)
