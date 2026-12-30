@@ -1,4 +1,6 @@
 """Verify the offline video test controls and its observations without a running desktop."""
+import copy
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -79,3 +81,45 @@ class VideoDesktop(unittest.TestCase):
         item['flashes'].pop()
         with self.assertRaises(ValueError):
             report.monitor(item, True)
+
+    def test_two_boot_capture_matches_the_generated_files_and_screen_hashes(self):
+        data = json.loads((EVIDENCE / 'video-desktop-2026-12-30.json').read_bytes())
+        codecs = json.loads((EVIDENCE / 'video-cpu-2026-12-30.json').read_bytes())
+        checks = report.validate(data)
+        self.assertEqual(checks['thunar'], 2)
+        self.assertEqual(data['probe'], codecs['probe'])
+        bios = data['boots'][0]
+        for mode, name in (('auto', 'h264'), ('cpu', 'h264'), ('high10', 'high10')):
+            self.assertEqual(bios['graphics'][mode]['sha256'], codecs['measurements']['software'][name]['sha256'])
+        for key in ('file', 'summary', 'paused', 'fallback', 'browser'):
+            png = (EVIDENCE / f'video-desktop-{key}-2026-12-30.png').read_bytes()
+            self.assertEqual(hashlib.sha256(png).hexdigest(), bios['shots'][key])
+            self.assertEqual([int.from_bytes(png[i:i + 4], 'big') for i in (16, 20)], [1280, 800])
+
+    def test_reports_must_prove_the_playback_path_and_distinct_boot(self):
+        original = json.loads((EVIDENCE / 'video-desktop-2026-12-30.json').read_bytes())
+        for path, value in [
+            ('network', 0), ('physical_linux', True), ('display.0', 800),
+            (('template', 'system-template.img'), '2' * 64),
+            ('inputs', {}),
+            ('boots.1.system.boot', original['boots'][0]['system']['boot']),
+            ('boots.1.system.clip', '4' * 64), ('boots.1.thunar.window.player', 'wine'),
+            ('boots.1.system.handlers.video/mp4', 'other.desktop'), ('boots.1.thunar.full.fullscreen', False),
+            ('boots.0.system.audio.monitor', 'input'), ('boots.0.system.audio.volume.0', 0),
+            ('boots.0.graphics.high10.player.pixel', 'yuv420p'), ('boots.0.graphics.high10.player.seeks', 0),
+            ('boots.0.graphics.auto.player.decoders', ['nvdec']), ('boots.0.graphics.auto.player.ao', 'null'),
+            ('boots.0.graphics.auto.player.sync_p95_ms', 600), ('boots.0.graphics.cpu.requested', 'auto'),
+            ('boots.0.firefox.idle_ms', 600), ('boots.0.firefox.states.settled.time', 2000),
+            ('boots.0.firefox.states.settled.ready', 2), ('boots.0.firefox.decoder.accelerated', True), ('boots.0.firefox.decoder.events', []),
+            ('boots.0.firefox.states.seek.time', 0), ('boots.0.firefox.states.exit.fullscreen', True),
+            ('boots.0.firefox.states.end.dropped', 300), ('boots.0.firefox.states.end.presented', 0),
+            ('boots.0.firefox.states.end.error', 3),
+        ]:
+            changed = copy.deepcopy(original)
+            obj = changed
+            *fields, field = path.split('.') if isinstance(path, str) else path
+            for name in fields:
+                obj = obj[int(name) if name.isdecimal() else name]
+            obj[int(field) if field.isdecimal() else field] = value
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                report.validate(changed)

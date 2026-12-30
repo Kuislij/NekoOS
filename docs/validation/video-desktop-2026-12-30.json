@@ -1,0 +1,747 @@
+{
+  "after": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "987346636a4a305e6d883f7356b965261d77bc92ef9b4a19b884433a6791f24c",
+    "system-template.img": "347a7f09ee4969e4296720dc562b694c233dfb41d0f64b5b10fd10161fa7d393",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "boots": [
+    {
+      "after": "174bc85b43c1a887dc909103729ba71a9e54aec349e5cc8f695118402f20cdd0",
+      "before": "174bc85b43c1a887dc909103729ba71a9e54aec349e5cc8f695118402f20cdd0",
+      "firefox": {
+        "decoder": {
+          "accelerated": false,
+          "backend": "FFmpeg",
+          "codec": "h264",
+          "events": [
+            "FFmpegVideoDecoder::FFmpegVideoDecoder MIME video/avc Codec ID 27",
+            "FFmpegVideoDecoder, init, IsHardwareAccelerated=false",
+            "Initialising FFmpeg decoder",
+            "Using preferred software codec h264"
+          ],
+          "process": "RDD"
+        },
+        "idle_ms": 8306,
+        "monitor": {
+          "area": [
+            0,
+            0,
+            1280,
+            800
+          ],
+          "audio_blocks": 912,
+          "beacon": [
+            978,
+            234
+          ],
+          "flashes": [
+            [
+              1257,
+              1336,
+              0,
+              255
+            ],
+            [
+              2258,
+              2338,
+              0,
+              255
+            ],
+            [
+              3258,
+              3337,
+              0,
+              255
+            ],
+            [
+              4259,
+              4339,
+              0,
+              255
+            ],
+            [
+              5274,
+              5345,
+              0,
+              255
+            ],
+            [
+              6258,
+              6338,
+              0,
+              255
+            ],
+            [
+              7258,
+              7337,
+              0,
+              255
+            ],
+            [
+              8258,
+              8337,
+              0,
+              255
+            ]
+          ],
+          "light_range": [
+            91,
+            255
+          ],
+          "light_samples": 624,
+          "pulses": [
+            [
+              1189,
+              1296,
+              0,
+              3573
+            ],
+            [
+              2194,
+              2301,
+              1,
+              3567
+            ],
+            [
+              3197,
+              3304,
+              0,
+              3571
+            ],
+            [
+              4199,
+              4307,
+              1,
+              3573
+            ],
+            [
+              5203,
+              5310,
+              0,
+              3568
+            ],
+            [
+              6206,
+              6290,
+              1,
+              3568
+            ],
+            [
+              7207,
+              7292,
+              0,
+              3573
+            ],
+            [
+              8188,
+              8295,
+              1,
+              3575
+            ]
+          ]
+        },
+        "states": {
+          "end": {
+            "dropped": 4,
+            "ended": true,
+            "error": 0,
+            "first": 0,
+            "full": 1,
+            "fullscreen": true,
+            "height": 720,
+            "last": 7967,
+            "pause": 2,
+            "play": 2,
+            "playing": false,
+            "presented": 196,
+            "ready": 2,
+            "reset": 1,
+            "seek": 1,
+            "time": 8000,
+            "total": 240,
+            "width": 1280
+          },
+          "exit": {
+            "dropped": 4,
+            "ended": true,
+            "error": 0,
+            "first": 0,
+            "full": 2,
+            "fullscreen": false,
+            "height": 720,
+            "last": 7967,
+            "pause": 2,
+            "play": 2,
+            "playing": false,
+            "presented": 196,
+            "ready": 2,
+            "reset": 1,
+            "seek": 1,
+            "time": 8000,
+            "total": 240,
+            "width": 1280
+          },
+          "full": {
+            "dropped": 7,
+            "ended": false,
+            "error": 0,
+            "first": 0,
+            "full": 1,
+            "fullscreen": true,
+            "height": 720,
+            "last": 2693,
+            "pause": 1,
+            "play": 1,
+            "playing": false,
+            "presented": 15,
+            "ready": 4,
+            "reset": 0,
+            "seek": 1,
+            "time": 2693,
+            "total": 21,
+            "width": 1280
+          },
+          "pause": {
+            "dropped": 7,
+            "ended": false,
+            "error": 0,
+            "first": 0,
+            "full": 0,
+            "fullscreen": false,
+            "height": 720,
+            "last": 700,
+            "pause": 1,
+            "play": 1,
+            "playing": false,
+            "presented": 14,
+            "ready": 4,
+            "reset": 0,
+            "seek": 0,
+            "time": 693,
+            "total": 21,
+            "width": 1280
+          },
+          "play": {
+            "dropped": 7,
+            "ended": false,
+            "error": 0,
+            "first": 0,
+            "full": 0,
+            "fullscreen": false,
+            "height": 720,
+            "last": 567,
+            "pause": 0,
+            "play": 1,
+            "playing": true,
+            "presented": 11,
+            "ready": 4,
+            "reset": 0,
+            "seek": 0,
+            "time": 571,
+            "total": 17,
+            "width": 1280
+          },
+          "ready": {
+            "dropped": 0,
+            "ended": false,
+            "error": 0,
+            "first": null,
+            "full": 0,
+            "fullscreen": false,
+            "height": 720,
+            "last": null,
+            "pause": 0,
+            "play": 0,
+            "playing": false,
+            "presented": 0,
+            "ready": 4,
+            "reset": 0,
+            "seek": 0,
+            "time": 0,
+            "total": 0,
+            "width": 1280
+          },
+          "reset": {
+            "dropped": 0,
+            "ended": false,
+            "error": 0,
+            "first": null,
+            "full": 1,
+            "fullscreen": true,
+            "height": 720,
+            "last": null,
+            "pause": 1,
+            "play": 1,
+            "playing": false,
+            "presented": 0,
+            "ready": 4,
+            "reset": 1,
+            "seek": 1,
+            "time": 0,
+            "total": 0,
+            "width": 1280
+          },
+          "seek": {
+            "dropped": 7,
+            "ended": false,
+            "error": 0,
+            "first": 0,
+            "full": 0,
+            "fullscreen": false,
+            "height": 720,
+            "last": 2693,
+            "pause": 1,
+            "play": 1,
+            "playing": false,
+            "presented": 15,
+            "ready": 4,
+            "reset": 0,
+            "seek": 1,
+            "time": 2693,
+            "total": 21,
+            "width": 1280
+          },
+          "settled": {
+            "dropped": 0,
+            "ended": false,
+            "error": 0,
+            "first": null,
+            "full": 1,
+            "fullscreen": true,
+            "height": 720,
+            "last": null,
+            "pause": 1,
+            "play": 1,
+            "playing": false,
+            "presented": 0,
+            "ready": 4,
+            "reset": 1,
+            "seek": 1,
+            "time": 0,
+            "total": 0,
+            "width": 1280
+          }
+        }
+      },
+      "firmware": "bios",
+      "graphics": {
+        "auto": {
+          "audio_hz": 48000,
+          "encoder": "libx264",
+          "frames": 240,
+          "hardware_encoding_tested": false,
+          "physical_verified": false,
+          "player": {
+            "ao": "pipewire",
+            "audio": "aac",
+            "codec": "h264",
+            "decoder_drops": 0,
+            "decoders": [
+              "no"
+            ],
+            "end": "eof",
+            "frame_drops": 1,
+            "fullscreen": false,
+            "movie_ms": 7933,
+            "paused": false,
+            "pixel": "yuv420p",
+            "seeks": 0,
+            "sound_ms": 7723,
+            "sync_p95_ms": 1.064,
+            "sync_samples": 221,
+            "vo": "x11"
+          },
+          "profile": "h264",
+          "requested": "auto",
+          "schema": 2,
+          "seconds": 8,
+          "sha256": "ae8a60cd624479fdfab516c234398650e39eb24e65b575e83b2f2154f83e1a45",
+          "size": [
+            1280,
+            720
+          ],
+          "status": "played"
+        },
+        "cpu": {
+          "audio_hz": 48000,
+          "encoder": "libx264",
+          "frames": 240,
+          "hardware_encoding_tested": false,
+          "physical_verified": false,
+          "player": {
+            "ao": "pipewire",
+            "audio": "aac",
+            "codec": "h264",
+            "decoder_drops": 0,
+            "decoders": [
+              "no"
+            ],
+            "end": "eof",
+            "frame_drops": 0,
+            "fullscreen": false,
+            "movie_ms": 7933,
+            "paused": false,
+            "pixel": "yuv420p",
+            "seeks": 0,
+            "sound_ms": 7723,
+            "sync_p95_ms": 1.299,
+            "sync_samples": 222,
+            "vo": "x11"
+          },
+          "profile": "h264",
+          "requested": "no",
+          "schema": 2,
+          "seconds": 8,
+          "sha256": "ae8a60cd624479fdfab516c234398650e39eb24e65b575e83b2f2154f83e1a45",
+          "size": [
+            1280,
+            720
+          ],
+          "status": "played"
+        },
+        "high10": {
+          "audio_hz": 48000,
+          "encoder": "libx264",
+          "frames": 240,
+          "hardware_encoding_tested": false,
+          "physical_verified": false,
+          "player": {
+            "ao": "pipewire",
+            "audio": "aac",
+            "codec": "h264",
+            "decoder_drops": 0,
+            "decoders": [
+              "no"
+            ],
+            "end": "eof",
+            "frame_drops": 1,
+            "fullscreen": true,
+            "movie_ms": 7933,
+            "paused": true,
+            "pixel": "yuv420p10",
+            "seeks": 1,
+            "sound_ms": 7723,
+            "sync_p95_ms": 19.246,
+            "sync_samples": 65,
+            "vo": "x11"
+          },
+          "profile": "high10",
+          "requested": "auto",
+          "schema": 2,
+          "seconds": 8,
+          "sha256": "ce5657a3227d2a7050653f05aead9c23c3518be9740cb2e7febbbf57d913daa4",
+          "size": [
+            1280,
+            720
+          ],
+          "status": "played"
+        },
+        "monitor": {
+          "area": [
+            5,
+            234,
+            998,
+            561
+          ],
+          "audio_blocks": 1266,
+          "beacon": [
+            767,
+            385
+          ],
+          "flashes": [
+            [
+              4600,
+              4681,
+              0,
+              255
+            ],
+            [
+              5894,
+              5973,
+              0,
+              255
+            ],
+            [
+              6894,
+              7001,
+              0,
+              255
+            ],
+            [
+              7894,
+              7975,
+              0,
+              255
+            ],
+            [
+              8894,
+              8974,
+              0,
+              255
+            ],
+            [
+              9894,
+              9973,
+              0,
+              255
+            ],
+            [
+              10894,
+              10973,
+              0,
+              255
+            ],
+            [
+              11894,
+              11973,
+              0,
+              255
+            ]
+          ],
+          "light_range": [
+            91,
+            255
+          ],
+          "light_samples": 565,
+          "pulses": [
+            [
+              4523,
+              4630,
+              0,
+              772
+            ],
+            [
+              5828,
+              5936,
+              1,
+              771
+            ],
+            [
+              6838,
+              6923,
+              0,
+              771
+            ],
+            [
+              7841,
+              7927,
+              1,
+              772
+            ],
+            [
+              8842,
+              8928,
+              0,
+              771
+            ],
+            [
+              9822,
+              9929,
+              1,
+              771
+            ],
+            [
+              10824,
+              10931,
+              0,
+              772
+            ],
+            [
+              11827,
+              11934,
+              1,
+              772
+            ]
+          ]
+        }
+      },
+      "shots": {
+        "browser": "2f5b28599a81e1c224d5fef34295f52c13bc78890f86dc1315b1ac6ce1bbe198",
+        "fallback": "f096e95de770852a254b87cdd7b23ad3408f75ef8f66e00d1d049de9456f1d41",
+        "file": "689ac4c95b66cf50678d3410297b849971832e46f053b444cb49dc05eef02f8d",
+        "folder": "2eae04b842e923f86159b6e8e436a7a9344ed566316535addda33672c66a1cf8",
+        "fullscreen": "f6c46e22073dd07b00a27fd081b1d2b87c5c02086ec6b79d26aa4a45b7029d12",
+        "paused": "96afa3a1e2cdfdfa3ed835186dbb5012177b27e288c6a1c3902167b3778f9cd2",
+        "summary": "2b6d14e9a8fdab984b858fc7056fedc4565d5024d6750d693ce7b0a5c805c088",
+        "video": "fe04d5f5637822c209611845b031a5321e58a8f9650d9128fe2cf09b27805872",
+        "web": "86f277d676e915034ae1b962266436c2a34328a4ad494d27d151767e171eed72"
+      },
+      "shutdown": true,
+      "system": {
+        "audio": {
+          "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+          "server": "PulseAudio (on PipeWire 1.6.9)",
+          "volume": [
+            26214,
+            26214
+          ]
+        },
+        "boot": "7abce748-baf4-4689-a05f-718e7ffdf919",
+        "clip": "ae8a60cd624479fdfab516c234398650e39eb24e65b575e83b2f2154f83e1a45",
+        "handlers": {
+          "video/mp4": "mpv.desktop",
+          "video/mpeg": "mpv.desktop",
+          "video/quicktime": "mpv.desktop",
+          "video/webm": "mpv.desktop",
+          "video/x-matroska": "mpv.desktop",
+          "video/x-msvideo": "mpv.desktop"
+        },
+        "size": 1134388,
+        "versions": {
+          "ffmpeg": "2:9.0.2-1",
+          "firefox": "156.0.1-1",
+          "mpv": "1:0.41.0-6",
+          "pipewire": "1:1.6.9-1",
+          "wireplumber": "0.5.17-2"
+        }
+      },
+      "thunar": {
+        "full": {
+          "area": [
+            0,
+            0,
+            1280,
+            800
+          ],
+          "file": true,
+          "fullscreen": true,
+          "player": "mpv"
+        },
+        "window": {
+          "area": [
+            5,
+            183,
+            1088,
+            612
+          ],
+          "file": true,
+          "fullscreen": false,
+          "player": "mpv"
+        }
+      }
+    },
+    {
+      "after": "174bc85b43c1a887dc909103729ba71a9e54aec349e5cc8f695118402f20cdd0",
+      "before": "174bc85b43c1a887dc909103729ba71a9e54aec349e5cc8f695118402f20cdd0",
+      "firmware": "uefi",
+      "shots": {
+        "file": "f9be89aeeac42ce375afdbeb97d8f059ea450178ccbb6c189edfff6698cf0caf",
+        "folder": "4a6e8d7894ed34aac24c8985cc4ee323adeef9b53e6b4b3f294186d2a09688b0",
+        "fullscreen": "b94300a15a856a6ae71c47f6ee4637a98944c4188d3b013325149bae678e81d8"
+      },
+      "shutdown": true,
+      "system": {
+        "audio": {
+          "monitor": "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+          "server": "PulseAudio (on PipeWire 1.6.9)",
+          "volume": [
+            26214,
+            26214
+          ]
+        },
+        "boot": "10cf286e-cc7b-4cd4-a70d-53ba6895805c",
+        "clip": "ae8a60cd624479fdfab516c234398650e39eb24e65b575e83b2f2154f83e1a45",
+        "handlers": {
+          "video/mp4": "mpv.desktop",
+          "video/mpeg": "mpv.desktop",
+          "video/quicktime": "mpv.desktop",
+          "video/webm": "mpv.desktop",
+          "video/x-matroska": "mpv.desktop",
+          "video/x-msvideo": "mpv.desktop"
+        },
+        "size": 1134388,
+        "versions": {
+          "ffmpeg": "2:9.0.2-1",
+          "firefox": "156.0.1-1",
+          "mpv": "1:0.41.0-6",
+          "pipewire": "1:1.6.9-1",
+          "wireplumber": "0.5.17-2"
+        }
+      },
+      "thunar": {
+        "full": {
+          "area": [
+            0,
+            0,
+            1280,
+            800
+          ],
+          "file": true,
+          "fullscreen": true,
+          "player": "mpv"
+        },
+        "window": {
+          "area": [
+            5,
+            183,
+            1088,
+            612
+          ],
+          "file": true,
+          "fullscreen": false,
+          "player": "mpv"
+        }
+      }
+    }
+  ],
+  "display": [
+    1280,
+    800
+  ],
+  "inputs": {
+    "arch/airootfs/etc/mpv/mpv.conf": "eeab9ed73bcfb9be8370c629944b9537cea1123f49c32e0dd36b33178fd26a9c",
+    "arch/airootfs/etc/skel/.config/autostart/neko-desktop-defaults.desktop": "e0ff38645e0b7e7d14269ca76f977210fcb10453b4dc2db901135a3a4d718753",
+    "arch/airootfs/etc/xdg/mimeapps.list": "bbd14cbe9368615d0e99e1abde174078afeca8dd9c977ea96f4233beb049424a",
+    "arch/airootfs/usr/local/bin/neko-graphics": "7ab7d1de615fd3469ad837e6d404b0d0ad8b9d0dd7f88877d5bf0e1a08669131",
+    "arch/airootfs/usr/local/lib/nekoos/desktop-first-login.sh": "2d08b3e85e7396fc3037600021383a22689ef493e6872e897e578b557df79749",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/catalog.json": "5dcda12387c57db0b656004886b95eb9d0a5f6dfb3c7bb8569baa9b16f514436",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/diagnostics.py": "8ad034963508cf5684d50e74f9866d45303b767799d3ba3da9325a8f1ac69fde",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/frames.py": "71f5fbda5c36b211529f7c74b766e9127886e63d66a4ee3186b695d76acc15e8",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/nvidia.ids": "7839ac9304558fc04bd16676662a907683cce5e9f71b67c8c57c5cfedcdfcc08",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/renderer.py": "e3a7e34f43c787e24ae20b0b25992afd3df18a79017d99cf3274ccc1babb0d3b",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/video.py": "135f1d30b3fe267254facf6381c68c228c4b55419664daa3ccfcdb212544b71d",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/window.py": "ef05b2ca5d0d8084be4114d42129ccbad82667677190ee378321edccab509b7c",
+    "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "b7375777d9c38233562fee1ef44eb476a8de8053e6a41d8c35d027eaa8d6e947",
+    "arch/airootfs/usr/share/applications/neko-graphics.desktop": "50daa384c4b4117f26b821c257603f9cb189cc570851c6079b5972cfe77c20e8",
+    "arch/graphics/build.sh": "51ab88f12b3c365ec6fb0d883428a28789f8282dee16342db7223fb79928d393",
+    "arch/graphics/probe.rs": "132b7c713c141c7246c0e50fece72626a3ee1bf55b0bf9f251d6470f7f952d28",
+    "arch/graphics/scene.rs": "82c3a86a379ab5b8c1853d5bd182d500552c8e20df648668508a2985f791e153",
+    "arch/graphics/scene/draw.rs": "309f9a2bcda77d6f278a6f0cd45b4af4842a7d98e63b37cced127c08b9e725bd",
+    "arch/graphics/scene/gpu.rs": "9ec52b3125cf1548a1773b11ae4e5ce958387f8e4dc5952fc868037f47050468",
+    "arch/graphics/scene/sdl.rs": "449ecdb4ec141c1f49d8392e7771a17fb36ae32f88d2139f6540ffe28c80cc09",
+    "arch/graphics/scene/usage.rs": "ece7fe36b7654db478b6085ab039a5731d266b87e4b50596d1debb2f07612f59",
+    "arch/packages.x86_64": "990be242aa32f5128e775b9dba8f2299765731b5a4c7bc0193ef7e80b5f4ac0d",
+    "arch/video/lighthouse.rs": "fed7e69cbc7949a2fe03b441c1caffc8025b4d47bfd4ab80f1e4580bb781891c",
+    "scripts/arch-build-root.sh": "d89f1c366f77179fef72edec72f5eb6e4bb256203b1789029148c432e1f9679f",
+    "scripts/arch-build.sh": "e5fc74090a93d8c83d5552900335a0a1118c45bc9e6d7042c0eee94b6aca73ae",
+    "scripts/arch.sh": "a4ab17445e724674a9530b6dd747b64fd8b8648798195ca0d571ea8a373c2eae",
+    "tools/arch_graphics_test.py": "87221065ca3523890c288e0f858323f8f76eb522defc6f7ca6587db255c496a3",
+    "tools/arch_input.py": "376c1b9cf58e952788b89de35c4cfab5451bfa7396747dd0ac49a62bbdc5856a",
+    "tools/arch_render_test.py": "f0789820964a8d96ab258546025195b0bcea1e570db24653e7dcb0948e30540d",
+    "tools/arch_report.py": "703a2b39c73361cc9f5eb18dafde94ee0ebe66bd2425ec09f775d34d7af5858d",
+    "tools/arch_update.py": "f5b3a73bc2c6cf11ebcf3fee68ac320298091493c27695419385de61a6d21e71",
+    "tools/arch_video_desktop.py": "e08e61b36eb401dd1b38ef483ce20bd5eefb301d21567a2f8cbacd0c0f4e1ce1",
+    "tools/arch_video_desktop_guest.py": "179c592eddc8b4a7ce8b63733ce0a6bb0ba8eb72c300378446c6ce76ce74ace9",
+    "tools/arch_video_desktop_report.py": "c008c176d0143c430d10987fb89c4f2b618825c3b92c66546abd2d87332c8907",
+    "tools/arch_video_firefox.html": "08cd5351f1d5aa7a9ef0cfec2cbe36561b13893bcb9062f10fb8688ac8b3721d",
+    "tools/arch_video_report.py": "e9118f2fe81db6adc26eef5e7fcaaba63bce1029ff831c88a3ddab6bb3dd6bfa",
+    "tools/arch_video_test.py": "17b394192b83cce2ab77dc40bf53dfba8e702dffdd240135a76fffa1f7a55282",
+    "tools/arch_vm.py": "5c8e22d21e6b7f9bd8a2755913e24b075ca9f9c36d82f187dbb606d9e86a6836"
+  },
+  "network": false,
+  "physical_linux": false,
+  "probe": "ccef451ede8ca3f038c3672a0bb6c7032f573f3a1239b16564def7f10a86eb54",
+  "schema": 1,
+  "suite": "video-desktop",
+  "template": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "987346636a4a305e6d883f7356b965261d77bc92ef9b4a19b884433a6791f24c",
+    "system-template.img": "347a7f09ee4969e4296720dc562b694c233dfb41d0f64b5b10fd10161fa7d393",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  }
+}
