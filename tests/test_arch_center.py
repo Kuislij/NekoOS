@@ -11,11 +11,40 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'arch/airootfs/usr/local/lib/nekoos/apps'))
+sys.path.insert(0, str(ROOT / 'tools'))
+import arch_center_test
 import arch_app as helper
 import neko_apps as apps
 
 
 class CatalogTests(unittest.TestCase):
+    def test_completion_enter_is_targeted_and_never_reaches_another_window(self):
+        body = r'''
+focus_class() { :; }
+sleep() { :; }
+key() { if test "$1" = Return; then first=yes; fi; }
+xdotool() {
+    case "$1" in
+        type) test "$4" = neko-apps ;;
+        getactivewindow)
+            if test "$first" = yes && test "$mode" = moved; then echo 405; else echo 303; fi ;;
+        search)
+            if test "$first" = yes && test "$mode" = hidden; then return 1; fi
+            echo 303 ;;
+        key) echo "sent $*" ;;
+        *) return 1 ;;
+    esac
+}
+first=no
+launch_catalog
+'''
+        for mode in ('moved', 'hidden', 'completion'):
+            script = 'set -euo pipefail\nmode=' + mode + '\ndesktop_environment() { :; }\n'
+            result = subprocess.run(['bash', '-c', script + arch_center_test.UI + body],
+                                    text=True, capture_output=True, check=True, timeout=4)
+            sent = [s for s in result.stdout.splitlines() if s.startswith('sent')]
+            self.assertEqual(sent, ['sent key --window 303 Return'] if mode == 'completion' else [])
+
     def setUp(self):
         self.catalog = apps.catalog_for_snapshot(helper.SNAPSHOT)
 

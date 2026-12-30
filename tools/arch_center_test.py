@@ -41,6 +41,26 @@ focus_class() {
     done
     sleep 0.4
 }
+launch_catalog() {
+    # This route uses the interactive Xfce session with its polkit agent.
+    local finder
+    key alt+F2
+    focus_class Xfce4-appfinder
+    finder=$(xdotool getactivewindow)
+    xdotool search --onlyvisible --class '^Xfce4-appfinder$' | grep -Fx "$finder"
+    key ctrl+a
+    xdotool type --delay 85 'neko-apps'
+    test "$(xdotool getactivewindow)" = "$finder"
+    key Return
+    # The first Enter may just select /usr/local/bin/neko-apps in
+    # Appfinder's completion list. Never send another Enter to a new window.
+    sleep .8
+    if test "$(xdotool getactivewindow)" = "$finder" &&
+       xdotool search --onlyvisible --class '^Xfce4-appfinder$' | grep -Fx "$finder"; then
+        xdotool key --window "$finder" Return
+    fi
+    focus_class Neko-apps-gtk
+}
 viewer() {
     focus_title 'Ristretto — Приложения NekoOS'
 }
@@ -80,13 +100,7 @@ authorize_qa() {
 '''
 
 LAUNCH = r'''
-# Open the program through the Xfce session, not the serial console session.
-key alt+F2
-focus_class Xfce4-appfinder
-key ctrl+a
-xdotool type --delay 85 'neko-apps'
-key Return
-focus_class Neko-apps-gtk
+launch_catalog
 sleep 1
 key ctrl+f
 xdotool type --delay 80 'ristretto'

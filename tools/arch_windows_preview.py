@@ -103,12 +103,7 @@ wait_panel() {
     focus_title "$expected"
 }
 open_panel() {
-    key alt+F2
-    focus_class Xfce4-appfinder
-    key ctrl+a
-    xdotool type --delay 85 'neko-apps'
-    key Return
-    focus_class Neko-apps-gtk
+    launch_catalog
     key ctrl+4
     wait_panel "$1"
 }
