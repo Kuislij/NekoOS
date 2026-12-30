@@ -156,6 +156,24 @@ Arch — исходная точка для самостоятельной NekoO
 Пакеты и загрузчик сохраняют upstream-происхождение и лицензионные сведения;
 NekoOS отвечает за интеграцию, настройки и выпуск.
 
+## Будущий этап
+
+После действующей очереди запланированы [единое оформление, выбор сеанса
+и графическая установка](desktop-future.md). Это раздел 12 [очереди](tasks.md).
+Сохраняются текущие приоритеты, Xfce как стенд и [одна модель
+приложений](adr/0031-one-application.md) для всех окружений.
+
+| Направление | Исследование | Проектирование | Реализация |
+| --- | --- | --- | --- |
+| Окна и визуальная система | [№97](https://github.com/Kuislij/NekoOS/issues/97) | [№100](https://github.com/Kuislij/NekoOS/issues/100) | [№103](https://github.com/Kuislij/NekoOS/issues/103) |
+| Знак с ушками и загрузка | [№97](https://github.com/Kuislij/NekoOS/issues/97) | [№100](https://github.com/Kuislij/NekoOS/issues/100) | [№104](https://github.com/Kuislij/NekoOS/issues/104) |
+| Выбор и смена рабочего окружения | [№98](https://github.com/Kuislij/NekoOS/issues/98) | [№101](https://github.com/Kuislij/NekoOS/issues/101) | [№105](https://github.com/Kuislij/NekoOS/issues/105) |
+| Графический установщик | [№99](https://github.com/Kuislij/NekoOS/issues/99) | [№102](https://github.com/Kuislij/NekoOS/issues/102) | [№106](https://github.com/Kuislij/NekoOS/issues/106) |
+
+У мастера общая основа с [№40](https://github.com/Kuislij/NekoOS/issues/40) для записи на выбранный диск
+и [№94](https://github.com/Kuislij/NekoOS/issues/94) для восстановления установленной системы. Исследование
+и макет не меняют текущий Live ISO и не дают согласия на запись на диск.
+
 ## Собственные компоненты и оптимизация
 
 Для новых системных компонентов NekoOS выбран Rust. Принципы выбора
