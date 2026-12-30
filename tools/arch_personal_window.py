@@ -67,7 +67,7 @@ def inspect(root, name):
     # a password. Existing profiles are handled above and stay in place.
     lock = root / personal.TEMPLATE / 'packages.lock'
     vm.safe_regular(lock)
-    if vm.sha256_file(lock) != personal.inventories.base.BASE:
+    if not personal.supports_new_profile(vm.sha256_file(lock)):
         return 'build', None
     return 'create', None
 

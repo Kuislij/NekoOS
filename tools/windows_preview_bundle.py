@@ -16,7 +16,7 @@ import arch_windows_kit as kit
 import windows_desktop_build as build
 from windows_desktop_build import require, regular, sha, encode
 
-BASE = 'f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33'
+BASE = 'f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4'
 COMPONENT = 'neko-windows'
 VERSION = build.VERSION
 PREVIOUS = '0.1.0-1'

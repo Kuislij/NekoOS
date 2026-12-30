@@ -19,6 +19,24 @@ TESTING = apps.TESTING_SNAPSHOT
 INVENTORIES = {
     base.SNAPSHOT: {
         (): base.BASE,
+        ('ristretto',): '0840808c8fd7915bf376203207c8c6b38d1ad38a5e997cca5f4bcc60e3fbffd6',
+        ('librewolf',): 'd6800dc593b3d54980470fc88868d9ad66becd70e24558bf7dd2d62b206df9cd',
+        ('librewolf', 'ristretto'): '288144d192cb71848a668f54c4f0bcbf457f40865a70889856286a7107b7d888',
+    },
+    TESTING: {
+        (): 'a98da50b6bc8810b4431e6b5b380b14efd8a74473c1199720bb4bee092970f69',
+        ('ristretto',): '482739f31667d8c37afb2528bd2645de10295e796998431f7efda782950c15ba',
+        ('librewolf',): '64ed92d82281d70afe827b18a2b71ea4c2bd15c09a18821a18037693ed836869',
+        ('librewolf', 'ristretto'): '84eed44a3c4ea0b883f80413cca17588ca9ec829d9453612788886d033c2f347',
+        ('flatpak',): '7db5cd387bed501681be7dda08b2026350524b21b2d7dec012966f7386e17e30',
+        ('flatpak', 'ristretto'): '83f88fcf7241b3e42e49bf51e636c335c126ce25da6e9f694129ed4f75f2f96e',
+        ('flatpak', 'librewolf'): '9db03612658b00e1795fe1dfb1b0e23f70d5831cf51a4b2b19e76909fef60b67',
+        ('flatpak', 'librewolf', 'ristretto'): 'c8453012a998a980b5ce3b0aa8f2e8ba783ce5ebc0d1edd622270728799d96c8',
+    },
+}
+BEFORE_VIDEO = {
+    base.SNAPSHOT: {
+        (): base.BEFORE_VIDEO,
         ('ristretto',): 'f9896a33670af85845cf11e5be21948abdba26a54b7df4ee907577edc48468bf',
         ('librewolf',): '6df32ec654b3a7a12b93b5fd174b8c8748ad8cf06c7613ddf00001cd71ff6beb',
         ('librewolf', 'ristretto'): '33f31599a94b73f36090a91e0cd93f592b9957340a8a2ee8611618a41e04f8ac',
@@ -170,7 +188,7 @@ def send_request(reviewed):
 
 def match_inventory(record):
     snapshot = base.SNAPSHOT if record['snapshot'] == 'imported' else record['snapshot']
-    for family in (INVENTORIES, BEFORE_LOCK, BEFORE_AUDIO, BEFORE_ARCHIVES):
+    for family in (INVENTORIES, BEFORE_VIDEO, BEFORE_LOCK, BEFORE_AUDIO, BEFORE_ARCHIVES):
         for installed, packages in family.get(snapshot, {}).items():
             if record['facts']['PACKAGES'] == packages:
                 return snapshot, set(installed), family
@@ -184,7 +202,7 @@ def current(record):
 
 def system_plan(family):
     """System package changes depend on what the imported root already contains."""
-    if family is INVENTORIES or family is BEFORE_LOCK:
+    if family is INVENTORIES or family is BEFORE_VIDEO or family is BEFORE_LOCK:
         return SYSTEM_UPDATES, SYSTEM_DOWNLOAD
     if family is BEFORE_AUDIO or family is BEFORE_ARCHIVES:
         return OLDER_UPDATES, 165021147
@@ -193,7 +211,7 @@ def system_plan(family):
 
 def support_plan(family):
     """Pin each supported root's missing packages, sizes and exact archive selection."""
-    if family is INVENTORIES:
+    if family is INVENTORIES or family is BEFORE_VIDEO:
         return SUPPORT_DEPS, SUPPORT_DOWNLOAD, SUPPORT_SIZE, SUPPORT_SELECTION
     if family is BEFORE_LOCK:
         return AUDIO_DEPS, 21575113, 105694740, AUDIO_SELECTION

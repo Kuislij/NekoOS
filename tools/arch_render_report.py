@@ -7,8 +7,9 @@ import arch_render_kit as kit
 from arch_report import require, same, verify_blob
 import arch_vm as vm
 
-SOURCES = (*ui.SOURCES, 'tools/arch_render_kit.py', 'tools/arch_render_test.py', 'tools/arch_render_report.py',
-           'tools/arch_graphics_audit.py', 'tools/arch_snapshot.py', 'tools/arch_update.py', 'arch/sources.sh')
+INPUTS = ('tools/arch_render_kit.py', 'tools/arch_render_test.py', 'tools/arch_render_report.py',
+          'tools/arch_graphics_audit.py', 'tools/arch_snapshot.py', 'tools/arch_update.py', 'arch/sources.sh')
+SOURCES = ui.SOURCES + INPUTS
 BOOTS = ('baseline', 'trial', 'reopen', 'return')
 CASES = ((64, 'opengl'), (64, 'vulkan'), (32, 'opengl'), (32, 'vulkan'))
 SCREENS = ('intro', 'opengl64', 'vulkan64', 'opengl32', 'vulkan32', 'results')
@@ -22,7 +23,7 @@ NOTE_HASH = hashlib.sha256(NOTE.encode()).hexdigest()
 
 
 def source_check(data, commit):
-    for name in SOURCES:
+    for name in ui.sources(data['sources']) + INPUTS:
         verify_blob(commit, name, data['sources'][name])
 
 
@@ -71,7 +72,9 @@ def validate(data):
     require(set(data) == {'schema', 'result', 'sources', 'images', 'after', 'kit', 'probe', 'platform',
                           'boots', 'frozen', 'preserved', 'kit_after'}
             and same(data['schema'], 1) and data['result'] == 'passed', 'Incomplete GPU experiment')
-    ui.digests(data['sources'], SOURCES)
+    paths = ui.sources(data['sources'])
+    require(paths != ui.PRE_SCENE, 'Missing the scene sources')
+    ui.digests(data['sources'], paths + INPUTS)
     ui.digests(data['images'], vm.IMAGE_NAMES)
     require(same(data['after'], data['images']) and vm.valid_digest(data['probe'])
             and data['preserved'] == data['frozen'] and vm.valid_digest(data['frozen']),

@@ -20,6 +20,16 @@ PUBLIC = {'authority.gpg', 'release.tsv.sig'}
 TRUST = PUBLIC | {'windows-control', 'windows-defaults', 'neko-apps-gtk', 'panel.py',
                   'org.nekoos.windows.policy', 'release.tsv'}
 
+# Historical reports pin both the package builder and the privileged
+# helper to the desktop they were measured on. New trials use bundle.BASE.
+BEFORE_VIDEO = 'f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33'
+HISTORICAL_INPUTS = {
+    ('068a52a984a3fe8ce5521c14c58384dd9d01740dd4af562091d16019c45624bc',
+     '31739789efdf29cacdcf1d13a07f4b3d853cecf3edb14256c371074859c7b7db'),
+    ('733651b933511c339a1d932be59012eab2b337497c242e8ddd1e9b9c9d10fce9',
+     '8b3458290fae24129869ed7397e639683b01ce722c93070fdff8cd507d50aca3'),
+}
+
 
 def checksums(rows, keys):
     require(set(rows) == set(keys) and all(vm.valid_digest(value) for value in rows.values()),
@@ -27,12 +37,15 @@ def checksums(rows, keys):
 
 
 def release(data, reviewed, *, verify_signature=False):
-    require(data['schema'] == 1 and data['base'] == bundle.BASE and data['snapshot'] == bundle.kit.SNAPSHOT
+    require(data['schema'] == 1 and data['snapshot'] == bundle.kit.SNAPSHOT
             and re.fullmatch('[A-F0-9]{40}', data['signer']), 'Unexpected signing identity or snapshot')
     rows = data['packages']
     checksums(data['trust'], TRUST)
     version = rows[bundle.COMPONENT]['version']
     checksums(data['inputs'], bundle.sources_for(version))
+    pair = (data['inputs']['tools/windows_preview_bundle.py'], data['inputs']['compat/windows/desktop/control.rs'])
+    require(data['base'] == (BEFORE_VIDEO if pair in HISTORICAL_INPUTS else bundle.BASE),
+            'Different desktop package set for this component')
     require(reviewed == bundle.reviewed(vm.ROOT, version), 'Different release review')
     require(set(data['public']) == PUBLIC, 'Expected exactly a public key and detached signature')
     public = {}
@@ -86,7 +99,7 @@ def summary(data, *, check_sources=False, verify_signature=False):
             and data['offline'] is True and data['acceleration'] in ('kvm', 'tcg')
             and data['boots'] == ['bios', 'uefi'], 'Expected two complete offline boots')
     checksums(data['images'], vm.IMAGE_NAMES)
-    require(data['images']['packages.lock'] == bundle.BASE, 'Different system base')
+    require(data['images']['packages.lock'] == data['component']['base'], 'Different system base')
     checksums(data['inputs'], preview.HARNESS)
     checksums(data['media'], {'anchor', 'packages'})
     require(data['media']['anchor'] != data['media']['packages'], 'Trust and package media must be distinct')

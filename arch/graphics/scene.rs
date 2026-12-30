@@ -111,8 +111,8 @@ fn run(api: Api, auto: bool) -> Checked<()> {
     sdl::disable_core_dumps()?;
     let launched = Instant::now();
     let window = Window::open(api)?;
-    let title = format!("NekoOS   ·   {}   ·   {} бит", api.label(), usize::BITS);
-    window.title(&format!("{title}   ·   Нажмите пробел или щёлкните в окне"))?;
+    let title = format!("{} {} бит", api.label(), usize::BITS);
+    window.title(&format!("Пробел или щелчок   ·   {title}"))?;
     check_events(&window)?;
     if window.size()? != BEFORE {
         return Err("initial-size");

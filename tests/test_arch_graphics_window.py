@@ -22,7 +22,7 @@ class GraphicsWindow(unittest.TestCase):
             self.skipTest('GTK 3 Python bindings not installed')
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
-            for name in ('window.py', 'diagnostics.py', 'frames.py', 'catalog.json', 'renderer.py'):
+            for name in ('window.py', 'diagnostics.py', 'frames.py', 'video.py', 'catalog.json', 'renderer.py'):
                 shutil.copyfile(LIB / name, folder / name)
             probe = folder / 'probe'
             probe.write_text('#!/bin/sh\n'
@@ -51,6 +51,9 @@ if xdotool search --onlyvisible --name '^Видеоадаптеры NekoOS$'; th
 xdotool windowfocus "$id"
 xdotool key ctrl+3
 timeout 5 xdotool search --onlyvisible --sync --name '^Графика NekoOS — Кадры$'
+test "$(xdotool search --onlyvisible --name '^Графика NekoOS.*$')" = "$id"
+xdotool key ctrl+4
+timeout 5 xdotool search --onlyvisible --sync --name '^Графика NekoOS — Видео$'
 test "$(xdotool search --onlyvisible --name '^Графика NekoOS.*$')" = "$id"
 xdotool key ctrl+1
 timeout 5 xdotool search --onlyvisible --sync --name '^Графика NekoOS$'

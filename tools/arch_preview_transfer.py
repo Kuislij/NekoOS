@@ -161,7 +161,8 @@ def verify(data, *, current=False, signature=False):
     report.checksums(data['disks'], ('old', 'retained', 'copied', 'new', 'before', 'after'))
     disks = data['disks']
     require(disks['old'] == disks['retained'] and len(set(disks.values())) == 5
-            and len(set(data['captures'].values())) == len(SHOTS) and data['images']['packages.lock'] == bundle.BASE,
+            and len(set(data['captures'].values())) == len(SHOTS)
+            and data['images']['packages.lock'] == data['component']['base'],
             'Changed reference, missing writes or repeated captures')
     component = data['component']
     report.release(component, bundle.reviewed(vm.ROOT, bundle.VERSION), verify_signature=signature)

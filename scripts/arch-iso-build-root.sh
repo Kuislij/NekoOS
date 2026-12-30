@@ -31,7 +31,7 @@ flock -n 9 || die 'Another Arch build or VM is using the build inputs.'
 profile_hash() {
     (
         cd "$root"
-        find live arch/airootfs arch/graphics \( -name __pycache__ -o -name '*.py[co]' \) -prune -o -type f -print0 |
+        find live arch/airootfs arch/graphics arch/video \( -name __pycache__ -o -name '*.py[co]' \) -prune -o -type f -print0 |
             sort -z | xargs -0 sha256sum
         sha256sum arch/packages.x86_64 scripts/arch-iso-build-root.sh arch/sources.sh tools/arch_snapshot.py build/arch/graphics-probe
     ) | sha256sum | cut -d' ' -f1

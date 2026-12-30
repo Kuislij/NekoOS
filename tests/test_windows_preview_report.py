@@ -24,6 +24,23 @@ class PreviewReport(unittest.TestCase):
     def setUp(self):
         self.data = report.read(EVIDENCE)
 
+    def test_video_template_does_not_authorise_a_different_preview_control(self):
+        import arch_inventories
+        self.assertEqual(report.bundle.BASE, arch_inventories.base.BASE)
+        helper = (ROOT / 'compat/windows/desktop/control.rs').read_text()
+        self.assertIn(f'const BASE: &str = "{report.bundle.BASE}";', helper)
+        for field in ('tools/windows_preview_bundle.py', 'compat/windows/desktop/control.rs'):
+            data = copy.deepcopy(self.data)
+            data['component']['inputs'][field] = 'a' * 64
+            with self.assertRaises(RuntimeError):
+                report.summary(data)
+        self.data['images']['packages.lock'] = report.bundle.BASE
+        with self.assertRaises(RuntimeError):
+            report.summary(self.data)
+        self.data['component']['base'] = report.bundle.BASE
+        with self.assertRaises(RuntimeError):
+            report.summary(self.data)
+
     def test_return_preserves_the_newest_progress_on_the_separate_volume(self):
         data = report.read(UPGRADE)
         self.assertEqual(upgrade.summary(data), dict(

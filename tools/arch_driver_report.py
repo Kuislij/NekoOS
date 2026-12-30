@@ -9,12 +9,22 @@ from arch_report import require, same, verify_blob
 import arch_update as update
 import arch_vm as vm
 
-SOURCES = tuple(dict.fromkeys((*ui.SOURCES, *update.HELPER_INPUTS, *update.APP_INPUTS,
-                               trial.INSTALL, trial.GUARD, 'tools/arch_driver_trial.py', 'tools/arch_driver_kit.py',
-                               'tools/arch_driver_test.py', 'tools/arch_driver_report.py', 'tools/arch_render_kit.py',
-                               'tools/arch_graphics_audit.py', 'tools/arch_snapshot.py', 'tools/arch_update.py',
-                               'tools/arch_storage.py', 'tools/arch_cache.py', 'tools/arch_release.py',
-                               'tools/arch_release_qa.py', 'arch/sources.sh', 'arch/releases/qa-kernel.json')))
+INPUTS = (*update.HELPER_INPUTS, *update.APP_INPUTS, trial.INSTALL, trial.GUARD,
+          'tools/arch_driver_trial.py', 'tools/arch_driver_kit.py', 'tools/arch_driver_test.py',
+          'tools/arch_driver_report.py', 'tools/arch_render_kit.py', 'tools/arch_graphics_audit.py',
+          'tools/arch_snapshot.py', 'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_cache.py',
+          'tools/arch_release.py', 'tools/arch_release_qa.py', 'arch/sources.sh', 'arch/releases/qa-kernel.json')
+SOURCES = ui.SOURCES + INPUTS
+# Full sorted pacman -Q digests for the reviewed desktop and both
+# transactions, including packages already present on the image.
+INVENTORIES = {
+    603: ('f054eba8079cd696d5453d9a830ef8177f3e42c3371316aaefad50a9d65f3a33',
+          '35fc0a27338a0b2a9409d3d8b509e3e50429d462e5fcfc516ad4e7d7a94cb347',
+          '053235dcf8695c5d05aabefb8288af08686981b2fa03a4849f0866da7aff62d1'),
+    609: ('f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4',
+          '9a2e365f4686353c75aa426f7526abcce2060c1f1c33e9368630717110e373d0',
+          '3322a4e3f952cd1277ecd092aa58db00c5ceeb48f100845c29342acf17bd71c0'),
+}
 FILES = {kit.BASE: '563f11622319e96411fb6b3b374650737e56901392d5641bb9f7bacb3f05f843',
          kit.NEXT: '046c3750c64fe206c3c73a4bfe1fffa2288b9e9c3ca4373ae786d9c1c6fb2b5d'}
 NOTES = {
@@ -43,7 +53,7 @@ def note_hashes(number):
 
 
 def source_check(data, commit):
-    for name in SOURCES:
+    for name in ui.sources(data['sources']) + INPUTS:
         verify_blob(commit, name, data['sources'][name])
 
 
@@ -70,7 +80,9 @@ def check_kit(medium):
         require(same(profile, wanted), 'Installed profile and approved plan disagree')
 
 
-def releases(data):
+def releases(data, installed):
+    approved = INVENTORIES[installed]
+    require(data['images']['packages.lock'] == approved[0], 'Different driver trial base')
     medium = data['kit']
     check_kit(medium)
     require(medium['sha256'] == data['kit_after'] and set(data['catalogs']) == set(data['verified'])
@@ -89,11 +101,11 @@ def releases(data):
         info = verified['graphics']
         update.check_graphics_record(dict(graphics=info))
         facts = verified['facts']
-        require(vm.valid_digest(facts['PACKAGES']) and info['require'] == 'frames'
+        require(facts['PACKAGES'] == approved[sequence] and info['require'] == 'frames'
                 and info['guard'] == data['sources'][trial.GUARD] and info['profile'] == digest(kit.encode(profile)),
                 'Changed first-boot guard')
         require(same(verified, dict(graphics=info, facts=dict(KERNEL=spec['kernel'], PACKAGES=facts['PACKAGES']),
-                                    archive_count=spec['packages'], installed=603, checked=36)),
+                                    archive_count=spec['packages'], installed=installed, checked=36)),
                 'Wrong package or file inventory')
     old, new = (data['verified'][k] for k in ('before', 'after'))
     require(old['graphics']['initrd'] != new['graphics']['initrd']
@@ -157,10 +169,12 @@ def validate(data):
             and same(config, dict(machine='q35', gpu='virtio-vga', physical=False, network='none',
                                   memory_mb=2048, vcpus=2, qemu=config['qemu'], accelerator=config['accelerator'])),
             'Not the offline virtio control')
-    hashes(data['sources'], SOURCES)
+    paths = ui.sources(data['sources'])
+    require(paths != ui.PRE_SCENE, 'Missing the frame test')
+    hashes(data['sources'], paths + INPUTS)
     hashes(data['images'], vm.IMAGE_NAMES)
     require(data['after'] == data['images'], 'Desktop template changed')
-    releases(data)
+    releases(data, 603 if paths == ui.PRE_VIDEO else 609)
     boots(data['boots'])
     controls(data)
     return dict(boots=len(BOOTS), desktop_checks=len(RENDERED), recoveries=len(RECOVERIES),

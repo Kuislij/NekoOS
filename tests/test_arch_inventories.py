@@ -17,6 +17,7 @@ from arch_inventories import base, plans
 REPORT = json.loads((ROOT / 'docs/validation/archive-inventories-2026-12-29.json').read_bytes())
 AUDIO = json.loads((ROOT / 'docs/validation/audio-inventories-2026-12-29.json').read_bytes())
 LOCK = json.loads((ROOT / 'docs/validation/lock-inventories-2026-12-29.json').read_bytes())
+VIDEO = json.loads((ROOT / 'docs/validation/inventory-video-2026-12-30.json').read_bytes())
 RELEASE = json.loads((ROOT / 'arch/releases/testing.json').read_bytes())
 
 
@@ -91,20 +92,39 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(LOCK['budgets'][name], AUDIO['budgets'][old])
             for entries in LOCK[name].values():
                 known.update(entries.values())
-        for day, entries in plans.INVENTORIES.items():
+        for day, entries in plans.BEFORE_VIDEO.items():
             self.assertEqual(LOCK['current'][day], {'+'.join(key) or 'base': val for key, val in entries.items()})
             known.update(entries.values())
         self.assertEqual(len(known), 48)
         self.assertEqual(set(plans.AUDIO_DEPS) - set(plans.SUPPORT_DEPS), set(plans.AUDIO_DEPS) & check.LOCK)
         data = LOCK['budgets']['current']
-        changes, download = plans.system_plan(plans.INVENTORIES)
-        deps, cost, size, selection = plans.support_plan(plans.INVENTORIES)
+        changes, download = plans.system_plan(plans.BEFORE_VIDEO)
+        deps, cost, size, selection = plans.support_plan(plans.BEFORE_VIDEO)
         self.assertEqual(data, dict(system=sorted(changes), system_download=download,
                                     support=sorted(deps + ['flatpak']), support_selection=selection,
                                     support_download=cost, support_size=size))
 
+    def test_video_has_its_own_complete_inventory_for_each_supported_combination(self):
+        self.assertEqual(VIDEO['result'], 'passed')
+        self.assertEqual(set(VIDEO['added']), check.VIDEO)
+        for field in ('build_databases', 'testing_databases'):
+            self.assertEqual(VIDEO[field], LOCK[field])
+        known = set()
+        for name in ('before', 'archives', 'audio', 'lock'):
+            previous = 'current' if name == 'lock' else name
+            self.assertEqual(VIDEO[name], LOCK[previous])
+            self.assertEqual(VIDEO['budgets'][name], LOCK['budgets'][previous])
+            for entries in VIDEO[name].values():
+                known.update(entries.values())
+        self.assertEqual(VIDEO['budgets']['current'], VIDEO['budgets']['lock'])
+        for day, entries in plans.INVENTORIES.items():
+            self.assertEqual(VIDEO['current'][day], {'+'.join(key) or 'base': val for key, val in entries.items()})
+            known.update(entries.values())
+        self.assertEqual(len(known), 60)
+
     def test_application_changes_never_upgrade_or_retire_archive_tools(self):
-        for family in (plans.BEFORE_ARCHIVES, plans.BEFORE_AUDIO, plans.BEFORE_LOCK, plans.INVENTORIES):
+        for family in (plans.BEFORE_ARCHIVES, plans.BEFORE_AUDIO, plans.BEFORE_LOCK, plans.BEFORE_VIDEO,
+                       plans.INVENTORIES):
             for day, entries in family.items():
                 for optional, digest in entries.items():
                     source = record('imported' if day == base.SNAPSHOT else day, digest)

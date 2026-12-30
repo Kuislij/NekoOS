@@ -34,6 +34,10 @@ PRE_SCENE = SOURCES
 GUEST += (PROGRAM + 'frames.py',)
 SOURCES += (OVERLAY + PROGRAM + 'frames.py', 'arch/graphics/scene.rs',
             *('arch/graphics/scene/' + part + '.rs' for part in ('sdl', 'gpu', 'draw', 'usage')))
+PRE_VIDEO = SOURCES
+VIDEO_FILES = (PROGRAM + 'video.py', '/etc/mpv/mpv.conf', '/etc/xdg/mimeapps.list')
+GUEST += VIDEO_FILES
+SOURCES += ('arch/video/lighthouse.rs', 'arch/packages.x86_64', *(OVERLAY + path for path in VIDEO_FILES))
 OVERVIEW = 'Графика NekoOS'
 DRIVERS = OVERVIEW + ' — Драйверы'
 DEVICES = {'bios': ('1af4:1050', 'virtio', 'virtio_gpu', 'virtio_gpu'),
@@ -87,6 +91,10 @@ def sources(record):
                 '824ddb35577dd48f0672f427ec0ac8b2f51c4d696064d883c379bc7518ce2ce5',
                 'c2a94d3d4f9d031f62e42e742ad75fcca528e6efbf97c3326d32c8d77210b717')):
         return PRE_SCENE
+    if (record.get('arch/graphics/probe.rs') == '40f3379abbfee5657dd4563dd51a344b088875d377d3b2343230b2d68c071fe1'
+            and record.get(OVERLAY + PROGRAM + 'window.py') ==
+            '69fb903f54dbd10ae38085f39cbda46eb939553e043e95b5b753070d2b74c470'):
+        return PRE_VIDEO
     return SOURCES
 
 

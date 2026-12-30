@@ -285,8 +285,9 @@ class ManagedAppTests(unittest.TestCase):
                 (shared.BEFORE_ARCHIVES, 34, 29247539, 143989387, shared.OLDER_SELECTION),
                 (shared.BEFORE_AUDIO, 34, 29247539, 143989387, shared.OLDER_SELECTION),
                 (shared.BEFORE_LOCK, 26, 21575113, 105694740, shared.AUDIO_SELECTION),
+                (shared.BEFORE_VIDEO, 23, 21060667, 102369164, shared.SUPPORT_SELECTION),
                 (shared.INVENTORIES, 23, 21060667, 102369164, shared.SUPPORT_SELECTION)):
-            audio = family is shared.INVENTORIES or family is shared.BEFORE_LOCK
+            audio = family is shared.INVENTORIES or family is shared.BEFORE_VIDEO or family is shared.BEFORE_LOCK
             start = {'snapshot': TESTING, 'facts': {'PACKAGES': family[TESTING][()]}}
             step = change(start, 'install', shared.SUPPORT)
             command = managed.command('f' * 32, step, APPROVED)

@@ -42,8 +42,7 @@ def inputs(data, *, check_sources=False, verify_signature=False):
     report.checksums(data['images'], vm.IMAGE_NAMES)
     report.checksums(data['inputs'], trial.TOOLS)
     report.checksums(data['template'], PAIR)
-    require(data['template']['system'] == data['images']['system-template.img']
-            and data['images']['packages.lock'] == bundle.BASE, 'Unexpected reference')
+    require(data['template']['system'] == data['images']['system-template.img'], 'Unexpected reference')
     require(set(data['components']) == set(data['media']) == {'old', 'new'}, 'Expected two releases')
     old, new = (data['components'][name] for name in ('old', 'new'))
     require('predecessor' not in old and new['predecessor'] == old['trust']['release.tsv']
@@ -51,6 +50,7 @@ def inputs(data, *, check_sources=False, verify_signature=False):
             'Unbound or identical releases')
     for key, version in [('old', bundle.PREVIOUS), ('new', bundle.VERSION)]:
         component = data['components'][key]
+        require(data['images']['packages.lock'] == component['base'], 'Different system base')
         report.checksums(data['media'][key], ('anchor', 'packages'))
         report.release(component, bundle.reviewed(vm.ROOT, version), verify_signature=verify_signature)
         require(component['packages'][bundle.COMPONENT]['version'] == version, 'Unexpected revision')

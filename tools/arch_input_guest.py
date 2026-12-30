@@ -155,7 +155,8 @@ def visible_frame():
     from gi.repository import Gdk, GdkX11
     active = x('getactivewindow')
     title = x('getwindowname', active)
-    require(title == 'NekoOS   ·   OpenGL   ·   64 бит   ·   Нажмите пробел или щёлкните в окне',
+    require(title in ('Пробел или щелчок   ·   OpenGL 64 бит',
+                      'NekoOS   ·   OpenGL   ·   64 бит   ·   Нажмите пробел или щёлкните в окне'),
             'Unexpected rendering window')
     win = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), int(active))
     left, top = win.get_origin()[-2:]

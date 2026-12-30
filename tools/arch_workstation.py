@@ -225,7 +225,8 @@ def check_route(route):
             'QEMU stereo amplifier missing, muted or unbalanced')
 
 
-def verify_login(row, *, legacy=False, route=False):
+def verify_login(row, *, schema=4):
+    legacy, route = schema == 1, schema >= 3
     stage, environment = row['tag'], row['session']
     require(stage in STAGES, 'Unknown desktop login')
     updated = stage == 'updated'
@@ -236,7 +237,8 @@ def verify_login(row, *, legacy=False, route=False):
             versions['wireplumber'] == ('0.5.18-1' if updated else '0.5.17-2')
             and versions['pipewire-pulse'] == versions['pipewire'] == '1:1.6.9-1',
             'Incomplete playback session')
-    family = inventories.plans.BEFORE_LOCK if legacy else inventories.plans.INVENTORIES
+    family = (inventories.plans.BEFORE_LOCK if legacy else
+              inventories.plans.BEFORE_VIDEO if schema < 4 else inventories.plans.INVENTORIES)
     if route:
         check_route(environment.get('route'))
     require(environment['cards'] == {
@@ -286,7 +288,7 @@ def verify_login(row, *, legacy=False, route=False):
 
 
 def verify_result(data):
-    require(data['schema'] in (1, 2, 3), 'Unknown desktop settings report')
+    require(type(data['schema']) is int and data['schema'] in (1, 2, 3, 4), 'Unknown desktop settings report')
     rows = data['logins']
     require([r['tag'] for r in rows] == list(STAGES) and [r['firmware'] for r in rows] ==
             ['bios', 'uefi', 'uefi', 'bios'], 'Missing desktop login')
@@ -297,7 +299,7 @@ def verify_result(data):
     require(before['generation'] == again['generation'] == returned['generation'] != update_row['generation'],
             'Unexpected boot selection after the rollback')
     for row in rows:
-        verify_login(row, legacy=data['schema'] == 1, route=data['schema'] >= 3)
+        verify_login(row, schema=data['schema'])
 
 
 def login(manager, tag, identifier, report, *, uefi=False):
@@ -345,7 +347,7 @@ def login(manager, tag, identifier, report, *, uefi=False):
     state = manager.load()
     require(state['active'] == identifier and state['trial'] is None, 'Selected login not confirmed')
     row['package_inventory'] = state['generations'][identifier]['facts']['PACKAGES']
-    verify_login(row, route=True)
+    verify_login(row)
     print('NEKO_SETTINGS_CONFIRMED', tag, flush=True)
 
 
@@ -391,7 +393,7 @@ def run(timeout):
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
     previews = vm.safe_directory(ROOT / 'out/previews', create=True)
     summary = logs / f'{PREFIX}-summary.json'
-    result = dict(schema=3, result='incomplete', logins=[], adapter='virtio-net-pci', network='user',
+    result = dict(schema=4, result='incomplete', logins=[], adapter='virtio-net-pci', network='user',
                   wifi='not-tested', physical_audio='not-tested', pcm='QEMU WAV 44100 Hz stereo s16le',
                   acceleration=vm.acceleration()[1])
     update.atomic_json(summary, result)

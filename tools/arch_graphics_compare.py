@@ -83,7 +83,7 @@ def compare(root, pairs):
     require(sys.platform == 'linux' and os.geteuid() and root.is_dir() and root.resolve() == root
             and root != Path('/') and not str(root).startswith('/mnt/'), 'Use the local Linux template as a user')
     lib = root / 'usr/local/lib/nekoos/graphics'
-    files = ('catalog.json', 'nvidia.ids', 'renderer.py', 'diagnostics.py', 'frames.py', 'window.py')
+    files = ('catalog.json', 'nvidia.ids', 'renderer.py', 'diagnostics.py', 'frames.py', 'video.py', 'window.py')
     require(all((lib / f).read_bytes() == (audit.OUT / f).read_bytes() for f in files)
             and (lib / 'probe').read_bytes() == (root.parent / 'graphics-probe').read_bytes(),
             'Rebuild the template with the current graphics command')

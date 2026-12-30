@@ -107,11 +107,11 @@ nohup gio launch /usr/share/applications/neko-graphics.desktop </dev/null >"$XDG
         ui.check(guest, r'''desktop_environment
 for i in {1..120}; do
     title=$(xdotool getactivewindow getwindowname 2>/dev/null || :)
-    if [[ "$title" == "NekoOS   ·   @API@   ·   @BITS@ бит   ·   Нажмите пробел или щёлкните в окне" ]]; then break; fi
+    if [[ "$title" == "Пробел или щелчок   ·   @API@ @BITS@ бит" ]]; then break; fi
     sleep .12
 done
 printf 'NEKO_WINDOW %s\n' "$title"
-[[ "$title" == "NekoOS   ·   @API@   ·   @BITS@ бит   ·   Нажмите пробел или щёлкните в окне" ]]'''
+[[ "$title" == "Пробел или щелчок   ·   @API@ @BITS@ бит" ]]'''
                  .replace('@API@', title).replace('@BITS@', str(bits)))
         screen, x, y = visible(guest, work / 'visible.ppm')
         pixels[name] = len(POINTS)

@@ -39,6 +39,7 @@ class RecoveryEvidence(unittest.TestCase):
             ('kit', 'profiles', kit.BASE, 'files', 'usr/lib/firmware/nvidia/615.71.09/gsp_ga10x.bin', fake),
             ('kit_after', fake),
             ('verified', 'before', 'checked', 35),
+            ('verified', 'after', 'facts', 'PACKAGES', fake),
             ('verified', 'after', 'graphics', 'initrd', trial['verified']['before']['graphics']['initrd']),
             ('history', 'sequence', 1),
             ('boots', 1, 'boot', trial['boots'][0]['boot']),

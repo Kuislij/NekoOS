@@ -31,12 +31,17 @@ def destination(root, name):
     return root / FOLDER / name
 
 
+def supports_new_profile(digest):
+    # Both reviewed templates include the screen locker.
+    return digest in (inventories.base.BASE, inventories.base.BEFORE_VIDEO)
+
+
 def verified_template(root):
     images, hashes, mode = vm.verify_image_directory(root / TEMPLATE)
     stamp = vm.read_regular(images / 'snapshot.txt').decode('ascii').splitlines()
     require(mode == 'grub' and stamp[-1:] == ['profile=personal']
             and [line for line in stamp if line.startswith('profile=')] == ['profile=personal']
-            and hashes['packages.lock'] == inventories.base.BASE, 'Expected the signed-package personal template')
+            and supports_new_profile(hashes['packages.lock']), 'Expected the signed-package personal template')
     return images, hashes
 
 
@@ -105,11 +110,12 @@ class Personal(update.Manager):
 
     def stage_guest(self, identifier, private_home, release, checkpoint, *, downloads, cache_id, change, fault, progress):
         require(not any((downloads, cache_id, change, fault, progress)), 'Expected a full signed system upgrade')
-        # A profile made with the previous template must keep its own package
-        # family. A full update does not add the new screen locker to old disks.
+        # A full update keeps the existing set, including older profiles
+        # without the locker or video player.
         state = self.load(check_disks=False)
         _, apps, family = inventories.plans.match_inventory(state['generations'][state['active']])
-        require(not apps and (family is inventories.plans.INVENTORIES or family is inventories.plans.BEFORE_LOCK),
+        supported = (inventories.plans.INVENTORIES, inventories.plans.BEFORE_VIDEO, inventories.plans.BEFORE_LOCK)
+        require(not apps and any(family is item for item in supported),
                 'Unsupported personal profile inventory')
         expected = family[release['snapshot']][()]
         account = self.account
