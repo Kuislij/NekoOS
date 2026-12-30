@@ -18,6 +18,21 @@ REPORTS = ROOT / 'docs/validation'
 
 
 class InputEvidence(unittest.TestCase):
+    def test_monitor_reads_the_marker_and_rejects_occluded_or_out_of_range_cells(self):
+        def read(frame, caps=True, dark=46):
+            def color(x, y):
+                if x in (8.5, 76.5):
+                    return (44, 230 if caps else 20, 180)
+                bit = int((x - 14.5) / 8)
+                return (251 if frame & (1 << bit) else dark, 90, 100)
+            return guest.movie_frame(color)
+
+        for i in range(240):
+            self.assertEqual(read(i), i)
+        for args in [(25, False), (240,), (255,), (18, True, 130)]:
+            with self.subTest(case=args), self.assertRaises(RuntimeError):
+                read(*args)
+
     @classmethod
     def setUpClass(cls):
         cls.installed = json.loads((REPORTS / 'desktop-input-2026-12-29.json').read_bytes())

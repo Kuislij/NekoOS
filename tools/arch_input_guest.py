@@ -202,34 +202,73 @@ def software_frames(data):
     return data
 
 
+def quiet_movie():
+    # Only for the newly created diskless VM provisioned by Test-NekoLiveInput.
+    stamp = json.loads(Path('/usr/share/nekoos/live-build.json').read_bytes())
+    require(stamp['live_persistence'] is False and command('systemd-detect-virt') == 'oracle'
+            and Path(__file__).parent == Path('/tmp') and Path(__file__).name.startswith('neko-input-'),
+            'Expected the disposable VirtualBox Live session')
+    sink, = json.loads(command('pactl', '-f', 'json', 'list', 'sinks'))
+    name = command('pactl', 'get-default-sink')
+    require(sink['name'] == name and name.startswith('alsa_output.pci-'), 'Unexpected audio route')
+    command('pactl', 'set-sink-mute', name, '1')
+    muted, = json.loads(command('pactl', '-f', 'json', 'list', 'sinks'))
+    require(muted['mute'] is True and muted['name'] == name, 'Could not mute the test guest')
+    return dict(muted=True, sink=name)
+
+
+def movie_frame(color):
+    # Read the eight-bit identifier in the pixels the display actually received.
+    for x0 in (8.5, 76.5):
+        require(color(x0, 172.5)[1] > 170, 'Missing video marker')
+    number = 0
+    for bit in range(8):
+        red = color(14.5 + 8 * bit, 172.5)[0]
+        require(red < 110 or red > 170, 'Ambiguous frame number')
+        number |= int(red > 170) << bit
+    require(number < 240, 'Invalid video frame')
+    return number
+
+
 def visible_movie():
-    import gi
-    gi.require_version('Gdk', '3.0')
-    gi.require_version('GdkX11', '3.0')
-    from gi.repository import Gdk, GdkX11
     active = x('getactivewindow')
     require(display() == [800, 600] and x('getwindowname', active) == 'Маяк   ·   H.264 High',
             'Expected the player on the small screen')
     pid = x('getwindowpid', active)
     require(pid.isdecimal() and (Path('/proc') / pid / 'exe').resolve() == Path('/usr/bin/mpv'),
             'Expected the packaged mpv')
-    win = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), int(active))
-    left, top = win.get_origin()[-2:]
-    width, height = win.get_width(), win.get_height()
+    left, top, width, height = rectangle(active)
     require(width >= 320 and height >= 180 and 0 <= left <= 800 - width and 0 <= top <= 600 - height,
             'Clipped movie')
+    state = json.loads(command('pactl', '-f', 'json', 'list', 'sinks'))
+    require(len(state) == 1 and state[0]['mute'] is True, 'Guest audio changed')
+    # Observe the root pixels only. Never wrap or retain mpv's X11 window.
+    import gi
+    gi.require_version('Gdk', '3.0')
+    from gi.repository import Gdk
     screen = Gdk.pixbuf_get_from_window(Gdk.get_default_root_window(), left, top, width, height)
     pixels = screen.get_pixels()
     scale = min(width / 320, height / 180)
     # Check the sky, distant hills, tower, house and cat, away from the player controls.
     points = [(300, 8, (26, 36, 84)), (24, 38, (85, 86, 148)), (243, 68, (225, 100, 75)),
               (278, 85, (13, 21, 44)), (63, 144, (43, 42, 82))]
-    for px, py, rgb in points:
+    def color(px, py):
         x0 = int(width / 2 + (px + .5 - 160) * scale)
         y0 = int(height / 2 + (py + .5 - 90) * scale)
         offset = y0 * screen.get_rowstride() + x0 * screen.get_n_channels()
-        require(max(abs(pixels[offset + i] - rgb[i]) for i in range(3)) <= 40, 'Unexpected movie color')
-    return dict(screen=[800, 600], window=[left, top, width, height], colors=len(points))
+        return pixels[offset:offset + 3]
+
+    for px, py, rgb in points:
+        require(max(abs(c - ref) for c, ref in zip(color(px, py), rgb)) <= 40, 'Unexpected movie color')
+    pointers = {}
+    for path in Path('/proc/asound').glob('card[0-9]*/pcm*p/sub*/status'):
+        values = {row.partition(':')[0].strip(): row.partition(':')[2].strip()
+                  for row in path.read_text().splitlines() if ':' in row}
+        if values.get('state') == 'RUNNING':
+            pointers[str(path.relative_to('/proc/asound'))] = {
+                name: int(values[name]) for name in ('hw_ptr', 'appl_ptr') if name in values}
+    return dict(screen=[800, 600], window=[left, top, width, height], colors=len(points),
+                frame=movie_frame(color), sinks=[s['state'] for s in state], pointers=pointers)
 
 
 def software_video(data):
@@ -295,6 +334,8 @@ def observe(action):
         return visible_frame()
     if action == 'gpu-copied':
         return copied_frames()
+    if action == 'video-quiet':
+        return quiet_movie()
     if action == 'video-playing':
         return visible_movie()
     if action == 'video-copied':
