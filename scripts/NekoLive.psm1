@@ -42,6 +42,33 @@ function Get-NekoLiveBundle {
     return $bundle
 }
 
+function Get-NekoPreviewImage {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$IsoDirectory)
+    $folder = Get-Item -LiteralPath $IsoDirectory
+    if (!$folder.PSIsContainer -or $folder.FullName.StartsWith('\\') -or
+        ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Use an unpacked local Preview folder.'
+    }
+    if ($env:OS -eq 'Windows_NT' -and [IO.DriveInfo]::new($folder.Root.FullName).DriveType -ne 'Fixed') {
+        throw 'Keep the Preview ISO on a local fixed drive.'
+    }
+    foreach ($item in (Get-ChildItem -LiteralPath $folder.FullName -Force)) {
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw 'Unexpected link in the Preview folder.'
+        }
+    }
+    $bundle = Get-NekoLiveBundle -IsoDirectory $folder.FullName
+    if ($bundle.Info.source_dirty -isnot [bool] -or $bundle.Info.source_dirty -or
+        $bundle.Info.git_commit -cnotmatch '^[0-9a-f]{40}$') {
+        throw 'Preview requires a clean build with a source commit.'
+    }
+    if ((Get-FileHash -LiteralPath $bundle.Path -Algorithm SHA256).Hash -ne $bundle.Sha256) {
+        throw 'Preview ISO checksum mismatch.'
+    }
+    return $bundle.Path
+}
+
 function Get-NekoLiveSettings {
     [CmdletBinding()]
     param([switch]$Offline)
@@ -59,4 +86,4 @@ function Get-NekoLiveSettings {
     return $settings
 }
 
-Export-ModuleMember -Function Get-NekoLiveBundle, Get-NekoLiveSettings, Get-NekoLiveContents
+Export-ModuleMember -Function Get-NekoLiveBundle, Get-NekoLiveSettings, Get-NekoLiveContents, Get-NekoPreviewImage

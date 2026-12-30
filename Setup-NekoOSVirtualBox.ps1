@@ -3,10 +3,12 @@
 param(
     [string]$IsoDirectory = '\\wsl.localhost\Ubuntu\home\neko\src\NekoOS\out\arch\iso',
     [string]$Storage,
-    [string]$ShortcutDirectory = [Environment]::GetFolderPath('DesktopDirectory')
+    [string]$ShortcutDirectory = [Environment]::GetFolderPath('DesktopDirectory'),
+    [switch]$Preview
 )
 $ErrorActionPreference = 'Stop'
-$name = 'NekoOS Live'
+$name = if ($Preview) { 'NekoOS Preview' } else { 'NekoOS Live' }
+$marker = if ($Preview) { 'NekoOS/Preview' } else { 'NekoOS/Live' }
 Import-Module (Join-Path $PSScriptRoot 'scripts\NekoLive.psm1') -Force
 $install = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Oracle\VirtualBox').InstallDir
 $manager = (Get-Item -LiteralPath (Join-Path $install 'VBoxManage.exe')).FullName
@@ -30,12 +32,17 @@ function Get-NekoLiveConfig([string]$Machine) {
         throw 'Unexpected VM name or configuration path.'
     }
     if ($current -notcontains 'VMState="poweroff"') {
-        throw 'Shut down NekoOS Live from Xfce first. Running and saved VMs cannot be updated.'
+        throw "Shut down $name from Xfce first. Running and saved VMs cannot be updated."
     }
     return $current
 }
 
-$bundle = Get-NekoLiveBundle -IsoDirectory $IsoDirectory
+if ($Preview) {
+    # Preview uses the verified local bundle directly. No second 2 GB copy.
+    $iso = Get-NekoPreviewImage -IsoDirectory $IsoDirectory
+} else {
+    $bundle = Get-NekoLiveBundle -IsoDirectory $IsoDirectory
+}
 
 $vmFolder = Join-Path $Storage $name
 $registered = @(Invoke-NekoVBox list vms | Where-Object { $_ -like ('"' + $name + '" *') })
@@ -45,7 +52,7 @@ if ($registered.Count) {
     }
     $id = $Matches[1]
     $config = Get-NekoLiveConfig $id
-    if ((Invoke-NekoVBox getextradata $id NekoOS/Live) -ne 'Value: 1') {
+    if ((Invoke-NekoVBox getextradata $id $marker) -ne 'Value: 1') {
         throw 'Another VM already uses this name. No changes were made.'
     }
     if ($config -match '^storagecontrollername0=' -and $config -notcontains 'storagecontrollername0="NekoLive"') {
@@ -64,12 +71,14 @@ if ((Test-Path -LiteralPath $link) -and (!$registered.Count -or
 
 # Use a Windows-local read-only DVD so launching does not require WSL.
 [IO.Directory]::CreateDirectory($Storage) | Out-Null
-$iso = Join-Path $Storage ("nekoos-live-" + $bundle.Sha256.Substring(0, 12) + '.iso')
-if (Test-Path -LiteralPath $iso) {
+if (!$Preview) {
+    $iso = Join-Path $Storage ("nekoos-live-" + $bundle.Sha256.Substring(0, 12) + '.iso')
+}
+if (!$Preview -and (Test-Path -LiteralPath $iso)) {
     if ((Get-FileHash -LiteralPath $iso).Hash -ne $bundle.Sha256) {
         throw "Existing copy has a different checksum. Check $iso."
     }
-} else {
+} elseif (!$Preview) {
     $temporary = Join-Path $Storage ([IO.Path]::GetRandomFileName())
     try {
         [IO.File]::Copy($bundle.Path, $temporary, $false)
@@ -87,7 +96,7 @@ if (!$registered.Count) {
     $idLine = Invoke-NekoVBox showvminfo $name --machinereadable | Where-Object { $_ -match '^UUID=' }
     if ($idLine -notmatch '^UUID="([a-fA-F0-9-]{36})"$') { throw 'Missing VM UUID.' }
     $id = $Matches[1]
-    Invoke-NekoVBox setextradata $id NekoOS/Live 1
+    Invoke-NekoVBox setextradata $id $marker 1
 }
 if (!$registered.Count -or $config -notcontains 'storagecontrollername0="NekoLive"') {
     $settings = Get-NekoLiveSettings
@@ -107,7 +116,7 @@ $shortcut.TargetPath = $frontend
 $shortcut.Arguments = "--startvm $id"
 $shortcut.WorkingDirectory = $install
 $shortcut.IconLocation = "$frontend,0"
-$shortcut.Description = 'NekoOS Live - Xfce (temporary session)'
+$shortcut.Description = "$name - Xfce (temporary session)"
 $shortcut.Save()
 Write-Output "Ready: $link"
 Write-Output "DVD: $iso"

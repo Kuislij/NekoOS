@@ -28,6 +28,14 @@ function Assert-NekoRefused([string]$Expected) {
     }
     throw "Invalid bundle accepted ($Expected)"
 }
+function Assert-NekoPreviewRefused([string]$Expected) {
+    try { $null = Get-NekoPreviewImage $folder }
+    catch {
+        if ($_.Exception.Message -like "$Expected*") { return }
+        throw
+    }
+    throw "Invalid Preview accepted ($Expected)"
+}
 function Assert-NekoOptions([string[]]$Values, [string]$Cable) {
     if ($Values.Count % 2 -ne 0) { throw 'Broken option pairs' }
     $options = @{}
@@ -52,6 +60,16 @@ try {
     Write-NekoSample
     $bundle = Get-NekoLiveBundle $folder
     if ($bundle.Sha256 -ne (Get-FileHash -LiteralPath $bundle.Path).Hash) { throw 'Wrong ISO digest' }
+    Assert-NekoPreviewRefused 'Preview requires a clean build'
+    $files['build-info.json'] = '{"format":1,"live_persistence":false,"source_dirty":true,"git_commit":"' + ('a' * 40) + '"}'
+    Write-NekoSample
+    Assert-NekoPreviewRefused 'Preview requires a clean build'
+    $files['build-info.json'] = $files['build-info.json'].Replace('true', 'false')
+    Write-NekoSample
+    if ((Get-NekoPreviewImage $folder) -cne $bundle.Path) { throw 'Preview must reuse the ISO in place.' }
+    Add-Content -LiteralPath $bundle.Path -Value 'changed' -Encoding Ascii
+    Assert-NekoPreviewRefused 'Preview ISO checksum mismatch'
+    Write-NekoSample
     $manifest = Join-Path $folder 'SHA256SUMS'
     $lines = @(Get-Content -LiteralPath $manifest)
     Set-Content -LiteralPath $manifest -Encoding Ascii -Value $lines[0..3]
