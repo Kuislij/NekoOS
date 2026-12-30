@@ -1,5 +1,6 @@
 """Rendering claims need a real scene, matching API, activity and inventory."""
 from copy import deepcopy
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -29,6 +30,80 @@ def scene(**changes):
 class Frames(unittest.TestCase):
     def read(self, system=SYSTEM, **kw):
         return frames.parse(scene(**kw), 0, 64, 'opengl', True, system)
+
+    def prime_system(self):
+        return dict(SYSTEM, nvidia_module='615.71.09',
+                    packages={'nvidia-prime': '1.0-6', 'nvidia-utils': '615.71.09-1',
+                              'lib32-nvidia-utils': '615.71.09-1'})
+
+    def test_requests_cannot_fall_back_to_the_default_scene(self):
+        system = self.prime_system()
+        for change, error in (({'environment': 'kvm'}, 'prime-guest'), ({'environment': 'wsl'}, 'prime-guest'),
+                              ({'environment': 'unknown'}, 'prime-guest'), ({'cards': []}, 'prime-card'),
+                              ({'complete': False}, 'prime-card'), ({'nvidia_module': '-'}, 'prime-driver'),
+                              ({'nvidia_module': '470.11'}, 'prime-driver'),
+                              ({'packages': {'nvidia-utils': '615.71.09-1'}}, 'prime-tool')):
+            with self.subTest(change=change), patch.object(frames, 'context', return_value=dict(system, **change)), \
+                    patch.object(frames, 'prime_environment') as wrapper, patch.object(frames, 'run_case') as action:
+                result = frames.measure(prime=True)
+                self.assertEqual([r['reason'] for r in result['cases']], [error] * 4)
+                self.assertFalse(frames.successful(result))
+                self.assertFalse(result['physical_verified'])
+                wrapper.assert_not_called()
+                action.assert_not_called()
+        for error in (None, OSError(), subprocess.TimeoutExpired('prime-run', 5)):
+            with patch.object(frames, 'context', return_value=system), \
+                    patch.object(frames, 'prime_environment', return_value=None, side_effect=error), \
+                    patch.object(frames, 'run_case') as action:
+                self.assertEqual(frames.measure(prime=True)['cases'][0]['reason'], 'prime-tool')
+                action.assert_not_called()
+
+    def test_prime_launch_is_scoped_and_uses_matching_32_bit_libraries(self):
+        system = self.prime_system()
+        with patch.dict(os.environ, {'DRI_PRIME': '1', '__GLX_VENDOR_LIBRARY_NAME': 'test', 'DISPLAY': ':0'}):
+            default = frames.scene_environment()
+            offload = frames.scene_environment(frames.OFFLOAD)
+            self.assertNotIn('DRI_PRIME', default)
+            self.assertNotIn('__GLX_VENDOR_LIBRARY_NAME', default)
+            self.assertEqual(offload['DISPLAY'], ':0')
+            self.assertEqual(offload['__GLX_VENDOR_LIBRARY_NAME'], 'nvidia')
+            self.assertEqual(os.environ['__GLX_VENDOR_LIBRARY_NAME'], 'test')
+            with self.assertRaises(ValueError):
+                frames.scene_environment(dict(frames.OFFLOAD, LD_PRELOAD='bad'))
+        with patch.object(Path, 'is_file', return_value=True), patch.object(subprocess, 'Popen') as launch:
+            system['packages']['lib32-nvidia-utils'] = '610.0-1'
+            result = frames.run_case(32, 'opengl', False, system, selectors=frames.OFFLOAD)
+            self.assertEqual(result['reason'], 'prime-abi')
+            launch.assert_not_called()
+
+    def test_only_documented_wrapper_selectors_are_imported(self):
+        with patch.object(frames, 'PRIME') as path, patch.object(subprocess, 'run') as execute:
+            path.is_file.return_value = True
+            path.is_symlink.return_value = False
+            path.stat.return_value.st_uid, path.stat.return_value.st_mode = 0, 0o755
+            reply = execute.return_value
+            reply.stdout = b'LD_PRELOAD=bad\0' + b''.join(
+                f'{k}={v}\0'.encode() for k, v in frames.OFFLOAD.items())
+            reply.returncode = 0
+            self.assertEqual(frames.prime_environment(), frames.OFFLOAD)
+            self.assertEqual(execute.call_args.kwargs['env'], {'PATH': '/usr/bin', 'LC_ALL': 'C'})
+            reply.stdout = reply.stdout.replace(b'NVIDIA_only', b'other')
+            self.assertIsNone(frames.prime_environment())
+            path.stat.return_value.st_mode = 0o777
+            execute.reset_mock()
+            self.assertIsNone(frames.prime_environment())
+            execute.assert_not_called()
+
+    def test_working_frames_do_not_imply_nvidia(self):
+        intel = self.read()
+        cpu = self.read(name='llvmpipe')
+        nv = self.read(pci='10de:25a2', driver='nvidia-drm')
+        for case in (intel, cpu):
+            report = dict(cases=[nv, nv, nv, case])
+            self.assertTrue(frames.successful(report))
+            self.assertFalse(frames.successful(dict(report, requested='nvidia-prime')))
+        self.assertTrue(frames.successful(dict(cases=[nv]*4, requested='nvidia-prime')))
+        self.assertFalse(frames.successful(dict(cases=[], requested='nvidia-prime')))
 
     def test_graphics_time_and_renderer_are_correlated(self):
         row = self.read()

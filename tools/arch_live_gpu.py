@@ -1,0 +1,176 @@
+"""Exercise the optional Live GPU medium without attaching a user disk or claiming physical results."""
+import hashlib
+from pathlib import Path
+import tempfile
+import time
+
+import arch_driver_kit as kit
+import arch_driver_report as drivers
+import arch_graphics_test as ui
+import arch_render_report as scenes
+from arch_report import require, same
+import arch_vm as vm
+
+# The exact image inventory and the MTREE digests from the signed base of #68.
+PACKAGES = '273894777825ab51c9d28a4c87db6f183fb9b2689829402b2e4d23ca0518d9af'
+KERNEL = kit.PROFILES[kit.BASE]['kernel']
+FILES = sorted(path for paths in kit.tracked(KERNEL).values() for path in paths)
+SOURCES = scenes.INPUTS + ('tools/arch_live_gpu.py', 'tools/arch_live_report.py', 'tools/arch_driver_kit.py',
+                           'tools/arch_driver_report.py', 'scripts/arch-iso-build.sh', 'live/packages.x86_64',
+                           'live/packages.gpu.x86_64')
+BLACKLIST = 'module_blacklist=nvidia,nvidia_modeset,nvidia_drm,nvidia_uvm,nouveau'
+FIRMWARES = ('bios', 'uefi')
+
+
+def versions():
+    result = dict(scenes.BASE)
+    for name in ('glibc', 'libdrm', 'mesa', 'sdl3', 'vulkan-icd-loader'):
+        result['lib32-' + name] = result[name]
+    result.update({'lib32-libglvnd': '1.7.0-1', 'lib32-llvm-libs': '1:22.1.8-1', 'nvidia-prime': '1.0-6',
+                   'nvidia-open': kit.PROFILES[kit.BASE]['module']})
+    for prefix in ('', 'lib32-'):
+        result[prefix + 'nvidia-utils'] = kit.COMMON + '-1'
+        for name in ('vulkan-intel', 'vulkan-swrast'):
+            result[prefix + name] = result['mesa']
+    return result
+
+
+def evidence(root, directory):
+    require(vm.sha256_file(directory / 'packages.lock') == PACKAGES, 'Review the Live GPU inventory')
+    return dict(sources={name: vm.sha256_file(root / name) for name in SOURCES},
+                probe32=vm.sha256_file(root / 'build/arch/graphics-probe32'), installations={},
+                accelerator='kvm' if 'kvm' in vm.acceleration() else 'qemu', fallback={})
+
+
+def installation(guest, helper):
+    # All filenames come from the trusted source tree. No report supplies guest commands or paths.
+    script = r'''export LC_ALL=C
+test "$(id -u)" = 1000
+test "$(stat -c '%u:%a' /usr/local/lib/nekoos/graphics/probe32)" = '0:755'
+test -x /usr/local/lib/nekoos/graphics/probe32
+test -x /usr/bin/prime-run
+test "$(uname -r)" = '@KERNEL@'
+test "$(modinfo -F version nvidia)" = '@VERSION@'
+test "$(modinfo -F vermagic nvidia | cut -d' ' -f1)" = "$(uname -r)"
+test -z "$(grep -o 'module_blacklist=[^ ]*' /proc/cmdline || true)"
+test -s /usr/share/licenses/nvidia-utils/LICENSE
+python3 -IB -c 'import json; assert json.load(open("/usr/share/nekoos/live-build.json"))["profile"] == "live-gpu"'
+observed=$( { pacman -Q | sha256sum
+sha256sum /usr/local/lib/nekoos/graphics/probe32
+cd /
+sha256sum @FILES@
+} | cut -d' ' -f1 | paste -sd, )
+'''
+    raw = ui.line(guest, 'NEKO_GPU_LIBRARIES', script.replace('@KERNEL@', KERNEL)
+                  .replace('@VERSION@', kit.COMMON).replace('@FILES@', ' '.join(FILES)))
+    packages, binary, *values = raw.split(',')
+    files = dict(zip(FILES, values, strict=True))
+    digest = hashlib.sha256(kit.encode(files)).hexdigest()
+    require(digest == drivers.FILES[kit.BASE], 'Live graphics libraries do not match signed packages')
+    require(binary == helper and packages == PACKAGES, 'Unexpected Live GPU probe or packages')
+    return dict(packages=packages, probe32=binary, files=digest)
+
+
+def exercise(guest, mode, record, work, previews):
+    import arch_render_test as test
+    record['installations'][mode] = installation(guest, record['probe32'])
+    if mode == 'bios-cd':
+        record['automatic'] = test.automatic(guest, True)
+        record['refusal'] = test.serial_json(guest, r'''status=0
+observed=$(set -o pipefail; /usr/local/bin/neko-graphics --render --prime | base64 -w0) || status=$?
+test "$status" = 1''')
+    if mode == 'uefi-usb':
+        pair, screens, pixels = test.manual(guest, work, previews, also_prime=True)
+        record.update(interactive=pair, screens=screens, scanout=pixels)
+    print('NEKO_LIVE_GPU', mode, 'packages=633 signed-files=36', flush=True)
+
+
+def choose_fallback(guest, firmware, image):
+    normal = f'NekoOS Live GPU (x86_64, {firmware.upper()})'
+    second = f'NekoOS Live GPU - no NVIDIA (x86_64, {firmware.upper()})'
+    while time.monotonic() < guest.deadline and guest.process.poll() is None:
+        text = guest.content()
+        if normal in text and second in text:
+            require(text.index(normal) < text.index(second), 'Recovery entry precedes the default')
+            time.sleep(.35)
+            guest.qmp.key('down')
+            guest.qmp.screenshot(image)
+            guest.qmp.key('ret')
+            return
+        if 'Linux version ' in text:
+            break
+        time.sleep(.1)
+    raise RuntimeError('No Live GPU recovery menu')
+
+
+def fallback(iso, work, previews, logs, headless, timeout, stamp):
+    import arch_iso
+    result = {}
+    for fw in FIRMWARES:
+        print('NEKO_LIVE_GPU_RECOVERY', fw, flush=True)
+        with tempfile.TemporaryDirectory(dir=work) as temporary:
+            folder = Path(temporary)
+            socket = folder / 'q'
+            firmware = vm.uefi_firmware(folder) if fw == 'uefi' else None
+            cmd = arch_iso.qemu_command(iso, headless, True, firmware, socket, test=True)
+            with vm.Guest(cmd, logs / f'arch-iso-gpu-recovery-{fw}.log', timeout=timeout) as guest:
+                while not socket.exists():
+                    require(guest.process.poll() is None and time.monotonic() < guest.deadline, 'No recovery QMP')
+                    time.sleep(.1)
+                guest.qmp = vm.QMP(socket)
+                menu = previews / f'menu-{fw}.png'
+                desktop = previews / f'recovery-{fw}.png'
+                choose_fallback(guest, fw, menu)
+                guest.wait_for_shell()
+                guest.check(vm.DESKTOP_CHECK, 'NEKO_GPU_DESKTOP')
+                seen = arch_iso.observe_build(guest)
+                require(seen == stamp, 'Recovery booted another kernel image')
+                value = ui.line(guest, 'NEKO_GPU_RECOVERY', r'''test "$(findmnt -n -o FSTYPE /)" = overlay
+for module in nvidia nvidia_modeset nvidia_drm nvidia_uvm nouveau; do test ! -e "/sys/module/$module"; done
+observed=$(grep -o 'module_blacklist=[^ ]*' /proc/cmdline)''')
+                require(value == BLACKLIST, 'Wrong recovery kernel command line')
+                guest.qmp.screenshot(desktop)
+                guest.poweroff(90)
+                result[fw] = dict(menu=vm.sha256_file(menu), desktop=vm.sha256_file(desktop),
+                                  stamp=seen, blacklist=value, poweroff=True)
+    return result
+
+
+def check_refusal(value, system, interactive):
+    expected = dict(schema=1, interactive=interactive, system=system, requested='nvidia-prime',
+                    physical_verified=False, cases=[dict(bits=b, api=a, status='unavailable', reason='prime-guest')
+                                                    for b, a in scenes.CASES])
+    require(same(value, expected), 'PRIME was not explicitly refused on a virtual GPU')
+
+
+def validate(record, graphics, stamp, modes):
+    require(set(record) == {'sources', 'probe32', 'installations', 'accelerator', 'fallback', 'automatic',
+                            'refusal', 'interactive', 'screens', 'scanout'}
+            and record['accelerator'] in ('kvm', 'qemu') and vm.valid_digest(record['probe32'])
+            and record['probe32'] != graphics['probe'], 'Incomplete Live GPU experiment')
+    ui.digests(record['sources'], SOURCES)
+    require(set(record['installations']) == set(modes) and set(record['fallback']) == set(FIRMWARES),
+            'Missing GPU boot modes')
+    for entry in record['installations'].values():
+        require(same(entry, dict(packages=PACKAGES, files=drivers.FILES[kit.BASE], probe32=record['probe32'])),
+                'Changed kernel, module, firmware, libraries or executable')
+    for entry in record['fallback'].values():
+        require(set(entry) == {'menu', 'desktop', 'stamp', 'blacklist', 'poweroff'}
+                and entry['poweroff'] is True and entry['blacklist'] == BLACKLIST and same(entry['stamp'], stamp)
+                and all(vm.valid_digest(entry[k]) for k in ('menu', 'desktop')) and entry['menu'] != entry['desktop'],
+                'Missing recovery boot proof')
+    system = dict(kernel=KERNEL, nvidia_module='-', complete=True, environment=record['accelerator'],
+                  cards=[dict(pci='1af4:1050', driver='virtio_gpu', module='virtio_gpu', branch='virtual')],
+                  packages=versions(), helpers={'64': graphics['probe'], '32': record['probe32']})
+    pair = record['interactive']
+    require(set(pair) == {'auto', 'nvidia-prime'}, 'Both comparison results are required')
+    count = scenes.check_measurement(record['automatic'], system, True, False)
+    count += scenes.check_measurement(pair['auto'], system, True, True)
+    check_refusal(record['refusal'], system, False)
+    check_refusal(pair['nvidia-prime'], system, True)
+    names = scenes.SCREENS + ('prime',)
+    ui.digests(record['screens'], names)
+    require(len(set(record['screens'].values())) == len(names)
+            and same(record['scanout'], {k: 9 for k in scenes.SCREENS[1:-1]}), 'Missing GPU display or input')
+    return dict(software_scenes=count, timed_frames=120*count, gpu_verified=False, recovery_boots=2,
+                prime_refusals=2, signed_files=len(FILES))

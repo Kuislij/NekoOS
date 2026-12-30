@@ -14,9 +14,13 @@ CASES = ((64, 'opengl'), (64, 'vulkan'), (32, 'opengl'), (32, 'vulkan'))
 APIS = {'opengl': 'OpenGL', 'vulkan': 'Vulkan'}
 LIBS = ('sdl3 libglvnd mesa vulkan-icd-loader vulkan-swrast vulkan-intel vulkan-radeon vulkan-nouveau '
         'vulkan-virtio nvidia-utils llvm-libs libdrm glibc').split()
-VERSIONS = set(LIBS) | {'lib32-' + k for k in LIBS} | {'linux', 'nvidia-open', 'nvidia-open-dkms'}
+VERSIONS = set(LIBS) | {'lib32-' + k for k in LIBS} | {'linux', 'nvidia-open', 'nvidia-open-dkms', 'nvidia-prime'}
+PRIME = Path('/usr/bin/prime-run')
+OFFLOAD = {'__NV_PRIME_RENDER_OFFLOAD': '1', '__VK_LAYER_NV_optimus': 'NVIDIA_only',
+           '__GLX_VENDOR_LIBRARY_NAME': 'nvidia'}
+PRIME_ERRORS = {'prime-guest', 'prime-card', 'prime-driver', 'prime-tool', 'prime-abi'}
 UNAVAILABLE = {'loader32', 'probe32', 'probe64', 'sdl-library', 'sdl-symbols', 'sdl-version', 'display', 'window',
-               'renderer', 'gl-context', 'vk-device', 'vk-properties', 'not-executable'}
+               'renderer', 'gl-context', 'vk-device', 'vk-properties', 'not-executable'} | PRIME_ERRORS
 FAILED = {'cpu-clock', 'core-limit', 'missing-name', 'invalid-name', 'vk-name', 'vsync', 'size', 'initial-size',
           'resize', 'resize-timeout', 'size-changed', 'backend-changed', 'adapter-changed', 'window-title', 'inject',
           'draw', 'readback', 'pixels', 'present', 'input-timeout', 'timeout', 'invalid-output', 'crash', 'changed'}
@@ -152,17 +156,75 @@ def context():
                 packages=packages(), helpers=files())
 
 
-def run_case(bits, api, interactive, system, cancel=None):
+def prime_blocker(system):
+    """A request for offload must never silently become the default test."""
+    if system['environment'] != 'none' or any(card['branch'] == 'virtual' for card in system['cards']):
+        return 'prime-guest'
+    cards = [c for c in system['cards'] if c['pci'].startswith('10de:')]
+    if not system['complete'] or not cards:
+        return 'prime-card'
+    version = system['nvidia_module']
+    if (version == '-' or not any(c['driver'] == 'nvidia' for c in cards)
+            or system['packages'].get('nvidia-utils', '').rsplit('-', 1)[0] != version):
+        return 'prime-driver'
+    if 'nvidia-prime' not in system['packages']:
+        return 'prime-tool'
+    return None
+
+
+def prime_environment():
+    # The Arch wrapper forks a child. Read just its three selectors once, then
+    # own the actual renderer PID for cancellation, elapsed time and sampling.
+    if (not PRIME.is_file() or PRIME.is_symlink() or PRIME.stat().st_uid != 0
+            or PRIME.stat().st_mode & 0o022):
+        return None
+    proc = subprocess.run([PRIME, '/usr/bin/env', '-0'], stdin=subprocess.DEVNULL, capture_output=True,
+                          timeout=5, env={'PATH': '/usr/bin', 'LC_ALL': 'C'})
+    if proc.returncode:
+        return None
+    selected = {}
+    for pair in proc.stdout.split(b'\0'):
+        key, _, value = pair.partition(b'=')
+        name = key.decode('ascii')
+        if name in OFFLOAD:
+            require(name not in selected)
+            selected[name] = value.decode('ascii')
+    return selected if selected == OFFLOAD else None
+
+
+def scene_environment(selectors=None):
+    env = dict(os.environ, PATH='/usr/bin')
+    for key in (*OFFLOAD, '__NV_PRIME_RENDER_OFFLOAD_PROVIDER', 'DRI_PRIME', 'MESA_VK_DEVICE_SELECT'):
+        env.pop(key, None)
+    if selectors is not None:
+        require(selectors == OFFLOAD)
+        env.update(selectors)
+    return env
+
+
+def on_nvidia(case):
+    return (case.get('mode') == 'observed' and case.get('driver') in ('nvidia', 'nvidia-drm')
+            and (case.get('pci') or '').startswith('10de:'))
+
+
+def successful(report):
+    return all(c['status'] == 'passed' and (report.get('requested') != 'nvidia-prime' or on_nvidia(c))
+               for c in report['cases']) and len(report['cases']) == len(CASES)
+
+
+def run_case(bits, api, interactive, system, cancel=None, selectors=None):
     require((bits, api) in CASES)
     if bits == 32 and not Path('/lib/ld-linux.so.2').is_file():
         return outcome(bits, api, 'loader32')
     if str(bits) not in system['helpers']:
         return outcome(bits, api, 'probe' + str(bits))
+    if selectors and bits == 32 and system['packages'].get('lib32-nvidia-utils') != system['packages']['nvidia-utils']:
+        return outcome(bits, api, 'prime-abi')
     cmd = [probe(bits), '--render', api, '--interactive' if interactive else '--auto']
     deadline = time.monotonic() + (90 if interactive else 45)
     try:
         with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, env=dict(os.environ, PATH='/usr/bin')) as proc:
+                              stderr=subprocess.DEVNULL, env=scene_environment(selectors)) as proc:
             try:
                 while True:
                     if cancel and cancel.is_set():
@@ -187,17 +249,30 @@ def run_case(bits, api, interactive, system, cancel=None):
         return outcome(bits, api, 'invalid-output')
 
 
-def measure(interactive=False, cancel=None, progress=None):
+def measure(interactive=False, cancel=None, progress=None, *, prime=False):
     system = context()
     cases = []
+    selectors = None
+    blocked = prime_blocker(system) if prime else None
+    if prime and not blocked:
+        try:
+            selectors = prime_environment()
+        except diagnostics.ERRORS:
+            pass
+        if not selectors:
+            blocked = 'prime-tool'
     for bits, api in CASES:
         if (cancel and cancel.is_set()) or (cases and cases[-1]['status'] == 'cancelled'):
             cases.append(outcome(bits, api, 'cancelled'))
             continue
         if progress:
             progress(bits, api)
-        cases.append(run_case(bits, api, interactive, system, cancel))
+        cases.append(outcome(bits, api, blocked) if blocked else
+                     run_case(bits, api, interactive, system, cancel, selectors))
     if system != context():
         # A concurrent driver update makes even the successful timings ambiguous.
         cases = [outcome(bits, api, 'changed') for bits, api in CASES]
-    return dict(schema=1, interactive=interactive, system=system, cases=cases, physical_verified=False)
+    result = dict(schema=1, interactive=interactive, system=system, cases=cases, physical_verified=False)
+    if prime:
+        result['requested'] = 'nvidia-prime'
+    return result

@@ -85,7 +85,7 @@ test "$status" = ''' + ('0' if complete else '1') + r'''
 observed=$(base64 -w0 <"$file")''')
 
 
-def manual(guest, work, previews):
+def manual(guest, work, previews, *, also_prime=False):
     screens, pixels = {}, {}
 
     def capture(name):
@@ -124,6 +124,10 @@ printf 'NEKO_WINDOW %s\n' "$title"
     ui.focus(guest, 'Графика NekoOS — Результаты')
     controls.pointer(guest.qmp, screen, 12, 72)
     capture('results')
+    if also_prime:
+        guest.qmp.key('ctrl-shift-ret')
+        ui.focus(guest, 'Графика NekoOS — Результаты')
+        capture('prime')
     guest.qmp.key('ctrl-shift-c')
     result = serial_json(guest, r'''observed=$(timeout 10 /usr/bin/python3 -IB - <<'PY'
 import base64, gi

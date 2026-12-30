@@ -140,6 +140,10 @@ install -m 0644 "$runner/usr/share/doc/archiso/AUTHORS.rst" "$attribution/AUTHOR
 install -m 0644 "$runner/usr/share/licenses/spdx/GPL-3.0-or-later.txt" "$attribution/LICENSE"
 install -m 0644 "$root/live/UPSTREAM.md" "$attribution/UPSTREAM.md"
 cp -- "$root/live/profiledef.sh" "$profile/profiledef.sh"
+if [[ $flavor == live-gpu ]]; then
+    # mkarchiso resets overlay files to 0644 unless listed in file_permissions.
+    printf '\nfile_permissions["/usr/local/lib/nekoos/graphics/probe32"]="0:0:755"\n' >> "$profile/profiledef.sh"
+fi
 cp -- "$runner/run/neko-archive/pacman.conf" "$profile/pacman.conf"
 cat "${lists[@]}" > "$profile/packages.x86_64"
 # Set boot timeout/serial console in copied templates; keep upstream licensing and structure.
@@ -163,6 +167,9 @@ if [[ $flavor == live-gpu ]]; then
     rm -- "$profile/integrated.cfg"
     sed -e 's/Live GPU (/Live GPU - no NVIDIA (/' -e "/^options /s/\$/ $fallback/" \
         "$efi" > "$profile/efiboot/loader/entries/02-integrated.conf"
+    # systemd-boot sorts filenames in descending order without explicit keys.
+    printf '\nsort-key nekoos-01\n' >> "$efi"
+    printf '\nsort-key nekoos-02\n' >> "$profile/efiboot/loader/entries/02-integrated.conf"
     sed -i 's/^TIMEOUT .*/TIMEOUT 50/' "$profile/syslinux/syslinux.cfg"
     sed -i 's/^timeout .*/timeout 5/' "$profile/efiboot/loader/loader.conf"
 fi

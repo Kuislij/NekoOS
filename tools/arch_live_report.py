@@ -71,7 +71,8 @@ def check_mode(sample, labels, hashes):
     return attempts
 
 
-def validate(data, *, require_graphics=False, require_build_info=False):
+def validate(data, *, require_graphics=False, require_build_info=False, require_gpu=False):
+    gpu_profile = 'gpu_profile' in data or require_gpu
     require(data['result'] == 'passed' and data['boot_modes'] == list(arch_iso.MODES)
             and digest(data['iso_sha256']) and digest(data['internal_probe_sha256'])
             and data['internal_disk_unchanged'] is True and data['live_state_reset_between_boots'] is True,
@@ -84,7 +85,7 @@ def validate(data, *, require_graphics=False, require_build_info=False):
     labels, hashes = fixtures(gpt['fixtures'])
     attempts = {mode: check_mode(gpt['modes'][mode], labels, hashes) for mode in arch_iso.MODES}
     build = {}
-    if 'build_info' in data or require_build_info:
+    if 'build_info' in data or require_build_info or gpu_profile:
         info = data.get('build_info')
         require(isinstance(info, dict) and set(info) == {'sources', 'modes', 'window_uefi_cd'}
                 and digest(info['window_uefi_cd']) and set(info['sources']) == set(arch_iso.BUILD_INPUTS)
@@ -96,7 +97,7 @@ def validate(data, *, require_graphics=False, require_build_info=False):
                 and all(same(first, entry) for entry in info['modes'].values()), 'Версии сеансов Live различаются')
         build = dict(build_commit=first['commit'], build_sha256=first['sha256'])
     graphics_checks = 0
-    if 'graphics' in data or require_graphics:
+    if 'graphics' in data or require_graphics or gpu_profile:
         import arch_graphics_test as gpu
         record = data.get('graphics')
         require(isinstance(record, dict) and set(record) == {'sources', 'probe', 'overview_bios_usb', 'modes'}
@@ -106,12 +107,20 @@ def validate(data, *, require_graphics=False, require_build_info=False):
         for mode, row in record['modes'].items():
             gpu.validate_inventory(row, mode.split('-')[0], live=True)
             graphics_checks += 1
+    if gpu_profile:
+        import arch_live_gpu as laptop
+        require(isinstance(data.get('gpu_profile'), dict), 'Нет проверок профиля Live GPU')
+        build['gpu_profile'] = laptop.validate(data['gpu_profile'], record, first, arch_iso.MODES)
     return dict(iso_sha256=data['iso_sha256'], boot_modes=list(arch_iso.MODES), buses=list(guards.BUSES),
                 disk_checks=len(attempts) * len(hashes), partition_checks=len(attempts)*sum(map(len, labels.values())),
                 thunar=attempts, udisks_denials=2*len(attempts)*len(hashes), graphics_checks=graphics_checks, **build)
 
 
 def sources(data, commit):
+    if 'gpu_profile' in data:
+        import arch_live_gpu as laptop
+        for name in laptop.SOURCES:
+            verify_blob(commit, name, data['gpu_profile']['sources'][name])
     if 'build_info' in data:
         stamp = data['build_info']
         require(stamp['modes']['bios-cd']['commit'] == commit, 'Коммит гостевой сборки не совпадает с запросом')
@@ -133,15 +142,18 @@ def main():
                         help='also verify the local ISO for publication, requires --commit')
     parser.add_argument('--require-graphics', action='store_true', help='require all four Live graphics checks')
     parser.add_argument('--require-build-info', action='store_true', help='require all four guest build stamps')
+    parser.add_argument('--require-gpu', action='store_true', help='require Live GPU, both ABIs and recovery')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args()
     if args.check_artifact and not args.commit:
         parser.error('--check-artifact requires --commit')
     result = replay(args.report, lambda d: validate(d, require_graphics=args.require_graphics,
-                                                   require_build_info=args.require_build_info),
+                                                   require_build_info=args.require_build_info,
+                                                   require_gpu=args.require_gpu),
                     lambda d: sources(d, args.commit), args.commit is not None)
     if args.check_artifact:
-        arch_iso.verify_artifact(result['iso_sha256'], args.commit, build_sha256=result.get('build_sha256'))
+        arch_iso.verify_artifact(result['iso_sha256'], args.commit, build_sha256=result.get('build_sha256'),
+                                 gpu='gpu_profile' in result)
         result['checked_artifact'] = True
     if args.json:
         print(json.dumps(result, indent=2))
@@ -155,6 +167,10 @@ def main():
         print('Сверок GPT-дисков после выключения ·', result['disk_checks'])
         print('Проверок разделов ·', result['partition_checks'])
         print('Отказов UDisks ·', result['udisks_denials'])
+        if 'gpu_profile' in result:
+            trial = result['gpu_profile']
+            print('Live GPU · Сцен на CPU', trial['software_scenes'], '· Резервных загрузок', trial['recovery_boots'])
+            print('Проверка физической видеокарты ожидает запуска на оборудовании.')
         if result['graphics_checks']:
             print('Проверок виртуальной графики ·', result['graphics_checks'])
         for mode, devices in result['thunar'].items():

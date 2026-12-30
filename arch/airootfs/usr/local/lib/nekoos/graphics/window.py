@@ -261,9 +261,13 @@ def ms(value):
 
 def scene_status(case):
     if case['status'] == 'passed':
-        return {'observed': 'GPU активен', 'software': 'На процессоре',
-                'virtual': 'Виртуальная среда', 'unknown': 'GPU не подтверждён'}[case['mode']]
+        if case['mode'] == 'observed':
+            return {'8086': 'Intel активна', '1002': 'AMD активна', '10de': 'NVIDIA активна'}[case['pci'][:4]]
+        return {'software': 'На процессоре', 'virtual': 'Виртуальная среда',
+                'unknown': 'GPU не подтверждён'}[case['mode']]
     code = case['reason']
+    if code in frames.PRIME_ERRORS:
+        return 'Нет PRIME'
     if code == 'loader32':
         return 'Нет среды 32 бит'
     if code in ('probe32', 'probe64'):
@@ -281,6 +285,15 @@ def scene_status(case):
 
 def guidance(data):
     cases = data['cases']
+    for case in cases:
+        if case.get('reason') in frames.PRIME_ERRORS:
+            return {
+                'prime-guest': 'Для NVIDIA PRIME загрузите Live GPU на самом ноутбуке. В виртуальной машине оставьте автоматический выбор.',
+                'prime-card': 'Не удалось определить NVIDIA. Проверьте список карт на вкладке «Обзор».',
+                'prime-driver': 'Проверьте модуль NVIDIA и версию драйвера. В Live GPU для PRIME нужен обычный пункт загрузки.',
+                'prime-tool': 'Нужен проверенный пакет nvidia-prime. Загрузите образ Live GPU и повторите тест.',
+                'prime-abi': 'Для PRIME в 32-битных программах нужны совпадающие версии lib32-nvidia-utils и nvidia-utils.',
+            }[case['reason']]
     if any(c['status'] == 'failed' for c in cases):
         return 'Проверка прервалась. Закройте другие программы с 3D-графикой и повторите тест. Код ошибки есть в отчёте.'
     if any(c['status'] == 'cancelled' for c in cases):
@@ -291,6 +304,8 @@ def guidance(data):
         return 'Кадры рисует процессор. Проверьте драйверы и поддержку OpenGL и Vulkan для нужной разрядности.'
     if any(c['status'] == 'unavailable' for c in cases):
         return 'Откройте «Драйверы» и проверьте доступные варианты. Для игр 32 бит нужны отдельные библиотеки и модуль проверки.'
+    if data.get('requested') == 'nvidia-prime' and not all(map(frames.on_nvidia, cases)):
+        return 'Запрос PRIME выполнен, но работа NVIDIA подтверждена не во всех режимах. Сравните результаты с автоматическим выбором.'
     if any(c['mode'] != 'observed' for c in cases):
         return 'Сцена работает. Проверьте выбранную карту в отчёте. Драйвер или виртуальная среда ограничивают проверку GPU.'
     return 'Выбранная видеокарта и показания счётчиков отрисовки совпали во всех четырёх тестах.'
@@ -320,10 +335,12 @@ def table(report):
 
 
 class ScenePage:
-    def __init__(self, owner):
+    def __init__(self, owner, offer_prime=False):
         self.owner = owner
         self.cancel = threading.Event()
         self.report = None
+        self.offer_prime = offer_prime
+        self.pair = {}
         self.page = box(pad=15, space=10)
         self.draw()
 
@@ -333,6 +350,9 @@ class ScenePage:
         data = self.report
         card = add(self.page, box(space=8, pad=13, kind='card'))
         if data:
+            if self.offer_prime:
+                title = 'Запрос NVIDIA PRIME' if data.get('requested') == 'nvidia-prime' else 'Автоматический выбор'
+                add(card, label(title, 'medium'))
             add(card, table(data))
             labels = list(dict.fromkeys(c['renderer'] for c in data['cases'] if 'renderer' in c))
             if labels:
@@ -346,18 +366,25 @@ class ScenePage:
             note = add(self.page, box(pad=13, space=5, kind='note'))
             add(note, label('Нажмите пробел или щёлкните по коту', 'medium'))
             add(note, label('Сделайте это в каждом открывшемся окне. Сцена изменит размер и покажет 120 кадров. Esc остановит проверку.', width=65))
-            add(self.page, label('Тест не устанавливает пакеты. Недоступные режимы будут отмечены в таблице.', 'dim', 'small', width=72))
+            hint = ('Сначала выберите «Автоматически», затем «NVIDIA PRIME». Настройки рабочего стола сохранятся.'
+                    if self.offer_prime else 'Тест не устанавливает пакеты. Недоступные режимы будут отмечены в таблице.')
+            add(self.page, label(hint, 'dim', 'small', width=72))
         buttons = add(self.page, box(False, 8))
-        self.start_button = add(buttons, button('П_овторить' if data else '_Начать проверку', self.start, True))
+        main = '_Автоматически' if self.offer_prime else 'П_овторить' if data else '_Начать проверку'
+        self.start_button = add(buttons, button(main, self.start, True))
         self.start_button.set_tooltip_text('Запустить тест (Ctrl+Enter)')
+        if self.offer_prime:
+            add(buttons, button('NVIDIA PRIME', lambda: self.start(prime=True))).set_tooltip_text(
+                'Запросить NVIDIA только для тестовых окон (Ctrl+Shift+Enter)')
         if data:
-            copy = add(buttons, button('_Копировать отчёт', self.copy))
+            copy = add(buttons, button('_Копировать оба' if len(self.pair) == 2 else '_Копировать отчёт', self.copy))
             copy.set_tooltip_text('Скопировать результаты в JSON (Ctrl+Shift+C)')
         self.page.show_all()
 
     def copy(self):
         clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
-        clipboard.set_text(json.dumps(self.report, ensure_ascii=False, indent=2), -1)
+        data = self.pair if len(self.pair) == 2 else self.report
+        clipboard.set_text(json.dumps(data, ensure_ascii=False, indent=2), -1)
         clipboard.store()
         self.owner.status.set_text('Отчёт скопирован')
 
@@ -366,13 +393,13 @@ class ScenePage:
             self.owner.status.set_text(f'Проверяем {frames.APIS[api]}   ·   {bits} бит')
         return False
 
-    def start(self):
+    def start(self, prime=False):
         owner = self.owner
         if owner.busy:
             return
         owner.busy = True
         owner.refresh.set_sensitive(False)
-        self.start_button.set_sensitive(False)
+        self.start_button.get_parent().set_sensitive(False)
         owner.task = 'scene'
         owner.status.set_text('Готовим сцену…')
         owner.title()
@@ -380,7 +407,7 @@ class ScenePage:
         def run():
             try:
                 result = frames.measure(True, self.cancel,
-                                        lambda *args: GLib.idle_add(self.progress, *args))
+                                        lambda *args: GLib.idle_add(self.progress, *args), prime=prime)
             except diagnostics.ERRORS:
                 result = None
             GLib.idle_add(self.finish, result)
@@ -396,6 +423,13 @@ class ScenePage:
         owner.refresh.set_sensitive(True)
         owner.task = None
         self.report = result
+        if self.offer_prime:
+            if not result or any(row.get('reason') == 'changed' for row in result['cases']):
+                self.pair.clear()
+            else:
+                if any(entry['system'] != result['system'] for entry in self.pair.values()):
+                    self.pair.clear()
+                self.pair[result.get('requested', 'auto')] = result
         self.draw()
         owner.status.set_text('Результаты проверки' if result else 'Нет данных. Обновите сведения.')
         owner.title()
@@ -561,6 +595,11 @@ class Settings:
             if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
                 if check is self.video and event.state & Gdk.ModifierType.SHIFT_MASK:
                     check.start(software=True)
+                elif check is self.scene and event.state & Gdk.ModifierType.SHIFT_MASK:
+                    if check.offer_prime:
+                        check.start(prime=True)
+                    else:
+                        self.status.set_text('NVIDIA PRIME недоступен')
                 else:
                     check.start()
             elif (event.state & Gdk.ModifierType.SHIFT_MASK and check.report and not self.busy
@@ -614,7 +653,8 @@ class Settings:
             add(self.content, self.stack, True)
             self.stack.add_titled(scroll(overview(data)), 'overview', 'Обзор')
             self.stack.add_titled(scroll(plans(data)), 'plans', 'Драйверы')
-            self.scene = ScenePage(self)
+            self.scene = ScenePage(self, frames.PRIME.is_file() or
+                                   any(c['pci'].startswith('10de:') for c in data['cards']))
             self.stack.add_titled(scroll(self.scene.page), 'scene', 'Кадры')
             self.video = VideoPage(self)
             self.stack.add_titled(scroll(self.video.page), 'video', 'Видео')
@@ -748,22 +788,25 @@ def main():
     options.add_argument('--json', action='store_true', help='Вывести сведения в JSON')
     options.add_argument('--render', action='store_true', help='Проверить OpenGL и Vulkan, вывести отчёт в JSON')
     parser.add_argument('--interactive', action='store_true', help='Ждать ввода пользователя при --render')
+    parser.add_argument('--prime', action='store_true', help='Запросить NVIDIA PRIME только для --render')
     options.add_argument('--video', choices=tuple(video.TITLES), help='Показать ролик в mpv и вывести JSON')
     options.add_argument('--welcome', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.interactive and not args.render:
         parser.error('--interactive требует --render')
+    if args.prime and not args.render:
+        parser.error('--prime требует --render')
     if args.video:
         report = video.measure(args.video)
         print(json.dumps(report, ensure_ascii=False, separators=(',', ':')))
         raise SystemExit(0 if report['status'] == 'played' else 1)
     if args.render:
         try:
-            report = frames.measure(args.interactive)
+            report = frames.measure(args.interactive, prime=args.prime)
         except diagnostics.ERRORS:
             raise SystemExit('Не удалось получить сведения для проверки кадров.')
         print(json.dumps(report, ensure_ascii=False, separators=(',', ':')))
-        raise SystemExit(0 if all(case['status'] == 'passed' for case in report['cases']) else 1)
+        raise SystemExit(0 if frames.successful(report) else 1)
     if args.json:
         try:
             print(json.dumps(diagnostics.collect(), ensure_ascii=False))

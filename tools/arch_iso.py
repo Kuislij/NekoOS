@@ -263,6 +263,10 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
     build = vm.safe_directory(root / 'build/archiso', create=True)
     logs = vm.safe_directory(root / 'build/logs', create=True)
     previews = vm.safe_directory(root / 'out/previews', create=True)
+    if gpu_profile:
+        import arch_live_gpu as laptop
+        graphics = build_info = True
+        trial = laptop.evidence(root, iso.parent)
     iso_hash = vm.sha256_file(iso)
     if gpu_profile:
         previews = vm.safe_directory(previews / 'live-gpu', create=True)
@@ -369,6 +373,8 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
                         disk_modes[mode]['access'] = guards.guest_check(guest, partitions, 'access')
                     if graphics:
                         check_graphics(guest, mode, previews, gpu_data)
+                    if gpu_profile:
+                        laptop.exercise(guest, mode, trial, work, previews)
                     if build_info and mode == 'uefi-cd':
                         build_data['window_uefi_cd'] = build_window(
                             guest, seen['commit'], previews / 'arch-live-build.png')
@@ -399,6 +405,8 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
                 disk_modes[mode]['after_sha256'] = {disk.bus: disk.unchanged() for disk in partitions}
             if firmware is not None:
                 (work / 'OVMF_VARS.fd').unlink()
+        if gpu_profile:
+            trial['fallback'] = laptop.fallback(iso, work, previews, logs, headless, timeout, expected_stamp)
         if vm.sha256_file(iso) != iso_hash:
             raise RuntimeError('ISO changed while the Live tests were running')
         summary = {'result': 'passed', 'iso_sha256': iso_hash,
@@ -427,6 +435,11 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
             if any(vm.sha256_file(root / name) != digest for name, digest in gpu_data['sources'].items()):
                 raise RuntimeError('Live graphics test sources changed')
             summary['graphics'] = gpu_data
+        if gpu_profile:
+            if any(vm.sha256_file(root / name) != checksum for name, checksum in trial['sources'].items()):
+                raise RuntimeError('Live GPU test sources changed')
+            laptop.validate(trial, gpu_data, expected_stamp, MODES)
+            summary['gpu_profile'] = trial
         with vm.open_guarded_log(logs / f'{prefix}-summary.json') as stream:
             stream.write((json.dumps(summary, indent=2) + '\n').encode())
     print('NEKO_LIVE_ISO_TEST_PASSED: BIOS/UEFI CD+USB, desktop/input/HTTPS/GCC, ephemeral home, untouched internal disk')
@@ -484,7 +497,7 @@ def main(argv=None):
         with vm.file_lock(build / '.vm.lock'):
             if args.action == 'test':
                 test_iso(iso, args.headless, args.timeout, apps=args.apps, archives=args.archives, disks=args.disks,
-                         graphics=args.graphics or args.gpu, build_info=args.build_info or args.gpu, gpu_profile=args.gpu)
+                         graphics=args.graphics, build_info=args.build_info, gpu_profile=args.gpu)
             else:
                 print('NekoOS Live: файлы сеанса временные; пользователь и пароль — neko.', flush=True)
                 with tempfile.TemporaryDirectory(prefix='live-run-', dir=build) as directory:

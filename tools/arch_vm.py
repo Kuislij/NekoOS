@@ -687,6 +687,8 @@ mapped_shell_window() {
     return 1
 }
 arch_guest_diagnostics() {
+    # Keep the caller's cleanup trap pointed at its own temporary file.
+    local file window
     printf '\nARCH_GUEST_DIAGNOSTICS\n'
     id
     stat -c '%U:%G %a %n' /etc/sudoers.d /etc/sudoers.d/10-nekoos-wheel
