@@ -78,6 +78,43 @@ class InputEvidence(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 guest.software_frames(dict(data, **change))
 
+    def test_virtualbox_clicked_live_frame_and_copied_all_four_results(self):
+        data = json.loads((REPORTS / 'virtualbox-frames-2026-12-30.json').read_bytes())
+        direct = json.loads((REPORTS / 'live-frames-2026-12-30.json').read_bytes())
+        control = json.loads((REPORTS / 'render-2026-12-30.json').read_bytes())
+        self.assertEqual((data['result'], data['phase']), ('passed', 'done'))
+        self.assertIs(data['physical'], False)
+        self.assertIs(data['unregistered'], True)
+        self.assertEqual(data['network'], 'offline-then-nat-https-200')
+        self.assertEqual(data['commit'], '618245e767998135fe911146691e466a21eb228e')
+        self.assertEqual(data['iso'], direct['iso_sha256'])
+        self.assertEqual(data['iso'], 'dae72e04975e743fe8aa1ff0b9be9da1379c770eed4aaa277b8db2777a279d6a')
+        probe.verify_points(data['points'], live=True)
+        for key in ('graphics', 'build'):
+            self.assertEqual(data[key]['note'], data['points']['saved']['sha256'])
+        stamp = data['build']['window']
+        self.assertIs(stamp['copied'], True)
+        self.assertEqual(len(direct['build_info']['modes']), 4)
+        for mode in direct['build_info']['modes'].values():
+            self.assertEqual((mode['commit'], mode['sha256']), (data['commit'], stamp['stamp']))
+        frames = data['frames']
+        self.assertEqual(frames['scene']['colors'], 5)
+        self.assertEqual(frames['scene']['window'][2:], [448, 252])
+        self.assertEqual(frames['table']['page'], 'results')
+        for view in (frames['scene'], frames['table'], stamp):
+            self.assertEqual(view['screen'], [800, 600])
+            x, y, w, h = view['window']
+            self.assertTrue(0 <= x < x+w <= 800 and 0 <= y < y+h <= 600)
+        system = guest.software_frames(frames['result'])['system']
+        self.assertEqual(system['environment'], 'oracle')
+        self.assertEqual(system['helpers'], {'64': control['probe']})
+        self.assertEqual(system['packages'], control['boots'][0]['measurement']['system']['packages'])
+        for name, digest in (('-scene', frames['screenshot']), ('', frames['results']),
+                             ('-build', data['build']['screenshot']), ('-graphics', data['graphics']['screenshot'])):
+            png = (REPORTS / f'virtualbox-frames{name}-2026-12-30.png').read_bytes()
+            self.assertEqual(sha256(png).hexdigest(), digest)
+            self.assertEqual([int.from_bytes(png[i:i + 4], 'big') for i in (16, 20)], [800, 600])
+
     def test_virtualbox_live_graphics_with_saved_document_and_two_screen_sizes(self):
         data = json.loads((REPORTS / 'virtualbox-graphics-2026-12-30.json').read_bytes())
         self.assertEqual((data['result'], data['phase']), ('passed', 'done'))

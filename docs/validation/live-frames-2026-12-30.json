@@ -1,0 +1,939 @@
+{
+  "result": "passed",
+  "iso_sha256": "dae72e04975e743fe8aa1ff0b9be9da1379c770eed4aaa277b8db2777a279d6a",
+  "boot_modes": [
+    "bios-cd",
+    "uefi-cd",
+    "bios-usb",
+    "uefi-usb"
+  ],
+  "internal_probe_sha256": "ada698af8663fc90ee4a5ddf1344b6bef81df64ea44f43c70fc9af3c964db650",
+  "internal_disk_unchanged": true,
+  "live_state_reset_between_boots": true,
+  "catalog_search_bios_cd": true,
+  "network": {
+    "bios-cd": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    },
+    "uefi-cd": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    },
+    "bios-usb": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    },
+    "uefi-usb": {
+      "network_manager": "active",
+      "ipv4_route": "present",
+      "https": "ready",
+      "http_status": 200,
+      "curl_exit": 0,
+      "previous_failures": []
+    }
+  },
+  "guest_storage": [
+    {
+      "stage": "bios-cd-desktop",
+      "observed_unix_ms": 1798598711127,
+      "collection_ms": 505,
+      "uptime_ms": 26500,
+      "root_bytes": 1519923200,
+      "root_free_bytes": 1500176384,
+      "home_bytes": 1519923200,
+      "home_free_bytes": 1500176384,
+      "shared_volume": true,
+      "block_devices": 4,
+      "read_bytes": 47505408,
+      "written_bytes": 0
+    },
+    {
+      "stage": "bios-cd-end",
+      "observed_unix_ms": 1798598733812,
+      "collection_ms": 405,
+      "uptime_ms": 49180,
+      "root_bytes": 1519923200,
+      "root_free_bytes": 1500139520,
+      "home_bytes": 1519923200,
+      "home_free_bytes": 1500139520,
+      "shared_volume": true,
+      "block_devices": 4,
+      "read_bytes": 47505408,
+      "written_bytes": 0
+    },
+    {
+      "stage": "uefi-cd-desktop",
+      "observed_unix_ms": 1798598795092,
+      "collection_ms": 610,
+      "uptime_ms": 36140,
+      "root_bytes": 1516806144,
+      "root_free_bytes": 1497059328,
+      "home_bytes": 1516806144,
+      "home_free_bytes": 1497059328,
+      "shared_volume": true,
+      "block_devices": 4,
+      "read_bytes": 47505408,
+      "written_bytes": 0
+    },
+    {
+      "stage": "uefi-cd-end",
+      "observed_unix_ms": 1798598819790,
+      "collection_ms": 610,
+      "uptime_ms": 60830,
+      "root_bytes": 1516806144,
+      "root_free_bytes": 1497022464,
+      "home_bytes": 1516806144,
+      "home_free_bytes": 1497022464,
+      "shared_volume": true,
+      "block_devices": 4,
+      "read_bytes": 47505408,
+      "written_bytes": 0
+    },
+    {
+      "stage": "bios-usb-desktop",
+      "observed_unix_ms": 1798598865712,
+      "collection_ms": 505,
+      "uptime_ms": 28670,
+      "root_bytes": 1519923200,
+      "root_free_bytes": 1500176384,
+      "home_bytes": 1519923200,
+      "home_free_bytes": 1500176384,
+      "shared_volume": true,
+      "block_devices": 5,
+      "read_bytes": 523962368,
+      "written_bytes": 0
+    },
+    {
+      "stage": "bios-usb-end",
+      "observed_unix_ms": 1798598887035,
+      "collection_ms": 612,
+      "uptime_ms": 49970,
+      "root_bytes": 1519923200,
+      "root_free_bytes": 1500139520,
+      "home_bytes": 1519923200,
+      "home_free_bytes": 1500139520,
+      "shared_volume": true,
+      "block_devices": 5,
+      "read_bytes": 528549888,
+      "written_bytes": 0
+    },
+    {
+      "stage": "uefi-usb-desktop",
+      "observed_unix_ms": 1798598930941,
+      "collection_ms": 708,
+      "uptime_ms": 29060,
+      "root_bytes": 1516810240,
+      "root_free_bytes": 1497063424,
+      "home_bytes": 1516810240,
+      "home_free_bytes": 1497063424,
+      "shared_volume": true,
+      "block_devices": 5,
+      "read_bytes": 528791552,
+      "written_bytes": 0
+    },
+    {
+      "stage": "uefi-usb-end",
+      "observed_unix_ms": 1798598967711,
+      "collection_ms": 721,
+      "uptime_ms": 65870,
+      "root_bytes": 1516810240,
+      "root_free_bytes": 1496936448,
+      "home_bytes": 1516810240,
+      "home_free_bytes": 1496936448,
+      "shared_volume": true,
+      "block_devices": 5,
+      "read_bytes": 540252160,
+      "written_bytes": 0
+    }
+  ],
+  "internal_gpt": {
+    "fixtures": {
+      "virtio": {
+        "serial": "nekoqa-virtio",
+        "partitions": [
+          {
+            "label": "NKV_EFI",
+            "fs": "vfat",
+            "uuid": "0147-9253",
+            "partuuid": "398ebb1d-d35c-45b7-885b-0ef410f97bbc",
+            "guid": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+          },
+          {
+            "label": "NKV_DATA",
+            "fs": "ext4",
+            "uuid": "64fd7ef3-6b1f-497b-a12c-5c69c23cee69",
+            "partuuid": "9642f2ac-7978-499f-9506-4f339f853d3e",
+            "guid": "0fc63daf-8483-4772-8e79-3d69d8477de4"
+          },
+          {
+            "label": "NKV_SWAP",
+            "fs": "swap",
+            "uuid": "b0ef1475-6f29-4994-b248-9b57a7354dea",
+            "partuuid": "bca01315-8516-4bf6-b8b5-cdae7a234466",
+            "guid": "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f"
+          }
+        ],
+        "before_sha256": "abb061a5591877de89ba6e4365e458a6ca244941f7edff506628c41f67e05408"
+      },
+      "sata": {
+        "serial": "nekoqa-sata",
+        "partitions": [
+          {
+            "label": "NKS_EFI",
+            "fs": "vfat",
+            "uuid": "0152-2760",
+            "partuuid": "a7e0e22e-32bf-48da-bdf1-e7b55d6862fc",
+            "guid": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+          },
+          {
+            "label": "NKS_DATA",
+            "fs": "ext4",
+            "uuid": "1ce9154f-97f8-42d3-be82-c23296af3362",
+            "partuuid": "cc5cc684-18ff-4b27-9cdd-e7278a7d5c05",
+            "guid": "0fc63daf-8483-4772-8e79-3d69d8477de4"
+          },
+          {
+            "label": "NKS_SWAP",
+            "fs": "swap",
+            "uuid": "e3e9ed7b-53a3-42b3-8c20-cfd9d3d72cd3",
+            "partuuid": "62e2aac2-0d1f-49d1-b9c8-fc6bc31498e7",
+            "guid": "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f"
+          }
+        ],
+        "before_sha256": "05417ec7a2642a62f4941c77fbea62d4778f1f97b2296804c43658a13a568ba6"
+      },
+      "nvme": {
+        "serial": "nekoqa-nvme",
+        "partitions": [
+          {
+            "label": "NKN_EFI",
+            "fs": "vfat",
+            "uuid": "015C-2D9F",
+            "partuuid": "6c1d66cc-256f-43d9-b45d-37087eab204d",
+            "guid": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+          },
+          {
+            "label": "NKN_DATA",
+            "fs": "ext4",
+            "uuid": "f8cd19a0-68ee-47d6-a15b-cdbaaf19d6a7",
+            "partuuid": "f74150a7-00f9-4e85-99c0-eb77d43bf218",
+            "guid": "0fc63daf-8483-4772-8e79-3d69d8477de4"
+          },
+          {
+            "label": "NKN_SWAP",
+            "fs": "swap",
+            "uuid": "77278e26-ebbd-4144-b464-4c9b674278ff",
+            "partuuid": "3176d94d-507c-41eb-ace5-08b1dfce786b",
+            "guid": "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f"
+          }
+        ],
+        "before_sha256": "fd26d70a112bd602470970434d786d737d5e254e8de3bd1134b46c7d874350ef"
+      }
+    },
+    "negative_control": "one byte changed, detected and restored on each fixture before first boot",
+    "modes": {
+      "bios-cd": {
+        "desktop": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "access": {
+          "virtio": {
+            "NKV_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKV_DATA": "NotAuthorized"
+          },
+          "sata": {
+            "NKS_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKS_DATA": "NotAuthorized"
+          },
+          "nvme": {
+            "NKN_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKN_DATA": "NotAuthorized"
+          }
+        },
+        "end": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "qmp": {
+          "virtio": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "sata": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "nvme": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          }
+        },
+        "after_sha256": {
+          "virtio": "abb061a5591877de89ba6e4365e458a6ca244941f7edff506628c41f67e05408",
+          "sata": "05417ec7a2642a62f4941c77fbea62d4778f1f97b2296804c43658a13a568ba6",
+          "nvme": "fd26d70a112bd602470970434d786d737d5e254e8de3bd1134b46c7d874350ef"
+        }
+      },
+      "uefi-cd": {
+        "desktop": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "access": {
+          "virtio": {
+            "NKV_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKV_DATA": "NotAuthorized"
+          },
+          "sata": {
+            "NKS_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKS_DATA": "NotAuthorized"
+          },
+          "nvme": {
+            "NKN_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKN_DATA": "NotAuthorized"
+          }
+        },
+        "end": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "qmp": {
+          "virtio": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "sata": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "nvme": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          }
+        },
+        "after_sha256": {
+          "virtio": "abb061a5591877de89ba6e4365e458a6ca244941f7edff506628c41f67e05408",
+          "sata": "05417ec7a2642a62f4941c77fbea62d4778f1f97b2296804c43658a13a568ba6",
+          "nvme": "fd26d70a112bd602470970434d786d737d5e254e8de3bd1134b46c7d874350ef"
+        }
+      },
+      "bios-usb": {
+        "desktop": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "access": {
+          "virtio": {
+            "NKV_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKV_DATA": "NotAuthorized"
+          },
+          "sata": {
+            "NKS_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKS_DATA": "NotAuthorized"
+          },
+          "nvme": {
+            "NKN_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKN_DATA": "NotAuthorized"
+          }
+        },
+        "end": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "qmp": {
+          "virtio": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "sata": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "nvme": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          }
+        },
+        "after_sha256": {
+          "virtio": "abb061a5591877de89ba6e4365e458a6ca244941f7edff506628c41f67e05408",
+          "sata": "05417ec7a2642a62f4941c77fbea62d4778f1f97b2296804c43658a13a568ba6",
+          "nvme": "fd26d70a112bd602470970434d786d737d5e254e8de3bd1134b46c7d874350ef"
+        }
+      },
+      "uefi-usb": {
+        "desktop": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "access": {
+          "virtio": {
+            "NKV_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKV_DATA": "NotAuthorized"
+          },
+          "sata": {
+            "NKS_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKS_DATA": "NotAuthorized"
+          },
+          "nvme": {
+            "NKN_EFI": "NotAuthorized",
+            "thunar": "hidden-node-error",
+            "NKN_DATA": "NotAuthorized"
+          }
+        },
+        "end": {
+          "virtio": {
+            "drive": "/dev/vda",
+            "partitions": {
+              "NKV_EFI": "/dev/vda1",
+              "NKV_DATA": "/dev/vda2",
+              "NKV_SWAP": "/dev/vda3"
+            }
+          },
+          "sata": {
+            "drive": "/dev/sda",
+            "partitions": {
+              "NKS_EFI": "/dev/sda1",
+              "NKS_DATA": "/dev/sda2",
+              "NKS_SWAP": "/dev/sda3"
+            }
+          },
+          "nvme": {
+            "drive": "/dev/nvme0n1",
+            "partitions": {
+              "NKN_EFI": "/dev/nvme0n1p1",
+              "NKN_DATA": "/dev/nvme0n1p2",
+              "NKN_SWAP": "/dev/nvme0n1p3"
+            }
+          }
+        },
+        "qmp": {
+          "virtio": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "sata": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          },
+          "nvme": {
+            "wr_bytes": 0,
+            "wr_operations": 0,
+            "failed_wr_operations": 0,
+            "invalid_wr_operations": 0,
+            "unmap_bytes": 0,
+            "unmap_operations": 0,
+            "failed_unmap_operations": 0,
+            "invalid_unmap_operations": 0
+          }
+        },
+        "after_sha256": {
+          "virtio": "abb061a5591877de89ba6e4365e458a6ca244941f7edff506628c41f67e05408",
+          "sata": "05417ec7a2642a62f4941c77fbea62d4778f1f97b2296804c43658a13a568ba6",
+          "nvme": "fd26d70a112bd602470970434d786d737d5e254e8de3bd1134b46c7d874350ef"
+        }
+      }
+    },
+    "inputs_sha256": {
+      "tools/arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a",
+      "tools/arch_iso.py": "deaff902e5202135c4ef189232b14adca74291d858afca6e15b694e17ddd57fc",
+      "tools/arch_live_disks.py": "692fe2c61d5635db4d42c8293f42860e74e22d0c903bc2298bd65c1b4643f437",
+      "tools/arch_live_guest.py": "20996eb243a0a11cdd68ac9204c7cf6ac34ee66a2b2c0246c2b285627292c432",
+      "scripts/arch-iso.sh": "6ff5879c28bd6d52abd7a7a1c8d91f3e02ddfc313721b6aa17645ebf02f6f55e"
+    }
+  },
+  "build_info": {
+    "modes": {
+      "bios-cd": {
+        "commit": "618245e767998135fe911146691e466a21eb228e",
+        "sha256": "d3872c88dfec35ad733e8eff2c419b565096ad407c1cbcfaa2c5f90f48f7413a"
+      },
+      "uefi-cd": {
+        "commit": "618245e767998135fe911146691e466a21eb228e",
+        "sha256": "d3872c88dfec35ad733e8eff2c419b565096ad407c1cbcfaa2c5f90f48f7413a"
+      },
+      "bios-usb": {
+        "commit": "618245e767998135fe911146691e466a21eb228e",
+        "sha256": "d3872c88dfec35ad733e8eff2c419b565096ad407c1cbcfaa2c5f90f48f7413a"
+      },
+      "uefi-usb": {
+        "commit": "618245e767998135fe911146691e466a21eb228e",
+        "sha256": "d3872c88dfec35ad733e8eff2c419b565096ad407c1cbcfaa2c5f90f48f7413a"
+      }
+    },
+    "sources": {
+      "scripts/arch-iso-build-root.sh": "da584587bb1eaeac21124e7daf750a0550e4e3f81c5400fc4fb562d83554f32d",
+      "live/profiledef.sh": "764da695e6bc08b6b1bf50858b96d26dcb75e8d44803597557bafc9eb93bf11d",
+      "tools/arch_graphics_test.py": "6900906e24eb6960faa0947532d1a659d8b43b1804af081321a4e7da3619dd92",
+      "live/airootfs/usr/local/bin/neko-live-info": "1bfffd43999b02f2bde2e664530e52af87127b5cb43d9c8be5fe336de364a459",
+      "live/airootfs/usr/share/applications/neko-live-info.desktop": "c768d8d8437e5bece0521589151c11e2cb62e402b3a256808b9b1efecaa97899",
+      "live/airootfs/usr/local/lib/nekoos/setup-live.sh": "1fd79163ceca39bcf4c6f1b6dec8e68cfc6ef479c496f8ca722b6983e27b841c"
+    },
+    "window_uefi_cd": "e52e63252f6c38a7b0704e42e6bc45fc25ed13a32e027b9ae815bed73314ac4b"
+  },
+  "archives_uefi_usb": {
+    "packages": {
+      "thunar": "4.20.10-1",
+      "thunar-archive-plugin": "0.6.0-1",
+      "xarchiver": "0.5.4.27-1",
+      "7zip": "26.03-1"
+    },
+    "files": [
+      {
+        "format": "zip",
+        "folder": "\u041c\u0438\u0440  \u0412\u0435\u0441\u043d\u0430",
+        "handler": "xarchiver.desktop",
+        "uid": 1000,
+        "archive_sha256": "7be9521f1a90bbafdbeb8b4ba4d44c5a94a345a68c3c3c07f7126589354ba238",
+        "contents": {
+          "Game.exe": "ba5b5f9f326897b66b64c3b435980225eca19166d7a0ae4af537f8b0fd595517",
+          "Data/\u0421\u0446\u0435\u043d\u0430  01.txt": "771bb405b28e07add9f9397700010c3732fa0c5cecb29d538cbf841e33f245d4",
+          "Data/empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "Images/level.bin": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193"
+        },
+        "game_mode": 420
+      },
+      {
+        "format": "7z",
+        "folder": "\u041c\u0438\u0440  \u0417\u0438\u043c\u0430",
+        "handler": "xarchiver.desktop",
+        "uid": 1000,
+        "archive_sha256": "ecd7890fc6e79627205ded6a0de6d2a6e762ea965555e4d58c9d98281aaf9c12",
+        "contents": {
+          "Game.exe": "ba5b5f9f326897b66b64c3b435980225eca19166d7a0ae4af537f8b0fd595517",
+          "Data/\u0421\u0446\u0435\u043d\u0430  01.txt": "04b1ea10ec75f9a0baac9e6428a7603bbdaf77b09b49ed98e388fc962fe59fc2",
+          "Data/empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "Images/level.bin": "c8f5d0341d54d951a71b136e6e2afcb14d11ed8489a7ae126a8fee0df6ecf193"
+        },
+        "game_mode": 420
+      }
+    ]
+  },
+  "graphics": {
+    "modes": {
+      "bios-cd": {
+        "schema": 1,
+        "kernel": "7.2.7-arch1-1",
+        "firmware": "bios",
+        "secure_boot": "na",
+        "default_route": true,
+        "nvidia_module": "-",
+        "complete": true,
+        "cards": [
+          {
+            "pci": "1af4:1050",
+            "family": "virtio",
+            "branch": "virtual",
+            "model": "Virtio 1.0 GPU",
+            "driver": "virtio_gpu",
+            "module": "virtio_gpu",
+            "boot_display": "yes"
+          }
+        ],
+        "gl": {
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "mode": "software",
+          "pci": null,
+          "matched": false
+        },
+        "free": 1500139520,
+        "live": true,
+        "snapshot": "2026/09/29",
+        "reasons": [
+          "live",
+          "virtual"
+        ],
+        "mode": "diagnostic",
+        "physical_nvidia_tested": false,
+        "can_install": false,
+        "options": []
+      },
+      "uefi-cd": {
+        "schema": 1,
+        "kernel": "7.2.7-arch1-1",
+        "firmware": "uefi",
+        "secure_boot": "unknown",
+        "default_route": true,
+        "nvidia_module": "-",
+        "complete": true,
+        "cards": [
+          {
+            "pci": "1af4:1050",
+            "family": "virtio",
+            "branch": "virtual",
+            "model": "Virtio 1.0 GPU",
+            "driver": "virtio_gpu",
+            "module": "virtio_gpu",
+            "boot_display": "yes"
+          }
+        ],
+        "gl": {
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "mode": "software",
+          "pci": null,
+          "matched": false
+        },
+        "free": 1497022464,
+        "live": true,
+        "snapshot": "2026/09/29",
+        "reasons": [
+          "live",
+          "virtual",
+          "firmware"
+        ],
+        "mode": "diagnostic",
+        "physical_nvidia_tested": false,
+        "can_install": false,
+        "options": []
+      },
+      "bios-usb": {
+        "schema": 1,
+        "kernel": "7.2.7-arch1-1",
+        "firmware": "bios",
+        "secure_boot": "na",
+        "default_route": true,
+        "nvidia_module": "-",
+        "complete": true,
+        "cards": [
+          {
+            "pci": "1af4:1050",
+            "family": "virtio",
+            "branch": "virtual",
+            "model": "Virtio 1.0 GPU",
+            "driver": "virtio_gpu",
+            "module": "virtio_gpu",
+            "boot_display": "yes"
+          }
+        ],
+        "gl": {
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "mode": "software",
+          "pci": null,
+          "matched": false
+        },
+        "free": 1500139520,
+        "live": true,
+        "snapshot": "2026/09/29",
+        "reasons": [
+          "live",
+          "virtual"
+        ],
+        "mode": "diagnostic",
+        "physical_nvidia_tested": false,
+        "can_install": false,
+        "options": []
+      },
+      "uefi-usb": {
+        "schema": 1,
+        "kernel": "7.2.7-arch1-1",
+        "firmware": "uefi",
+        "secure_boot": "unknown",
+        "default_route": true,
+        "nvidia_module": "-",
+        "complete": true,
+        "cards": [
+          {
+            "pci": "1af4:1050",
+            "family": "virtio",
+            "branch": "virtual",
+            "model": "Virtio 1.0 GPU",
+            "driver": "virtio_gpu",
+            "module": "virtio_gpu",
+            "boot_display": "yes"
+          }
+        ],
+        "gl": {
+          "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+          "mode": "software",
+          "pci": null,
+          "matched": false
+        },
+        "free": 1497026560,
+        "live": true,
+        "snapshot": "2026/09/29",
+        "reasons": [
+          "live",
+          "virtual",
+          "firmware"
+        ],
+        "mode": "diagnostic",
+        "physical_nvidia_tested": false,
+        "can_install": false,
+        "options": []
+      }
+    },
+    "sources": {
+      "tools/arch_graphics_test.py": "6900906e24eb6960faa0947532d1a659d8b43b1804af081321a4e7da3619dd92",
+      "tools/arch_vm.py": "4cc391cba770d8b821e75f9b38ca1d85738d1b9f437b042cf321da450e0b761a",
+      "tools/arch_input.py": "376c1b9cf58e952788b89de35c4cfab5451bfa7396747dd0ac49a62bbdc5856a",
+      "tools/arch_report.py": "703a2b39c73361cc9f5eb18dafde94ee0ebe66bd2425ec09f775d34d7af5858d",
+      "arch/graphics/probe.rs": "40f3379abbfee5657dd4563dd51a344b088875d377d3b2343230b2d68c071fe1",
+      "arch/graphics/build.sh": "51ab88f12b3c365ec6fb0d883428a28789f8282dee16342db7223fb79928d393",
+      "scripts/arch.sh": "be0e586012030d119ba6a72bb99dc395e348b022c1c7de5861ae95e2236c1650",
+      "scripts/arch-build.sh": "e5fc74090a93d8c83d5552900335a0a1118c45bc9e6d7042c0eee94b6aca73ae",
+      "scripts/arch-build-root.sh": "d89f1c366f77179fef72edec72f5eb6e4bb256203b1789029148c432e1f9679f",
+      "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "b7375777d9c38233562fee1ef44eb476a8de8053e6a41d8c35d027eaa8d6e947",
+      "arch/airootfs/usr/local/bin/neko-graphics": "7ab7d1de615fd3469ad837e6d404b0d0ad8b9d0dd7f88877d5bf0e1a08669131",
+      "arch/airootfs/usr/share/applications/neko-graphics.desktop": "50daa384c4b4117f26b821c257603f9cb189cc570851c6079b5972cfe77c20e8",
+      "arch/airootfs/etc/skel/.config/autostart/neko-desktop-defaults.desktop": "e0ff38645e0b7e7d14269ca76f977210fcb10453b4dc2db901135a3a4d718753",
+      "arch/airootfs/usr/local/lib/nekoos/desktop-first-login.sh": "2d08b3e85e7396fc3037600021383a22689ef493e6872e897e578b557df79749",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/window.py": "69fb903f54dbd10ae38085f39cbda46eb939553e043e95b5b753070d2b74c470",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/diagnostics.py": "8ad034963508cf5684d50e74f9866d45303b767799d3ba3da9325a8f1ac69fde",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/renderer.py": "e3a7e34f43c787e24ae20b0b25992afd3df18a79017d99cf3274ccc1babb0d3b",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/catalog.json": "5dcda12387c57db0b656004886b95eb9d0a5f6dfb3c7bb8569baa9b16f514436",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/nvidia.ids": "7839ac9304558fc04bd16676662a907683cce5e9f71b67c8c57c5cfedcdfcc08",
+      "arch/airootfs/usr/local/lib/nekoos/graphics/frames.py": "71f5fbda5c36b211529f7c74b766e9127886e63d66a4ee3186b695d76acc15e8",
+      "arch/graphics/scene.rs": "b37e9f015cb54e3e38140e57fafd589a908d10abcea592d9b98830d57c55a176",
+      "arch/graphics/scene/sdl.rs": "449ecdb4ec141c1f49d8392e7771a17fb36ae32f88d2139f6540ffe28c80cc09",
+      "arch/graphics/scene/gpu.rs": "9ec52b3125cf1548a1773b11ae4e5ce958387f8e4dc5952fc868037f47050468",
+      "arch/graphics/scene/draw.rs": "309f9a2bcda77d6f278a6f0cd45b4af4842a7d98e63b37cced127c08b9e725bd",
+      "arch/graphics/scene/usage.rs": "ece7fe36b7654db478b6085ab039a5731d266b87e4b50596d1debb2f07612f59"
+    },
+    "probe": "da1a6e5ac5aca63f4f30a3e1c6b6750603406a425d218234324507efb7dcad65",
+    "overview_bios_usb": "df055d7c422adc70c318307d0bbad39c9a65fd5713147db0f4cd29c0ae1bfc3e"
+  }
+}
