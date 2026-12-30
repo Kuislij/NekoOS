@@ -1,0 +1,59 @@
+{
+  "can_install": false,
+  "cards": [
+    {
+      "branch": "615",
+      "family": "Ampere",
+      "model": "GA107M [GeForce RTX 3050 Mobile]",
+      "pci": "10de:25a2"
+    },
+    {
+      "branch": "intel",
+      "family": "Tiger Lake",
+      "model": "TigerLake-H GT1 [UHD Graphics]",
+      "pci": "8086:9a68"
+    }
+  ],
+  "gl": "unknown",
+  "physical_linux_tested": false,
+  "plans": [
+    {
+      "count": 13,
+      "download": 485696413,
+      "installed": 1196073587,
+      "key": "nvidia",
+      "restrictions": [],
+      "targets": [
+        "linux-firmware-intel",
+        "vulkan-intel",
+        "nvidia-open",
+        "nvidia-utils",
+        "nvidia-prime"
+      ]
+    },
+    {
+      "count": 7,
+      "download": 251802305,
+      "installed": 316047348,
+      "key": "nouveau",
+      "restrictions": [],
+      "targets": [
+        "linux-firmware-intel",
+        "vulkan-intel",
+        "linux-firmware-nvidia",
+        "vulkan-nouveau"
+      ]
+    }
+  ],
+  "probe_sha256": "c36c9495fcff1f9168173b5acdd1964a50e7165abfd226321378ff6b9dfbabbb",
+  "reads": 2,
+  "reasons": [
+    "firmware",
+    "offline"
+  ],
+  "schema": 1,
+  "scope": "pci-id-replay",
+  "snapshot": "2026/09/29",
+  "template_kernel": "7.2.7-arch1-1",
+  "source": "Win32_VideoController"
+}

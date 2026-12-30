@@ -60,6 +60,21 @@ class PCIReplay(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(RuntimeError):
                 check.summary(dict(row, **change), [pci], CATALOG)
 
+    def test_recorded_host_model_codes_do_not_claim_linux_hardware_tests(self):
+        report = json.loads((ROOT / 'docs/validation/graphics-host-pci-2026-12-30.json').read_bytes())
+        self.assertEqual((report['source'], report['scope'], report['reads']),
+                         ('Win32_VideoController', 'pci-id-replay', 2))
+        self.assertEqual([(c['pci'], c['family'], c['branch']) for c in report['cards']],
+                         [('10de:25a2', 'Ampere', '615'), ('8086:9a68', 'Tiger Lake', 'intel')])
+        for card in report['cards']:
+            self.assertEqual(set(card), {'pci', 'model', 'family', 'branch'})
+        self.assertIs(report['physical_linux_tested'], False)
+        self.assertIs(report['can_install'], False)
+        self.assertEqual(report['gl'], 'unknown')
+        self.assertEqual(report['reasons'], ['firmware', 'offline'])
+        self.assertEqual([(p['key'], p['count'], p['download'], p['installed']) for p in report['plans']],
+                         [('nvidia', 13, 485696413, 1196073587), ('nouveau', 7, 251802305, 316047348)])
+
     @unittest.skipUnless(TEMPLATE, 'Requires a complete Arch template with the graphics command')
     def test_installed_command_and_real_pacman_plans(self):
         for ids, families, plans in (
