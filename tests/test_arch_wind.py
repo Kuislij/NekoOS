@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import unittest
 from unittest.mock import patch
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / 'docs/validation'
@@ -119,3 +120,68 @@ class Stereo(unittest.TestCase):
         self.assertRaises(ValueError, report.screenshots, dict(images, thunar=images['no-vulkan']), runs)
         views['translated-x64-12']['back']['screen']['sha256'] = 'a' * 64
         self.assertRaises(ValueError, report.screenshots, images, runs)
+
+
+class WindDesktop(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = ref.decode((EVIDENCE / 'wind-guest-2026-12-30.json').read_bytes())
+
+    def test_orders_audio_focus_first_frame_and_memory(self):
+        result = report.validate(self.data)
+        self.assertEqual((result['launches'], result['frames'], result['screen_frames']), (48, 144, 144))
+        self.assertEqual((result['intervals'], result['pixels'], result['alt_tab']), (5760, 79200, 24))
+        self.assertEqual((result['stereo'], result['restored'], result['stopped_without_vulkan']), (24, 24, 2))
+        self.assertFalse(result['physical'])
+        self.assertEqual(result['renderer'], 'llvmpipe')
+        self.assertEqual(result['max_buffer_error'], 0)
+        self.assertEqual(result['max_screen_error'], 0)
+        self.assertGreater(result['intervals_over_100ms'], 0)
+        pairs = list(report.measurements(self.data))
+        self.assertEqual(len(pairs), 24)
+        self.assertEqual(sum(pair['over_100ms'] for pair in pairs), result['intervals_over_100ms'])
+        self.assertTrue(all(0 < pair['median_us'] <= pair['p95_us'] <= pair['max_us'] for pair in pairs))
+
+    def test_png_matches_all_display_bytes_for_each_scene(self):
+        captures = {row['key']: row['launches'][0]['views'] for row in self.data['boots'][0]['runs']}
+        for name, sha in self.data['png'].items():
+            png = (EVIDENCE / f'wind-{name}-2026-12-30.png').read_bytes()
+            self.assertEqual(ref.sha(png), sha)
+            raw = zlib.decompress(png[41:])
+            self.assertEqual(len(raw), 3841*800)
+            self.assertEqual(set(raw[::3841]), {0})
+            if name.startswith('translated-'):
+                key, stage = name.rsplit('-', 1)
+                view = captures[key][stage]
+                rgb = b''.join(raw[i+1:i+3841] for i in range(0, len(raw), 3841))
+                self.assertEqual(report.colors.sample(b'P6\n1280 800\n255\n'+rgb, view['area']), view['screen'])
+
+    def test_unrelated_gpu_wrong_architecture_or_incomplete_capture_is_rejected(self):
+        run = ('boots', 0, 'runs', 0, 'launches', 0)
+        entered = run+('views', 'window')
+        control = ('boots', 0, 'control')
+        for path, value in [
+            (('platform', 'physical'), True), (('platform', 'network'), 'nat'), (('platform', 'host_audio'), True),
+            (('platform', 'vcpus'), 4), (('windows',), 'a'*64), (('after', 'system-template.img'), 'a'*64),
+            (('kit', 'plan', 'packages', 'wine', 'version'), '11.17'),
+            (('kit', 'modules', 'x86/d3d9.dll'), 'a'*64), (('kit_after',), 'a'*64),
+            (('boots', 0, 'guest', 'opengl', 'mode'), 'accelerated'),
+            (('boots', 0, 'guest', 'vulkan', 'deviceType'), 'PHYSICAL_DEVICE_TYPE_DISCRETE_GPU'),
+            (('boots', 0, 'order'), 'translated-first'), (('boots', 0, 'runs', 0, 'key'), 'wine-x64-9'),
+            (control+('acknowledged',), False), (control+('launched',), True),
+            (control+('after', 'wine', 'user.reg'), 'a'*64), (control+('after', 'save'), 'a'*64),
+            (run+('launch', 'files', 'Wind9.exe'), 'a'*64), (run+('switched',), 'NekoWind'),
+            (run+('exit', 'save'), 'b'*64), (run+('exit', 'time_ms'), 1),
+            (run+('exit', 'implementation', 'loader'), ['d3d9.dll:native']),
+            (run+('exit', 'frames', 'window', 'patches'), ''), (entered+('memory_kib', 'Pss'), 0),
+            (entered+('area', 0), 0), (entered+('modules',), ['Wind9.exe']),
+            (entered+('screen', 'patches'), self.data['boots'][0]['runs'][0]['launches'][0]
+             ['views']['input']['screen']['patches'])
+        ]:
+            changed = copy.deepcopy(self.data)
+            root = changed
+            for field in path[:-1]:
+                root = root[field]
+            root[path[-1]] = value
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                report.validate(changed)
