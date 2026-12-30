@@ -1,4 +1,4 @@
-"""Build the two PE modules and their Unix peer for isolated Media Foundation trials."""
+"""Build four PE modules and the Unix media component for isolated #87 trials."""
 import hashlib
 import json
 import os

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Harbor MP4 in a read-only Arch root, collect Windows observations or replay evidence."""
+"""Run the Harbor Windows, Wine and NekoOS media trials or replay their measurements."""
 import argparse
 import json
 import os
@@ -72,25 +72,53 @@ def reference(base):
     return dict(result, report_sha256=vm.sha256_file(path))
 
 
+def verify(path, commit):
+    def select(data):
+        require(type(data) is dict, 'Invalid Harbor report')
+        if data.get('suite') == 'harbor-guest':
+            import arch_harbor_report
+            return arch_harbor_report
+        return report
+
+    return replay(path, lambda data: select(data).validate(data),
+                  lambda data: select(data).sources(data, commit), commit is not None)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--clip', action='store_true')
     mode.add_argument('--reference', type=Path, metavar='KIT')
     mode.add_argument('--build-modules', type=Path, metavar='NEW_DIR')
+    mode.add_argument('--guest', type=Path, metavar='HARBOR_KIT')
     mode.add_argument('--verify', type=Path, metavar='REPORT')
+    parser.add_argument('--tide', type=Path, metavar='TIDE_KIT')
+    parser.add_argument('--modules', type=Path, metavar='MODULES_DIR')
+    parser.add_argument('--timeout', type=int, help='maximum seconds per boot')
     parser.add_argument('--cache', type=Path, metavar='PRIVATE_DIR')
     parser.add_argument('--download', action='store_true')
     parser.add_argument('--commit')
     args = parser.parse_args()
     if args.commit is not None and not args.verify:
         parser.error('--commit requires --verify')
-    if bool(args.build_modules) != bool(args.cache) or (args.download and not args.cache):
-        parser.error('Use --build-modules with --cache and optional --download')
+    if bool(args.build_modules or args.guest) != bool(args.cache) or (args.download and not args.cache):
+        parser.error('Use --build-modules or --guest with --cache and optional --download')
+    if args.guest:
+        if not args.modules or not args.tide:
+            parser.error('--guest requires --modules and --tide')
+        if args.timeout is None:
+            args.timeout = 1200
+        if not 120 <= args.timeout <= 3600:
+            parser.error('Use a timeout of 120 to 3600 seconds')
+    elif args.modules or args.tide or args.timeout is not None:
+        parser.error('Use --modules, --tide and --timeout with --guest')
     try:
         if args.verify:
-            result = replay(args.verify, report.validate,
-                            lambda data: report.sources(data, args.commit), args.commit is not None)
+            result = verify(args.verify, args.commit)
+        elif args.guest:
+            import arch_harbor_vm
+
+            result = arch_harbor_vm.run(args)
         elif args.clip:
             result = clip()
         elif args.build_modules:
@@ -99,6 +127,9 @@ def main():
             result = build.publish(args.build_modules, args.cache, args.download)
         else:
             result = reference(args.reference)
+        if result.get('failures'):
+            print('NEKO_HARBOR_OBSERVED', json.dumps(result, sort_keys=True))
+            return 2
         print('NEKO_HARBOR_PASSED', json.dumps(result, sort_keys=True))
     except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError, RuntimeError,
             subprocess.SubprocessError) as error:
