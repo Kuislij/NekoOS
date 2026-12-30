@@ -23,6 +23,19 @@ def example():
 
 
 class RendererControls(unittest.TestCase):
+    def test_trial_boots_the_explicit_system_disk_before_the_read_only_kit(self):
+        primary = ['-drive', 'file=/test,,dir/t.qcow2,format=qcow2,if=virtio']
+        kit_path = Path('/test,dir/render.iso')
+        cmd = test.attach_kit(primary, kit_path)
+        self.assertEqual(primary[1], 'file=/test,,dir/t.qcow2,format=qcow2,if=virtio')
+        self.assertEqual(cmd, ['-drive', 'file=/test,,dir/t.qcow2,format=qcow2,if=none,id=renderbase',
+                               '-device', 'virtio-blk-pci,drive=renderbase,bootindex=1',
+                               '-drive', 'if=none,id=library,readonly=on,format=raw,file=/test,,dir/render.iso',
+                               '-device', 'virtio-blk-pci,drive=library,serial=NEKORENDER'])
+        for invalid in (primary * 2, ['-drive', 'format=raw,if=virtio'], cmd):
+            with self.assertRaises(ValueError):
+                test.attach_kit(invalid, kit_path)
+
     def test_require_the_actual_complete_frame_sequence_and_external_input(self):
         row = example()
         report.check_case(row, 64, 'opengl', True)

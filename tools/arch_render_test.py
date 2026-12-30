@@ -193,6 +193,21 @@ echo NEKO_RENDER_ADDED_64_PACKAGES'''
     ui.check(guest, isolated(token) + "printf 'neko\\n' | sudo -k -S -p '' /usr/bin/bash -c "
              + shlex.quote(setup) + '\nsudo -k')
 
+def attach_kit(cmd, medium):
+    """Keep the original boot disk at vda when a second virtio device is present."""
+    # QEMU places implicit if=virtio devices after explicit virtio-blk-pci devices.
+    # SeaBIOS would attempt to boot the non-bootable library ISO first.
+    pos = cmd.index('-drive') + 1
+    require(cmd.count('-drive') == 1 and cmd[pos].endswith(',format=qcow2,if=virtio'),
+            'Unexpected layout for the BIOS trial')
+    cmd = cmd.copy()
+    cmd[pos] = cmd[pos].removesuffix('if=virtio') + 'if=none,id=renderbase'
+    cmd += ['-device', 'virtio-blk-pci,drive=renderbase,bootindex=1',
+            '-drive', f'if=none,id=library,readonly=on,format=raw,file={str(medium).replace(",", ",,")}',
+            '-device', 'virtio-blk-pci,drive=library,serial=NEKORENDER']
+    return cmd
+
+
 def boot(case, disk, work, medium, data, timeout):
     token = uuid.uuid4().hex
     socket = work / 'render.sock'
@@ -205,8 +220,7 @@ def boot(case, disk, work, medium, data, timeout):
     cmd += ['-smbios', 'type=1,product=NekoRenderQA,serial=' + token]
     if case == 'trial':
         require(medium == work / 'render.iso' and vm.sha256_file(medium) == data['kit']['sha256'], 'Kit changed')
-        cmd += ['-drive', f'if=none,id=library,readonly=on,format=raw,file={str(medium).replace(",", ",,")}',
-                '-device', 'virtio-blk-pci,drive=library,serial=NEKORENDER']
+        cmd = attach_kit(cmd, medium)
     log = ROOT / f'build/logs/arch-render-{case}.log'
     previews = ROOT / 'out/previews'
     print('NEKO_RENDER_BOOT', case, flush=True)
