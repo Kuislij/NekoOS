@@ -69,6 +69,21 @@ def example_ovmf():
 
 
 class OvmfEvidence(unittest.TestCase):
+    def test_published_rollover_matches_both_ventoy_images_and_screens(self):
+        root = ROOT / 'docs/validation'
+        data = json.loads((root / 'ovmf-2026-12-30.json').read_bytes())
+        other = json.loads((root / 'ventoy-2026-12-30.json').read_bytes())
+        self.assertEqual(report.validate(data)['desktop'], 6)
+        for build, label in (('previous', 'testing'), ('candidate', 'replacement')):
+            actual = data['files'][build]
+            self.assertEqual({name: actual[name] for name in ('commit', 'sha256', 'size', 'stamp')},
+                             other['files'][label])
+        photos = {event['case']: event['evidence'].get('screen') for event in data['boots']}
+        for case in ('untrusted', 'revoked', 'restore', 'return'):
+            name = 'denied' if case in ('untrusted', 'revoked') else case
+            image = (root / f'ovmf-{name}-2026-12-30.png').read_bytes()
+            self.assertEqual(hashlib.sha256(image).hexdigest(), photos[case])
+
     def test_rollover_with_a_separate_rescue_certificate(self):
         verified = report.validate(example_ovmf())
         self.assertEqual((verified['boots'], verified['desktop'], verified['firmware_denials'],

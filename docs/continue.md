@@ -26,7 +26,7 @@ git status --short --branch
 git log -5 --oneline
 gh issue list --repo Kuislij/NekoOS --state open --limit 100 --json number,title,labels,milestone
 gh issue view 73 --repo Kuislij/NekoOS
-gh issue view 41 --repo Kuislij/NekoOS --comments
+gh issue view 69 --repo Kuislij/NekoOS --comments
 wsl -d Ubuntu -u neko --cd /home/neko/src/NekoOS -- git status --short --branch
 ```
 
@@ -125,9 +125,12 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 --commit "$(git rev-parse HEAD)" --check-artifact --require-graphics --require-build-info`
 на чистой сборке с `--graphics --build-info`. Для [№46](ventoy.md)
 сверьте `bash os arch iso ventoy --verify docs/validation/ventoy-2026-12-30.json`.
-Полный прогон требует трёх разных комплектов Live. Для №41 используйте
-отдельное хранилище переменных OVMF и временные ключи. Не подключайте
-физические устройства к тесту. В [№67](graphics.md) для смены адаптера используйте
+Полный прогон требует трёх разных комплектов Live. Для [№41](secure-boot.md)
+сверьте `bash os arch iso test-secure-boot --verify docs/validation/ovmf-2026-12-30.json
+--commit 4ecd15d24433100dc57e02e70335056ce11bc132`. Полный цикл использует
+два разных комплекта, отдельные переменные OVMF и временные ключи.
+Не подключайте физические устройства к тесту.
+В [№67](graphics.md) для смены адаптера используйте
 `bash os arch test-graphics`. На Windows есть отдельная проверка
 `tools\Test-NekoLiveInput.ps1 -IsoDirectory <каталог> -Graphics -Network`.
 Она не требует изменения рабочей VM. Сверьте [отчёт VirtualBox](virtualbox.md#графика-в-live-30-декабря)
