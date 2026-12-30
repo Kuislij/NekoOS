@@ -116,7 +116,42 @@ def document(step):
     return result
 
 
+def virtual_graphics(data):
+    """Only for the offline, unaccelerated VMSVGA profile in Test-NekoLiveInput."""
+    card, = data['cards']
+    require(data['live'] is True and data['complete'] is True and data['firmware'] == 'bios'
+            and data['secure_boot'] == 'na' and data['default_route'] is False
+            and data['physical_nvidia_tested'] is False and data['can_install'] is False
+            and data['mode'] == 'diagnostic' and data['options'] == []
+            and data['reasons'] == ['live', 'virtual', 'offline'], 'Unsafe Live graphics plan')
+    require((card['pci'], card['family'], card['branch'], card['driver'], card['module'])
+            == ('15ad:0405', 'vmware', 'virtual', 'vmwgfx', 'vmwgfx'), 'Expected VMSVGA and vmwgfx')
+    gl = data['gl']
+    require(gl['mode'] == 'software' and gl['pci'] is None and gl['matched'] is False
+            and gl['renderer'].startswith(('llvmpipe', 'softpipe')), 'Expected software OpenGL')
+    return dict(pci=card['pci'], driver=card['driver'], gl=gl['mode'], renderer=gl['renderer'],
+                reasons=data['reasons'], physical_nvidia_tested=False, can_install=False)
+
+
+def graphics_window():
+    active = x('getactivewindow')
+    title = x('getwindowname', active)
+    if title == 'Поиск приложений':
+        return dict(page='finder')
+    pages = {'Графика NekoOS': 'overview', 'Графика NekoOS — Драйверы': 'drivers'}
+    require(title in pages, 'Graphics does not have focus')
+    w, h = display()
+    left, top, width, height = rectangle(active)
+    require(left >= 0 and top >= 0 and width >= 480 and height >= 300
+            and left + width <= w and top + height <= h, 'Clipped graphics window')
+    return dict(page=pages[title], screen=[w, h], window=[left, top, width, height])
+
+
 def observe(action):
+    if action == 'gpu':
+        return virtual_graphics(json.loads(command('/usr/local/bin/neko-graphics', '--json')))
+    if action == 'gpu-window':
+        return graphics_window()
     if action == 'ready':
         require('thunar' in windows() and command('pgrep', '-u', '1000', '-x', 'xfce4-panel'), 'No desktop')
         return snapshot()

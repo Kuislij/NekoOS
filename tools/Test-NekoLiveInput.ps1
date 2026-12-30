@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory)][string]$IsoDirectory,
     [ValidateRange(60,1800)][int]$BootTimeout = 360,
     [switch]$Network,
+    [switch]$Graphics,
     [switch]$SerialDiagnostics
 )
 $ErrorActionPreference = 'Stop'
@@ -178,6 +179,38 @@ function Test-InputTrace {
     if ($final.sha256 -ne $saved.sha256) { throw 'Saved input changed during resizing' }
 }
 
+function Test-InputGraphics {
+    $report.phase = 'graphics'
+    $gpu = Read-InputGuest gpu
+    Write-Host "NEKO_VBOX_GRAPHICS $($gpu.pci) $($gpu.driver) $($gpu.renderer)"
+    Send-InputKeys '38 3c bc b8'
+    [void](Wait-InputGuest gpu-window {param($p) $p.page -eq 'finder'})
+    Invoke-InputManager controlvm $id keyboardputstring 'neko-graphics ' | Out-Null
+    Start-Sleep -Milliseconds 640
+    if ((Read-InputGuest gpu-window).page -ne 'finder') { throw 'Application finder lost focus' }
+    Send-InputKeys '1c 9c'
+    $large = Wait-InputGuest gpu-window {param($p) $p.page -eq 'overview' -and ($p.screen -join 'x') -eq '1280x800'} 32
+    Save-InputScreen graphics
+    [void](Set-InputDisplay 800 600)
+    $small = Wait-InputGuest gpu-window {param($p) $p.page -eq 'overview' -and ($p.screen -join 'x') -eq '800x600'}
+    Save-InputScreen graphics-small
+    Send-InputKeys '1d 03 83 9d'
+    $drivers = Wait-InputGuest gpu-window {param($p) $p.page -eq 'drivers'}
+    Save-InputScreen graphics-drivers
+    Send-InputKeys '01 81'
+    [void](Wait-InputGuest view {param($p) $p.active -eq 'mousepad'})
+    [void](Set-InputDisplay 1280 800)
+    $note = Read-InputGuest saved
+    if ($note.sha256 -ne $report.points.saved.sha256) { throw 'Document changed during graphics checks' }
+    if (($gpu | ConvertTo-Json -Compress) -cne ((Read-InputGuest gpu) | ConvertTo-Json -Compress)) {
+        throw 'Virtual display changed during graphics checks'
+    }
+    $report.graphics = [ordered]@{
+        adapter = $gpu; overview = $large; small = $small; drivers = $drivers; note = $note.sha256
+        screenshot = (Get-FileHash -LiteralPath (Join-Path $work 'graphics-small.png')).Hash.ToLowerInvariant()
+    }
+}
+
 function Get-InputMachine {
     $config = @(Invoke-InputManager showvminfo $id --machinereadable)
     $expected = (Join-Path $work "$name\$name.vbox").Replace('\', '\\')
@@ -280,6 +313,7 @@ try {
     try {
         if (!$session.Console.Mouse.AbsoluteSupported) { throw 'VirtualBox did not expose an absolute tablet' }
         Test-InputTrace
+        if ($Graphics) { Test-InputGraphics }
     } finally { $session.UnlockMachine() }
     if ($Network) {
         $report.phase = 'network'

@@ -11,6 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_input as probe
+import arch_input_guest as guest
 
 REPORTS = ROOT / 'docs/validation'
 
@@ -37,6 +38,31 @@ class InputEvidence(unittest.TestCase):
             probe.verify_points(points)
             self.assertEqual(points['reopened']['sha256'], self.live['points']['saved']['sha256'])
         self.assertNotIn('reopened', self.live['points'])
+
+    def test_virtualbox_software_display_cannot_claim_physical_gpu_or_allow_changes(self):
+        state = dict(complete=True, live=True, firmware='bios', secure_boot='na', default_route=False,
+                     mode='diagnostic', physical_nvidia_tested=False, can_install=False, options=[],
+                     reasons=['live', 'virtual', 'offline'],
+                     cards=[dict(pci='15ad:0405', family='vmware', branch='virtual',
+                                 driver='vmwgfx', module='vmwgfx')],
+                     gl=dict(mode='software', matched=False, pci=None, renderer='llvmpipe'))
+        self.assertEqual(guest.virtual_graphics(state)['driver'], 'vmwgfx')
+        for change in (dict(can_install=0), dict(physical_nvidia_tested=True), dict(default_route=True),
+                       dict(live=False), dict(options=['nvidia']), dict(cards=[dict(state['cards'][0], driver='-')]),
+                       dict(gl=dict(state['gl'], mode='accelerated')), dict(gl=dict(state['gl'], pci='10de:25a2'))):
+            with self.assertRaises(RuntimeError):
+                guest.virtual_graphics(dict(state, **change))
+
+    def test_active_graphics_page_must_fit_the_small_screen(self):
+        for rect, fits in (([23, 58, 690, 512], True), ([23, 58, 690, 545], False), ([-5, 58, 690, 512], False)):
+            with mock.patch.object(guest, 'x', side_effect=['42', 'Графика NekoOS — Драйверы']), \
+                    mock.patch.object(guest, 'display', return_value=[800, 600]), \
+                    mock.patch.object(guest, 'rectangle', return_value=rect):
+                if fits:
+                    self.assertEqual(guest.graphics_window()['page'], 'drivers')
+                else:
+                    with self.assertRaises(RuntimeError):
+                        guest.graphics_window()
 
     def test_virtualbox_live_input_with_the_audio_profile_and_optional_serial_log(self):
         baseline = None
