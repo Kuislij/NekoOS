@@ -21,7 +21,8 @@ Win32 и NT. [Решение и критерии успеха](adr/0029-windows-
 [процессы и реестр](https://github.com/Kuislij/NekoOS/issues/91),
 [сторонние программы](https://github.com/Kuislij/NekoOS/issues/92)
 и [игры из архива и установщика](https://github.com/Kuislij/NekoOS/issues/93)
-на системе без Wine и Proton.
+на системе без Wine и Proton. Для №92 и №93 использовать
+[план сравнения и внедрения открытых компонентов](windows-native-plan.md).
 
 Сейчас [запуск из Thunar](windows-desktop.md) проверен на тестовых дисках
 с подготовленными программами. Ниже — план для незнакомых приложений.
