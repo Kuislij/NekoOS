@@ -430,8 +430,8 @@ class VideoPage(ScenePage):
         row = add(card, box(False, 10))
         add(row, label('Маяк', 'medium', width=0), True)
         choice = add(row, Gtk.ComboBoxText())
-        for key in ('h264', 'high10'):
-            choice.append(key, video.TITLES[key])
+        for key, title in video.TITLES.items():
+            choice.append(key, title)
         choice.set_active_id(self.profile)
         choice.set_tooltip_text('Выбрать профиль видео')
         choice.connect('changed', self.changed)
@@ -444,7 +444,9 @@ class VideoPage(ScenePage):
                 stats = add(card, label(video_stats(player), 'small', 'dim', width=70))
                 stats.set_tooltip_text('В 95% замеров расхождение звука и видео в mpv не превышало этого значения.')
                 note = add(self.page, box(space=5, pad=12, kind='note'))
-                if player['decoders'][-1] == 'no':
+                if self.report['requested'] == 'no':
+                    text = 'Аппаратный декодер отключён для этой проверки. Нажмите «Запустить mpv», чтобы сравнить с автоматическим выбором.'
+                elif player['decoders'][-1] == 'no':
                     text = ('mpv прочитал ролик на процессоре. Сравните с обычным H.264 High.'
                             if self.profile == 'high10' else
                             'mpv прочитал ролик на процессоре. Если видео тормозит, проверьте драйверы и сравните с другой программой.')
@@ -457,14 +459,16 @@ class VideoPage(ScenePage):
                 note = add(self.page, box(pad=12, kind='warning'))
                 add(note, label(video.STATUS[self.report['reason']], width=66))
         else:
-            add(card, label('Сравните, как mpv читает один и тот же ролик с глубиной цвета 8 и 10 бит.', width=65))
+            add(card, label('Выберите формат ролика. Сравните автоматический выбор декодера в mpv с воспроизведением на процессоре.', width=66))
             note = add(self.page, box(pad=12, space=5, kind='note'))
             add(note, label('При вспышке маяка звучит короткий сигнал', 'medium', width=56))
             add(note, label('Звук чередуется слева и справа. Пробел ставит на паузу, F открывает полный экран, Q останавливает проверку.', width=68))
-            add(self.page, label('Ролик создаётся локально и удаляется после проверки.', 'dim', 'small', width=70))
+            add(self.page, label('Ролик удаляется после проверки. Подготовка AV1 может занять до двух минут.', 'dim', 'small', width=70))
         buttons = add(self.page, box(False, 8))
         self.start_button = add(buttons, button('З_апустить mpv', self.start, True))
         self.start_button.set_tooltip_text('Создать и воспроизвести ролик (Ctrl+Enter)')
+        self.cpu_button = add(buttons, button('На _процессоре', lambda: self.start(software=True)))
+        self.cpu_button.set_tooltip_text('Отключить аппаратное декодирование на один запуск (Ctrl+Shift+Enter)')
         if self.report:
             add(buttons, button('_Копировать отчёт', self.copy))
         self.page.show_all()
@@ -490,7 +494,7 @@ class VideoPage(ScenePage):
             self.owner.status.set_text('Идёт воспроизведение…')
         return False
 
-    def start(self):
+    def start(self, *, software=False):
         owner = self.owner
         if owner.busy:
             return
@@ -499,11 +503,13 @@ class VideoPage(ScenePage):
         owner.refresh.set_sensitive(False)
         self.choice.set_sensitive(False)
         self.start_button.set_sensitive(False)
-        owner.status.set_text('Готовим ролик…')
+        self.cpu_button.set_sensitive(False)
+        owner.status.set_text('Готовим ролик   ·   ' + video.TITLES[self.profile])
         owner.title()
 
         def run():
-            result = video.measure(self.profile, self.cancel, lambda: GLib.idle_add(self.playing))
+            result = video.measure(self.profile, self.cancel, lambda: GLib.idle_add(self.playing),
+                                   method='no' if software else 'auto')
             GLib.idle_add(self.finish, result)
 
         threading.Thread(target=run, daemon=False).start()
@@ -553,7 +559,10 @@ class Settings:
         elif ctrl and self.stack and self.stack.get_visible_child_name() in ('scene', 'video'):
             check = self.scene if self.stack.get_visible_child_name() == 'scene' else self.video
             if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
-                check.start()
+                if check is self.video and event.state & Gdk.ModifierType.SHIFT_MASK:
+                    check.start(software=True)
+                else:
+                    check.start()
             elif (event.state & Gdk.ModifierType.SHIFT_MASK and check.report and not self.busy
                   and event.keyval in (Gdk.KEY_c, Gdk.KEY_C, Gdk.KEY_Cyrillic_es, Gdk.KEY_Cyrillic_ES)):
                 check.copy()
@@ -739,7 +748,7 @@ def main():
     options.add_argument('--json', action='store_true', help='Вывести сведения в JSON')
     options.add_argument('--render', action='store_true', help='Проверить OpenGL и Vulkan, вывести отчёт в JSON')
     parser.add_argument('--interactive', action='store_true', help='Ждать ввода пользователя при --render')
-    options.add_argument('--video', choices=('h264', 'high10'), help='Показать ролик в mpv и вывести JSON')
+    options.add_argument('--video', choices=tuple(video.TITLES), help='Показать ролик в mpv и вывести JSON')
     options.add_argument('--welcome', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.interactive and not args.render:

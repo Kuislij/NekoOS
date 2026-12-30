@@ -28,7 +28,9 @@ ENCODERS = {
     'h264': X264, 'high10': X264,
     'hevc': ['-c:v', 'libx265', '-preset', 'ultrafast', '-crf', '17', '-x265-params',
              'pools=2:frame-threads=1:log-level=error', '-tag:v', 'hvc1'],
-    'av1': ['-c:v', 'libsvtav1', '-preset', '11', '-crf', '22', '-svtav1-params', 'lp=2'],
+    # Faster SVT-AV1 presets can reuse a previous block where the low
+    # frame-number bits change. Verify all 240 codes after compression.
+    'av1': ['-c:v', 'libsvtav1', '-preset', '8', '-crf', '16', '-svtav1-params', 'lp=2'],
 }
 PROPERTIES = ('hwdec-current', 'current-vo', 'current-ao', 'video-format', 'audio-codec-name',
               'frame-drop-count', 'decoder-frame-drop-count', 'avsync', 'time-pos', 'audio-pts',
@@ -91,16 +93,24 @@ def raw(directory, cancel):
         check(path.stat().st_size == length and digest(path) == expected, 'source')
 
 
-def encode(directory, profile, cancel):
+def encode(directory, profile, cancel, *, nvenc=False):
     output = directory / (profile + '.mp4')
     check(profile in VIDEO and not os.path.lexists(output), 'encode')
     scale = 'scale=1280:720:flags=neighbor:out_color_matrix=bt709,setsar=1,format=' + VIDEO[profile][2]
+    encoder = ENCODERS[profile]
+    if nvenc:
+        # Only the explicit hardware trial opts in. Keep software and
+        # hardware inputs, colour conversion and audio timing identical.
+        check(profile in ('h264', 'hevc'), 'encode')
+        encoder = ['-c:v', profile + '_nvenc', '-pix_fmt', 'p010le' if profile == 'hevc' else 'yuv420p',
+                   '-preset', 'p4', '-rc', 'constqp', '-qp', '16', '-bf', '0',
+                   '-profile:v', 'main10' if profile == 'hevc' else 'high']
     args = ['/usr/bin/ffmpeg', '-hide_banner', '-nostdin', '-loglevel', 'error', '-xerror', '-nostats',
             '-filter_threads', '1', '-n', '-f', 'rawvideo', '-video_size', '320x180', '-pixel_format', 'rgb24',
             '-framerate', '30', '-i', directory / 'clip.rgb', '-f', 's16le', '-ar', '48000', '-ac', '2',
             '-i', directory / 'clip.pcm', '-map', '0:v:0', '-map', '1:a:0', '-map_metadata', '-1',
             '-c:a', 'aac', '-b:a', '128k', '-color_primaries', 'bt709', '-colorspace', 'bt709', '-color_trc', 'bt709',
-            '-g', '30', '-threads:v', '2', '-movflags', '+faststart', '-vf', scale, *ENCODERS[profile], output]
+            '-g', '30', '-threads:v', '2', '-movflags', '+faststart', '-vf', scale, *encoder, output]
     run(args, 150, cancel, 'encode')
     check(1000 < output.stat().st_size < 16 * 1024**2, 'encode')
     return output
@@ -226,12 +236,13 @@ def play(path, cancel, *, method='auto', outputs=(), timeout=120):
     return observer.result()
 
 
-def measure(profile='h264', cancel=None, progress=None):
+def measure(profile='h264', cancel=None, progress=None, *, method='auto'):
     if cancel is None:
         cancel = threading.Event()
-    check(profile in ('h264', 'high10'), 'encode')
-    data = dict(schema=1, profile=profile, size=[1280, 720], seconds=8, frames=240, audio_hz=48000,
-                encoder='libx264', hardware_encoding_tested=False, physical_verified=False)
+    check(profile in VIDEO and method in ('auto', 'no'), 'encode')
+    data = dict(schema=2, profile=profile, size=[1280, 720], seconds=8, frames=240, audio_hz=48000,
+                encoder=ENCODERS[profile][1], requested=method,
+                hardware_encoding_tested=False, physical_verified=False)
     try:
         # Keep the source, sound and temporary output in a private directory.
         with tempfile.TemporaryDirectory(prefix='neko-video-', dir='/tmp') as temp:
@@ -241,7 +252,7 @@ def measure(profile='h264', cancel=None, progress=None):
             data['sha256'] = digest(clip)
             if progress:
                 progress()
-            data['player'] = play(clip, cancel)
+            data['player'] = play(clip, cancel, method=method)
             data['status'] = 'played'
     except Failure as err:
         data.update(status='stopped' if str(err) in ('cancelled', 'stopped') else 'failed', reason=str(err))

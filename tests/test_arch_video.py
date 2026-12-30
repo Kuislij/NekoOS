@@ -99,6 +99,23 @@ class Player(unittest.TestCase):
             self.assertIs(result['hardware_encoding_tested'], False)
             play.assert_not_called()
 
+    def test_each_local_format_and_an_explicit_cpu_run_use_the_observed_decoder(self):
+        encoders = {'h264': 'libx264', 'high10': 'libx264', 'hevc': 'libx265', 'av1': 'libsvtav1'}
+        self.assertEqual(set(video.TITLES), set(encoders))
+        observed = {'decoders': ['no']}
+        with patch.object(video, 'raw'), patch.object(video, 'encode'), \
+                patch.object(video, 'digest', return_value='a' * 64), \
+                patch.object(video, 'play', return_value=observed) as play:
+            for profile, codec in encoders.items():
+                for method in ('auto', 'no'):
+                    data = video.measure(profile, method=method)
+                    self.assertEqual(data['encoder'], codec)
+                    self.assertEqual(data['requested'], method)
+                    self.assertEqual(play.call_args.kwargs, {'method': method})
+                    self.assertEqual(data['player'], observed)
+            with self.assertRaises(video.Failure):
+                video.measure(method='unsupported')
+
     def test_no_external_file_or_output_override_through_the_command(self):
         with patch.object(video.sp, 'Popen') as launch:
             with self.assertRaises(video.Failure):
