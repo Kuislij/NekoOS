@@ -1,5 +1,6 @@
 """NekoOS graphics settings. The only actions are reading again and closing."""
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 import sys
@@ -338,10 +339,18 @@ class Settings:
         self.content.show_all()
         if self.stack:
             self.stack.set_visible_child_name(self.page)
+            self.stack.connect('notify::visible-child-name', self.title)
         self.busy = False
         self.refresh.set_sensitive(True)
-        self.window.set_title('Графика NekoOS' if data else 'Графика недоступна')
+        self.title()
         return False
+
+    def title(self, *_):
+        if self.stack:
+            page = self.stack.get_visible_child_name()
+            self.window.set_title('Графика NekoOS' + (' — Драйверы' if page == 'plans' else ''))
+        else:
+            self.window.set_title('Графика недоступна')
 
 
 def welcome():
@@ -362,11 +371,11 @@ def welcome():
     page = box(space=6, pad=15, kind='card')
     window.add(page)
     add(page, label('ГРАФИКА   /   NEKOOS', 'kicker', width=0))
-    for card in list(dict.fromkeys((model(c), driver(c)) for c in state['cards']))[:2]:
-        count = sum((model(c), driver(c)) == card for c in state['cards'])
-        title = card[0] + (f' × {count}' if count > 1 else '')
+    cards = Counter((model(c), driver(c)) for c in state['cards'])
+    for (name, bound), count in list(cards.items())[:2]:
+        title = name + (f' × {count}' if count > 1 else '')
         add(page, label(title, 'medium', width=34))
-        add(page, label(card[1], 'small', 'dim', width=40))
+        add(page, label(bound, 'small', 'dim', width=40))
     add(page, label(MODES[state['gl']['mode']], width=38))
     actions = box(False, space=7)
     page.inset.pack_end(actions, False, False, 0)
