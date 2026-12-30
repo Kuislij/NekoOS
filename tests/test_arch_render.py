@@ -1,5 +1,7 @@
 """Negative controls for the same rendering scene across a removable QA package layer."""
 from copy import deepcopy
+from hashlib import sha256
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -23,6 +25,35 @@ def example():
 
 
 class RendererControls(unittest.TestCase):
+    def test_replay_the_four_boot_rendering_record_and_its_screens(self):
+        folder = ROOT / 'docs/validation'
+        data = json.loads((folder / 'render-2026-12-30.json').read_bytes())
+        self.assertEqual(report.validate(data), dict(result='passed', boots=4, software_scenes=10,
+                         timed_frames=1200, presented_pixels=36, packages=64, restored=True,
+                         physical=False, gpu_verified=False))
+        screens = data['boots'][1]['screens']
+        for name in ('opengl64', 'vulkan32', 'results'):
+            png = (folder / f'render-{name}-2026-12-30.png').read_bytes()
+            self.assertEqual(screens[name], sha256(png).hexdigest())
+            self.assertEqual([int.from_bytes(png[i:i + 4], 'big') for i in (16, 20)], [1280, 800])
+        for change in (lambda d: d['boots'].pop(), lambda d: d['boots'].reverse(),
+                       lambda d: d['boots'][3].update(boot_id=d['boots'][0]['boot_id']),
+                       lambda d: d['boots'][1]['scanout'].update(vulkan32=0),
+                       lambda d: d['boots'][1]['screens'].update(vulkan32=screens['opengl64']),
+                       lambda d: d['boots'][2].update(firmware='bios'),
+                       lambda d: d['boots'][2].update(before=d['boots'][0]['before']),
+                       lambda d: d['boots'][3].update(marker='0'*64),
+                       lambda d: d['boots'][3].update(after=d['boots'][2]['after']),
+                       lambda d: d['boots'][2]['measurement']['system']['packages'].pop('lib32-sdl3'),
+                       lambda d: d['boots'][1]['measurement']['cases'][1].update(mode='observed'),
+                       lambda d: d['kit']['plan']['packages']['lib32-sdl3'].update(version='other'),
+                       lambda d: d.update(kit_after='f'*64), lambda d: d.update(preserved='f'*64),
+                       lambda d: d['platform'].update(physical=True)):
+            wrong = deepcopy(data)
+            change(wrong)
+            with self.assertRaises(ValueError):
+                report.validate(wrong)
+
     def test_trial_boots_the_explicit_system_disk_before_the_read_only_kit(self):
         primary = ['-drive', 'file=/test,,dir/t.qcow2,format=qcow2,if=virtio']
         kit_path = Path('/test,dir/render.iso')
