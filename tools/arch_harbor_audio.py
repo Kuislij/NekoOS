@@ -9,6 +9,18 @@ from arch_video_desktop_guest import check, command, wait_for
 BASE = Path('/home/neko/harbor-qa')
 CARD = 'alsa_card.pci-0000_00_1a.0'
 PRIMARY = 'alsa_output.pci-0000_00_1b.0.analog-stereo'
+# Only these messages may leave the offline recorder. pactl dumps and arbitrary
+# subprocess stderr never become part of the host report.
+MONITOR_FAILURES = (
+    'No stream before move', 'No stream after move', 'Multiple streams before move',
+    'Multiple streams after move', 'Corked stream before move', 'Corked stream after move',
+    'Audio stream was replaced', 'Wrong initial output', 'No audio route change',
+    'Invalid PipeWire identity', 'Wrong output pair', 'Failed command pw-metadata',
+    'Failed command pactl', 'Failed command xdotool', 'Missing virtual output monitor',
+    'Need exactly two virtual audio outputs and no input', 'Timeout recording Harbor',
+    'Missing audio or video samples', 'Listener thread failed', 'Virtual output stopped',
+    'Recorder failed', 'Recorder did not start', 'Recorder did not finish',
+)
 CONFIG = """</usr/share/alsa/alsa.conf>
 pcm.!default {
     type plug

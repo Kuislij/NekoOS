@@ -1,6 +1,7 @@
 import base64
 import contextlib
 import io
+import json
 import os
 from pathlib import Path
 import sys
@@ -13,10 +14,119 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_harbor as entry
 import arch_harbor_audio as cable
+import arch_harbor_guest as recorder
 import arch_harbor_kit as kit
 import arch_harbor_plan as plan
 import arch_harbor_signals as signals
 import arch_harbor_vm as guest
+
+
+class RecorderStatus(unittest.TestCase):
+    def setUp(self):
+        area = tempfile.TemporaryDirectory()
+        self.addCleanup(area.cleanup)
+        change = patch.object(recorder, 'BASE', Path(area.name))
+        change.start()
+        self.addCleanup(change.stop)
+        self.key, self.step = 'x86-Beacon', 'switch'
+        _, self.logs = recorder.folders(self.key, self.step)
+        self.logs.mkdir(parents=True)
+
+    def test_warning_is_not_terminal_and_success_waits_for_atomic_result(self):
+        (self.logs / 'listen.log').write_text('playback warning\n')
+
+        def delayed(ready, label, timeout):
+            self.assertFalse(ready())
+            self.assertTrue((self.logs / 'stop').exists())
+            recorder.write(self.logs / 'signals.json', {'complete': True})
+            self.assertTrue(ready())
+        with patch.object(recorder, 'wait_for', side_effect=delayed):
+            self.assertEqual(recorder.monitor(self.key, self.step, False), {'complete': True})
+
+    def test_real_worker_failure_keeps_the_cause_and_never_opens_missing_result(self):
+        with (self.logs / 'listen.log').open('w') as stream, contextlib.redirect_stderr(stream), \
+                patch.object(recorder, 'listen_output', side_effect=ValueError('Corked stream after move')), \
+                self.assertRaises(SystemExit):
+            recorder.record_output(self.key, self.step)
+        self.assertIn('Corked stream after move', (self.logs / 'listen.log').read_text())
+        self.assertFalse((self.logs / 'signals.json').exists())
+        result = recorder.monitor(self.key, self.step, False)
+        self.assertEqual(result, {'monitor_failure': 'Corked stream after move'})
+        with patch.object(guest.ui, 'line', return_value=''), patch.object(guest, 'unpack', return_value=result), \
+                self.assertRaisesRegex(RuntimeError, r'x86-Beacon/switch .*Corked stream after move'):
+            guest.observe(None, 'stop', self.key, self.step)
+
+    def test_readiness_failure_wins_and_untrusted_log_text_stays_in_guest(self):
+        (self.logs / 'listen.log').write_text('x' * 10000 + '\nValueError: /private/file\n')
+        (self.logs / 'ready').touch()
+        (self.logs / 'listen.failed').touch()
+        with patch.object(recorder, 'spawn'):
+            self.assertEqual(recorder.monitor(self.key, self.step, True), {'monitor_failure': 'Recorder failed'})
+        with patch.object(guest.ui, 'line', return_value=''), \
+                patch.object(guest, 'unpack', return_value={'monitor_failure': '/private/file'}), \
+                self.assertRaisesRegex((ValueError, RuntimeError), 'Unexpected recorder diagnostic'):
+            guest.observe(None, 'record', self.key, self.step)
+
+    def test_dead_worker_does_not_invent_samples_or_consume_the_deadline_twice(self):
+        with patch.object(recorder, 'wait_for', side_effect=RuntimeError('No recorder')) as waited:
+            self.assertEqual(recorder.monitor(self.key, self.step, False),
+                             {'monitor_failure': 'Recorder did not finish'})
+            self.assertEqual(waited.call_count, 1)
+
+
+class StreamRoute(unittest.TestCase):
+    def setUp(self):
+        self.sinks = [dict(name=name, index=i, properties={'object.id': str(i + 10),
+                                                          'object.serial': str(i + 200)})
+                      for name, i in ((recorder.PRIMARY, 58), (recorder.SECONDARY, 57))]
+        self.src = dict(index=134, sink=58, corked=False, properties={'object.id': '80', 'object.serial': '146'})
+        self.dest = dict(self.src, sink=57)
+
+    def simulate(self, *samples):
+        remaining = iter(samples)
+
+        def fake(*args):
+            if args == ('pactl', '-f', 'json', 'list', 'sinks'):
+                return json.dumps(self.sinks)
+            if args == ('pactl', '-f', 'json', 'list', 'sink-inputs'):
+                return json.dumps(next(remaining))
+            self.assertEqual(args, ('pw-metadata', '-n', 'default', '80', 'target.object', '257', 'Spa:Id'))
+            return ''
+        with patch.object(recorder, 'command', side_effect=fake) as command:
+            data = recorder.move_output()
+            self.assertEqual(sum(call.args[0] == 'pw-metadata' for call in command.call_args_list), 1)
+            return data
+
+    def test_move_the_exact_node_to_the_sink_serial_then_wait_for_actual_routing(self):
+        result = self.simulate([self.src], [self.src], [self.dest])
+        self.assertEqual(result, dict(before=recorder.PRIMARY, after=recorder.SECONDARY, stream=134))
+
+    def test_no_acknowledgement_without_the_original_live_stream(self):
+        for sample, failure in (([], 'No stream'), ([self.src, self.dest], 'Multiple streams'),
+                                ([dict(self.dest, corked=True)], 'Corked stream'),
+                                ([dict(self.dest, index=2)], 'replaced'),
+                                ([dict(self.dest, properties={'object.id': '80', 'object.serial': '155'})],
+                                 'replaced')):
+            with self.subTest(sample=sample), self.assertRaisesRegex(ValueError, failure):
+                self.simulate([self.src], sample)
+
+    def test_never_guess_a_pipewire_identity_or_move_an_unrelated_device(self):
+        for value in (None, '0', '-1', '14x', '4294967295', 57, True):
+            self.sinks[1]['properties']['object.serial'] = value
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'Invalid PipeWire identity'):
+                self.simulate([self.src])
+        self.sinks[1]['name'] = 'another-device'
+        with self.assertRaisesRegex(ValueError, 'Wrong output pair'):
+            self.simulate([self.src])
+
+    def test_same_sink_until_timeout_is_still_a_failure(self):
+        def timeout(check, label, seconds):
+            self.assertEqual(seconds, 1.5)
+            self.assertFalse(check())
+            raise RuntimeError('No ' + label)
+        with patch.object(recorder, 'wait_for', side_effect=timeout), self.assertRaisesRegex(
+                RuntimeError, 'No audio route change'):
+            self.simulate([self.src], [self.src])
 
 
 class HarborGuest(unittest.TestCase):

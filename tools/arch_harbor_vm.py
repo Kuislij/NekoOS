@@ -14,6 +14,7 @@ import uuid
 import zlib
 
 import arch_graphics_test as ui
+import arch_harbor_audio as cable
 import arch_harbor_kit as kit
 import arch_harbor_plan as plan
 from arch_report import object_fields, require
@@ -116,7 +117,13 @@ def observe(guest, action, key='', step='', state=''):
     script = f'''desktop_environment
 export LC_ALL=C.UTF-8
 observed=$(python3 -IB {MEDIA}/arch_harbor_guest.py {shlex.join(args)})'''
-    return unpack(ui.line(guest, 'NEKO_HARBOR', script))
+    result = unpack(ui.line(guest, 'NEKO_HARBOR', script))
+    if action in ('record', 'stop') and isinstance(result, dict) and 'monitor_failure' in result:
+        message = result['monitor_failure']
+        require(set(result) == {'monitor_failure'} and message in cable.MONITOR_FAILURES,
+                'Unexpected recorder diagnostic')
+        raise RuntimeError(f'Harbor recorder {key}/{step} ({action}) — {message}')
+    return result
 
 
 def probe(guest, key, phase):

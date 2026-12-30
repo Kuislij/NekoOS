@@ -9,6 +9,7 @@ import subprocess as sp
 import sys
 import threading
 import time
+import traceback
 import zlib
 
 if __name__ == '__main__':
@@ -86,21 +87,40 @@ def tracks(movie):
 
 
 def move_output():
-    devices = {s['name']: s['index'] for s in json.loads(command('pactl', '-f', 'json', 'list', 'sinks'))}
+    sinks = json.loads(command('pactl', '-f', 'json', 'list', 'sinks'))
+    devices = {s['name']: s for s in sinks}
+    check(len(sinks) == 2 and set(devices) == {PRIMARY, SECONDARY}
+          and devices[PRIMARY]['index'] != devices[SECONDARY]['index'], 'Wrong output pair')
 
-    def current():
+    def identity(item, key):
+        # A Pulse index, a PipeWire node ID and a serial are different namespaces.
+        value = item.get('properties', {}).get(key)
+        check(isinstance(value, str) and re.fullmatch('[1-9][0-9]{0,9}', value)
+              and int(value) < 0xffffffff, 'Invalid PipeWire identity')
+        return value
+
+    def current(when):
         items = json.loads(command('pactl', '-f', 'json', 'list', 'sink-inputs'))
-        check(len(items) == 1 and not items[0]['corked'], 'Expected a single active stream')
+        check(items, 'No stream ' + when)
+        check(len(items) == 1, 'Multiple streams ' + when)
+        check(not items[0]['corked'], 'Corked stream ' + when)
         return items[0]
 
-    src = current()
-    check(src['sink'] == devices[PRIMARY], 'Wrong initial output')
-    command('pactl', 'move-sink-input', str(src['index']), SECONDARY)
+    src = current('before move')
+    check(src['sink'] == devices[PRIMARY]['index'], 'Wrong initial output')
+    node = identity(src, 'object.id')
+    serial = identity(src, 'object.serial')
+    target = identity(devices[SECONDARY], 'object.serial')
+    # WirePlumber consumes target.object on this stream only. Unlike a
+    # Pulse move acknowledgement, pw-metadata syncs before disconnecting.
+    # Independently confirm routing and later check both monitor signals.
+    command('pw-metadata', '-n', 'default', node, 'target.object', target, 'Spa:Id')
 
     def moved():
-        dest = current()
-        check(src['index'] == dest['index'], 'Audio stream was replaced')
-        return dest['sink'] == devices[SECONDARY]
+        dest = current('after move')
+        check(src['index'] == dest['index'] and identity(dest, 'object.id') == node
+              and identity(dest, 'object.serial') == serial, 'Audio stream was replaced')
+        return dest['sink'] == devices[SECONDARY]['index']
 
     wait_for(moved, 'audio route change', 1.5)
     return dict(before=PRIMARY, after=SECONDARY, stream=src['index'])
@@ -289,12 +309,21 @@ def listen_output(key, step):
     change = None
     tones = []
     cursor = 0
+    broken = threading.Event()
+
+    def levels(pipe, target):
+        try:
+            listen(pipe, start, target)
+        except Exception:
+            broken.set()
+            traceback.print_exc()
+
     try:
         for index, name in enumerate((PRIMARY, SECONDARY)):
             proc = sp.Popen(['parec', '--device='+name+'.monitor', '--raw', '--rate=48000', '--channels=2',
                              '--format=s16le', '--latency-msec=20', '--process-time-msec=10'],
                             stdin=sp.DEVNULL, stdout=sp.PIPE)
-            thread = threading.Thread(target=listen, args=(proc.stdout, start, rows[index]), daemon=True)
+            thread = threading.Thread(target=levels, args=(proc.stdout, rows[index]), daemon=True)
             thread.start()
             listeners.append((proc, thread))
         stop = logs / 'stop'
@@ -318,6 +347,7 @@ def listen_output(key, step):
                     change = dict(at=elapsed(start), **move_output(), completed=elapsed(start))
             time.sleep(.009)
         check(stop.is_file(), 'Timeout recording Harbor')
+        check(all(p.poll() is None for p, _ in listeners), 'Virtual output stopped')
     finally:
         lamp.close()
         for proc, thread in listeners:
@@ -325,21 +355,57 @@ def listen_output(key, step):
             proc.wait(timeout=5)
             thread.join(timeout=3)
             proc.stdout.close()
+    check(not broken.is_set() and not any(t.is_alive() for _, t in listeners), 'Listener thread failed')
     check(all(rows) and lights, 'Missing audio or video samples')
     # Keep timestamped levels for independent replay. No sample waveform or microphone data.
     write(logs / 'signals.json', dict(area=area, beacon=point, change=change, audio=rows, lights=lights))
+
+
+def record_output(key, step):
+    _, logs = folders(key, step)
+    try:
+        listen_output(key, step)
+    except Exception:
+        # spawn() redirects stderr to listen.log. Publish failure only when
+        # the traceback has reached the file. A warning alone is not terminal.
+        traceback.print_exc()
+        sys.stderr.flush()
+        (logs / 'listen.failed').touch(exist_ok=False)
+        raise SystemExit(1) from None
+
+
+def failure(logs, fallback):
+    # Keep raw stderr inside the disposable VM. Extract a terminal reason
+    # from the tail only, even when a playback tool is very noisy.
+    path = logs / 'listen.log'
+    try:
+        with path.open('rb') as raw:
+            raw.seek(max(0, os.fstat(raw.fileno()).st_size - 8192))
+            lines = raw.read(8192).decode('utf-8', 'replace').splitlines()
+    except OSError:
+        lines = []
+    for line in reversed(lines):
+        kind, _, message = line.partition(': ')
+        if kind in ('ValueError', 'RuntimeError') and message in cable.MONITOR_FAILURES:
+            return {'monitor_failure': message}
+    return {'monitor_failure': fallback}
 
 
 def monitor(key, step, start):
     _, logs = folders(key, step)
     if start:
         spawn(['listen', key, step], logs)
-        wait_for(lambda: (logs / 'ready').exists(), 'monitor readiness', 15)
-        return {'ready': True}
-    (logs / 'stop').touch(exist_ok=False)
-    wait_for(lambda: (logs / 'signals.json').exists() or (logs / 'listen.log').stat().st_size,
-             'monitor results', 14)
-    return json.loads((logs / 'signals.json').read_text())
+    else:
+        (logs / 'stop').touch(exist_ok=False)
+    done = logs / ('ready' if start else 'signals.json')
+    failed = logs / 'listen.failed'
+    try:
+        wait_for(lambda: failed.is_file() or done.is_file(), 'recorder', 15 if start else 14)
+    except RuntimeError:
+        return failure(logs, 'Recorder did not start' if start else 'Recorder did not finish')
+    if failed.is_file():
+        return failure(logs, 'Recorder failed')
+    return {'ready': True} if start else json.loads(done.read_text())
 
 
 def main():
@@ -361,7 +427,7 @@ def main():
         if task == 'child':
             return run(key, step)
         if task == 'listen':
-            return listen_output(key, step)
+            return record_output(key, step)
         if task == 'play':
             result = launch(key, step)
         elif task == 'finish':
