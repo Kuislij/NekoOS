@@ -184,7 +184,12 @@ def firefox(guest, take):
     for key, name in (('spc', 'play'), ('spc', 'pause'), ('right', 'seek'), ('f', 'full'), ('r', 'reset')):
         guest.qmp.key(key)
         states[name] = observe(guest, 'browser-' + name)
-    time.sleep(.6)
+    # Separate the fast control sequence from a full, uninterrupted measurement.
+    # The cold transition is a different workload. Keep its failure as a fixture.
+    since_reset = time.monotonic()
+    time.sleep(8)
+    states['settled'] = observe(guest, 'browser-reset')
+    idle_ms = round(1000 * (time.monotonic() - since_reset))
     observe(guest, 'start-firefox')
     guest.qmp.key('spc')
     states['end'] = observe(guest, 'browser-end')
@@ -197,7 +202,7 @@ def firefox(guest, take):
     decoder = observe(guest, 'decoder')
     ui.check(guest, 'cmp /run/user/1000/neko-video/firefox.html "/home/neko/Videos/Маяк NekoOS.html"\n'
                     'unlink "/home/neko/Videos/Маяк NekoOS.html"')
-    return dict(states=states, decoder=decoder, monitor=audio)
+    return dict(states=states, decoder=decoder, monitor=audio, idle_ms=idle_ms)
 
 
 def observe_boot(guest, stage, previews, token, manifest):

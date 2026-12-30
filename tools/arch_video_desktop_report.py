@@ -133,13 +133,15 @@ STATES = {
     'seek': (1, 1, 1, 0, 0, False, False, False),
     'full': (1, 1, 1, 0, 1, False, False, True),
     'reset': (1, 1, 1, 1, 1, False, False, True),
+    'settled': (1, 1, 1, 1, 1, False, False, True),
     'end': (2, 2, 1, 1, 1, False, True, True),
     'exit': (2, 2, 1, 1, 2, False, True, False),
 }
 
 
 def firefox(item):
-    require(set(item) == {'states', 'decoder', 'monitor'} and same(item['decoder'], DECODER)
+    require(set(item) == {'states', 'decoder', 'monitor', 'idle_ms'} and integer(item['idle_ms'], 8000, 15000)
+            and same(item['decoder'], DECODER)
             and set(item['states']) == set(STATES), 'Incomplete Firefox decoder trace or test')
     stages = item['states']
     for name, state in stages.items():
@@ -156,11 +158,12 @@ def firefox(item):
         else:
             require(state['first'] is state['last'] is None, 'Unexpected frame at start')
     times = {stage: data['time'] for stage, data in stages.items()}
-    require(times['ready'] == times['reset'] == 0 and 500 <= times['play'] <= times['pause'] < 6000
+    require(times['ready'] == times['reset'] == times['settled'] == 0 and 500 <= times['play'] <= times['pause'] < 6000
             and abs(times['seek'] - times['pause'] - 2000) <= 5 and times['full'] == times['seek']
             and times['exit'] == times['end'] == 8000, 'Firefox did not pause, seek and restart')
-    require(stages['play']['presented'] > 0 and stages['reset']['total'] <= 1
-            and stages['reset']['presented'] <= 1, 'Expected a separate complete playback after seeking')
+    require(stages['play']['presented'] > 0 and stages['settled']['ready'] >= 3
+            and all(stages[name]['total'] <= 1 and stages[name]['presented'] <= 1
+                    for name in ('reset', 'settled')), 'Expected a separate complete playback after seeking')
     end = stages['end']
     require(239 <= end['total'] <= 240 and end['total'] - end['dropped'] >= 120
             and 100 <= end['presented'] <= 240 and end['first'] < 500 and end['last'] >= 7500

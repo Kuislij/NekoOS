@@ -1,10 +1,12 @@
 """Verify the offline video test controls and its observations without a running desktop."""
+import json
 from pathlib import Path
 import sys
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+EVIDENCE = ROOT / 'docs/validation'
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_video_desktop as desktop
 import arch_video_desktop_guest as guest
@@ -13,6 +15,18 @@ import arch_video_test as trial
 
 
 class VideoDesktop(unittest.TestCase):
+    def test_quick_restart_missed_a_flash_despite_reaching_the_end(self):
+        trial = json.loads((EVIDENCE / 'video-desktop-delay-2026-12-30.json').read_bytes())
+        first = trial['boots'][0]
+        self.assertEqual(len(report.monitor(first['graphics']['monitor'], False)), 8)
+        states, capture = first['firefox']['states'], first['firefox']['monitor']
+        self.assertEqual([states['end'][k] for k in ('ended', 'total', 'dropped')], [True, 240, 34])
+        self.assertEqual((len(capture['pulses']), len(capture['flashes'])), (8, 7))
+        with self.assertRaisesRegex(ValueError, 'eight distinct'):
+            report.monitor(capture, True)
+        with self.assertRaises(ValueError):
+            report.validate(trial)
+
     def test_guest_payload_only_after_offline_vm_and_manifest_check(self):
         calls = []
         with patch.object(desktop.ui, 'check', side_effect=lambda _, line: calls.append(line)):
