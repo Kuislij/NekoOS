@@ -40,6 +40,34 @@ def example():
 
 
 class Replay(unittest.TestCase):
+    def test_graphics_is_required_for_new_builds_and_optional_for_old_reports(self):
+        import arch_graphics_test as gpu
+        data = example()
+        self.assertEqual(report.validate(data)['graphics_checks'], 0)
+        with self.assertRaises(ValueError):
+            report.validate(data, require_graphics=True)
+        boot = json.loads((ROOT / 'docs/validation/graphics-2026-12-30.json').read_bytes())['boots'][0]
+        modes = {}
+        for mode in arch_iso.MODES:
+            fw = mode.split('-')[0]
+            modes[mode] = dict(copy.deepcopy(boot['inventory'][0]), live=True, firmware=fw, default_route=True,
+                               secure_boot='off' if fw == 'uefi' else 'na', reasons=['live', 'virtual'])
+        data['graphics'] = dict(probe='a' * 64, overview_bios_usb='b' * 64, modes=modes,
+                                sources=dict.fromkeys(gpu.SOURCES, 'c' * 64))
+        self.assertEqual(report.validate(data, require_graphics=True)['graphics_checks'], 4)
+        for change in (
+                lambda d: d['modes'].pop('bios-cd'),
+                lambda d: d['modes']['uefi-usb'].update(live=False),
+                lambda d: d['modes']['bios-usb'].update(physical_nvidia_tested=True),
+                lambda d: d['modes']['uefi-cd'].update(firmware='bios'),
+                lambda d: d['modes']['bios-usb'].update(can_install=True),
+                lambda d: d['sources'].pop('arch/graphics/probe.rs'),
+                lambda d: d.update(overview_bios_usb=True)):
+            edited = copy.deepcopy(data)
+            change(edited['graphics'])
+            with self.assertRaises(ValueError):
+                report.validate(edited)
+
     def test_completed_live_trial(self):
         source = ROOT / 'docs/validation/space-iso-test-disks-firmware-2026-12-29-guest.json'
         data = json.loads(source.read_text())

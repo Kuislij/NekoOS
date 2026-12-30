@@ -25,7 +25,7 @@ JOBS = {
     'iso-build': ['iso', 'build'],
     'iso-test': ['iso', 'test', '--no-build', '--headless', '--timeout', '900', '--apps', '--archives'],
     'iso-test-disks': ['iso', 'test', '--no-build', '--headless', '--timeout', '900',
-                       '--apps', '--archives', '--disks'],
+                       '--apps', '--archives', '--disks', '--graphics'],
     'test-apps': ['test-apps', '--installed-client'],
     'test-center': ['test-center'],
     'test-managed-apps': ['update', 'test-apps'],

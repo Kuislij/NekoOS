@@ -71,7 +71,7 @@ def check_mode(sample, labels, hashes):
     return attempts
 
 
-def validate(data):
+def validate(data, *, require_graphics=False):
     require(data['result'] == 'passed' and data['boot_modes'] == list(arch_iso.MODES)
             and digest(data['iso_sha256']) and digest(data['internal_probe_sha256'])
             and data['internal_disk_unchanged'] is True and data['live_state_reset_between_boots'] is True,
@@ -83,14 +83,29 @@ def validate(data):
             'Нет полного набора исходников, режимов или отрицательного контроля')
     labels, hashes = fixtures(gpt['fixtures'])
     attempts = {mode: check_mode(gpt['modes'][mode], labels, hashes) for mode in arch_iso.MODES}
+    graphics_checks = 0
+    if 'graphics' in data or require_graphics:
+        import arch_graphics_test as gpu
+        record = data.get('graphics')
+        require(isinstance(record, dict) and set(record) == {'sources', 'probe', 'overview_bios_usb', 'modes'}
+                and digest(record['probe']) and digest(record['overview_bios_usb'])
+                and set(record['modes']) == set(arch_iso.MODES), 'Нет полного отчёта о графике Live')
+        gpu.digests(record['sources'], gpu.SOURCES)
+        for mode, row in record['modes'].items():
+            gpu.validate_inventory(row, mode.split('-')[0], live=True)
+            graphics_checks += 1
     return dict(iso_sha256=data['iso_sha256'], boot_modes=list(arch_iso.MODES), buses=list(guards.BUSES),
                 disk_checks=len(attempts) * len(hashes), partition_checks=len(attempts)*sum(map(len, labels.values())),
-                thunar=attempts, udisks_denials=2*len(attempts)*len(hashes))
+                thunar=attempts, udisks_denials=2*len(attempts)*len(hashes), graphics_checks=graphics_checks)
 
 
 def sources(data, commit):
     for name in INPUTS:
         verify_blob(commit, name, data['internal_gpt']['inputs_sha256'][name])
+    if 'graphics' in data:
+        import arch_graphics_test as gpu
+        for name in gpu.SOURCES:
+            verify_blob(commit, name, data['graphics']['sources'][name])
 
 
 def main():
@@ -99,11 +114,13 @@ def main():
     parser.add_argument('--commit', help='check the recorded scripts against this full Git commit')
     parser.add_argument('--check-artifact', action='store_true',
                         help='also verify the local ISO for publication, requires --commit')
+    parser.add_argument('--require-graphics', action='store_true', help='require all four Live graphics checks')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args()
     if args.check_artifact and not args.commit:
         parser.error('--check-artifact requires --commit')
-    result = replay(args.report, validate, lambda d: sources(d, args.commit), args.commit is not None)
+    result = replay(args.report, lambda d: validate(d, require_graphics=args.require_graphics),
+                    lambda d: sources(d, args.commit), args.commit is not None)
     if args.check_artifact:
         arch_iso.verify_artifact(result['iso_sha256'], args.commit)
         result['checked_artifact'] = True
@@ -117,6 +134,8 @@ def main():
         print('Сверок GPT-дисков после выключения ·', result['disk_checks'])
         print('Проверок разделов ·', result['partition_checks'])
         print('Отказов UDisks ·', result['udisks_denials'])
+        if result['graphics_checks']:
+            print('Проверок виртуальной графики ·', result['graphics_checks'])
         for mode, devices in result['thunar'].items():
             print('Thunar · ' + mode + ' · ' + ', '.join(k + ' ' + v for k, v in devices.items()))
 

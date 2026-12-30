@@ -214,7 +214,8 @@ def collect():
     match = [c for c in system['cards'] if c['pci'] == gl['pci']]
     gl['matched'] = bool(gl['mode'] == 'accelerated' and len(match) == 1)
     free = shutil.disk_usage('/').free
-    live = Path('/run/archiso/bootmnt').exists() or Path('/run/archiso/airootfs').exists()
+    live = (Path('/usr/share/nekoos/live-mode').exists()
+            or Path('/run/archiso/bootmnt').exists() or Path('/run/archiso/airootfs').exists())
     reasons, plans = compare(system, options, free, live)
     if raw != command(HERE / 'probe'):
         reasons, plans = ['changed'], []

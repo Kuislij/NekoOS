@@ -1,5 +1,7 @@
 """A change in virtual hardware must not masquerade as real GPU acceleration."""
 from copy import deepcopy
+import hashlib
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -38,6 +40,15 @@ class GraphicsDesktop(unittest.TestCase):
         for row in self.data['boots'][1]['inventory']:
             row.update(secure_boot='unknown', reasons=['virtual', 'firmware', 'offline'])
         self.assertEqual(test.validate(self.data)['boots'], 2)
+
+    def test_recorded_gpu_change_and_screen_captures(self):
+        root = test.ROOT / 'docs/validation'
+        data = json.loads((root / 'graphics-2026-12-30.json').read_bytes())
+        self.assertEqual(test.validate(data)['cards'], ['1af4:1050', '1234:1111'])
+        for fw, boot in zip(test.DEVICES, data['boots'], strict=True):
+            for label, digest in boot['screens'].items():
+                image = (root / f'graphics-{fw}-{label}-2026-12-30.png').read_bytes()
+                self.assertEqual(hashlib.sha256(image).hexdigest(), digest)
 
     def test_no_physical_claims_or_profile_changes(self):
         for change in (

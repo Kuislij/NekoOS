@@ -37,20 +37,25 @@ DEVICES = {'bios': ('1af4:1050', 'virtio', 'virtio_gpu', 'virtio_gpu'),
 STEPS = ('overview', 'drivers', 'refresh', 'back', 'close')
 
 
-def validate_inventory(row, firmware):
-    pci, family, driver, module = DEVICES[firmware]
+def validate_inventory(row, firmware, *, live=False):
+    # Live CD and USB always use virtio-vga with working user-mode networking.
+    pci, family, driver, module = DEVICES['bios' if live else firmware]
     require(set(row) == {'schema', 'cards', 'gl', 'free', 'default_route', 'nvidia_module', 'firmware',
                          'mode', 'reasons', 'live', 'can_install', 'physical_nvidia_tested', 'complete',
                          'options', 'secure_boot', 'kernel', 'snapshot'}, 'Неожиданные поля диагностики')
     require(type(row['free']) is int and row['free'] > 0, 'Нет свободного места для сеанса')
-    expected = dict(schema=1, complete=True, default_route=False, nvidia_module='-', live=False,
+    expected = dict(schema=1, complete=True, default_route=live, nvidia_module='-', live=live,
                     can_install=False, physical_nvidia_tested=False, firmware=firmware,
                     mode='diagnostic', options=[], kernel='7.2.7-arch1-1', snapshot='2026/09/29')
     require(same({key: row[key] for key in expected}, expected), 'Неверный режим диагностики')
     secure = row['secure_boot']
     require(secure in (('na',) if firmware == 'bios' else ('off', 'unknown')), 'Неверная проверка EFI')
-    require(row['reasons'] == ['virtual'] + (['firmware'] if secure == 'unknown' else []) + ['offline'],
-            'Не объяснены ограничения виртуального адаптера без сети')
+    reasons = ['live', 'virtual'] if live else ['virtual']
+    if secure == 'unknown':
+        reasons.append('firmware')
+    if not live:
+        reasons.append('offline')
+    require(row['reasons'] == reasons, 'Не объяснены ограничения виртуального адаптера')
     card, = row['cards']
     require(set(card) == {'pci', 'family', 'branch', 'model', 'driver', 'module', 'boot_display'}
             and (card['pci'], card['family'], card['branch'], card['driver'], card['module'])

@@ -163,7 +163,33 @@ xdotool getwindowname "$window" | grep -q '^Thunar '
 '''
 
 
-def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disks=False):
+def check_graphics(guest, mode, previews, record):
+    import arch_graphics_test as graphics
+    expected = record['sources']
+    manifest = '\n'.join(f'{expected[graphics.OVERLAY + path]}  {path}' for path in graphics.GUEST)
+    graphics.check(guest, '''test "$(id -u)" = 1000
+test "$(cat /usr/share/nekoos/live-mode)" = ephemeral-live
+desktop-file-validate /usr/share/applications/neko-graphics.desktop
+sha256sum -c - <<'FILES'
+''' + manifest + '\n' + record['probe'] + '  ' + graphics.PROGRAM + 'probe\nFILES')
+    row = graphics.inventory(guest)
+    graphics.validate_inventory(row, mode.split('-')[0], live=True)
+    record['modes'][mode] = row
+    if mode == 'bios-usb':
+        graphics.check(guest, '''desktop_environment
+nohup gio launch /usr/share/applications/neko-graphics.desktop </dev/null >"$XDG_RUNTIME_DIR/graphics.log" 2>&1 &''')
+        graphics.focus(guest, graphics.OVERVIEW)
+        path = previews / 'arch-live-graphics.png'
+        guest.qmp.screenshot(path)
+        record['overview_bios_usb'] = vm.sha256_file(path)
+        guest.qmp.key('esc')
+        graphics.check(guest, r'''desktop_environment
+for i in {1..60}; do if ! xdotool search --onlyvisible --name '^Графика NekoOS$'; then break; fi; sleep .2; done
+if xdotool search --onlyvisible --name '^Графика NekoOS$'; then exit 1; fi
+xdotool getdisplaygeometry''')
+
+
+def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disks=False, graphics=False):
     build = vm.safe_directory(root / 'build/archiso', create=True)
     logs = vm.safe_directory(root / 'build/logs', create=True)
     previews = vm.safe_directory(root / 'out/previews', create=True)
@@ -189,6 +215,10 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
                             'tools/arch_live_guest.py', 'scripts/arch-iso.sh')}
             partitions = [guards.create(work, bus) for bus in guards.BUSES]
         network = {}
+        if graphics:
+            import arch_graphics_test as gpu
+            gpu_data = dict(modes={}, sources={name: vm.sha256_file(root / name) for name in gpu.SOURCES},
+                            probe=vm.sha256_file(root / 'build/arch/graphics-probe'))
         samples = []
         extracted = None
         for mode in MODES:
@@ -254,6 +284,8 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
                     guest.qmp.screenshot(previews / f'arch-live-{mode}.png')
                     if partitions:
                         disk_modes[mode]['access'] = guards.guest_check(guest, partitions, 'access')
+                    if graphics:
+                        check_graphics(guest, mode, previews, gpu_data)
                     if apps and mode == 'bios-cd':
                         guest.check(CATALOG_CHECK, 'NEKO_LIVE_APPS_READY')
                         guest.qmp.screenshot(previews / 'arch-live-apps.png')
@@ -300,6 +332,10 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
             if not extracted:
                 raise RuntimeError('Live USB archive check did not run')
             summary['archives_uefi_usb'] = extracted
+        if graphics:
+            if any(vm.sha256_file(root / name) != digest for name, digest in gpu_data['sources'].items()):
+                raise RuntimeError('Live graphics test sources changed')
+            summary['graphics'] = gpu_data
         with vm.open_guarded_log(logs / 'arch-iso-test-summary.json') as stream:
             stream.write((json.dumps(summary, indent=2) + '\n').encode())
     print('NEKO_LIVE_ISO_TEST_PASSED: BIOS/UEFI CD+USB, desktop/input/HTTPS/GCC, ephemeral home, untouched internal disk')
@@ -315,6 +351,7 @@ def main(argv=None):
     parser.add_argument('--apps', action='store_true', help='also open the application catalog in Xfce')
     parser.add_argument('--archives', action='store_true', help='also open and extract ZIP and 7z in Thunar')
     parser.add_argument('--disks', action='store_true', help='test disposable GPT disks on virtio, SATA and NVMe')
+    parser.add_argument('--graphics', action='store_true', help='verify the Live graphics panel in Xfce')
     parser.add_argument('--timeout', type=int, default=900)
     args = parser.parse_args(argv)
     if sys.platform != 'linux' or os.geteuid() == 0 or str(ROOT).startswith('/mnt/'):
@@ -327,6 +364,8 @@ def main(argv=None):
         parser.error('--archives is a Live ISO test option')
     if args.disks and args.action != 'test':
         parser.error('--disks is a Live ISO test option')
+    if args.graphics and args.action != 'test':
+        parser.error('--graphics is a Live ISO test option')
     if args.action == 'test' and (args.uefi or args.usb):
         parser.error('ISO test always checks both firmwares and both media types')
     if args.disks:
@@ -348,7 +387,8 @@ def main(argv=None):
                 raise RuntimeError(f'Missing host tool: {tool}')
         with vm.file_lock(build / '.vm.lock'):
             if args.action == 'test':
-                test_iso(iso, args.headless, args.timeout, apps=args.apps, archives=args.archives, disks=args.disks)
+                test_iso(iso, args.headless, args.timeout, apps=args.apps, archives=args.archives, disks=args.disks,
+                         graphics=args.graphics)
             else:
                 print('NekoOS Live: файлы сеанса временные; пользователь и пароль — neko.', flush=True)
                 with tempfile.TemporaryDirectory(prefix='live-run-', dir=build) as directory:

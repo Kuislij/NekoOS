@@ -27,9 +27,9 @@ jobs:
       - name: Build signed-package live image
         run: bash os arch iso build
       - name: Boot BIOS and UEFI from CD and USB with writable virtio, SATA and NVMe fixtures
-        run: bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks
+        run: bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks --graphics
       - name: Check the disk results and match the six files to the booted image and commit
-        run: bash os arch iso report build/logs/arch-iso-test-summary.json --commit "$GITHUB_SHA" --check-artifact
+        run: bash os arch iso report build/logs/arch-iso-test-summary.json --commit "$GITHUB_SHA" --check-artifact --require-graphics
       - name: Upload tested ISO and manifest
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
