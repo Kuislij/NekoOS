@@ -7,6 +7,22 @@ Xorg/Xfce, Thunar, Firefox, NetworkManager, Bash, GCC и firmware.
 
 ## Запуск и проверка
 
+В [сборке `dce7630`](https://github.com/Kuislij/NekoOS/commit/dce7630f8c289ca34eef5e2cedf1d9f1e63348a7)
+откройте **О сборке NekoOS** в настройках Xfce или нажмите **Alt+F2**
+и введите `neko-live-info`. В [окне](validation/live-build-info-2026-12-30.png)
+видны версия, полный коммит и напоминание о сбросе сеанса. Кнопка
+**Копировать коммит** или **Ctrl+C** помещает номер в буфер гостя.
+Для автоматической сверки есть `neko-live-info --json`.
+Идентификатор встроен в образ и сохраняется при переименовании файла.
+
+На [четырёх загрузках](validation/live-build-info-2026-12-30.json) проверены
+содержимое `build-info.json` из гостя, сброс сеанса, [графика](validation/live-build-graphics-2026-12-30.png)
+и сохранность трёх дисков. В UEFI DVD проверено копирование полного коммита.
+В ISO 552 пакета, размер 1 987 510 272 байта, SHA-256
+`cf1776eb8fefdbfc9a2174f9185500d8cc87ddec9ee2117f6d7f5f8dad70d72d`.
+Такой же размер был у предыдущей версии. Для различения сборок сверяйте
+сумму конкретного ISO и номер коммита.
+
 В [сборке `b3cfd02`](https://github.com/Kuislij/NekoOS/commit/b3cfd0268e1b09ef80f1c6b79b47aef79f71811e)
 появилась [диагностика графики](graphics.md). Образ содержит 552 пакета,
 размер 1 987 510 272 байта, SHA-256
@@ -74,7 +90,7 @@ Linux-команды из нативной Linux filesystem, от обычног
 ```bash
 bash os arch iso build
 bash os arch iso verify
-bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks --graphics
+bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks --graphics --build-info
 bash os arch iso run --no-build --uefi --usb
 ```
 
@@ -83,6 +99,7 @@ bash os arch iso run --no-build --uefi --usb
 Этот параметр проверяет [просмотр и извлечение ZIP и 7z](archives.md)
 в Thunar при загрузке USB через UEFI.
 Для старого образа без [настроек графики](graphics.md) опустите `--graphics`.
+Для версий до `dce7630` без номера сборки внутри гостя опустите `--build-info`.
 С этим ключом сравниваются файлы программы в образе и в текущей сборке.
 В каждом из четырёх сеансов проверяются виртуальный адаптер, реальный
 контекст OpenGL и запрет установки драйверов. В режиме BIOS USB также
@@ -305,7 +322,7 @@ bash os arch iso report build/logs/arch-iso-test-summary.json --commit "$(git re
 
 ```bash
 bash os arch iso report build/logs/arch-iso-test-summary.json \
-  --commit "$(git rev-parse HEAD)" --check-artifact --require-graphics
+  --commit "$(git rev-parse HEAD)" --check-artifact --require-graphics --require-build-info
 ```
 
 Проверяются ровно шесть файлов, все суммы в `SHA256SUMS`, режимы
@@ -315,8 +332,10 @@ bash os arch iso report build/logs/arch-iso-test-summary.json \
 при несовпадении суммы не пройдёт. Это сверка комплекта перед упаковкой.
 Она не подтверждает личность издателя скачанного файла.
 Ключ `--require-graphics` требует четыре результата диагностики и
-контрольную сумму снимка окна. Для старого отчёта без этой проверки
-опустите ключ. В ручной сборке GitHub он включён.
+контрольную сумму снимка окна. Ключ `--require-build-info` проверяет
+коммит и сумму встроенного файла описания во всех четырёх запусках
+и снимок окна в UEFI DVD. Для старых отчётов опустите ключи отсутствующих
+проверок. В ручной сборке GitHub включены оба ключа.
 
 Пользовательская VM и физические диски хоста в тест не подключаются.
 См. [четыре загрузки с GPT и измерения места](validation-storage-2026-12-29.md#четыре-загрузки-live-с-тремя-дисками-gpt),
