@@ -177,8 +177,8 @@ def package_routes(mirrors, snapshot, repo, name, filename):
 
 
 def prepare(stage, mirrors, snapshot, pins, profile, names):
-    expected = {'core', 'extra', 'multilib'} if profile == 'live-gpu' else {'core', 'extra'}
-    require(profile in ('disk', 'live', 'live-gpu') and set(pins) == expected
+    expected = {'core', 'extra', 'multilib'} if profile in ('live-gpu', 'games') else {'core', 'extra'}
+    require(profile in ('disk', 'live', 'live-gpu', 'games') and set(pins) == expected
             and all(SHA.fullmatch(pin) for pin in pins.values()), 'Invalid repository pins for this profile')
     require(stage.is_absolute() and stage.resolve() == stage and stage != Path('/'), 'Invalid chroot')
     require(re.fullmatch('[0-9]{4}/[0-9]{2}/[0-9]{2}', snapshot), 'Invalid snapshot date')
@@ -210,7 +210,7 @@ def prepare(stage, mirrors, snapshot, pins, profile, names):
         plan = command + ['-Sp' if empty else '-Sup', '--needed', '--print-format', FORMAT, *targets]
         return package_plan(subprocess.check_output(plan, text=True), pins)
 
-    if profile == 'disk':
+    if profile in ('disk', 'games'):
         wanted = resolve(names)
     else:
         wanted = resolve(['archiso', 'rsync', 'python'])
@@ -259,7 +259,7 @@ def main():
     repo.add_argument('core')
     repo.add_argument('extra')
     repo.add_argument('--multilib')
-    repo.add_argument('profile', choices=('disk', 'live', 'live-gpu'))
+    repo.add_argument('profile', choices=('disk', 'live', 'live-gpu', 'games'))
     repo.add_argument('packages', nargs='+')
     args = parser.parse_args()
     mirrors = (args.primary, args.secondary)

@@ -5,7 +5,7 @@ export LC_ALL=C
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$root/arch/sources.sh"
 flavor="${1:-development}"
-[[ $# -le 1 && ( "$flavor" == development || "$flavor" == personal ) ]] || exit 2
+[[ $# -le 1 && ( "$flavor" == development || "$flavor" == personal || "$flavor" == games ) ]] || exit 2
 overlay_inputs() {
     # Match the builder's exclusions. Cached Python code contains host paths
     # and must neither reach the guest nor invalidate a verified template.
@@ -26,12 +26,17 @@ profile_hash="$(
       else
           printf 'graphics-probe=absent\n'
       fi
-      if [[ "$flavor" == personal ]]; then
-          printf 'profile=personal\n'
-          sha256sum build/arch/personal/seat personal/seat.rs
+      if [[ "$flavor" != development ]]; then
+          printf 'profile=%s\n' "$flavor"
+          sha256sum "build/arch/$flavor/seat" personal/seat.rs
           overlay_inputs personal/airootfs
+          if [[ "$flavor" == games ]]; then
+              sha256sum live/packages.gpu.x86_64 build/arch/graphics-probe32
+              sha256sum build/arch/games/frame-log
+              overlay_inputs games
+          fi
       fi; } | sha256sum | cut -d' ' -f1
 )"
 printf 'bootstrap=%s\nrepository_snapshot=%s\nprofile_sha256=%s\nruntime_mirror=%s\n' \
     "$ARCH_BOOTSTRAP_VERSION" "$ARCH_REPOSITORY_SNAPSHOT" "$profile_hash" "$ARCH_RUNTIME_MIRROR"
-if [[ "$flavor" == personal ]]; then printf 'profile=personal\n'; fi
+if [[ "$flavor" != development ]]; then printf 'profile=%s\n' "$flavor"; fi

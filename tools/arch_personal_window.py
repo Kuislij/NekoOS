@@ -48,7 +48,7 @@ def validate(login, language, role, first, repeated):
         raise ValueError('Нужно от 12 до 128 байт. Уберите двоеточие, управляющие знаки и пробелы по краям.') from None
 
 
-def inspect(root, name):
+def inspect(root, name, games=False):
     """Only choose a view here. The VM manager checks the disks again under lock."""
     folder = personal.destination(root, name)
     if os.path.lexists(folder):
@@ -57,17 +57,20 @@ def inspect(root, name):
         record = vm.read_json(folder / personal.ACCOUNT)
         wire.identity(record)
         vm.safe_regular(folder / 'state.json', writable=True)
+        if games:
+            personal.require(personal.manager_for(root, name, 30).games_profile(), 'Wrong gaming profile')
         return 'run', record
-    if not os.path.lexists(root / personal.TEMPLATE):
+    template = root / (personal.GAMES_TEMPLATE if games else personal.TEMPLATE)
+    if not os.path.lexists(template):
         return 'build', None
-    vm.safe_directory(root / personal.TEMPLATE)
+    vm.safe_directory(template)
     for f in ('SHA256SUMS', 'system-template.img', 'snapshot.txt'):
-        vm.safe_regular(root / personal.TEMPLATE / f)
+        vm.safe_regular(template / f)
     # Older templates have no locker. Offer to rebuild before requesting
     # a password. Existing profiles are handled above and stay in place.
-    lock = root / personal.TEMPLATE / 'packages.lock'
+    lock = template / 'packages.lock'
     vm.safe_regular(lock)
-    if not personal.supports_new_profile(vm.sha256_file(lock)):
+    if not personal.supports_new_profile(vm.sha256_file(lock), games):
         return 'build', None
     return 'create', None
 
@@ -92,8 +95,9 @@ def problem(error):
 
 
 class Window:
-    def __init__(self, root, name, timeout):
+    def __init__(self, root, name, timeout, games=False):
         self.root, self.name, self.timeout = root, name, timeout
+        self.games = games
         self.busy = False
         css = Gtk.CssProvider()
         css.load_from_data(STYLE)
@@ -117,7 +121,8 @@ class Window:
         banner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER)
         self.title = label('', 'heading')
         banner.pack_start(self.title, False, False, 0)
-        banner.pack_start(label('NekoOS    /    ' + name, 'subtle'), False, False, 0)
+        caption = 'NekoOS    /    Игры    /    ' if games else 'NekoOS    /    '
+        banner.pack_start(label(caption + name, 'subtle'), False, False, 0)
         mast.pack_start(banner, True, True, 0)
         self.fields = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self.fields.set_name('fields')
@@ -188,7 +193,7 @@ class Window:
         self.action = None
         self.set_notice(notice)
         try:
-            self.action, account = inspect(self.root, self.name)
+            self.action, account = inspect(self.root, self.name, self.games)
         except (RuntimeError, ValueError, OSError):
             self.title.set_text('Проверьте профиль')
             self.add(label('Файлы уже существуют, но прочитать их не удалось. Создание поверх них отключено. '
@@ -196,14 +201,23 @@ class Window:
             self.start.set_label('Проверить снова')
         if self.action == 'build':
             self.title.set_text('Подготовка системы')
+            if self.games:
+                self.add(label('В систему войдут загрузчики Steam и Discord из Arch. Каждый клиент можно '
+                               'загрузить отдельно после входа. Игры потребуют места в домашней папке.'))
             self.add(label('Сначала нужно собрать образ NekoOS в Ubuntu. Для загрузки пакетов понадобится '
                            'интернет и свободное место на разделе WSL. После сборки выберите логин и пароль.'))
             self.add(label('Существующие виртуальные машины сохранятся.', 'subtle'))
             self.start.set_label('Собрать образ')
         elif self.action == 'create':
+            if self.games:
+                self.add(label('Для игр будет отдельный диск на 32 ГиБ. Файл увеличивается по мере записи. '
+                               'Виртуальная графика подходит для проверки клиента.'))
             self.form()
         elif self.action == 'run':
             self.title.set_text('Войти как ' + account['login'])
+            if self.games:
+                self.add(label('В «Приложениях NekoOS» найдите Steam или Discord. Для загрузки оставьте сеть включённой. '
+                               '3D-графику в этой VM рисует процессор.'))
             self.add(label(ROLES[account['role']] + '    ·    ' + LOCALES[account['locale']]))
             self.add(label('Введите логин и пароль в окне NekoOS. Чтобы сохранить работу, выключайте систему '
                            'из меню Xfce.'))
@@ -234,6 +248,8 @@ class Window:
             self.show_page()
             return
         argv = [self.action]
+        if self.games:
+            argv.append('--games')
         secret = None
         if self.action != 'build':
             argv += ['--profile', self.name, '--timeout', str(self.timeout)]
@@ -321,7 +337,7 @@ def initialize():
         raise RuntimeError('Для запуска окна нужна графическая сессия Linux или WSLg.')
 
 
-def run(root, name, timeout):
+def run(root, name, timeout, *, games=False):
     initialize()
-    Window(Path(root), name, timeout)
+    Window(Path(root), name, timeout, games)
     Gtk.main()

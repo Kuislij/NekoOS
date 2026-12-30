@@ -34,16 +34,17 @@ def sources(root):
 
 
 @contextmanager
-def laboratory(root):
+def laboratory(root, *, games=False):
     """Use a private tree. Only read-only inputs are shared, never an existing profile."""
     with tempfile.TemporaryDirectory(prefix='pc-', dir=root / 'build') as name:
         work = Path(name)
         for f in update.catalog.INPUTS:
             (work / f).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / f, work / f)
-        base = vm.safe_directory(work / personal.TEMPLATE, create=True)
+        template = personal.GAMES_TEMPLATE if games else personal.TEMPLATE
+        base = vm.safe_directory(work / template, create=True)
         for f in (*vm.IMAGE_NAMES, 'SHA256SUMS'):
-            original = root / personal.TEMPLATE / f
+            original = root / template / f
             vm.safe_regular(original)
             os.link(original, base / f, follow_symlinks=False)
         yield work

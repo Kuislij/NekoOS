@@ -132,10 +132,15 @@ class Session:
         require(self.process.wait(timeout=timeout) == 0, 'Unclean shutdown of personal VM')
 
 
-def qemu(disk, home, work, endpoint, *, visible=False, uefi=False, offline=True, staging=False):
+def qemu(disk, home, work, endpoint, *, visible=False, uefi=False, offline=True, staging=False, games=False):
     firmware = vm.uefi_firmware(work) if uefi else None
     command = vm.qemu_command(disk, 'grub', headless=not visible, offline=offline, firmware=firmware,
-                              qmp_path=work / 'qmp.sock', no_reboot=True)
+                              qmp_path=work / 'qmp.sock', no_reboot=True, cpus=4 if games else 2)
+    if games:
+        command[command.index('-m') + 1] = '4096M'
+        if not visible:
+            # Exercise the same output-only controller in QA, with no host audio socket.
+            command += vm.audio_device('none')
     command[command.index('-serial') + 1] = 'null'
     fmt = 'qcow2' if staging else 'raw'
     command += ['-drive', f'file={str(home).replace(",", ",,")},format={fmt},if=virtio',
@@ -146,7 +151,7 @@ def qemu(disk, home, work, endpoint, *, visible=False, uefi=False, offline=True,
 
 
 @contextmanager
-def machine(directory, disk, home, timeout, *, visible=False, uefi=False, offline=True, staging=False):
+def machine(directory, disk, home, timeout, *, visible=False, uefi=False, offline=True, staging=False, games=False):
     """Single connected virtio port, never a TCP listener. No persisted console transcript."""
     vm.safe_regular(disk, writable=True)
     vm.safe_regular(home, writable=True)
@@ -155,7 +160,7 @@ def machine(directory, disk, home, timeout, *, visible=False, uefi=False, offlin
         local, peer = socket.socketpair()
         with local, peer:
             command = qemu(disk, home, work, peer.fileno(), visible=visible, uefi=uefi,
-                           offline=offline, staging=staging)
+                           offline=offline, staging=staging, games=games)
             proc = subprocess.Popen(command, pass_fds=(peer.fileno(),), stdin=subprocess.DEVNULL,
                                     stdout=subprocess.DEVNULL)
             peer.close()

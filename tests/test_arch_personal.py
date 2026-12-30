@@ -215,7 +215,8 @@ class Selection(unittest.TestCase):
 
         with patch.object(self.manager, 'boot_selection', return_value=states), \
                 patch.object(self.manager, 'begin_boot', return_value='nonce'), \
-                patch.object(self.manager, 'recover_boot', return_value=dict(active=OLD, trial=None)) as recovery, \
+                patch.object(self.manager, 'recover_boot', return_value=dict(
+                    active=OLD, trial=None, generations={OLD: {'facts': FACTS}})) as recovery, \
                 patch.object(self.manager, 'finish_boot') as finish, patch.object(wire, 'machine', machine), \
                 redirect_stdout(io.StringIO()):
             yield boots, recovery, finish
@@ -306,11 +307,43 @@ class PersonalWindow(unittest.TestCase):
     def test_launcher_opens_a_profile_window_and_never_uses_development_session(self):
         with patch.object(gui, 'run') as entry:
             personal.command(ROOT, personal.parse(['window', '--profile', 'test']))
-            entry.assert_called_once_with(ROOT, 'test', 360)
+        entry.assert_called_once_with(ROOT, 'test', 360, games=False)
         launch = (ROOT / 'Open-NekoOS-Personal.cmd').read_text(encoding='ascii')
         self.assertIn('-- bash os arch personal window\n', launch)
         self.assertNotIn('--password', launch)
         self.assertNotIn('--profile', launch)
+
+    def test_games_launcher_selects_separate_profile_and_build(self):
+        args = personal.parse(['window', '--games'])
+        self.assertEqual(args.profile, 'games')
+        self.assertNotEqual(args.profile, personal.DEFAULT)
+        with patch.object(gui, 'run') as entry:
+            personal.command(ROOT, args)
+            entry.assert_called_once_with(ROOT, 'games', 360, games=True)
+        launch = (ROOT / 'Open-NekoOS-Games.cmd').read_text(encoding='ascii')
+        self.assertIn('-- bash os arch personal window --games\n', launch)
+        self.assertNotIn('--password', launch)
+        self.assertTrue(personal.supports_new_profile(personal.GAMES_PACKAGES, games=True))
+        self.assertFalse(personal.supports_new_profile(personal.GAMES_PACKAGES))
+        self.assertFalse(personal.supports_new_profile(personal.inventories.base.BASE, games=True))
+
+    def test_games_qa_audio_is_output_only(self):
+        with patch.object(vm, 'desktop_audio', side_effect=lambda quiet: [] if quiet else vm.audio_device('pa')), \
+                patch.object(vm, 'acceleration', return_value=[]):
+            args = Path('guest'), Path('scratch'), Path('.'), 7
+            quiet = wire.qemu(*args, games=True)
+            visible = wire.qemu(*args, games=True, visible=True)
+            normal = wire.qemu(*args)
+        self.assertEqual(quiet[quiet.index('-m') + 1], '4096M')
+        self.assertEqual(quiet[quiet.index('-smp') + 1], '4')
+        self.assertEqual(quiet[quiet.index('-nic') + 1], 'none')
+        self.assertEqual(quiet[quiet.index('-serial') + 1], 'null')
+        self.assertNotIn('-audiodev', normal)
+        for cmd, backend in ((quiet, 'none,'), (visible, 'pa,')):
+            self.assertEqual(cmd.count('-audiodev'), 1)
+            self.assertTrue(cmd[cmd.index('-audiodev') + 1].startswith(backend))
+            self.assertEqual(sum(name.startswith('hda-output,') for name in cmd), 1)
+            self.assertNotIn('duplex', ' '.join(cmd))
 
 
 class GuestAgent(unittest.TestCase):

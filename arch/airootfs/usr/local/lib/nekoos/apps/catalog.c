@@ -9,7 +9,7 @@
 typedef struct {
     GtkWidget *window, *layout, *list, *search, *target;
     GtkWidget *title, *subtitle, *icon, *version, *note, *spinner;
-    GtkWidget *tabs[3], *updates, *install, *side, *transfer, *sources;
+    GtkWidget *tabs[3], *updates, *install, *side, *transfer, *sources, *games;
     char *ticket;
     GtkWidget *status, *details, *action, *stack, *open;
     json_t *record;
@@ -56,6 +56,8 @@ static GtkWidget *scroll(GtkWidget *child) {
 
 static const char *icon_name(const char *app) {
     if (g_str_equal(app, "org.xfce.Thunar")) return "system-file-manager";
+    if (g_str_equal(app, "com.valvesoftware.Steam")) return "steam";
+    if (g_str_equal(app, "com.discordapp.Discord")) return "discord";
     if (g_str_equal(app, "org.xfce.ristretto")) return "image-x-generic";
     if (g_str_equal(app, "io.gitlab.librewolf-community")) return "librewolf";
     if (g_str_equal(app, "org.mozilla.firefox")) return "firefox";
@@ -74,6 +76,7 @@ static void clear_record(void) {
     gtk_widget_hide(ui.open);
     gtk_widget_hide(ui.install);
     gtk_widget_hide(ui.sources);
+    gtk_widget_hide(ui.games);
     gtk_label_set_text(GTK_LABEL(ui.note), "");
     gtk_label_set_text(GTK_LABEL(ui.version), "");
     gtk_button_set_label(GTK_BUTTON(ui.action), "Закрепить сборку");
@@ -177,7 +180,9 @@ static void append_row(json_t *app) {
     GtkWidget *labels = box(GTK_ORIENTATION_VERTICAL, 2, 0);
     pack(line, gtk_image_new_from_icon_name(icon_name(id), GTK_ICON_SIZE_LARGE_TOOLBAR), FALSE);
     pack(labels, label(name, "app-name"), FALSE);
-    pack(labels, label(present ? "Установлено" : "Доступно", "dim-label"), FALSE);
+    gboolean client = json_is_true(json_object_get(app, "bootstrap"));
+    const char *state = present ? (client ? "Загрузчик Linux" : "Установлено") : "Доступно";
+    pack(labels, label(state, "dim-label"), FALSE);
     pack(line, labels, TRUE);
     gtk_container_add(GTK_CONTAINER(row), line);
     g_object_set_data_full(G_OBJECT(row), "id", g_strdup(id), g_free);
@@ -275,11 +280,19 @@ static void display(json_t *response) {
     json_t *desktop = json_object_get(response, "desktop");
     json_t *plan = json_object_get(desktop, "transaction");
     gboolean present = json_is_true(json_object_get(response, "can_open"));
+    json_t *client = json_object_get(desktop, "bootstrap");
+    gtk_widget_set_visible(ui.games, json_is_true(json_object_get(client, "game_choice")));
+    gboolean first = json_is_object(client) && !json_is_true(json_object_get(client, "client"));
+    g_autofree char *download = g_strdup_printf("Загрузить %s", field(response, "name"));
+    gtk_button_set_label(GTK_BUTTON(ui.open), first ? download : "Открыть");
+    gtk_widget_set_tooltip_text(ui.open, first ? "Загрузить клиент для Linux  (Ctrl+O)" :
+                                                "Открыть установленное приложение  (Ctrl+O)");
     g_autofree char *free_space = g_format_size(json_integer_value(json_object_get(desktop, "free_bytes")));
     gboolean sources = json_is_true(json_object_get(desktop, "sources"));
     gtk_widget_set_visible(ui.sources, sources);
     g_autofree char *version = g_strdup_printf("%s   ·   %s   ·   Свободно %s",
-        present ? "Установлено" : (sources || json_is_object(plan)) ? "Можно установить" : "Запуск недоступен",
+        present ? (json_is_object(client) ? "Загрузчик Linux" : "Установлено") :
+        (sources || json_is_object(plan)) ? "Можно установить" : "Запуск недоступен",
         json_is_object(choice) ? field(choice, "package_version") : "Сборка не выбрана", free_space);
     gtk_label_set_text(GTK_LABEL(ui.version), version);
     gtk_label_set_text(GTK_LABEL(ui.note), field(desktop, "note"));
@@ -292,9 +305,10 @@ static void display(json_t *response) {
         gtk_style_context_add_class(style, remove ? GTK_STYLE_CLASS_DESTRUCTIVE_ACTION : GTK_STYLE_CLASS_SUGGESTED_ACTION);
         gtk_widget_show(ui.install);
     }
-    gtk_button_set_label(GTK_BUTTON(ui.action), saved ? "Снять закрепление" : "Закрепить сборку");
+    gtk_button_set_label(GTK_BUTTON(ui.action), saved ? "Снять закрепление" :
+                         json_is_object(client) ? "Закрепить загрузчик" : "Закрепить сборку");
     gtk_widget_set_sensitive(ui.action, saved || json_is_object(choice));
-    gtk_widget_set_visible(ui.open, present);
+    gtk_widget_set_visible(ui.open, present && (!client || json_is_true(json_object_get(client, "ready"))));
 }
 
 static void opened(GObject *child, GAsyncResult *result, gpointer token) {
@@ -310,7 +324,25 @@ static void opened(GObject *child, GAsyncResult *result, gpointer token) {
 
 static void open_app(void) {
     if (ui.changing || !ui.record || !json_is_true(json_object_get(ui.record, "can_open")) ||
-        !gtk_widget_is_sensitive(ui.open)) return;
+        !gtk_widget_get_visible(ui.open) || !gtk_widget_is_sensitive(ui.open)) return;
+    json_t *desktop = json_object_get(ui.record, "desktop");
+    json_t *client = json_object_get(desktop, "bootstrap");
+    if (json_is_object(client) && !json_is_true(json_object_get(client, "client"))) {
+        guint serial = ui.serial;
+        const char *name = field(ui.record, "name");
+        g_autofree char *title = g_strdup_printf("%s — Загрузка клиента", name);
+        GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(ui.window), GTK_DIALOG_MODAL,
+            GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE, "Загрузить %s для Linux?", name);
+        gtk_window_set_title(GTK_WINDOW(dialog), title);
+        gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dialog), "%s", field(client, "disclosure"));
+        gtk_dialog_add_buttons(GTK_DIALOG(dialog), "_Отмена", GTK_RESPONSE_CANCEL,
+                               "_Загрузить и открыть", GTK_RESPONSE_ACCEPT, NULL);
+        gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_CANCEL);
+        gtk_widget_grab_focus(gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog), GTK_RESPONSE_CANCEL));
+        gint response = gtk_dialog_run(GTK_DIALOG(dialog));
+        gtk_widget_destroy(dialog);
+        if (response != GTK_RESPONSE_ACCEPT || serial != ui.serial || !ui.record) return;
+    }
     g_autoptr(GError) error = NULL;
     g_autoptr(GSubprocess) child = g_subprocess_new(G_SUBPROCESS_FLAGS_NONE, &error, CLI, "open", ui.identity, NULL);
     if (!child) {
@@ -319,6 +351,14 @@ static void open_app(void) {
     }
     gtk_widget_set_sensitive(ui.open, FALSE);
     g_subprocess_wait_check_async(child, NULL, opened, GUINT_TO_POINTER(ui.serial));
+}
+
+static void games_dialog(void) {
+    if (ui.changing || !ui.record || !gtk_widget_get_visible(ui.games) ||
+        !g_str_equal(field(ui.record, "id"), "com.valvesoftware.Steam")) return;
+    g_autoptr(GError) error = NULL;
+    g_autoptr(GSubprocess) child = g_subprocess_new(G_SUBPROCESS_FLAGS_NONE, &error, CLI, "games", NULL);
+    if (!child) show_error("Не удалось открыть выбор версии игры.");
 }
 
 static void sources_closed(GObject *child, GAsyncResult *result, gpointer unused) {
@@ -599,6 +639,10 @@ static GtkWidget *detail(void) {
     gtk_widget_set_sensitive(ui.action, FALSE);
     pack(actions, ui.action, FALSE);
     pack(actions, label("", NULL), TRUE);
+    ui.games = gtk_button_new_with_label("Версия игры");
+    gtk_widget_set_tooltip_text(ui.games, "Сравнить Linux и Windows через Proton   Ctrl+G");
+    gtk_widget_set_no_show_all(ui.games, TRUE);
+    pack(actions, ui.games, FALSE);
     ui.sources = gtk_button_new_with_label("Источники");
     gtk_widget_set_tooltip_text(ui.sources, "Arch и Flatpak   Ctrl+S");
     gtk_widget_set_no_show_all(ui.sources, TRUE);
@@ -610,6 +654,7 @@ static GtkWidget *detail(void) {
     pack(view, actions, FALSE);
     g_signal_connect(ui.install, "clicked", G_CALLBACK(package_dialog), NULL);
     g_signal_connect(ui.sources, "clicked", G_CALLBACK(sources_dialog), NULL);
+    g_signal_connect(ui.games, "clicked", G_CALLBACK(games_dialog), NULL);
     g_signal_connect(ui.action, "clicked", G_CALLBACK(confirm), NULL);
     g_signal_connect(ui.open, "clicked", G_CALLBACK(open_app), NULL);
     return view;
@@ -666,6 +711,10 @@ static gboolean key_pressed(GtkWidget *widget, GdkEventKey *event, gpointer unus
     }
     if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_p) {
         if (gtk_widget_is_sensitive(ui.action)) confirm();
+        return TRUE;
+    }
+    if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_g) {
+        games_dialog();
         return TRUE;
     }
     if ((event->state & GDK_CONTROL_MASK) && key == GDK_KEY_s) {

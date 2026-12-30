@@ -26,7 +26,8 @@ class ArchiveTests(unittest.TestCase):
         pair = dict.fromkeys(('core', 'extra'), digest(b'db'))
         all_pins = dict(pair, multilib=digest(b'multilib'))
         for profile, pins in [('disk', all_pins), ('live', all_pins), ('live-gpu', pair),
-                              ('live-gpu', dict(pair, multilib='')), ('unknown', pair)]:
+                              ('live-gpu', dict(pair, multilib='')), ('games', pair),
+                              ('games', dict(pair, multilib='not-a-pin')), ('unknown', pair)]:
             with self.subTest(profile=profile, pins=pins), self.assertRaisesRegex(RuntimeError, 'pins'):
                 snapshot.prepare(self.root, (PRIMARY, SECONDARY), '2026/09/29', pins, profile, ['base'])
         row = 'NEKO_PLAN|lib32-x|lib32-x-1.pkg.tar.zst|' + digest(b'x') + '|multilib|c2ln\n'

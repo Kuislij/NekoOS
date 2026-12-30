@@ -47,6 +47,8 @@ jobs:
         run: |
           command -v vercmp
           desktop-file-validate arch/airootfs/usr/share/applications/neko-apps.desktop
+          rustc --edition 2021 -D warnings --test games/frame_log.rs -o "$RUNNER_TEMP/frame-log-tests"
+          "$RUNNER_TEMP/frame-log-tests"
           cc -std=c17 -O2 -Wall -Wextra -Wformat=2 -Werror \
             -o "$RUNNER_TEMP/neko-apps-gtk" arch/airootfs/usr/local/lib/nekoos/apps/catalog.c \
             $(pkg-config --cflags --libs gtk+-3.0 jansson)

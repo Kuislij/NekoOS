@@ -1,0 +1,323 @@
+"""QA inside a disposable Xfce profile. No Steam account, screenshots or raw Valve diagnostics."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import time
+
+HOME = Path('/home/frost')
+DATA = HOME / '.local/share/Steam'
+APP = '/usr/local/bin/neko-apps'
+CARD = 'Steam — Приложения NekoOS'
+DIALOG = 'Steam — Загрузка клиента'
+REPORT = HOME / 'steam-qa.json'
+FACTS = {}
+
+
+class Failure(Exception):
+    pass
+
+
+def check(ok, error):
+    if not ok:
+        raise Failure(error)
+
+
+def call(*args, timeout=10, data=None, optional=False):
+    # Never include the output of a command in an exception or in the QA log.
+    result = subprocess.run(args, input=data, capture_output=True, timeout=timeout)
+    if result.returncode:
+        if optional:
+            return ''
+        raise Failure('command')
+    return result.stdout.decode('utf-8', 'replace').strip()
+
+
+def wait(test, seconds, error, interval=.3):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        value = test()
+        if value:
+            return value
+        time.sleep(interval)
+    raise Failure(error)
+
+
+def save(step, **values):
+    FACTS.update(step=step, **values)
+    with REPORT.open('w') as stream:
+        json.dump(FACTS, stream, sort_keys=True)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def active():
+    return call('xdotool', 'getactivewindow', 'getwindowname', optional=True)
+
+
+def key(title, name):
+    check(active() == title, 'focus')
+    call('xdotool', 'key', '--clearmodifiers', name)
+    time.sleep(.35)
+
+
+def plan():
+    raw = call(APP, 'plan', 'com.valvesoftware.Steam', '--json', '--desktop')
+    entry = json.loads(raw)
+    check(entry['can_open'] is True and entry['selected']['provider'] == 'arch'
+          and entry['selected']['package'] == 'steam', 'source')
+    return entry['desktop']['bootstrap']
+
+
+def find_card():
+    subprocess.Popen([APP], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    title = wait(lambda: title if (title := active()).endswith(' — Приложения NekoOS') else '', 40, 'catalog')
+    key(title, 'ctrl+f')
+    call('xdotool', 'type', '--clearmodifiers', 'steam')
+    wait(lambda: active() == CARD, 15, 'card')
+    time.sleep(.6)
+    check(active() == CARD, 'focus')
+
+
+def cancel_first():
+    # A second launcher uses the same controls. Never start, initialize or sign in to Discord.
+    other = 'Discord — Приложения NekoOS'
+    other_dialog = 'Discord — Загрузка клиента'
+    key(CARD, 'ctrl+f')
+    check(active() == CARD, 'focus')
+    call('xdotool', 'type', '--clearmodifiers', 'discord')
+    wait(lambda: active() == other, 15, 'other')
+    key(other, 'ctrl+g')
+    key(other, 'ctrl+o')
+    wait(lambda: active() == other_dialog, 10, 'other')
+    key(other_dialog, 'Escape')
+    wait(lambda: active() == other, 5, 'other')
+    check(not (HOME / '.config/discord').exists(), 'other')
+    key(other, 'ctrl+f')
+    check(active() == other, 'focus')
+    call('xdotool', 'type', '--clearmodifiers', 'steam')
+    wait(lambda: active() == CARD, 15, 'card')
+    time.sleep(.6)
+    key(CARD, 'ctrl+o')
+    wait(lambda: active() == DIALOG, 10, 'dialog')
+    key(DIALOG, 'Escape')
+    wait(lambda: active() == CARD, 5, 'cancel')
+    time.sleep(2)
+    check(not DATA.exists() and not running('steam'), 'cancel')
+
+
+def running(name):
+    return bool(call('pgrep', '-u', str(os.getuid()), '-x', name, optional=True))
+
+
+def steam_window():
+    # Return only a classification. X11 titles, contents and process IDs stay in this guest.
+    ids = call('xprop', '-root', '_NET_CLIENT_LIST', optional=True)
+    for window in re.findall(r'0x[0-9a-f]+', ids):
+        names = call('xprop', '-id', window, 'WM_CLASS', optional=True).casefold()
+        if 'steamwebhelper' not in names:
+            continue
+        pid = call('xdotool', 'getwindowpid', window, optional=True)
+        if not pid.isdecimal():
+            continue
+        try:
+            owner = Path('/proc') / pid
+            if owner.stat().st_uid != 1000 or (owner / 'comm').read_text().strip() != 'steamwebhelper':
+                continue
+        except OSError:
+            continue
+        if '_NET_WM_STATE_HIDDEN' in call('xprop', '-id', window, '_NET_WM_STATE', optional=True):
+            continue
+        title = call('xdotool', 'getwindowname', window, optional=True).casefold()
+        geometry = call('xdotool', 'getwindowgeometry', '--shell', window, optional=True)
+        size = dict(line.split('=', 1) for line in geometry.splitlines() if '=' in line)
+        if int(size.get('WIDTH', 0)) < 420 or int(size.get('HEIGHT', 0)) < 250:
+            continue
+        if 'steam' in title and any(t in title for t in ('sign in', 'вход', 'войти', 'login')):
+            return 'sign-in'
+        if title == 'steam':
+            return 'client'
+    return None
+
+
+def client_ready():
+    if not running('steam') or not running('steamwebhelper'):
+        return None
+    return steam_window()
+
+
+def audio():
+    # Route a short silent stream to the virtual sound card. Do not open a microphone.
+    sink = call('pactl', 'get-default-sink')
+    check(sink.startswith('alsa_output.'), 'sink')
+    call('paplay', '--raw', '--rate=48000', '--format=s16le', '--channels=2', '--device=' + sink,
+         data=bytes(48000))
+
+
+def frames():
+    record = json.loads(call('/usr/local/bin/neko-graphics', '--render', timeout=200))
+    modes = []
+    for row in record['cases']:
+        check(row['status'] == 'passed' and row['mode'] == 'software' and row['class'] == 'cpu'
+              and len(row['frame_ns']) == 120 and row['points'] == 27, 'render')
+        modes.append(row['api'] + str(row['bits']))
+    return modes
+
+
+def game_card():
+    import game_choice as choices
+    import game_sources
+    title = 'Версия игры — Steam'
+    key(CARD, 'ctrl+g')
+    wait(lambda: active() == title, 30, 'choice')
+    key(title, 'ctrl+l')
+    check(active() == title, 'focus')
+    call('xdotool', 'type', '--clearmodifiers', '620')
+    key(title, 'Return')
+    for shortcut, dialog in [('ctrl+1', 'Мой результат — Linux'), ('ctrl+2', 'Мой результат — Windows через Proton'),
+                             ('ctrl+m', 'Выбор в Steam'), ('ctrl+h', 'Сравнение в Steam')]:
+        key(title, shortcut)
+        wait(lambda: active() == dialog, 10, 'choice')
+        key(dialog, 'Escape')
+        wait(lambda: active() == title, 10, 'choice')
+    key(title, 'Escape')
+    wait(lambda: active() == CARD, 10, 'choice')
+    check(not DATA.exists() and choices.read('620') == (choices.blank('620'), None), 'choice')
+    # A fixture stays in memory. Parsing it never creates Steam files or an installed-game result.
+    sample = b'"AppState"\n{\n"appid" "620"\n"name" "Test"\n"buildid" "1"\n"LastOwner" "unused"\n}\n'
+    check(game_sources.manifest('620', sample) == dict(id='620', name='Test', build='1'), 'manifest')
+    check(game_sources.local_games() == ([], False), 'manifest')
+
+
+def demo():
+    import game_choice as choices
+    folder = HOME / 'qa-mango'
+    folder.mkdir(mode=0o700)
+    options = 'autostart_log=3,log_duration=35,log_interval=0,permit_upload=0,output_folder=' + str(folder)
+    with subprocess.Popen(['/usr/bin/mangohud', '/usr/bin/vkcube'], start_new_session=True,
+                          env=dict(os.environ, MANGOHUD_CONFIG=options), stdin=subprocess.DEVNULL,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as cube:
+        try:
+            wait(lambda: list(folder.glob('*_summary.csv')) or cube.poll() is not None, 70, 'log')
+            check(cube.poll() is None, 'log')
+        finally:
+            if cube.poll() is None:
+                os.killpg(cube.pid, signal.SIGTERM)
+                try:
+                    cube.wait(6)
+                except subprocess.TimeoutExpired:
+                    os.killpg(cube.pid, signal.SIGKILL)
+    logs = [file for file in folder.glob('*.csv') if not file.name.endswith('_summary.csv')]
+    check(len(logs) == 1, 'log')
+    stats = choices.analyze(logs[0])
+    check(stats['software'] and 30 <= stats['seconds'] <= 45, 'log')
+    # Not a benchmark. Prove real per-frame samples went through the installed parser.
+    return dict(tool='vkcube', source='MangoHud', frames=stats['frames'], seconds=stats['seconds'],
+                renderer='software')
+
+
+def system_info():
+    """Run Valve's tool after shutdown, in the offline guest, outside any game container."""
+    root = DATA / 'steamrt64/pv-runtime/steam-runtime-steamrt/pressure-vessel'
+    tool = root / 'bin/steam-runtime-system-info'
+    helper = root / 'libexec/steam-runtime-tools-0/i386-linux-gnu-check-vulkan'
+    digests = []
+    for file in (tool, helper):
+        actual = file.resolve(strict=True)
+        check(DATA in actual.parents and actual.is_file() and actual.stat().st_uid == os.getuid()
+              and actual.stat().st_size <= 16 * 1024**2, 'runtime')
+        with actual.open('rb') as stream:
+            digests.append(hashlib.file_digest(stream, 'sha256').hexdigest())
+    report = json.loads(call(str(tool), '--no-libraries', timeout=100))
+    for arch in ('x86_64-linux-gnu', 'i386-linux-gnu'):
+        info = report['architectures'][arch]
+        check(info['can-run'] is True, 'runtime')
+        for kind in ('glx/gl', 'x11/vulkan'):
+            case = info['graphics-details'][kind]
+            check(case.get('issues') == ['software-rendering']
+                  and 'llvmpipe' in (case.get('renderer') or '').lower()
+                  and case.get('exit-status', 0) == 0 and not case.get('terminating-signal'), 'runtime')
+    return dict(context='guest-system', arch=['x86_64', 'i386'], tests=['glx/gl', 'x11/vulkan'],
+                renderer='llvmpipe', tool_sha256=digests[0], i386_vulkan_sha256=digests[1])
+
+
+def exercise(phase):
+    check(os.getuid() == os.geteuid() == 1000 and Path.home() == HOME and
+          Path('/usr/share/nekoos/steam-profile').is_file(), 'identity')
+    check(phase in ('offline', 'download', 'reopen', 'space'), 'phase')
+    check(not running('steam') and not running('steamwebhelper'), 'already-open')
+    if phase == 'download':
+        wait(lambda: plan()['address'], 45, 'address', 2)
+    state = plan()
+    check(state['cpu'] and state['writable'] and state['launcher'], 'launcher')
+    check(state['client'] is (phase == 'reopen'), 'client')
+    check(state['ready'] is (phase in ('download', 'reopen')), 'ready')
+    check(all(all(libs.values()) for libs in state['libraries'].values()), 'abi')
+    save('plan', phase=phase, uid=os.geteuid(), libraries=state['libraries'],
+         free_mib=state['free_bytes'] // 1024**2, ready=state['ready'], client=state['client'])
+    if phase == 'offline':
+        sys.path.insert(0, '/usr/local/lib/nekoos/apps')
+        check(state['address'] is False and 'F5' in state['note'], 'offline')
+        audio()
+        save('graphics', sound='virtual-sink', scenes=frames())
+        save('mango', demo=demo())
+    if phase == 'space':
+        check('6 ГиБ' in state['note'], 'space')
+    find_card()
+    save('card', card=True)
+    if phase == 'offline':
+        game_card()
+        save('choice', comparison='cancelled', manifest='fixture')
+    if phase in ('space', 'offline'):
+        key(CARD, 'ctrl+o')
+        time.sleep(2)
+        check(active() == CARD and not DATA.exists() and not running('steam'), 'blocked')
+        save('done', blocked=True)
+        return
+    if phase == 'download':
+        cancel_first()
+        save('cancel', cancelled=True, other_client='discord-cancelled')
+        key(CARD, 'ctrl+o')
+        wait(lambda: active() == DIALOG, 10, 'dialog')
+        key(DIALOG, 'Tab')
+        key(DIALOG, 'Return')
+    else:
+        key(CARD, 'ctrl+o')
+    # No key or pointer events after the launcher takes over.
+    wait(lambda: running('steam'), 90, 'bootstrap', 1)
+    save('bootstrap', bootstrap=True)
+    seen = wait(client_ready, 700 if phase == 'download' else 180, 'window', 2)
+    time.sleep(10)
+    check(client_ready() == seen, 'unstable')
+    state = plan()
+    check(state['client'] and state['ready'], 'client-files')
+    save('window', window=seen, client_process=True, webhelper=True, library=state['library'])
+    call('/usr/bin/steam', '-shutdown', timeout=50, optional=True)
+    wait(lambda: not running('steam') and not running('steamwebhelper'), 90, 'close', 1)
+    if phase == 'reopen':
+        save('runtime', diagnostic=system_info())
+    save('done', closed=True)
+
+
+def main():
+    os.umask(0o077)
+    try:
+        exercise(sys.argv[1])
+    except Failure as error:
+        save('failed', error=str(error))
+    except Exception:
+        spot = sys.exc_info()[2]
+        while spot.tb_next and spot.tb_next.tb_frame.f_code.co_filename == __file__:
+            spot = spot.tb_next
+        save('failed', error='unexpected', line=spot.tb_lineno)
+    finally:
+        call('sync', timeout=30)
+        call('xfce4-session-logout', '--halt', optional=True)
+
+
+if __name__ == '__main__' and Path(__file__) == Path('/home/qa.py') and Path.home() == HOME:
+    main()

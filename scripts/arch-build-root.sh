@@ -4,8 +4,8 @@ set -euo pipefail
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 flavor="${4:-development}"
 [[ ($# == 3 || $# == 4 || ($# == 5 && "${5:-}" == --private-namespace)) &&
-   ("$flavor" == development || "$flavor" == personal) ]] ||
-    die 'Internal usage: arch-build-root.sh REPOSITORY UID GID [development|personal]'
+   ("$flavor" == development || "$flavor" == personal || "$flavor" == games) ]] ||
+    die 'Internal usage: arch-build-root.sh REPOSITORY UID GID [development|personal|games]'
 (( EUID == 0 )) || die 'The image helper requires root privileges.'
 root="$(realpath -e -- "$1")"
 script_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -45,13 +45,28 @@ exec 9>>"$lock"
 flock -n 9 || die 'An Arch build or running VM is already using these images.'
 probe="$build/graphics-probe"
 [[ -f "$probe" && ! -L "$probe" ]] || die 'Missing or unsafe graphics probe.'
-if [[ "$flavor" == personal ]]; then
-    safe_path "$build/personal"
-    safe_path "$outputs/personal-base"
-    build="$build/personal"
-    outputs="$outputs/personal-base"
+desktop=development
+lists=("$root/arch/packages.x86_64")
+repos=()
+package_profile=disk
+if [[ "$flavor" == games ]]; then
+    probe32="$build/graphics-probe32"
+    [[ -f "$probe32" && ! -L "$probe32" ]] || die 'Missing i686 graphics probe.'
+    lists+=("$root/live/packages.gpu.x86_64" "$root/games/packages.x86_64")
+    repos=(--multilib "$ARCH_MULTILIB_SHA256")
+    package_profile=games
+fi
+if [[ "$flavor" != development ]]; then
+    desktop=personal
+    safe_path "$build/$flavor"
+    safe_path "$outputs/$flavor-base"
+    build="$build/$flavor"
+    outputs="$outputs/$flavor-base"
     [[ -d "$build" && -d "$outputs" && -f "$build/seat" && ! -L "$build/seat" ]] ||
         die 'Missing or unsafe personal build inputs.'
+    if [[ "$flavor" == games ]]; then
+        [[ -f "$build/frame-log" && ! -L "$build/frame-log" ]] || die 'Missing frame-log helper.'
+    fi
 fi
 bootstrap="$cache/bootstrap-$ARCH_BOOTSTRAP_VERSION.tar.zst"
 [[ -f "$bootstrap" && ! -L "$bootstrap" ]] || die 'Missing or unsafe verified Arch bootstrap.'
@@ -179,7 +194,10 @@ Include = /etc/pacman.d/mirrorlist
 Include = /etc/pacman.d/mirrorlist
 EOF
     printf 'Server = file:///run/neko-archive/$repo\n' > "$stage/etc/pacman.d/mirrorlist"
-    mapfile -t packages < <(sed 's/#.*//; /^[[:space:]]*$/d' "$root/arch/packages.x86_64")
+    for list in "${lists[@]}"; do
+        [[ -s "$list" && -f "$list" && ! -L "$list" ]] || die 'Missing or unsafe package list.'
+    done
+    mapfile -t packages < <(sed 's/#.*//; /^[[:space:]]*$/d' "${lists[@]}" | awk '!seen[$0]++')
     for package in "${packages[@]}"; do
         [[ "$package" =~ ^[a-z0-9][a-z0-9+_.@-]*$ ]] || die "Invalid Arch package name: $package"
     done
@@ -188,21 +206,26 @@ EOF
     chroot "$stage" /usr/bin/pacman-key --init
     chroot "$stage" /usr/bin/pacman-key --populate archlinux
     python3 -I -B "$root/tools/arch_snapshot.py" "$ARCH_PRIMARY" "$ARCH_SECONDARY" \
-        prepare "$stage" "$ARCH_REPOSITORY_SNAPSHOT" "$ARCH_CORE_SHA256" "$ARCH_EXTRA_SHA256" \
-        disk "${packages[@]}"
+        prepare "${repos[@]}" "$stage" "$ARCH_REPOSITORY_SNAPSHOT" "$ARCH_CORE_SHA256" "$ARCH_EXTRA_SHA256" \
+        "$package_profile" "${packages[@]}"
     chroot "$stage" /usr/bin/pacman --config /run/neko-archive/pacman.conf -Syyu --noconfirm --needed "${packages[@]}"
     # The profile is checked out by the ordinary host user. System files and
     # directories in the guest must belong to root, regardless of that UID.
     overlay=(-aH --chown=0:0 --chmod=D755,F644 --exclude=__pycache__ --exclude='*.py[co]')
     rsync "${overlay[@]}" -- "$root/arch/airootfs/" "$stage/"
-    if [[ "$flavor" == personal ]]; then
+    if [[ "$desktop" == personal ]]; then
         rsync "${overlay[@]}" --checksum -- "$root/personal/airootfs/" "$stage/"
         install -m 0755 "$build/seat" "$stage/usr/local/lib/nekoos/neko-seat"
     fi
+    if [[ "$flavor" == games ]]; then
+        rsync "${overlay[@]}" --checksum -- "$root/games/airootfs/" "$stage/"
+        install -m 0755 "$probe32" "$stage/usr/local/lib/nekoos/graphics/probe32"
+        install -m 0755 "$build/frame-log" "$stage/usr/local/lib/nekoos/apps/frame-log"
+    fi
     install -m 0755 "$probe" "$stage/usr/local/lib/nekoos/graphics/probe"
     chmod 755 "$stage/usr/local/lib/nekoos/setup-desktop.sh"
-    chroot "$stage" /usr/bin/bash /usr/local/lib/nekoos/setup-desktop.sh "--$flavor"
-    if [[ "$flavor" == personal ]]; then
+    chroot "$stage" /usr/bin/bash /usr/local/lib/nekoos/setup-desktop.sh "--$desktop"
+    if [[ "$desktop" == personal ]]; then
         rm -- "$stage/usr/local/lib/nekoos/setup-desktop.sh"
     fi
     cat > "$stage/etc/mkinitcpio.conf" <<'EOF'
@@ -278,7 +301,7 @@ if [[ -n "$loop_device" ]]; then
     efi_uuid="$(blkid -p -s UUID -o value "${loop_device}p2")"
     printf 'UUID=%s / ext4 defaults 0 1\nUUID=%s /boot/efi vfat umask=0077 0 2\n' \
         "$root_uuid" "$efi_uuid" > "$mount_dir/etc/fstab"
-    if [[ "$flavor" == personal ]]; then
+    if [[ "$desktop" == personal ]]; then
         printf 'LABEL=NEKO_HOME /home ext4 defaults,nodev,nosuid 0 2\n' >> "$mount_dir/etc/fstab"
     fi
     printf '\nGRUB_DISABLE_OS_PROBER=true\n' >> "$mount_dir/etc/default/grub"
@@ -297,7 +320,7 @@ if [[ -n "$loop_device" ]]; then
     printf 'grub\n' > "$temp_images/boot-mode.txt"
 else
     loop_device=''
-    [[ "$flavor" != personal ]] || die 'Personal profiles require a GRUB disk. Check loop devices.'
+    [[ "$desktop" != personal ]] || die 'Personal profiles require a GRUB disk. Check loop devices.'
     echo 'ARCH_DIRECT_BOOT_FALLBACK: loop devices unavailable; kernel/initramfs recovery boot required.' >&2
     # A mount-free fallback is explicit in metadata; it is not a GRUB-bootable disk.
     printf 'LABEL=NEKO_ARCH_ROOT / ext4 defaults 0 1\n' > "$stage/etc/fstab"

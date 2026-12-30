@@ -24,10 +24,16 @@ import neko_session
 CATALOG = Path(__file__).with_name('catalog.json')
 MANAGED_RELEASE = Path('/usr/share/nekoos/managed-release')
 LIBREWOLF = 'io.gitlab.librewolf-community'
+STEAM = 'com.valvesoftware.Steam'
+DISCORD = 'com.discordapp.Discord'
+GAMES_PROFILE = Path('/usr/share/nekoos/steam-profile')
+CLIENTS = (STEAM, DISCORD)
 TESTING_SNAPSHOT = '2026/10/01'
 TESTING_VERSIONS = {'org.mozilla.firefox': '157.0', LIBREWOLF: '157.0.0_1'}
 SOURCES = ('arch', 'aur', 'ubuntu', 'debian', 'flatpak')
 LAUNCHERS = {
+    STEAM: ('steam', 'steam.desktop'),
+    DISCORD: ('discord', 'discord.desktop'),
     'org.xfce.Thunar': ('thunar', 'thunar.desktop'),
     'org.xfce.ristretto': ('ristretto', 'org.xfce.ristretto.desktop'),
     'org.xfce.mousepad': ('mousepad', 'org.xfce.mousepad.desktop'),
@@ -35,6 +41,8 @@ LAUNCHERS = {
     'org.mozilla.firefox': ('firefox', 'firefox.desktop')
 }
 ALIASES = {
+    STEAM: ['стим', 'игры', 'библиотека игр', 'games'],
+    DISCORD: ['дискорд', 'чат', 'звонки', 'discord'],
     'org.xfce.Thunar': ['files', 'file manager', 'тунар', 'папки', 'файлы', 'проводник'],
     'org.xfce.ristretto': ['photos', 'image viewer', 'ристретто', 'фото', 'картинки', 'изображения'],
     'org.xfce.mousepad': ['text editor', 'мауспад', 'блокнот', 'текст'],
@@ -129,6 +137,12 @@ def local_snapshot():
 def local_catalog():
     snapshot = local_snapshot()
     catalog = catalog_for_snapshot(snapshot)
+    if GAMES_PROFILE.is_file() and snapshot == arch_app.SNAPSHOT and not Path('/run/archiso').exists():
+        import client_catalog
+        check(GAMES_PROFILE.read_text().strip() == snapshot, 'Для этого снимка нет профиля Steam.')
+        check(set(CLIENTS) == set(client_catalog.CLIENTS), 'Неполный каталог загрузчиков.')
+        client_catalog.enrich(catalog, LAUNCHERS)
+        return validate(catalog)
     if snapshot == TESTING_SNAPSHOT and Path('/usr/bin/flatpak').is_file():
         import neko_flatpak
         return neko_flatpak.enrich(sys.modules[__name__], catalog)
@@ -497,6 +511,12 @@ def launch(catalog, identity, urls=()):
     path = installed_launcher(record)
     if not path:
         raise RuntimeError('Подходящая установленная сборка не найдена. Проверьте версию и источник.')
+    if identity in CLIENTS:
+        check(not urls and GAMES_PROFILE.is_file() and not Path('/run/archiso').exists(),
+              'Клиент доступен только в игровом профиле без параметров.')
+        import client_catalog
+        state = client_catalog.CLIENTS[identity].status()
+        check(state['ready'], state['note'])
     if identity in neko_session.BROWSERS and neko_session.active():
         return neko_session.open_browser(sys.modules[__name__], identity, record['selected']['package_version'], urls)
     files = []
@@ -531,6 +551,8 @@ MESSAGES = {
 
 PROVIDER_NAMES = {'arch': 'Arch', 'aur': 'AUR', 'ubuntu': 'Ubuntu', 'debian': 'Debian', 'flatpak': 'Flatpak'}
 DISPLAY_NAMES = {
+    'steam-launcher': 'запуск загрузчика Valve', 'discord-launcher': 'запуск загрузчика Discord',
+    'audio': 'звук', 'gpu': 'графика',
     'neko-flatpak': 'Flatpak и порталы', 'selected-file': 'выбранный документ', 'clipboard': 'буфер X11',
     'x11': 'X11', 'gtk3': 'GTK 3', 'dbus': 'D-Bus', 'network': 'сеть', 'session-bus': 'шина сеанса',
     'user-files': 'файлы пользователя', 'browse-home': 'домашняя папка', 'create-folder': 'создание папок',
@@ -543,6 +565,9 @@ def readable(items):
 
 
 def decision(record):
+    if record.get('id') in CLIENTS and 'bootstrap' in record.get('desktop', {}):
+        import client_catalog
+        return client_catalog.CLIENTS[record['id']].describe(record['desktop']['bootstrap'])
     status = record['status']
     if status in ('not_found', 'unpinned'):
         return MESSAGES[status].capitalize() + '.', ''
@@ -626,12 +651,17 @@ def overview(catalog):
             continue
         rows.append({**row, 'aliases': ALIASES.get(identity, []) + aliases, 'installed': bool(present),
                      'version': present['version'] if present else None})
+        if identity in CLIENTS:
+            rows[-1]['bootstrap'] = True
     notes = {'live': 'Сеанс Live работает в памяти. Чтобы обновить его, загрузите новый проверенный образ.',
              'managed': 'Обновление всей системы подготовьте в менеджере NekoOS после выключения этой VM. '
                         'Предыдущее поколение можно вернуть вместе с текущими документами.',
              'disk': 'Отдельное обновление системных библиотек отключено. Для обновления всего снимка '
                      'и возврата к предыдущей версии используйте управляемую VM.'}
     updates = {'online_check': False, 'summary': notes[mode], 'installed': versions}
+    if STEAM in installed:
+        updates['summary'] = ('Steam и Discord обновляют клиенты самостоятельно. Для системных пакетов игрового '
+                              'профиля пока нет проверенного обновления NekoOS.')
     if mode == 'managed' and LIBREWOLF in installed:
         import neko_managed
         updates.update(neko_managed.update_preview(local_snapshot(), listing))
@@ -653,6 +683,12 @@ def desktop_card(record, catalog=None):
         return {**result, 'note': 'Проверьте источник, доступы, версию и доверие к сборке.'}
     if mode == 'live':
         return {**result, 'note': 'Live · изменения пакетов отключены. Файлы этого сеанса временные.'}
+    if record.get('id') in CLIENTS and GAMES_PROFILE.is_file():
+        import client_catalog
+        state = client_catalog.presentation(record['id'])
+        result['bootstrap'] = state
+        result.update(free_bytes=state['free_bytes'], note=state['note'])
+        return result
     if mode == 'managed':
         return {**result, 'note': 'Изменения пакетов готовятся на отдельном диске в менеджере NekoOS.'}
     if record.get('id') != arch_app.IDENTITY:
@@ -690,6 +726,8 @@ def describe_transaction(item):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='operation', required=True)
+    if GAMES_PROFILE.is_file():
+        commands.add_parser('games', allow_abbrev=False)
     find = commands.add_parser('search')
     find.add_argument('query', nargs='?', default='')
     find.add_argument('--json', action='store_true')
@@ -769,6 +807,10 @@ def main(argv=None):
         print(neko_access.preview(args['file']))
         return 0
     catalog = local_catalog() if operation != 'unpin' else None
+    if operation == 'games':
+        check(os.geteuid() != 0 and lookup(catalog, STEAM), 'Откройте Steam в личном игровом профиле.')
+        import game_window
+        return game_window.run()
     if operation == 'reconcile':
         state = neko_session.reconcile(sys.modules[__name__], catalog)
         if not args['quiet']:

@@ -13,6 +13,8 @@ LIMIT = 256 * 1024
 RESOURCES = ('selected-file', 'user-files', 'network', 'x11', 'session-bus', 'system-bus',
              'audio', 'gpu', 'clipboard', 'control-sockets')
 OWNERS = {
+    'com.valvesoftware.Steam': ['~/.local/share/Steam', '~/.steam'],
+    'com.discordapp.Discord': ['~/.config/discord'],
     'org.xfce.Thunar': ['~/.config/Thunar', '~/.config/xfce4'],
     'org.xfce.mousepad': ['~/.config/Mousepad', '~/.config/xfce4'],
     'org.xfce.ristretto': ['~/.config/ristretto', '~/.config/xfce4'],

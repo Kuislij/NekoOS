@@ -1,0 +1,199 @@
+"""Exercise Steam in a new personal VM only. Never open a user's games profile."""
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import time
+
+import arch_personal as personal
+import arch_personal_test as seat
+import arch_personal_vm as wire
+import arch_report as report
+import arch_update as update
+import arch_vm as vm
+
+require = report.require
+LIBS = {bits: dict.fromkeys(('OpenGL', 'Vulkan', 'PulseAudio', 'PipeWire', 'SDL', 'glibc', 'JSON-GLib'), True)
+        for bits in ('32', '64')}
+PHASES = ('space', 'offline', 'download', 'reopen')
+FILES = (*seat.FILES, 'tools/arch_steam_test.py', 'tools/arch_steam_guest.py', 'tools/arch_report.py',
+         'games/packages.x86_64', 'games/airootfs/usr/share/nekoos/steam-profile',
+         'games/airootfs/usr/local/lib/nekoos/apps/steam_client.py', 'live/packages.gpu.x86_64',
+         'games/airootfs/usr/local/lib/nekoos/apps/discord_client.py',
+         'games/airootfs/usr/local/lib/nekoos/apps/client_catalog.py', 'games/frame_log.rs',
+         'games/airootfs/usr/local/lib/nekoos/apps/game_window.py',
+         'games/airootfs/usr/local/lib/nekoos/apps/game_choice.py',
+         'games/airootfs/usr/local/lib/nekoos/apps/game_sources.py',
+         'tools/arch_steam_packages.py',
+         'arch/airootfs/usr/local/bin/neko-apps', 'personal/seat.rs', 'arch/packages.x86_64',
+         'arch/airootfs/usr/local/lib/nekoos/apps/catalog.c',
+         'arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py',
+         'arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py')
+
+
+def sources(root):
+    return {f: vm.sha256_file(root / f) for f in sorted(set(FILES))}
+
+
+def validate_phase(row, phase):
+    # Explicit, closed field lists. Steam configuration, environment, paths, raw
+    # graphics reports and identifiers must not make it into the published file.
+    require(type(row) is dict and type(row.get('free_mib')) is int and
+            (0 < row['free_mib'] < 4096 if phase == 'space' else 6144 <= row['free_mib'] <= 32768),
+            'Unexpected library capacity')
+    expected = dict(step='done', phase=phase, uid=1000, libraries=LIBS, card=True, free_mib=row['free_mib'],
+                    client=phase == 'reopen', ready=phase in ('download', 'reopen'))
+    if phase in ('space', 'offline'):
+        expected.update(blocked=True)
+        if phase == 'offline':
+            expected.update(sound='virtual-sink', scenes=['opengl64', 'vulkan64', 'opengl32', 'vulkan32'])
+            demo = row.get('demo')
+            require(type(demo) is dict and type(demo.get('frames')) is int and 120 <= demo['frames'] <= 120000
+                    and type(demo.get('seconds')) in (int, float) and 30 <= demo['seconds'] <= 45,
+                    'Expected per-frame MangoHud data')
+            expected.update(comparison='cancelled', manifest='fixture',
+                            demo=dict(tool='vkcube', source='MangoHud', frames=demo['frames'],
+                                      seconds=demo['seconds'], renderer='software'))
+    else:
+        require(row.get('window') in ('sign-in', 'client') and type(row.get('library')) is bool,
+                'Missing stable Steam window')
+        expected.update(bootstrap=True, client_process=True, webhelper=True, window=row['window'],
+                        library=row['library'], closed=True)
+        if phase == 'download':
+            expected.update(cancelled=True, other_client='discord-cancelled')
+        else:
+            diag = row.get('diagnostic')
+            require(type(diag) is dict and all(isinstance(diag.get(key), str) and
+                    re.fullmatch('[a-f0-9]{64}', diag[key]) for key in ('tool_sha256', 'i386_vulkan_sha256')),
+                    'Missing Valve tool identity')
+            expected.update(diagnostic=dict(context='guest-system', arch=['x86_64', 'i386'],
+                                            tests=['glx/gl', 'x11/vulkan'], renderer='llvmpipe',
+                                            tool_sha256=diag['tool_sha256'],
+                                            i386_vulkan_sha256=diag['i386_vulkan_sha256']))
+    require(report.same(expected, row), 'Unconfirmed Steam action or unexpected guest fields')
+
+
+def validate(data):
+    require(set(data) == {'schema', 'result', 'sources', 'template', 'inventory', 'boots', 'document_unchanged'}
+            and data['schema'] == 'neko-steam-1' and data['result'] == 'passed'
+            and data['document_unchanged'] is True and data['inventory'] == personal.GAMES_PACKAGES
+            and set(data['sources']) == set(FILES)
+            and all(re.fullmatch('[a-f0-9]{64}', value)
+                    for value in [*data['sources'].values(), data['template']]), 'Unexpected gaming profile')
+    boots = data['boots']
+    require(type(boots) is list and len(boots) in (2, 4), 'Expected two or four checks')
+    for row, phase in zip(boots, PHASES):
+        validate_phase(row, phase)
+    return dict(result='passed', boots=len(boots), client=len(boots) == 4,
+                sign_in_windows=sum(row.get('window') == 'sign-in' for row in boots),
+                account_tested=False, game_tested=False, physical_gpu=False)
+
+
+def verify_sources(data, commit):
+    for name in sorted(set(FILES)):
+        report.verify_blob(commit, name, data['sources'][name])
+
+
+def disk_tool(work, manager, *args):
+    # Only the unmounted ext4 scratch volume generated under our private pc-* directory.
+    path = personal.destination(work, 'games')
+    require(manager.directory == path and work.name.startswith('pc-') and
+            manager.home.parent == path and vm.safe_regular(manager.home, writable=True).st_uid == os.getuid(),
+            'Expected the new test HOME')
+    return subprocess.run([*args, str(manager.home)], cwd=work, check=True, timeout=120, capture_output=True,
+                          env={**os.environ, 'LC_ALL': 'C'}).stdout
+
+
+def size_trial(work, manager, *, small):
+    # resize2fs shrinks the backing file as well. Specify both sizes explicitly.
+    with manager.locked_state():
+        disk_tool(work, manager, 'e2fsck', '-fp')
+        old, new = (32, 4) if small else (4, 32)
+        require(manager.home.stat().st_size == old * 1024**3, 'Unexpected test disk size')
+        subprocess.run(['resize2fs', str(manager.home), f'{new}G'], check=True, capture_output=True, timeout=120)
+        require(manager.home.stat().st_size == new * 1024**3, 'Test disk did not change size')
+        disk_tool(work, manager, 'e2fsck', '-fn')
+
+
+def install_test(work, manager, code):
+    script = work / 'qa.py'
+    script.write_bytes(code)
+    script.chmod(0o644)
+    with manager.locked_state():
+        disk_tool(work, manager, 'debugfs', '-w', '-R', 'write qa.py /qa.py')
+        require(disk_tool(work, manager, 'debugfs', '-R', 'cat /qa.py') == code, 'QA helper did not match')
+
+
+def read_result(work, manager, phase):
+    with manager.locked_state():
+        info = disk_tool(work, manager, 'debugfs', '-R', 'stat /frost/steam-qa.json')
+        size = re.search(rb'\bSize:\s*(\d+)\b', info)
+        require(b'Type: regular' in info and re.search(rb'User:\s*1000\s', info)
+                and size and 0 < int(size[1]) <= 8192, 'Missing bounded QA result')
+        raw = disk_tool(work, manager, 'debugfs', '-R', 'cat /frost/steam-qa.json')
+    require(len(raw) == int(size[1]), 'Incomplete QA output')
+    row = json.loads(raw, object_pairs_hook=report.object_fields)
+    if row.get('step') != 'done':
+        code = row.get('error', '')
+        if code not in ('identity', 'phase', 'already-open', 'address', 'source', 'launcher', 'client',
+                        'ready', 'abi', 'offline', 'sink', 'render', 'space', 'catalog', 'card', 'focus',
+                        'blocked', 'cancel', 'dialog', 'bootstrap', 'window', 'unstable', 'client-files',
+                        'choice', 'manifest', 'log', 'runtime', 'close', 'command', 'unexpected', 'other'):
+            code = 'incomplete'
+        if code == 'unexpected' and type(row.get('line')) is int and 0 < row['line'] < 1000:
+            code += ' at guest line ' + str(row['line'])
+        raise RuntimeError(f'Steam QA failed at {phase} ({code})')
+    validate_phase(row, phase)
+    return row
+
+
+def exercise(work, manager, secret, phase, timeout):
+    print('NEKO_STEAM_BOOT', phase, flush=True)
+    with manager.selected(uefi=True, login=True, offline=phase != 'download') as session:
+        seat.sign_in_at_greeter(session, 'frost', secret, lambda *_: None, phase)
+        seat.launch(session.qmp, 'python3 -IB /home/qa.py ' + phase)
+        # The guest powers off via Xfce. Never send input to an unknown window.
+        end = time.monotonic() + min(timeout, 1050 if phase == 'download' else 480)
+        while session.process.poll() is None and time.monotonic() < end:
+            time.sleep(1)
+        session.poweroff()
+    return read_result(work, manager, phase)
+
+
+def run(root, args):
+    if args.verify:
+        result = report.replay(args.verify, validate, lambda d: verify_sources(d, args.commit), bool(args.commit))
+        print('NEKO_STEAM_PASSED', json.dumps(result, sort_keys=True))
+        return
+    logs = vm.safe_directory(root / 'build/logs', create=True)
+    code = vm.read_regular(root / 'tools/arch_steam_guest.py')
+    data = dict(schema='neko-steam-1', sources=sources(root), inventory=personal.GAMES_PACKAGES, boots=[])
+    with vm.file_lock(root / 'build/arch/.test-personal.lock'), \
+            vm.file_lock(root / 'build/arch/.build.lock', shared=True), seat.laboratory(root, games=True) as work:
+        images, hashes = personal.verified_template(work, games=True)
+        stamp = subprocess.check_output(['bash', 'scripts/arch-profile.sh', 'games'], cwd=root, timeout=60)
+        require(stamp == vm.read_regular(images / 'snapshot.txt'), 'Rebuild the games template first')
+        data['template'] = hashes['system-template.img']
+        secret = secrets.token_hex(10)
+        setup = personal.parse(['create', '--games', '--user', 'frost', '--role', 'standard',
+                                '--locale', 'ru_RU.UTF-8', '--timeout', str(args.timeout)])
+        personal.command(work, setup, supply=lambda: wire.secret_bytes(secret))
+        manager = personal.manager_for(work, 'games', args.timeout)
+        require(manager.games_profile(), 'Wrong personal profile')
+        seat.verify_configuration(manager, secret)
+        original = seat.document(manager)
+        install_test(work, manager, code)
+        for phase in PHASES if args.download else PHASES[:2]:
+            if phase in ('space', 'offline'):
+                size_trial(work, manager, small=phase == 'space')
+            data['boots'].append(exercise(work, manager, secret, phase, args.timeout))
+            require(seat.document(manager) == original, 'Changed personal document')
+        seat.verify_configuration(manager, secret)
+        require(hashes == personal.verified_template(work, games=True)[1] and data['sources'] == sources(root),
+                'Template or inputs changed during test')
+        data.update(document_unchanged=True, result='passed')
+        result = validate(data)
+    update.atomic_json(logs / ('arch-steam-client.json' if args.download else 'arch-steam-offline.json'), data)
+    print('NEKO_STEAM_PASSED', json.dumps(result, sort_keys=True))

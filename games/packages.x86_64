@@ -1,0 +1,12 @@
+# Private, opt-in personal profile only. These signed launchers download
+# proprietary clients for the logged-in user on first launch.
+steam
+lib32-libpulse
+# i386 check-vulkan in Valve's pressure-vessel needs libjson-glib-1.0.so.0.
+lib32-json-glib
+discord
+# Local Steam library metadata, per-frame measurements, and Vulkan diagnostics.
+python-vdf
+mangohud
+lib32-mangohud
+vulkan-tools

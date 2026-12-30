@@ -3,8 +3,9 @@
 set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-[[ $# == 0 || ($# == 1 && ("$1" == --bootstrap-only || "$1" == --reuse || "$1" == --personal)) ]] ||
-    die 'Usage: bash os arch build [--reuse|--personal]'
+[[ $# == 0 || ($# == 1 && ("$1" == --bootstrap-only || "$1" == --reuse || "$1" == --personal || "$1" == --games)) ||
+   ($# == 3 && "$1" == --games && "$2" == --toolchain32 && -n "$3") ]] ||
+    die 'Usage: bash os arch build [--reuse|--personal|--games [--toolchain32 SYSROOT]]'
 [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 && "$root" != /mnt/* ]] ||
     die 'Use the Linux filesystem of x86_64 Linux / WSL2.'
 (( EUID != 0 )) || die 'Run the frontend as a regular user; it elevates only its root helper.'
@@ -63,22 +64,34 @@ if [[ "${1:-}" == --reuse ]]; then
         *) die 'Unexpected template check result.' ;;
     esac
 fi
-bash "$root/arch/graphics/build.sh"
+if [[ "${1:-}" == --games ]]; then
+    bash "$root/arch/graphics/build.sh" --with-i686 "${3:-}"
+else
+    bash "$root/arch/graphics/build.sh"
+fi
 flavor=development
 images="$root/out/arch/images"
-if [[ "${1:-}" == --personal ]]; then
-    flavor=personal
-    images="$root/out/arch/personal-base/images"
+if [[ "${1:-}" == --personal || "${1:-}" == --games ]]; then
+    flavor="${1#--}"
+    images="$root/out/arch/$flavor-base/images"
     command -v rustc >/dev/null || die 'The personal profile needs rustc in Linux (1.70 or later).'
-    stage="$root/build/arch/personal"
-    [[ ! -L "$stage" && ! -L "$root/out/arch/personal-base" ]] || die 'Unsafe personal build directory.'
-    mkdir -p "$stage" "$root/out/arch/personal-base"
+    stage="$root/build/arch/$flavor"
+    [[ ! -L "$stage" && ! -L "$root/out/arch/$flavor-base" ]] || die 'Unsafe personal build directory.'
+    mkdir -p "$stage" "$root/out/arch/$flavor-base"
     temp="$(mktemp "$stage/.seat.XXXXXXXX")"
     trap 'rm -f -- "$temp"' EXIT
     rustc --edition 2021 -D warnings -C opt-level=s -C strip=symbols -C panic=abort \
         --remap-path-prefix="$root"=. "$root/personal/seat.rs" -o "$temp"
     [[ ! -L "$stage/seat" && ( ! -e "$stage/seat" || -f "$stage/seat" ) ]] || die 'Unsafe helper path.'
     mv -T -- "$temp" "$stage/seat"
+    if [[ "$flavor" == games ]]; then
+        temp="$(mktemp "$stage/.frame-log.XXXXXXXX")"
+        rustc --edition 2021 -D warnings -C opt-level=s -C strip=symbols -C panic=abort \
+            --remap-path-prefix="$root"=. "$root/games/frame_log.rs" -o "$temp"
+        [[ ! -L "$stage/frame-log" && ( ! -e "$stage/frame-log" || -f "$stage/frame-log" ) ]] ||
+            die 'Unsafe frame-log helper path.'
+        mv -T -- "$temp" "$stage/frame-log"
+    fi
     trap - EXIT
 fi
 echo 'Собираю отдельный диск NekoOS с готовыми пакетами Arch и рабочим столом Xfce.'

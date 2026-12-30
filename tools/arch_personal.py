@@ -20,6 +20,8 @@ import arch_vm as vm
 ROOT = vm.ROOT
 FOLDER = 'out/arch/personal'
 TEMPLATE = 'out/arch/personal-base/images'
+GAMES_TEMPLATE = 'out/arch/games-base/images'
+GAMES_PACKAGES = '12e2f58bfaa1e40c7d7b827fac5f57330f33b424e785f2af1ff30c7d0bbfe28f'
 ACCOUNT = 'account.json'
 DEFAULT = 'my-pc'
 require = wire.require
@@ -31,17 +33,20 @@ def destination(root, name):
     return root / FOLDER / name
 
 
-def supports_new_profile(digest):
+def supports_new_profile(digest, games=False):
+    if games:
+        return digest == GAMES_PACKAGES
     # Both reviewed templates include the screen locker.
     return digest in (inventories.base.BASE, inventories.base.BEFORE_VIDEO)
 
 
-def verified_template(root):
-    images, hashes, mode = vm.verify_image_directory(root / TEMPLATE)
+def verified_template(root, games=False):
+    images, hashes, mode = vm.verify_image_directory(root / (GAMES_TEMPLATE if games else TEMPLATE))
     stamp = vm.read_regular(images / 'snapshot.txt').decode('ascii').splitlines()
-    require(mode == 'grub' and stamp[-1:] == ['profile=personal']
-            and [line for line in stamp if line.startswith('profile=')] == ['profile=personal']
-            and supports_new_profile(hashes['packages.lock']), 'Expected the signed-package personal template')
+    expected = ['profile=games' if games else 'profile=personal']
+    require(mode == 'grub' and stamp[-1:] == expected
+            and [line for line in stamp if line.startswith('profile=')] == expected
+            and supports_new_profile(hashes['packages.lock'], games), 'Expected the signed-package personal template')
     return images, hashes
 
 
@@ -62,21 +67,21 @@ def read_password():
     return first
 
 
-def create(root, name, account, timeout, *, supply=read_password, observe=None):
+def create(root, name, account, timeout, *, supply=read_password, observe=None, games=False):
     wire.identity(account)
     final = destination(root, name)
     with vm.new_directory(final) as work:
         manager = Personal(root, work, timeout)
         manager.require_space()
         with vm.file_lock(root / 'build/arch/.build.lock', shared=True):
-            images, hashes = verified_template(root)
+            images, hashes = verified_template(root, games)
             identifier = 'gen-' + uuid.uuid4().hex
             disk = manager.disk(identifier)
             print('Создаю отдельные диски системы и домашней папки.', flush=True)
             update.clone(images / 'system-template.img', disk, 'raw')
         with manager.home.open('xb') as f:
             os.fchmod(f.fileno(), 0o600)
-            f.truncate(8 * 1024**3)
+            f.truncate((32 if games else 8) * 1024**3)
         subprocess.run(['mkfs.ext4', '-q', '-F', '-m', '0', '-L', 'NEKO_HOME', str(manager.home)], check=True)
         vm.write_new_json(work / ACCOUNT, account)
         password = supply()
@@ -99,6 +104,10 @@ def create(root, name, account, timeout, *, supply=read_password, observe=None):
 
 class Personal(update.Manager):
     readiness_target = 'login screen'
+
+    def games_profile(self):
+        state = self.load(check_disks=False)
+        return state['generations'][state['active']]['facts']['PACKAGES'] == GAMES_PACKAGES
 
     @property
     def account(self):
@@ -154,9 +163,12 @@ class Personal(update.Manager):
             nonce = self.begin_boot(state) if state['trial'] else None
             confirmed = False
             try:
+                games = state['generations'][identifier]['facts']['PACKAGES'] == GAMES_PACKAGES
                 with wire.machine(self.directory, self.disk(identifier), self.home, self.timeout,
-                                  visible=visible, uefi=uefi, offline=offline) as guest:
+                                  visible=visible, uefi=uefi, offline=offline, games=games) as guest:
                     facts = guest.request('LOGIN' if login else 'BOOT', identifier, account)
+                    if games:
+                        require(facts == state['generations'][identifier]['facts'], 'Gaming profile inventory changed')
                     if nonce is not None:
                         if state['generations'][identifier]['facts'] != facts:
                             raise update.BootFailure('Trial kernel or package inventory changed')
@@ -186,12 +198,23 @@ def manager_for(root, name, timeout):
 
 
 def command(root, args, *, supply=read_password, observe=None):
+    games = getattr(args, 'games', False)
     if args.action == 'build':
-        subprocess.run(['bash', 'scripts/arch-build.sh', '--personal'], cwd=root, check=True)
+        flags = ['--games'] if games else ['--personal']
+        if games:
+            local = root / 'build/host-tools/live-gpu-ubuntu-26.04/sysroot'
+            toolchain = args.toolchain32 or (local if local.is_dir() else None)
+            if toolchain:
+                flags += ['--toolchain32', str(toolchain)]
+        subprocess.run(['bash', 'scripts/arch-build.sh', *flags], cwd=root, check=True)
         return
     if args.action == 'test':
         from arch_personal_test import test_profiles
         test_profiles(root, args.timeout)
+        return
+    if args.action == 'test-games':
+        import arch_steam_test
+        arch_steam_test.run(root, args)
         return
     if args.action == 'test-lock':
         from arch_personal_screen import test_lock
@@ -205,16 +228,20 @@ def command(root, args, *, supply=read_password, observe=None):
         return
     if args.action == 'window':
         from arch_personal_window import run
-        run(root, args.profile, args.timeout)
+        run(root, args.profile, args.timeout, games=games)
         return
     name = args.profile
     destination(root, name)
     with vm.file_lock(root / f'build/arch/.personal-{name}.lock'):
         if args.action == 'create':
             account = wire.person(args.user, args.locale, args.role)
-            create(root, name, account, args.timeout, supply=supply, observe=observe)
+            create(root, name, account, args.timeout, supply=supply, observe=observe, games=games)
             return
         manager = manager_for(root, name, args.timeout)
+        if games:
+            require(manager.games_profile(), 'Existing profile is not the games edition')
+        if args.action in ('plan', 'prepare') and manager.games_profile():
+            raise RuntimeError('Для игрового профиля пока нет проверенного системного обновления.')
         if args.action == 'status':
             print(json.dumps({'account': manager.account, 'system': manager.status()}, indent=2))
         elif args.action == 'plan':
@@ -243,12 +270,20 @@ def parse(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest='action', required=True)
     for name in ('build', 'window', 'create', 'run', 'status', 'verify', 'plan', 'prepare',
-                 'activate', 'rollback', 'discard', 'test', 'test-window', 'test-lock'):
+                 'activate', 'rollback', 'discard', 'test', 'test-window', 'test-lock', 'test-games'):
         sub = actions.add_parser(name, allow_abbrev=False)
+        if name in ('build', 'window', 'create', 'run', 'verify'):
+            sub.add_argument('--games', action='store_true', help='Отдельный личный профиль со Steam для Linux')
         if name == 'build':
+            sub.add_argument('--toolchain32', type=Path)
             continue
-        if name not in ('test', 'test-window', 'test-lock'):
-            sub.add_argument('--profile', default=DEFAULT)
+        if name == 'test-games':
+            mode = sub.add_mutually_exclusive_group()
+            mode.add_argument('--download', action='store_true', help='Скачать клиент Valve в одноразовой VM')
+            mode.add_argument('--verify', type=Path, help='Сверить сохранённый результат без запуска VM')
+            sub.add_argument('--commit')
+        elif name not in ('test', 'test-window', 'test-lock'):
+            sub.add_argument('--profile')
         if name == 'create':
             sub.add_argument('--user', required=True)
             sub.add_argument('--locale', choices=wire.LOCALES, required=True)
@@ -263,6 +298,12 @@ def parse(argv=None):
             sub.add_argument('--replace-previous', action='store_true')
         sub.add_argument('--timeout', type=int, default=360 if name in ('run', 'verify', 'window') else 1500)
     args = parser.parse_args(argv)
+    if hasattr(args, 'profile') and args.profile is None:
+        args.profile = 'games' if getattr(args, 'games', False) else DEFAULT
+    if getattr(args, 'toolchain32', None) and not args.games:
+        parser.error('--toolchain32 requires --games')
+    if getattr(args, 'commit', None) and not args.verify:
+        parser.error('--commit requires --verify')
     if getattr(args, 'timeout', 1) < 1:
         parser.error('Use a positive timeout')
     return args
