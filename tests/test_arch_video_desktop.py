@@ -17,6 +17,62 @@ import arch_video_test as trial
 
 
 class VideoDesktop(unittest.TestCase):
+    def test_paired_replays_keep_both_failures_and_the_same_video_and_template(self):
+        baseline = None
+        boots = set()
+        for sample, expected in (('2cpu-a', None), ('4cpu-a', 84), ('4cpu-b', 87), ('2cpu-b', None)):
+            data = json.loads((EVIDENCE / f'video-quick-{sample}-2026-12-30.json').read_bytes())
+            bios, uefi = data['boots']
+            common = [data[k] for k in ('inputs', 'template', 'probe', 'display', 'restart')]
+            common += [bios['system'][k] for k in ('clip', 'versions', 'audio', 'size')]
+            baseline = baseline or common
+            self.assertEqual(common, baseline)
+            self.assertEqual(data['cpus'], int(sample[0]))
+            self.assertEqual(data['restart'], 'quick')
+            self.assertFalse(data['physical_linux'])
+            for record in (bios, uefi):
+                self.assertNotIn(record['system']['boot'], boots)
+                boots.add(record['system']['boot'])
+            if expected is not None:
+                result = report.validate(data)
+                self.assertEqual(max(map(abs, result['audio_minus_screen_ms']['firefox'])), expected)
+                continue
+            with self.assertRaisesRegex(ValueError, 'eight distinct'):
+                report.validate(data)
+            capture = bios['firefox']['monitor']
+            if sample == '2cpu-a':
+                with self.assertRaisesRegex(ValueError, 'more than 200 ms'):
+                    report.monitor(capture, True)
+            else:
+                self.assertEqual((len(capture['pulses']), len(capture['flashes'])), (8, 7))
+                self.assertEqual(max(map(abs, report.monitor(bios['graphics']['monitor'], False))), 62)
+
+    def test_quick_replay_rejects_mislabeled_runs(self):
+        fast = json.loads((EVIDENCE / 'video-quick-4cpu-a-2026-12-30.json').read_bytes())
+        result = report.validate(fast)
+        self.assertEqual((result['cpus'], result['restart'], result['resume_ms'],
+                          result['first_motion_callback_ms']), (4, 'quick', 450, 96))
+        for key, value in (('restart', 'paused'), ('restart', 'unknown'), ('cpus', 2),
+                           ('cpus', 4.0), ('cpus', 6), ('schema', 1)):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                report.validate(dict(fast, **{key: value}))
+        for boot in fast['boots']:
+            with self.subTest(boot=boot['firmware']), self.assertRaises(ValueError):
+                report.boot(dict(boot, system=dict(boot['system'], cpus=2)), boot['firmware'], 4)
+        legacy = dict(fast['inputs'])
+        legacy[report.FILES['firefox.html']] = report.LEGACY_PAGE
+        with self.assertRaises(ValueError):
+            report.validate(dict(fast, inputs=legacy))
+
+    def test_control_records_browser_time_after_the_host_pause_and_monitor_start(self):
+        trial = json.loads((EVIDENCE / 'video-paused-2cpu-2026-12-30.json').read_bytes())
+        result = report.validate(trial)
+        self.assertEqual((result['restart'], result['cpus'], result['resume_ms']), ('paused', 2, 9521))
+        self.assertGreater(result['resume_ms'], trial['boots'][0]['firefox']['idle_ms'])
+        self.assertEqual(max(map(abs, result['audio_minus_screen_ms']['firefox'])), 86)
+        with self.assertRaises(ValueError):
+            report.validate(dict(trial, restart='quick'))
+
     def test_quick_replay_and_cpu_options_apply_only_to_desktop_boots(self):
         for options in (['--cpu', '--quick-replay'], ['--wsl-rtx3050', '--cpus', '4'],
                         ['--verify', 'saved.json', '--quick-replay'], ['--desktop', '--cpus', '1']):
