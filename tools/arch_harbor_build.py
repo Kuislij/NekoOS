@@ -25,15 +25,22 @@ ARCHIVE = ('0e2ee824744f322bdf172190a516046c28eefad425ab38ab17138199fa5a144e'
            '625573e5b0bf021deb2976f28d861f0c07b5cc3b27f3ad0214cfc8b1368dbf11')
 TOOLCHAIN = 'c854ea4f7414157e8cc1657c6304cfecb1ab1d15ba1acf30ca1afd5452d3d8ff'
 COMPILERS = ('binutils', 'crt', 'headers', 'winpthreads', 'gcc')
-PARTS = ('i386-windows/winegstreamer.dll', 'x86_64-windows/winegstreamer.dll', 'x86_64-unix/winegstreamer.so')
+CLOCK = 'compat/windows/media/0002-waveout-position.patch'
+CLOCK_SHA = '76ef7683754a2f0feb6fda722c684bed869d36215ee544ce95b4a5e63fe38f89'
+READER = ('i386-windows/winegstreamer.dll', 'x86_64-windows/winegstreamer.dll', 'x86_64-unix/winegstreamer.so')
+PARTS = (*READER, 'i386-windows/winmm.dll', 'x86_64-windows/winmm.dll')
 
 MODULES = {
     'control': {
+        'i386-windows/winmm.dll': 'ab71a10f8b1b11c168dbe673d898c99a2b9b59881c6691a1c269421b67680ab3',
+        'x86_64-windows/winmm.dll': 'e47d0fdad6294fd561634fd475b898ee3f00a60288f18e7f68815e0ec448a8d0',
         'i386-windows/winegstreamer.dll': '3b2e909c70e01ba5ab8a1fe4355724f1d7c6644c6bbe943053523bf71d8f1961',
         'x86_64-windows/winegstreamer.dll': 'f38b10bd623e928f40d4781006e9cc7d2f518ce096803787395b22db0b4ab14a',
         'x86_64-unix/winegstreamer.so': '5833952c0e65646ac9fc7f9762e0779fed22ce85966ea52bcc9aded52b6fc9fc',
     },
     'neko': {
+        'i386-windows/winmm.dll': 'bd72899ff3ff64de7c1178e44b08013cee64e233a1416d485ef31bbdd1c08102',
+        'x86_64-windows/winmm.dll': '30e640b1fc29bf796041c0cfe0746ade5104dfc8b235d0dc59416b34a101127d',
         'i386-windows/winegstreamer.dll': '86746118ef3286826f785e30f4a046edbfcd8bd992df54144521882fb69380c3',
         'x86_64-windows/winegstreamer.dll': 'd24b4c784d221af332d2e9479da3101dbdee0c7ef64629dce982355037a74ff4',
         'x86_64-unix/winegstreamer.so': 'd61859c03c3ce3738e74a28c0c5329d3cb082ecd84f20842fb708a83477b085e',
@@ -176,9 +183,12 @@ def build(root, work, cache, download, log):
     check_recipe(root, work, cache, download)
     source = source_archive(root, cache, download)
     packages, plan = compiler(root, work, cache, download)
-    patch = work / 'changes.patch'
-    shutil.copyfile(vm.ROOT / PATCH, patch, follow_symlinks=False)
-    snapshot.verify_file(patch, PATCH_SHA, 65536)
+    patches = []
+    for path, digest in ((PATCH, PATCH_SHA), (CLOCK, CLOCK_SHA)):
+        patch = work / Path(path).name
+        shutil.copyfile(vm.ROOT / path, patch, follow_symlinks=False)
+        snapshot.verify_file(patch, digest, 65536)
+        patches.append(patch)
     cc, src, out = (work / s for s in ('cc', 'src', 'out'))
     for d in (cc, src, out):
         d.mkdir()
@@ -190,21 +200,22 @@ def build(root, work, cache, download, log):
     inputs = [(cc, '/cc', False), (src, '/src', False), (out, '/out', True)]
     run_box(root, inputs, '/out', '/src/configure', '--prefix=/usr', '--libdir=/usr/lib', '--disable-tests',
             '--enable-archs=x86_64,i386', '--enable-build-id', '--with-gstreamer', log=log)
-    parts = {p: 'dlls/winegstreamer/' + (Path(p).name if p.endswith('.so') else p) for p in PARTS}
+    parts = {p: f'dlls/{Path(p).stem}/' + (Path(p).name if p.endswith('.so') else p) for p in PARTS}
     computed = {}
     for variant in ('control', 'neko'):
         if variant == 'neko':
-            run_box(root, [(src, '/src', True), (patch, '/changes.patch', False)], '/src', 'patch',
-                    '--batch', '--forward', '--fuzz=0', '-p1', '-i', '/changes.patch', log=log)
+            for patch in patches:
+                run_box(root, [(src, '/src', True), (patch, '/changes.patch', False)], '/src', 'patch',
+                        '--batch', '--forward', '--fuzz=0', '-p1', '-i', '/changes.patch', log=log)
         run_box(root, inputs, '/out', 'make', '-s', '-j4', *parts.values(), log=log)
         for name, path in parts.items():
             dest = work / variant / name
-            dest.parent.mkdir(parents=True)
+            dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(out / path, dest, follow_symlinks=False)
         computed[variant] = {p: vm.sha256_file(work / variant / p) for p in PARTS}
     require(computed == MODULES, 'Unexpected control or patched modules, review the complete build')
     return dict(toolchain=plan, release=WINE, commit=COMMIT, archive=ARCHIVE, signer=FINGERPRINT,
-                recipe=RECIPE, tag=TAG, patch=PATCH_SHA, modules=computed)
+                recipe=RECIPE, tag=TAG, patch=PATCH_SHA, clock=CLOCK_SHA, modules=computed)
 
 
 def validate(info):
@@ -213,7 +224,8 @@ def validate(info):
     blob = json.dumps(toolchain, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
     require(hashlib.sha256(blob).hexdigest() == TOOLCHAIN and info == dict(
         toolchain=toolchain, release=WINE, commit=COMMIT, archive=ARCHIVE, signer=FINGERPRINT,
-        recipe=RECIPE, tag=TAG, patch=PATCH_SHA, modules=MODULES), 'Wrong source or module checksums')
+        recipe=RECIPE, tag=TAG, patch=PATCH_SHA, clock=CLOCK_SHA, modules=MODULES),
+        'Wrong source or module checksums')
 
 
 def published(base):
@@ -256,4 +268,4 @@ def publish(dest, cache, download):
             (result / 'build.json').write_text(json.dumps(info, indent=2, sort_keys=True) + '\n', encoding='ascii')
             require(published(result) == info and not os.path.lexists(dest), 'Inconsistent output')
             result.rename(dest)
-    return dict(mode='modules', variants=sorted(MODULES), release=WINE, patch=PATCH_SHA)
+    return dict(mode='modules', variants=sorted(MODULES), release=WINE, patch=PATCH_SHA, clock=CLOCK_SHA)

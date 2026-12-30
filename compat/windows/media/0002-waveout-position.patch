@@ -1,0 +1,55 @@
+diff --git a/dlls/winmm/waveform.c b/dlls/winmm/waveform.c
+index 5b9134d..1274811 100644
+--- a/dlls/winmm/waveform.c
++++ b/dlls/winmm/waveform.c
+@@ -99,7 +99,8 @@ typedef struct _WINMM_Device {
+
+     BOOL stopped;
+     DWORD loop_counter;
+-    UINT32 bytes_per_frame, samples_per_sec, ofs_bytes, played_frames;
++    UINT32 bytes_per_frame, samples_per_sec, ofs_bytes;
++    UINT64 played_frames, reported_frames;
+     UINT32 remainder_frames; /* header chunk frames already played when a device switch occurred */
+
+     /* stored in frames of sample rate, *not* AC::GetFrequency */
+@@ -1029,7 +1030,7 @@ static LRESULT WINMM_OpenDevice(WINMM_Device *device, WINMM_OpenInfo *info,
+     }
+
+     if(info->reset){
+-        device->played_frames = 0;
++        device->reported_frames = device->played_frames = 0;
+         device->ofs_bytes = 0;
+         device->loop_counter = 0;
+         device->first = device->last = device->playing = device->loop_start = NULL;
+@@ -1844,7 +1845,7 @@ static LRESULT WINMM_Reset(HWAVE hwave)
+     first = device->first;
+     device->first = device->last = device->playing = NULL;
+     device->ofs_bytes = 0;
+-    device->played_frames = 0;
++    device->reported_frames = device->played_frames = 0;
+     device->loop_counter = 0;
+     device->last_clock_pos = 0;
+     IAudioClient_Reset(device->client);
+@@ -1894,8 +1895,21 @@ static LRESULT WINMM_GetPosition(HWAVE hwave, MMTIME *time)
+     if(!WINMM_ValidateAndLock(device))
+         return MMSYSERR_INVALHANDLE;
+
+-    played_frames = device->played_frames;
+     sample_rate = device->orig_fmt->nSamplesPerSec;
++    if (device->render && device->first && !device->acm_handle && sample_rate == device->samples_per_sec)
++    {
++        UINT32 pending;
++
++        /* WOD_PushData counts frames submitted to the client. The frames
++         * still queued for rendering have not reached the playback cursor. */
++        if (SUCCEEDED(IAudioClient_GetCurrentPadding(device->client, &pending))
++                && device->played_frames >= pending
++                && device->played_frames - pending > device->reported_frames)
++            device->reported_frames = device->played_frames - pending;
++        played_frames = device->reported_frames;
++    }
++    else
++        played_frames = device->played_frames;
+     bytes_per_sec = device->orig_fmt->nAvgBytesPerSec;
+
+     LeaveCriticalSection(&device->lock);

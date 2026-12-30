@@ -1,0 +1,85 @@
+{
+  "archive": "0e2ee824744f322bdf172190a516046c28eefad425ab38ab17138199fa5a144e625573e5b0bf021deb2976f28d861f0c07b5cc3b27f3ad0214cfc8b1368dbf11",
+  "clock": "76ef7683754a2f0feb6fda722c684bed869d36215ee544ce95b4a5e63fe38f89",
+  "commit": "7b3fff76fa5178f6ce0141b2c776afa2a822f101",
+  "modules": {
+    "control": {
+      "i386-windows/winegstreamer.dll": "3b2e909c70e01ba5ab8a1fe4355724f1d7c6644c6bbe943053523bf71d8f1961",
+      "i386-windows/winmm.dll": "ab71a10f8b1b11c168dbe673d898c99a2b9b59881c6691a1c269421b67680ab3",
+      "x86_64-unix/winegstreamer.so": "5833952c0e65646ac9fc7f9762e0779fed22ce85966ea52bcc9aded52b6fc9fc",
+      "x86_64-windows/winegstreamer.dll": "f38b10bd623e928f40d4781006e9cc7d2f518ce096803787395b22db0b4ab14a",
+      "x86_64-windows/winmm.dll": "e47d0fdad6294fd561634fd475b898ee3f00a60288f18e7f68815e0ec448a8d0"
+    },
+    "neko": {
+      "i386-windows/winegstreamer.dll": "86746118ef3286826f785e30f4a046edbfcd8bd992df54144521882fb69380c3",
+      "i386-windows/winmm.dll": "bd72899ff3ff64de7c1178e44b08013cee64e233a1416d485ef31bbdd1c08102",
+      "x86_64-unix/winegstreamer.so": "d61859c03c3ce3738e74a28c0c5329d3cb082ecd84f20842fb708a83477b085e",
+      "x86_64-windows/winegstreamer.dll": "d24b4c784d221af332d2e9479da3101dbdee0c7ef64629dce982355037a74ff4",
+      "x86_64-windows/winmm.dll": "30e640b1fc29bf796041c0cfe0746ade5104dfc8b235d0dc59416b34a101127d"
+    }
+  },
+  "patch": "5e34969583e2e97de962d50c433b665ed02bf36be5096b113229b0334deece92",
+  "recipe": "08d72ca02d0be6ac8d9e923f67b48871c335115f787817ba066c5e4503557fa7",
+  "release": "wine-11.18",
+  "signer": "DA23579A74D4AD9AF9D3F945CEFAC8EAAF17519D",
+  "tag": "13d8768d82317c04dc26fda506f6fd689a6ecf9257f9166654bc689ff7be79eb",
+  "toolchain": {
+    "packages": {
+      "mingw-w64-binutils": {
+        "download": 4774023,
+        "filename": "mingw-w64-binutils-2.47-1-x86_64.pkg.tar.zst",
+        "installed": 39899567,
+        "repo": "extra",
+        "sha256": "a174f1b5894674b039d356878198e146053fa9527b282d6fac3acb46309b117d",
+        "signature_sha256": "ab368b75a9d57536433c20ba52b16cc564d95eb6f08af54a579d2bcc82def0e0",
+        "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+        "version": "2.47-1"
+      },
+      "mingw-w64-crt": {
+        "download": 9015093,
+        "filename": "mingw-w64-crt-14.0.0-1-any.pkg.tar.zst",
+        "installed": 280104907,
+        "repo": "extra",
+        "sha256": "a809d9b6608235e5b693f1ebda97aa6c3539783c84509cb8db3306ef56ad0a4f",
+        "signature_sha256": "709e4e0d6aeaad51dbd7e01092b5e1ae91f11b52364fc0893e56480091830e5e",
+        "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+        "version": "14.0.0-1"
+      },
+      "mingw-w64-gcc": {
+        "download": 293381928,
+        "filename": "mingw-w64-gcc-16.2.0-2-x86_64.pkg.tar.zst",
+        "installed": 1252392321,
+        "repo": "extra",
+        "sha256": "9fde71b655105ed8704fb1494a39f3b94d0a138df9dface881588e6cef4886f1",
+        "signature_sha256": "da45c9ac9f019887d23ded41e15504d9f53a358dcb2c10ac26e1987a2431a391",
+        "signer": "B5971F2C5C10A9A08C60030F786C63F330D7CB92",
+        "version": "16.2.0-2"
+      },
+      "mingw-w64-headers": {
+        "download": 12539291,
+        "filename": "mingw-w64-headers-14.0.0-1-any.pkg.tar.zst",
+        "installed": 168788204,
+        "repo": "extra",
+        "sha256": "5b8d6e83aa5c3b456d96a12a4af51518ddd71600d66048ced4b34c0b40a3fb19",
+        "signature_sha256": "f0a3832f932193de5570f989d0576a1343f3fa8b756e8f85267b40573a54c176",
+        "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+        "version": "14.0.0-1"
+      },
+      "mingw-w64-winpthreads": {
+        "download": 230527,
+        "filename": "mingw-w64-winpthreads-14.0.0-1-any.pkg.tar.zst",
+        "installed": 1868494,
+        "repo": "extra",
+        "sha256": "21a4dd95e8a5f0b802d8585e59024f2cfbbd435cee31ed31b511159d9d10579b",
+        "signature_sha256": "95ebd3c4ad1a68b1562336f898371ed955dbc91baf2098b48c1e2fab7cd3fc7e",
+        "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+        "version": "14.0.0-1"
+      }
+    },
+    "repos": {
+      "core": "bb477fc11a9f3c19f3da2eced7869ab98c84c7d33dece62807458fdca43d018a",
+      "extra": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1"
+    },
+    "snapshot": "2026/09/29"
+  }
+}
