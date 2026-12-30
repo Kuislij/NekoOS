@@ -255,8 +255,27 @@ function Test-InputFrames {
         Send-InputKeys '1d 2a 2e ae aa 9d'
         $data = Wait-InputGuest gpu-comparison {param($p) $p.auto.cases.Count -eq 4}
         Save-InputScreen frame-comparison
+        Send-InputKeys '1d 1f 9f 9d'
+        $dialog = Wait-InputGuest gpu-window {
+            param($p) $p.page -eq 'save' -and ($p.screen -join 'x') -eq '800x600' -and $p.button.Count -eq 2
+        }
+        Save-InputScreen frame-save
+        $x = [int]$dialog.button[0]
+        $y = [int]$dialog.button[1]
+        if ($x -lt 0 -or $x -ge 800 -or $y -lt 0 -or $y -ge 600) { throw 'Save outside guest display' }
+        Send-InputMouse $x $y
+        $pointer = (Read-InputGuest view).pointer
+        $report.saveTarget = [ordered]@{ dialog = $dialog; target = @($x,$y); pointer = $pointer }
+        Write-Host "NEKO_VBOX_SAVE_TARGET $($dialog.window) $x $y pointer $pointer"
+        if ([math]::Abs($pointer[0] - $x) -gt 3 -or [math]::Abs($pointer[1] - $y) -gt 3) {
+            throw 'Absolute pointer missed Save after display resize'
+        }
+        try { Send-InputMouse $x $y 1 } finally { Send-InputMouse $x $y }
+        $export = Wait-InputGuest gpu-saved {param($p) $p.build.commit -ceq $bundle.Info.git_commit} 30
         $report.comparison = [ordered]@{
             scenes = $scenes; table = $table; comparison = $pair; runs = $data
+            dialog = $dialog; export = $export
+            save = (Get-FileHash -LiteralPath (Join-Path $work 'frame-save.png')).Hash.ToLowerInvariant()
             results = (Get-FileHash -LiteralPath (Join-Path $work 'frame-results.png')).Hash.ToLowerInvariant()
             screenshot = (Get-FileHash -LiteralPath (Join-Path $work 'frame-comparison.png')).Hash.ToLowerInvariant()
         }

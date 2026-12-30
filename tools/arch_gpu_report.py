@@ -16,6 +16,10 @@ from arch_report import replay, require, same
 REFERENCE = ROOT / 'docs/validation/live-gpu-2026-12-30.json'
 MODES = {'observed': 'есть показания процесса', 'software': 'на процессоре',
          'virtual': 'виртуальная среда', 'unknown': 'GPU не подтверждён'}
+REASONS = {'prime-guest': 'нет доступа к физической NVIDIA',
+           'prime-card': 'не удалось определить NVIDIA', 'prime-driver': 'проверьте драйвер NVIDIA',
+           'prime-tool': 'проверьте пакет nvidia-prime', 'prime-abi': 'разные версии библиотек NVIDIA',
+           'loader32': 'нет загрузчика для 32 бит', 'cancelled': 'отменено'}
 
 
 def reference(path):
@@ -98,10 +102,11 @@ def compare(data, ref):
 
 def describe(value):
     if value['status'] != 'passed':
-        return value['reason']
+        return REASONS.get(value['reason'], value['reason'])
     text = MODES[value['mode']]
     if 'evidence' in value:
-        text = f"{value['pci']} {value['driver']} ({value['evidence']})"
+        vendor = {'8086': 'Intel', '1002': 'AMD', '10de': 'NVIDIA'}[value['pci'][:4]]
+        text = f"{vendor} {value['pci']} {value['driver']} ({value['evidence']})"
     return f"{text} · {value['p95_ns']/1e6:.2f} мс"
 
 
@@ -117,8 +122,12 @@ def main():
         print(json.dumps(result, indent=2))
     else:
         print('Live GPU ·', result['commit'][:10], '·', result['environment'])
-        for mode, value in result['runs']['auto'].items():
-            print(f"{mode:9}  {describe(value):42}  PRIME · {describe(result['runs']['nvidia-prime'][mode])}")
+        print('Режим      Автоматически                                  NVIDIA PRIME')
+        for bits, api in frames.CASES:
+            key = api + str(bits)
+            auto = describe(result['runs']['auto'][key])
+            prime = describe(result['runs']['nvidia-prime'][key])
+            print(f"{frames.APIS[api]:6} {bits}  {auto:45}  {prime}")
         print(f"Показания NVIDIA при запросе PRIME в {result['prime_observed']} из 4 режимов.")
         print('Время указано для 95% кадров. По файлу нельзя подтвердить физический запуск.')
 

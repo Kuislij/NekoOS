@@ -8,8 +8,6 @@ param(
     [switch]$Preview
 )
 $ErrorActionPreference = 'Stop'
-$name = if ($Preview) { 'NekoOS Preview' } else { 'NekoOS Live' }
-$marker = if ($Preview) { 'NekoOS/Preview' } else { 'NekoOS/Live' }
 Import-Module (Join-Path $PSScriptRoot 'scripts\NekoLive.psm1') -Force
 $install = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Oracle\VirtualBox').InstallDir
 $manager = (Get-Item -LiteralPath (Join-Path $install 'VBoxManage.exe')).FullName
@@ -17,7 +15,6 @@ $frontend = (Get-Item -LiteralPath (Join-Path $install 'VirtualBoxVM.exe')).Full
 if (!$Storage) { $Storage = Join-Path $PSScriptRoot 'out\VirtualBox' }
 $Storage = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Storage)
 $IsoDirectory = (Get-Item -LiteralPath $IsoDirectory).FullName
-$link = Join-Path (Get-Item -LiteralPath $ShortcutDirectory).FullName "$name.lnk"
 
 function Invoke-NekoVBox {
     $result = & $manager @args
@@ -39,11 +36,16 @@ function Get-NekoLiveConfig([string]$Machine) {
 }
 
 if ($Preview) {
-    # Preview uses the verified local bundle directly. No second 2 GB copy.
-    $iso = Get-NekoPreviewImage -IsoDirectory $IsoDirectory
+    # Keep one local copy of each Preview ISO, with independent VM names and markers.
+    $bundle = Get-NekoPreviewImage -IsoDirectory $IsoDirectory -PassThru
+    $iso = $bundle.Path
 } else {
     $bundle = Get-NekoLiveBundle -IsoDirectory $IsoDirectory
 }
+$target = Get-NekoLiveTarget -Bundle $bundle -Preview:$Preview
+$name = $target.Name
+$marker = $target.Marker
+$link = Join-Path (Get-Item -LiteralPath $ShortcutDirectory).FullName "$name.lnk"
 
 $vmFolder = Join-Path $Storage $name
 $registered = @(Invoke-NekoVBox list vms | Where-Object { $_ -like ('"' + $name + '" *') })

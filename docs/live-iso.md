@@ -5,6 +5,10 @@ Archiso **90-1** из закреплённого снимка **2026/09/29**, о
 Xorg/Xfce, Thunar, Firefox, NetworkManager, Bash, GCC и firmware.
 Артефакты и временные файлы отделены от обычного сохраняемого GPT-образа.
 
+Для проверки Intel и NVIDIA на ноутбуке есть [отдельный Live GPU](live-gpu.md)
+с OpenGL и Vulkan в 32 и 64 битах. Ключ `--gpu` выбирает отдельный каталог
+`out/arch/iso-gpu`. Обычный ISO и ярлык Preview от него не зависят.
+
 ## Запуск и проверка
 
 В [сборке `dce7630`](https://github.com/Kuislij/NekoOS/commit/dce7630f8c289ca34eef5e2cedf1d9f1e63348a7)

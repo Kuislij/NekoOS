@@ -1,0 +1,114 @@
+"""Replay a Live GPU export as untrusted data and check the matching build and USB control."""
+import copy
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import arch_gpu_report as review
+import arch_live_gpu as gpu
+
+VALIDATION = ROOT / 'docs/validation'
+
+
+class Export(unittest.TestCase):
+    def setUp(self):
+        self.live = json.loads(review.REFERENCE.read_bytes())
+        baseline = self.live['gpu_profile']['automatic']['system']
+        self.stamp = self.live['build_info']['modes']['uefi-usb']
+        self.ref = dict(stamp=self.stamp, system=baseline)
+        self.data = dict(schema=1, kind='neko-gpu', physical_verified=False, build=self.stamp.copy(),
+                         runs=self.live['gpu_profile']['interactive'])
+
+    def test_refuses_a_mixed_build_or_wrong_statistics(self):
+        result = review.compare(self.data, self.ref)
+        self.assertEqual(result['prime_observed'], 0)
+        self.assertFalse(result['physical_verified'])
+        for keys, change in (
+                (('physical_verified',), True),
+                (('build', 'commit'), '9' * 40),
+                (('runs', 'auto', 'system', 'helpers', '32'), '0' * 64),
+                (('runs', 'nvidia-prime', 'interactive'), False),
+                (('runs', 'nvidia-prime', 'cases', 1, 'reason'), 'window'),
+                (('runs', 'auto', 'cases', 0, 'input'), 'synthetic'),
+                (('runs', 'auto', 'cases', 1, 'points'), 0),
+                (('runs', 'auto', 'cases', 1, 'first_us'), False),
+                (('runs', 'auto', 'cases', 2, 'p95_ns'), 500),
+                (('runs', 'auto', 'cases', 2, 'mode'), 'observed'),
+                (('runs', 'auto', 'cases', 3, 'frame_ns', 34), 0)):
+            data = copy.deepcopy(self.data)
+            node = data
+            for key in keys[:-1]:
+                node = node[key]
+            node[keys[-1]] = change
+            with self.subTest(keys=keys), self.assertRaises((ValueError, RuntimeError)):
+                review.compare(data, self.ref)
+
+    def test_simulated_intel_and_nvidia_need_corresponding_process_activity(self):
+        auto, prime = (self.data['runs'][key] for key in ('auto', 'nvidia-prime'))
+        system = copy.deepcopy(auto['system'])
+        system.update(environment='none', nvidia_module=gpu.kit.COMMON,
+                      cards=[dict(pci='8086:9a68', driver='i915', module='i915', branch='intel'),
+                             dict(pci='10de:25a2', driver='nvidia', module='nvidia', branch='615')])
+        auto['system'] = prime['system'] = system
+        prime['cases'] = copy.deepcopy(auto['cases'])
+        for run, vendor, driver, kind, pci in ((auto, 'Intel', 'i915', 'integrated', '8086:9a68'),
+                                               (prime, 'NVIDIA', 'nvidia', 'discrete', '10de:25a2')):
+            for row in run['cases']:
+                row.update(renderer=vendor + ' test', version='test', pci=pci, driver=driver, mode='observed')
+                row['class'] = 'accelerated' if row['api'] == 'opengl' else kind
+                if run is prime:
+                    row['nvml_sm_percent'] = 7
+                else:
+                    row['engine_ns'] = 35440
+        result = review.compare(self.data, self.ref)
+        self.assertEqual(result['prime_observed'], 4)
+        self.assertEqual(result['runs']['auto']['vulkan32']['evidence'], 'DRM')
+        self.assertEqual(result['runs']['nvidia-prime']['opengl64']['evidence'], 'NVML')
+        self.assertFalse(result['physical_verified'])
+        for field, value in (('nvml_sm_percent', 101), ('pci', '8086:9a68'),
+                             ('driver', 'i915'), ('engine_ns', 2000), ('renderer', 'llvmpipe')):
+            bad = copy.deepcopy(self.data)
+            bad['runs']['nvidia-prime']['cases'][1][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                review.compare(bad, self.ref)
+
+    def test_inventory_and_screens_match_the_same_live_build(self):
+        table = (VALIDATION / 'live-gpu-packages-2026-12-30.tsv').read_text(encoding='utf-8')
+        header, *rows = [line.split('\t') for line in table.splitlines()]
+        self.assertEqual(header, ['name', 'version', 'repo', 'pkgbase', 'licenses', 'url', 'sha256'])
+        self.assertEqual(len({r[0] for r in rows}), 633)
+        for name, version, repo, source, license_names, url, digest in rows:
+            self.assertIn(repo, ('core', 'extra', 'multilib'))
+            self.assertTrue(source and license_names and url)
+            self.assertTrue(gpu.vm.valid_digest(digest))
+        lock = ''.join(f'{r[0]} {r[1]}\n' for r in rows).encode()
+        self.assertEqual(hashlib.sha256(lock).hexdigest(), gpu.PACKAGES)
+        profile = self.live['gpu_profile']
+        for name, digest in [('menu', profile['fallback']['uefi']['menu']), ('compare', profile['screens']['prime'])]:
+            path = VALIDATION / f'live-gpu-{name}-2026-12-30.png'
+            self.assertEqual(gpu.vm.sha256_file(path), digest)
+
+    def test_recovered_fat32_export_matches_home_and_clipboard(self):
+        ref = review.reference(review.REFERENCE)
+        path = VALIDATION / 'live-gpu-usb-2026-12-30.json'
+        result = review.replay(path, lambda v: review.compare(v, ref), None, False)
+        trial = self.live['gpu_profile']
+        self.assertEqual(result['report_sha256'], trial['usb']['frames.json'])
+        self.assertEqual(trial['usb']['frames.json'], trial['export_sha256'])
+        self.assertEqual(trial['usb']['before.txt'], gpu.SENTINEL_SHA)
+        self.assertFalse(result['physical_verified'])
+        self.assertEqual(result['prime_observed'], 0)
+        screen = VALIDATION / 'live-gpu-save-2026-12-30.png'
+        self.assertEqual(gpu.vm.sha256_file(screen), trial['screens']['save-usb'])
+
+    def test_report_reader_rejects_duplicate_fields(self):
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / 'bad.json'
+            path.write_text('{"schema":1,"schema":1}')
+            with self.assertRaisesRegex(ValueError, 'Повторяющееся поле'):
+                review.replay(path, lambda v: review.compare(v, self.ref), None, False)

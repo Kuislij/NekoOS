@@ -1,0 +1,634 @@
+name	version	repo	pkgbase	licenses	url	sha256
+7zip	26.03-1	extra	7zip	LGPL-2.1-or-later AND LicenseRef-UnRAR AND BSD-3-Clause AND BSD-2-Clause	https://www.7-zip.org	32ae902300f2bdfab48ba8d03e9627830f84bff00a23ec9b80afa94b5a3ee37c
+abseil-cpp	20260817.0-2	extra	abseil-cpp	Apache-2.0	https://abseil.io	4ecd2e4e2cf7096edfad8522df68d0d9adbe41ce7a6689c1915905342ae6a016
+acl	2.4.0-1	core	acl	LGPL-2.1-or-later AND GPL-2.0-or-later	https://savannah.nongnu.org/projects/acl	dca9ec50cf51243b86a67367a55e78b1851d31240b1edaf9c011f8511765d999
+adwaita-cursors	50.0-1	extra	adwaita-icon-theme	CC-BY-SA-3.0 OR LGPL-3.0-only	https://gitlab.gnome.org/GNOME/adwaita-icon-theme	e74145387e2c0b2660f93de09a4994473229fb29b0924a7413cc5e2d535261b6
+adwaita-fonts	51.0-2	extra	adwaita-fonts	OFL-1.1	https://gitlab.gnome.org/GNOME/adwaita-fonts	f27dd3b4700ef61bed117a6106013b7181ee9348ba038784ccfe5091ef172e4d
+adwaita-icon-theme	50.0-1	extra	adwaita-icon-theme	CC-BY-SA-3.0 OR LGPL-3.0-only	https://gitlab.gnome.org/GNOME/adwaita-icon-theme	192223d774c89c353932e954061013a3e53c129f80b64bc3cbca0e098000123c
+adwaita-icon-theme-legacy	46.2-3	extra	adwaita-icon-theme-legacy	CC-BY-SA-3.0 OR LGPL-3.0-only	https://gitlab.gnome.org/GNOME/adwaita-icon-theme-legacy	c14690d14e1d8a67e6b5570a2b28a2da6de4ebeb592a629b2a70e41411bafc5a
+alsa-card-profiles	1:1.6.9-1	extra	pipewire	LGPL-2.1-or-later	https://pipewire.org	4a125f4f178e564dee7c50392eec0799b78a914a33425c6c5411bdc410843a85
+alsa-lib	1.2.16.1-1	extra	alsa-lib	LGPL-2.1-or-later	https://www.alsa-project.org	2d2f2b3966cebd6ec75abbbdb4709a1093849207ada6624cdfe36f38d0f5c811
+alsa-topology-conf	1.2.5.1-4	extra	alsa-topology-conf	BSD	https://alsa-project.org/	a76b237e24973099b3cee9d3c89f4f8b46d9133411f0992bd46a5131e4427a0c
+alsa-ucm-conf	1.2.16.1-1	extra	alsa-ucm-conf	BSD-3-Clause	https://alsa-project.org/	73e3a6cf819dfcedf884616c18d2206dea77e98311717dca8135256fabe55fbc
+amd-ucode	20260916-1	core	linux-firmware	LicenseRef-amd-ucode	https://gitlab.com/kernel-firmware/linux-firmware	d2c14fb3281ce3eea2f438cb6e8a20cb204f227563ba126e2cd9f37e270bfd15
+aom	3.15.1-1	extra	aom	BSD-3-Clause	https://aomedia.org/	1356b16c0311b7dff787668f6021ed47a2774dc67dda65d2bb3458850e90b650
+archlinux-keyring	20260909-1	core	archlinux-keyring	GPL-3.0-or-later	https://gitlab.archlinux.org/archlinux/archlinux-keyring/	6a8ea16f51d3b305c18322d5884ca959f12c32a3f186873090fdc18465605293
+at-spi2-core	2.60.7-1	extra	at-spi2-core	LGPL-2.1-or-later	https://gitlab.gnome.org/GNOME/at-spi2-core	96573d039cd7de253e66c4b2f3aac99053449397358bcfbe93aa121b5417494c
+attr	2.6.0-1	core	attr	LGPL-2.1-or-later AND GPL-2.0-or-later	https://savannah.nongnu.org/projects/attr	0db32b421f67000950f7b55b531291ce8c13985c5444425b22dce94d485daed1
+audit	4.2.1-1	core	audit	GPL-2.0-or-later | LGPL-2.0-or-later	https://github.com/linux-audit/audit-userspace	6b2f7e400336d05bf9a4b1b65015e4a7ac3a3842fbc67790913f9748513b964e
+autoconf	2.73-1	core	autoconf	GPL2 | GPL3 | custom	https://www.gnu.org/software/autoconf	70be528019e04291fe52125c59121a99a3d39da8f1b89826f323ab81a92f492e
+automake	1.19-1	core	automake	GPL	https://www.gnu.org/software/automake	ddd4b818f8c83bd55852542f88c7bf8c574a792e31a0ce45f4521a0fa60850da
+avahi	1:0.9rc5-1	extra	avahi	LGPL-2.1-or-later	https://github.com/avahi/avahi	21e53fd19a25014c3242f7b43f538dd6033844692a863ace96a122e01eabf74b
+base	3-3	core	base	GPL	https://www.archlinux.org	e144d83f03b1a003d31bf9c83990bfe0a503bb7bd8721dee88d72c74606acd37
+base-devel	1-2	core	base-devel	GPL	https://www.archlinux.org	412a2effe23751e1c11b2fa68155f1a29ecea5d9dc8ea8cef4e87b7b429d3201
+bash	5.3.20-1	core	bash	GPL-3.0-or-later	https://www.gnu.org/software/bash/bash.html	73a67dc509ed4a6dd64e4c7eca2895643f48083940f49431782ce78c4d4619e1
+binutils	2.47-4	core	binutils	GPL-2.0-or-later | GPL-3.0-or-later | LGPL-2.0-or-later | LGPL-3.0-or-later | GFDL-1.3 | FSFAP	https://www.gnu.org/software/binutils/	d9508ad848fd6c31473ac0925cf8c3ec0d2a71bbbb5c7e39274186338a285660
+bison	3.8.2-8	core	bison	GPL-3.0-or-later	https://www.gnu.org/software/bison/bison.html	417f8e94f7088e6de69cd36d7927d82988266f298e8d4fed3166abb13e971941
+bluez-libs	5.87-2	extra	bluez	LGPL-2.1-only	http://www.bluez.org/	8d7605dfc7383a5e662199c7f9e36ded67b3a361797d284f5935ca259ea22563
+boost-libs	1.92.0-1	extra	boost	BSL-1.0	https://www.boost.org/	4b1392e578e46c1b23910d1c26956927d7e986d6afd5090be59045afb3c04f8d
+brotli	1.2.0-1	core	brotli	MIT	https://github.com/google/brotli	4a0c95d5967476d0efdaf76d344b61e3eee02cd7920a315e457f3fd96311b7ec
+bubblewrap	0.13.0-1	extra	bubblewrap	LGPL-2.1-or-later	https://github.com/containers/bubblewrap	f9c03933d561a10eccd712a881c59b17b69f6accf734208cdc58574b21e2108b
+bzip2	1.0.8-6	core	bzip2	BSD	https://sourceware.org/bzip2/	8779003d659c441b952095c19907603a738c1366f25cc51be3fd139fa4e95748
+ca-certificates	20240618-1	core	ca-certificates	GPL-2.0-or-later	https://src.fedoraproject.org/rpms/ca-certificates	982005bd5ecc998c05f561b57bb58b4457407779727e3c3d59e926d34a8b0712
+ca-certificates-mozilla	3.130-1	core	nss	MPL-2.0	https://firefox-source-docs.mozilla.org/security/nss/index.html	fd9a6bc532d139fedc0d3d53da1c7dc7a8e02c7196023dc6abd01e6245878668
+ca-certificates-utils	20240618-1	core	ca-certificates	GPL-2.0-or-later	https://src.fedoraproject.org/rpms/ca-certificates	aabd5b2b7030716ccdd465d607e734e851fe4a01adf8293a3968fe22eb89ce9b
+cairo	1.18.6-1	extra	cairo	LGPL-2.1-only OR MPL-1.1	https://cairographics.org/	0df806e0edf067d62b417c77d978a7577c4d6e11a724db3c12adea1a425666a1
+cairomm-1.16	1.18.1-1	extra	cairomm-1.16	LGPL-2.0-or-later	https://www.cairographics.org/cairomm/	7323551c8e2d9d689333a5f1c758bac3c2d549d7262cce92309dfd83faf85468
+colord	1.4.8-1	extra	colord	GPL-2.0-or-later	https://www.freedesktop.org/software/colord/	a03489fdc2093ef8d3dcdb2f57c6c642356ca4232bbad77de092e5f31ae95f19
+coreutils	9.12-2	core	coreutils	GPL-3.0-or-later | GFDL-1.3-or-later	https://www.gnu.org/software/coreutils/	9196947f860144b5bf4dbe5079e8a1d38ea3080fdb83cae96294d1e83681c6eb
+cpio	2.15-3	extra	cpio	GPL-3.0-or-later	https://www.gnu.org/software/cpio	ba1197b73ee8ceaeeb9c1edff84db6550827f94eede50d04b330edcc27b3933c
+cryptsetup	2.8.8-1	core	cryptsetup	GPL-2.0-or-later	https://gitlab.com/cryptsetup/cryptsetup/	322f0e79a7d659d5e645e96cad3d30966f7dd5476f984f96b50a4f4cea274640
+curl	8.22.0-1	core	curl	curl	https://curl.se/	60b5c0ccc169cf1e36c95a5b2cab79d73c1490715e6b122828a9590fd2fcfc1c
+dav1d	1.5.4-1	extra	dav1d	BSD-2-Clause	https://code.videolan.org/videolan/dav1d	cf991c63dc289cbe61f7f5d0fd395be2dd75ebda2bd2a4e886b2cd11b8f2795d
+db5.3	5.3.28-7	core	db5.3	Sleepycat	https://www.oracle.com/technology/software/products/berkeley-db/index.html	abac3474e766fa8a36fcae945f5e8c8e818665fc41a56daff92db81cd176d389
+dbus	1.16.2-1	core	dbus	AFL-2.1 OR GPL-2.0-or-later	https://www.freedesktop.org/wiki/Software/dbus/	740fb8d02f6a5798984f17bf09c4f9f62f42a8339499c283867d9c35cda0d8af
+dbus-broker	37-3	core	dbus-broker	Apache-2.0	https://github.com/bus1/dbus-broker/wiki	c3a915bb57188e6a43b9df25c0bf11f87528bc20ac50718b1772ce917c6d6117
+dbus-broker-units	37-3	core	dbus-broker	Apache-2.0	https://github.com/bus1/dbus-broker/wiki	f3f73e7c8169f54e3e5447d266917ae7454bd984fc0ede0f85e2ca60e21d97df
+dbus-glib	0.116-1	extra	dbus-glib	AFL-2.1 OR GPL-2.0-or-later	https://www.freedesktop.org/wiki/Software/dbus/	6e79dd54852b52de6f08150f6ca03fc2918e209cd59af0daebe1c0897b8d6f78
+dbus-units	37-3	core	dbus-broker	CC0-1.0	https://github.com/bus1/dbus-broker/wiki	b3c4dee19391724893993ed993522846368bb38257daae4182de980255a995cc
+dconf	0.49.0-1	extra	dconf	LGPL-2.1-or-later	https://wiki.gnome.org/Projects/dconf	6464869f8fcef78b4908e94c8a37a3eaf6f12be773ebaae6ada4461873ca7fbc
+debugedit	5.3-2	core	debugedit	GPL-3.0-or-later | GPL-2.0-or-later | LGPL-2.0-or-later	https://sourceware.org/debugedit/	984e5914a6f2a456dff38518e68a67826948454a846b4047222e25a1d721a157
+default-cursors	3-1	extra	default-cursors	CC0-1.0	https://archlinux.org	ae52028372c3b2f66547baab41f1614b25472489d927b1a50b596bb8df7c056e
+desktop-file-utils	0.28-1	extra	desktop-file-utils	GPL-2.0-or-later	https://www.freedesktop.org/wiki/Software/desktop-file-utils	cc525a69b6901318f360fae249986e62f233c0320c61274f2bad44449e0c8e44
+device-mapper	2.03.42-1	core	lvm2	GPL-2.0-only | LGPL-2.1-only	http://sourceware.org/dm/	823b3ae9d616defbd61dbc7cf92f489b996ce520de54a2bbea8ced0918c069c3
+diffutils	3.12-2	core	diffutils	GPL-3.0-or-later	https://www.gnu.org/software/diffutils	53830e09d46ceccde48a0fc1dcee026902e2a639a1b8a5e2a091d2a9d90b6967
+dosfstools	4.2-5	core	dosfstools	GPL-3.0-or-later	https://github.com/dosfstools/dosfstools	03a7d8bd939a80418d9744afad00c22b91c4b411bdf9662744647c383a0ec503
+duktape	2.7.0-7	extra	duktape	MIT	https://duktape.org/	92452979e8cc6f34558ee4d9c3f34f8b7e0d7a8ebff94296b68c7926f00895cd
+e2fsprogs	1.47.4-1	core	e2fsprogs	GPL | LGPL | MIT	http://e2fsprogs.sourceforge.net	a78971bbbe0ae89d15a0cbbc952e64462edc5a6f991c1bb9cefd0539ca548bd4
+efibootmgr	18-4	core	efibootmgr	GPL-2.0-or-later	https://github.com/rhboot/efibootmgr	1e6166d0024f3f0de37919a51f5c00981e42e6e087937858cf82f30edf71f17e
+efivar	39-2	core	efivar	LGPL-2.1-or-later	https://github.com/rhboot/efivar	9bfa2152203237d61f0e41819572e2fe19e9cf5613442b24f5f02573ab030e74
+egl-gbm	1.1.4-1	extra	egl-gbm	MIT	https://github.com/NVIDIA/egl-gbm	a05b572db0397e79e757d8177fd015016e78c7afc7f9c2e3631bc61ca38479e9
+egl-wayland	4:1.1.22-1	extra	egl-wayland	MIT	https://github.com/NVIDIA/egl-wayland	2941e4a0290c16c3d831a45a77baf7eea8bf87ee3a86114104dfbed2973de08a
+egl-wayland2	1.0.2-1	extra	egl-wayland2	Apache-2.0	https://github.com/NVIDIA/egl-wayland2	a891ac3f6c459185a54d463b87fc8924600893fd78d08b6e8bcd4a6b778c8d01
+egl-x11	1.0.6-1	extra	egl-x11	Apache-2.0	https://github.com/NVIDIA/egl-x11	6baee009ba368501f52cdc48fbf9c45f9c8239d967cd41c2b225f2a7243f4efd
+eglexternalplatform	1.2.1-1	extra	eglexternalplatform	MIT	https://github.com/NVIDIA/eglexternalplatform	70dc6d52f6941b37b859eda84bbf3664dde531803a97a5c84c739283aeb64b8f
+elementary-icon-theme	9.0.0-1	extra	elementary-icon-theme	GPL-3.0-only	https://github.com/elementary/icons	bccb1b0eb7807ef83176f7bece0b205bff011974f4a650f84c1a2b42262609e7
+elfutils	0.196-1	core	elfutils	GPL-3.0-or-later	https://sourceware.org/elfutils/	e62e30022561c2465e6c6bb497522d6e269f2f620379a1eb59c2c03e4c14ef7d
+exo	4.20.0-2	extra	exo	GPL-2.0-or-later AND LGPL-2.1-or-later	https://docs.xfce.org/xfce/exo/start	bf6bf604a22ffb622c88b80651bd32320fded1e69347afefbc2c39c03fcf1309
+expat	2.8.5-1	core	expat	MIT	https://libexpat.github.io/	25b7b51074df3c851b315a116e3a7a30a5d37b63cbbbc6e18e3a6563ba4e3f27
+fakeroot	1:1.37.2-3	core	fakeroot	GPL-3.0-or-later	https://tracker.debian.org/pkg/fakeroot	701b3f060240ce9392613a4dcb132589f1e1d8251b159074d8dbca3cfc032f22
+ffmpeg	2:9.0.2-1	extra	ffmpeg	GPL-3.0-only	https://ffmpeg.org	e100076027211c1c8abace2d9fce62d0f46c9b078ae18321a634826491241735
+fftw	3.3.11-1	extra	fftw	GPL-2.0-or-later	http://www.fftw.org/	4548ce6c2b143c2118adc2a24d37782eadf3215df7f499b57289fae536957a44
+file	5.48-1	core	file	BSD-2-Clause-Darwin	https://www.darwinsys.com/file/	b77fe84e1dda2f32fcd11a004347c0a0c6bb9806376533c78abd78b4ea779af2
+filesystem	2025.10.12-1	core	filesystem	0BSD	https://archlinux.org	6b6c3fee7432204840d3b6afc9bc1a68c28f591a47fb220071715c40cca956df
+findutils	4.11.0-1	core	findutils	GPL-3.0-or-later	https://www.gnu.org/software/findutils/	76ac56a7f03039d163306701e5c02777b9b7170ad5388e66e46c363dd2792edf
+firefox	156.0.1-1	extra	firefox	MPL-2.0	https://www.firefox.com/	abb84bde2b2019bf0c3603513ba459c4dbc572801a4f4bf99a95bf390919ce31
+firefox-i18n-ru	156.0.1-1	extra	firefox-i18n	MPL-2.0	https://www.mozilla.org/firefox/	8f1e5de19598552e45b42a44748b5b2f5511bd8287a5dc30d71261ac4ddaafb5
+flac	1.5.0-1	extra	flac	BSD-3-Clause | GPL-2.0-or-later	https://xiph.org/flac/	7c8dce6bde402b9d243fd240847722a57b94df1dbf53e0cabc9119219dd04735
+flex	2.6.4-6	core	flex	custom:flex	https://github.com/westes/flex	2a4479da79f8f50c940c4bcc7b5c5945081af3f6d8ebbec802d5118800a184ae
+fontconfig	2:2.18.3-2	extra	fontconfig	HPND AND Unicode-DFS-2016	https://www.freedesktop.org/wiki/Software/fontconfig/	c3d961568e10d0bc035b52554333535d31853310b9b7936eedf5d026425d3adf
+freetype2	2.14.3-1	extra	freetype2	FTL OR GPL-2.0-or-later	https://www.freetype.org/	fcaa410420dea42779d02aa76f1cc95d8430bdc52071ac6219d33306899b8655
+fribidi	1.0.17-1	extra	fribidi	LGPL-2.1-or-later	https://github.com/fribidi/fribidi	7e033aa73bb62ee3782d4d4943cafbf455f077c0ab60442c2b36add53c3588d5
+fuse-common	3.18.3-1	extra	fuse3	GPL-2.0-only	https://github.com/libfuse/libfuse	6948976906ea830ab210401402ab849e8b5211dd34952e82a92e28a9db3a7389
+fuse3	3.18.3-1	extra	fuse3	GPL-2.0-only | LGPL-2.1-only	https://github.com/libfuse/libfuse	7171289bad5b88b01b2a2737ecc2a4b0a334a2fc045b6d74c9af57aa863c9547
+garcon	4.20.0-2	extra	garcon	LGPL-2.0-only	https://docs.xfce.org/xfce/garcon/start	435a41d1f5d41bc19e1eee2406313e67d73a766d6501a93022604dc3f576e2d6
+gawk	5.4.1-1	core	gawk	GPL-3.0-or-later	https://www.gnu.org/software/gawk/	875761229b80b29078cd1fafc35a07add9ac4c2dbb9a429bd0b72ddcc14a31bd
+gc	8.2.12-1	core	gc	LicenseRef-GC | MIT	https://www.hboehm.info/gc/	f81f6053b8986150529ad125827f00cc8f7652f827cea34fe3f0e97ce078434e
+gcc	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	1d79371ccf3138e3c172dd83b51560687b65ab824c1ad7e9cb41b7857ed9c55f
+gcc-libs	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	dbeca7c4844e3112de98ba95f7c2b2618f4dd2b9c693c34076b7ba51ddf4611e
+gcr-4	4.4.1-1	extra	gcr-4	LGPL-2.1-or-later	https://gitlab.gnome.org/GNOME/gcr	95097d48773a225fc4f5b14972df0e49a266c977c62ffa6e478fe2a7251dd5e9
+gdb	17.2-1	extra	gdb	GPL-3.0-or-later | LGPL-3.0-or-later	https://www.gnu.org/software/gdb/	df022fa98d48a109c09caa8bd9a65bec3c49e39cc8b3e8d5c37dc69fcbb11948
+gdb-common	17.2-1	extra	gdb	GPL-3.0-or-later | LGPL-3.0-or-later	https://www.gnu.org/software/gdb/	bf7e03b3ee643a9bb5a6bf7641328b91273e720ab5a29fdcac972d68d6db3e1c
+gdbm	1.26-2	core	gdbm	GPL-3.0-or-later	https://www.gnu.org/software/gdbm/gdbm.html	7bb8768fc7f617c580ae4c7902aed5413984a8374915da42beeecbb085c2a29e
+gdk-pixbuf2	2.44.7-1	extra	gdk-pixbuf2	LGPL-2.0-or-later	https://gitlab.gnome.org/GNOME/gdk-pixbuf	2e145c45dc517c8c29e4014aa08098c739e5e8509cb9a7afc5cfcc301d951839
+gettext	1.0-2	core	gettext	GFDL-1.2-only | GPL-2.0-only | GPL-2.0-or-later | LGPL-2.0-only	https://www.gnu.org/software/gettext/	bf1bd9d2f096f1446a645a89a26663371ab6ef78a8ed4b1c3f006b60569a2e28
+giflib	6.1.3-2	extra	giflib	MIT	https://giflib.sourceforge.net/	88c0509823519642af0a3418db529dc3e8130d1d204dc64c071c506fdc7e6ed7
+glib-networking	1:2.80.1-1	extra	glib-networking	LGPL-2.1-or-later	https://gitlab.gnome.org/GNOME/glib-networking	b44e1fda4d0b447f51bf54f10d4c37bf828a52d25196b2bc82339e5195cffc5f
+glib2	2.88.3-1	core	glib2	LGPL-2.1-or-later	https://gitlab.gnome.org/GNOME/glib	9569884e1f670d46e40ea0b8ca4ea2a1a29689be297fed1390bc5af9a03967d2
+glibc	2.44+r50+g1848099f063e-1	core	glibc	GPL-2.0-or-later | LGPL-2.1-or-later	https://www.gnu.org/software/libc	e8e4d50d45cb2bd21c9f7eabacc6a01bd5eb93dbd476f3f44d44038fc1eba417
+glibmm-2.68	2.88.1-1	extra	glibmm-2.68	LGPL-2.1-or-later	https://www.gtkmm.org/	50018a1963c91a3f070b2ce12d6b37eb039c5cd19fe3eda616476ab2aa281e02
+glslang	1:1.4.357.0-1	extra	glslang	BSD-3-Clause	https://github.com/KhronosGroup/glslang	c8417ab41fcccb7ce1f6f9da447733ad612d918c0d530484227e7af95ed735d1
+glycin	2.1.5-2	extra	glycin	MPL-2.0 OR LGPL-2.1-or-later	https://gnome.pages.gitlab.gnome.org/glycin/	2a8e7601791532336b1032dad8240347541a60d51f873f197264d75c4c2559d4
+gmp	6.3.0-3	core	gmp	GPL-2.0-or-later | LGPL-3.0-or-later	https://gmplib.org/	2969061e117d2a8c19d89427b0b88e1c956a6269bc0602087d41aecd15097064
+gnome-themes-extra	1:3.28-1	extra	gnome-themes-extra	LGPL-2.1-or-later	https://gitlab.gnome.org/Archive/gnome-themes-extra	795215054656c20248217f537d25fe4942c9f65058d6cf1cd6ed5e3d4e6b309e
+gnulib-l10n	20241231-1	core	gnulib-l10n	LGPL-2.0-or-later	https://www.gnu.org/software/gnulib/	86e6ea818cb331171018bef6e4486c1176064655e0d459bcecc9cc9c2bb74a2c
+gnupg	2.4.9-3	core	gnupg	BSD-2-Clause | BSD-3-Clause | BSD-4-Clause | CC0-1.0 | GPL-2.0-or-later | GPL-3.0-or-later | LGPL-2.1-or-later | LGPL-3.0-or-later OR GPL-2.0-or-later | MIT | Unicode-TOU	https://www.gnupg.org/	c758ccf2d09d85b033b30828800844609f47016ee93cd790315dea3818a95cc5
+gnutls	3.8.13-3	core	gnutls	GPL-3.0-or-later AND LGPL-2.1-or-later	https://www.gnutls.org/	a61d5d908aa83ad2ed6ddffda70ae2ddb5a81852dddcbf68ec42c1744e8a8ee9
+gobject-introspection-runtime	1.86.0-2	extra	gobject-introspection	GPL-2.0-or-later | LGPL-2.0-or-later	https://wiki.gnome.org/Projects/GObjectIntrospection	68495be23fc8b012e67f6107b415e73b383a99d715d38ab192620a2e380af307
+gperftools	2.18.1-1	extra	gperftools	BSD-3-Clause	https://github.com/gperftools/gperftools	10fbb54cbef1e0d0271670b4b94feba17dc58d9a8b40269e0ab6f22a0b854665
+gpgme	2.2.0-1	core	gpgme	GPL-2.0-or-later | LGPL-2.0-or-later | LGPL-2.1-or-later | MIT	https://www.gnupg.org/related_software/gpgme/	d720cb9773612a993581e0478724ac0249087236b3e899d7dadc50ee143b279b
+gpm	1.20.7.r38.ge82d1a6-7	core	gpm	GPL	https://www.nico.schottelius.org/software/gpm/	c13146ba90f58ad4b561ffb15ae7d667718acca7865eb752b83d1530f3e67689
+graphene	1.10.8-2	extra	graphene	MIT	https://ebassi.github.io/graphene/	6965123514a90c62c2ff20077c80000075b4f42f69759a2d84fcf0981b540a21
+graphite	1:1.3.15-1	extra	graphite	LGPL-2.1-or-later OR MPL-2.0 OR GPL-2.0-or-later	https://graphite.sil.org/	b3bd9b30b0715c36b5cfd997ca35ada9c559b1f89f3c386cae7847714c7a5ea2
+grep	3.12-2	core	grep	GPL3	https://www.gnu.org/software/grep/	9dd8a5dad99e8d388b1fb1406919de218d30c7e49924f615a12d3f2deaaecfe2
+groff	1.24.1-1	core	groff	GPL-3.0-or-later	https://www.gnu.org/software/groff/groff.html	eadef618a9e22a72c657efeb923e8f6991161842d4ac30540dc5d4f29ae57228
+grub	2:2.16-1	core	grub	GPL-3.0-or-later	https://gnu-grub.freedesktop.org/	ba96d8453efb54ec909a5d11598b8032c5b30c6654170bd5e6438d4b01bc0ffd
+gsettings-desktop-schemas	50.1-1	extra	gsettings-desktop-schemas	LGPL-2.1-or-later	https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas	3fbd6449386bfc8c56425a256a0eb5e87d3107b57faf105bbfa246e442eaaaef
+gsettings-system-schemas	50.1-1	extra	gsettings-desktop-schemas	LGPL-2.1-or-later	https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas	a3984fe31355827ea1bbf6aa92de0c9257ce310693ffa3dc1395ce29588abf38
+gsm	1.0.24-1	extra	gsm	custom	https://www.quut.com/gsm/	779c60b87e5b463ad2ea97e64832d5f184e84e33693ca1059948c1f43e3eba2f
+gssdp	1.6.6-1	extra	gssdp	LGPL-2.1-or-later	https://wiki.gnome.org/Projects/GUPnP	1b03fff2f98f39e973f91c06773e2bf0c9ad22316b68bf13fa1e9cd8041f39d4
+gst-plugins-bad-libs	1.28.7-2	extra	gstreamer	LGPL-2.1-or-later	https://gstreamer.freedesktop.org/	55c1272c0d163824dcc5e3bd58102a34d5d7db28441982067b3093798665a3f4
+gst-plugins-base-libs	1.28.7-2	extra	gstreamer	LGPL-2.1-or-later	https://gstreamer.freedesktop.org/	4f253fb7ace6b1bb0fcfbb60e436c0bc88319c1ba63be2475725e52b1d7c7ddd
+gstreamer	1.28.7-2	extra	gstreamer	LGPL-2.1-or-later	https://gstreamer.freedesktop.org/	36a4d0f92ba71ebff7a2c49202677a9740595633063e4f3ec5712b90dafc8141
+gtest	1.18.0-1	extra	gtest	BSD-3-Clause	https://github.com/google/googletest	a056289240aebf743810c69a9dc3a8503edf9ae98b5be167fddd66598236ebe5
+gtk-layer-shell	0.10.1-1	extra	gtk-layer-shell	LGPL-3.0-or-later	https://github.com/wmww/gtk-layer-shell	1dde94dcb3f6eed8181f08045df26f3fe9bf361fb9f3d7348af3cf192c3c7989
+gtk-update-icon-cache	1:4.22.5-1	extra	gtk4	LGPL-2.1-or-later	https://www.gtk.org/	7c6e08f521ef559534fae1bd20a4a465823a8ad37f0fcddf00578225554e7000
+gtk3	1:3.24.52-1	extra	gtk3	LGPL-2.1-or-later	https://www.gtk.org/	28cab162b5f20621011d5c69112222d0f47ff2f7c99100bb8d35b99a1329aee7
+gtk4	1:4.22.5-1	extra	gtk4	LGPL-2.1-or-later	https://www.gtk.org/	7386543a425d523b76f08a8269b530dcbebc45a53a68cfdef5251e8238d60dc9
+gtkmm-4.0	4.22.0-2	extra	gtkmm-4.0	LGPL-2.1-or-later	https://www.gtkmm.org/	44a5210fa72b849d2ed95fd7990f0e42f0cf163df3ae2fe8442d1af2cdfc29e7
+gtksourceview4	4.8.4-2	extra	gtksourceview4	GPL	https://wiki.gnome.org/Projects/GtkSourceView	cfb1cea2e2036643d51465b61eb9c70ba1626285401d4f6d9933e54f4d0ae634
+guile	3.0.11-1	core	guile	GPL	https://www.gnu.org/software/guile/	dbc4c775e0474a5ac8784aab95a77f6fd23ebc930abea34c7a5e0f83dd00873d
+gupnp	1:1.6.10-1	extra	gupnp	LGPL-2.1-or-later	https://wiki.gnome.org/Projects/GUPnP	37e57db6d5731c62e9305b0b5af4f32c51e03c854db90e884b8603ada68dd812
+gupnp-igd	1.6.0-2	extra	gupnp-igd	LGPL-2.1-or-later	https://wiki.gnome.org/Projects/GUPnP	60efc49d5995fdb13d6ce373e6c394f2f87fc2a9568b40ebaec1496616aa2afd
+gvfs	1.60.3-3	extra	gvfs	LGPL-2.0-only	https://gitlab.gnome.org/GNOME/gvfs	2b156b6f12b12186a313ed8aa043c0886a9f203576cd2f86ad3fae25661bc1fe
+gzip	1.15-1	core	gzip	GPL-3.0-or-later	https://www.gnu.org/software/gzip/	4a2d1fd90458bf9751b9aca418f8e8ae6d570cb4a406bd7dc646ad7162a720fa
+harfbuzz	14.5.0-1	extra	harfbuzz	MIT	https://harfbuzz.github.io/	0d34449b6875e6402615785543054b850d9b91cde755db0fd3a1681faf37d274
+hicolor-icon-theme	0.18-1	extra	hicolor-icon-theme	GPL-2.0-or-later	https://gitlab.freedesktop.org/xdg/default-icon-theme	22ec69012b9a55e276b5891f916366f692541dce3793bff3e85a28a10b91990a
+hidapi	0.15.0-1	extra	hidapi	GPL3 | BSD | custom	https://github.com/libusb/hidapi	58eee8119ef8ca47a6f10c073ee3a89d9d3958b77b94aa7d05c331e73f50f5b8
+highway	1.4.0-1	extra	highway	Apache-2.0 OR BSD-3-Clause	https://github.com/google/highway/	1695affe5d6174380504a42b0808b1ca638e95b265fa15bc80e6d6e9875ba993
+hwdata	0.411-1	core	hwdata	GPL-2.0-or-later	https://github.com/vcrhonek/hwdata	b8310305da30918a802d0ee1a06a30a605d933b6be7e2cf27a4c7d8d7fe54a2f
+iana-etc	20260617-1	core	iana-etc	custom:none	https://www.iana.org/protocols	f451da19de46e77177d959239e03b6ee837c93966ac72ca0b80a1e9a32abeb67
+icu	78.3-1	core	icu	LicenseRef-Unicode-3.0 | BSD-2-Clause | BSD-3-Clause | NAIST-2003	https://icu.unicode.org	118fe41efa6c550f3fe67893946dcea2c6cbb5272299a6ddf4160fb17f3e4bb0
+intel-ucode	20260925-1	extra	intel-ucode	custom	https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files	5323b35170c43a34ddfa9f442dc11a8d4d3b9b69c52be09896b9253c900ad7fc
+iproute2	7.2.0-1	core	iproute2	GPL-2.0-or-later	https://git.kernel.org/pub/scm/network/iproute2/iproute2.git	cc112560ce18eba5b0b1da01847e1ec10a823ce56cdf897eb00ab12d6f02b083
+iptables	1:1.8.13-1	core	iptables	GPL-2.0-only	https://www.netfilter.org/projects/iptables/index.html	c827ed573b29dd488317da6b61be22c5d12154378b6bceda35ced834e8bbbc94
+iputils	20250605-1	core	iputils	BSD-3-Clause | GPL-2.0-or-later	https://github.com/iputils/iputils	7b7ef18785a9fb7767ecf793a9c87b474eec64440a55258f5c127861100d3933
+iso-codes	4.20.1-1	extra	iso-codes	LGPL-2.1-only	https://salsa.debian.org/iso-codes-team/iso-codes	c2dbcb21176ff2a15cea0072ea13f2998bcd435fd494c99d0a8f06e9eb029192
+iw	6.17-1	core	iw	GPL	https://wireless.wiki.kernel.org/en/users/documentation/iw	8e1e2220b93c0bded37652e6332a64a7b3987e12022f300fae37eb5cd4eb9a27
+jack2	1.9.22-2	extra	jack2	GPL-2.0-or-later | LGPL2.1	https://github.com/jackaudio/jack2	e400bbd5f48b5f657d7835ef607822d14be1fc66c1807718b13086c53b95c8a7
+jansson	2.15.1-1	core	jansson	MIT	https://www.digip.org/jansson/	ff1ff9da9ec0520b30cc4add6160ba5a171d9a478408863a2d99b61f5bb9866b
+jbigkit	2.1-8	extra	jbigkit	GPL-2.0-or-later	https://www.cl.cam.ac.uk/~mgk25/jbigkit/	ca53fa884681273162aadcf99c30514a7010d5e621eb0a5ae491500ae8dc52c9
+json-c	0.19-1	core	json-c	MIT	https://github.com/json-c/json-c/wiki	a2ebb9395bfc18a29abd21b6dd756519114e4e6241d6321588ada285ded4d63f
+json-glib	1.10.8-1	extra	json-glib	LGPL-2.1-or-later	https://gnome.pages.gitlab.gnome.org/json-glib/	3c2ec1b51d45f7c2d0cee7d28520b0772cc6d01fa09b808536e08dca7dd638eb
+kbd	2.10.0-1	core	kbd	GPL-2.0-or-later	http://www.kbd-project.org	9322a5fb74f43341835d22d3ea0cf1d88d91eb4c98ab9fcb816955e2159b4b41
+keyutils	1.6.3-4	core	keyutils	GPL-2.0-or-later | LGPL-2.1-or-later	https://www.kernel.org/	e3e5d4226bb7d213a6baddb997bf679a2b1106d95b5c2845b79bf8df1c3ef5fe
+kmod	34.2-1	core	kmod	LGPL-2.1-or-later | GPL-2.0-or-later	https://git.kernel.org/pub/scm/utils/kernel/kmod/kmod.git	8cce1b4dfd2a1f354a253bb60a36c83024042eef5d47cb0214ec5d4f47f2007e
+krb5	1.22.2-1	core	krb5	custom	https://web.mit.edu/kerberos/	38dcaf86512559c47e9b084ce78f417b5e8b0634feb8cb80b5edeab2c40b704f
+l-smash	2.14.5-4	extra	l-smash	custom	https://github.com/l-smash/l-smash	43ba7aa48088b132082c144d38c0cd2647d613df43d8b447b972629f8e0014f6
+lame	4.0-1	extra	lame	LGPL-2.0-only	http://lame.sourceforge.net/	2c7bf7150e41a12b7b2ef62fec6ab5a071e20b537ac734490922fa64c204af77
+lcms2	2.19.1-1	extra	lcms2	MIT	http://www.littlecms.com/	8cdbd1ec200fcf41a583d0fd6fbc6f117f9642a3968c73263c5b0ca35a4c4663
+leancrypto	1.9.0-1	core	leancrypto	GPL-2.0-or-later | LicenseRef-BSDvariant | LicenseRef-leancrypto	https://leancrypto.org	e87627077ef83a0edeca19b60971c5bd8dba753a7fe8607d20f86cd0ba1965a8
+lib32-brotli	1.2.0-2	multilib	lib32-brotli	MIT	https://github.com/google/brotli	4bbf84d708d5767d6064bc04f54924ecba513c114709f4275f34149afd7d9459
+lib32-bzip2	1.0.8-4	multilib	lib32-bzip2	custom	https://sourceware.org/bzip2/	27c19ebb610892343f891e162fbc688e0a1f964060e1a8d0da9366072aad3775
+lib32-curl	8.22.0-1	multilib	lib32-curl	curl	https://curl.se/	061569027d0ae5b4820c610cf1c7b7898c5c1fc75293c589b16fe4558617e125
+lib32-e2fsprogs	1.47.4-1	multilib	lib32-e2fsprogs	GPL | LGPL | MIT	http://e2fsprogs.sourceforge.net	58dc4c8591dc59c83e4a3def23da6f235d0a6f37b2241753bced3b9c2cf6824b
+lib32-expat	2.8.5-1	multilib	lib32-expat	MIT	https://libexpat.github.io/	33ff0f16363984051054519f090dccbaa386d09a01f5fe09d731e62d91af6716
+lib32-gcc-libs	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	21fde8d5c5fda174b0277515fb6e49a450763a9c8a05f1956f719779e459465a
+lib32-glibc	2.44+r50+g1848099f063e-1	core	glibc	GPL-2.0-or-later | LGPL-2.1-or-later	https://www.gnu.org/software/libc	a977f9a6a405ab85e594aa9f1230a0b7dddfc33e3de5f2cb66931c92a48931d8
+lib32-gmp	6.3.0-2	multilib	lib32-gmp	LGPL3 | GPL	https://gmplib.org/	84702af8700358c42232e8e499c71a4c19a06f25a182e3dd8c514e9852ca40db
+lib32-gnutls	3.8.13-3	multilib	lib32-gnutls	GPL-3.0-or-later AND LGPL-2.1-or-later	https://gnutls.org/	551f78f088f2605bba38c6a85fe7d2b047dea8a099f27249dec64fa5d4e3242f
+lib32-icu	78.3-1	multilib	lib32-icu	LicenseRef-Unicode-3.0 | BSD-2-Clause | BSD-3-Clause | NAIST-2003	https://icu.unicode.org	810db30f47576a5a01ebcb9d0964ba95104760067906a09b5f2b464059ddede2
+lib32-json-c	0.19-1	multilib	lib32-json-c	MIT	https://github.com/json-c/json-c/wiki	dba23278ba7bf382f551857f0f9ba7b97dfce7771362f2ac7e05303561d61cb7
+lib32-keyutils	1.6.3-4	multilib	lib32-keyutils	GPL-2.0-or-later | LGPL-2.1-or-later	https://www.kernel.org/	486dc55c72ef7579446d64d4debc2a4b465deae61d5ce4844c381964f87b737d
+lib32-krb5	1.22.2-1	multilib	lib32-krb5	custom	https://web.mit.edu/kerberos/	ab47fb4f67a71e750b8cc2e9331eb8e791dde799e7c95012f940d73c606bd23a
+lib32-libdisplay-info	0.3.0-1	multilib	lib32-libdisplay-info	MIT	https://gitlab.freedesktop.org/emersion/libdisplay-info	5ffcb2f1e599529014beaadff257ee805ecdf3991948e33ebf398e202ce135f0
+lib32-libdrm	2.4.134-1	multilib	lib32-libdrm	MIT	https://dri.freedesktop.org/	02ac6a37bc9806ef90551401bd0b00214ded0339e9046e27d972d3df13ea7887
+lib32-libelf	0.196-2	multilib	lib32-libelf	GPL-2.0-or-later OR LGPL-3.0-or-later	https://sourceware.org/elfutils/	7d515a6e903f2b012c8279bf97a6282a3dc4eff21ead51f838e57a3c738dd629
+lib32-libffi	3.8.0-1	multilib	lib32-libffi	MIT	https://sourceware.org/libffi/	8c9852aec3d3ac4e0cba2bd15ab161e64fe0c538a36cb76eac5d7bbfb30fa087
+lib32-libgcrypt	1.12.4-1	multilib	lib32-libgcrypt	BSD-3-Clause | BSD-3-Clause OR GPL-2.0-only | GPL-2.0-or-later | LGPL-2.0-or-later | LGPL-2.1-or-later | X11 | LicenseRef-scancode-public-domain | LicenseRef-OCB1	https://www.gnupg.org	0dd59383007e5fe8325766f48f73ca7ce773408661f588b608c7772e44bcd51b
+lib32-libglvnd	1.7.0-1	multilib	lib32-libglvnd	custom:BSD-like	https://gitlab.freedesktop.org/glvnd/libglvnd	37d25893487a797acd711c8f401a946f055a482a5666ccf4fb29230277cd184d
+lib32-libgpg-error	1.61-1	multilib	lib32-libgpg-error	LGPL-2.1-or-later | BSD-3-Clause OR LGPL-2.1-or-later | FSFULLR | GPL-2.0-or-later	https://www.gnupg.org	3897c33504c26add53869eae867f316be28298272ffe4c0cba2ab1296941e7ab
+lib32-libidn2	2.3.8-1	multilib	lib32-libidn2	GPL2 | LGPL3	https://www.gnu.org/software/libidn/#libidn2	3936ad10e88f252a787c93be815aa3a2b6f2d05e170b00114091cf8d79febc3d
+lib32-libldap	2.7.1-1	multilib	lib32-libldap	LicenseRef-OpenLDAP	https://www.openldap.org/	f9765cde5006bcbc902eeae08c7bbe6f3feff59485d7058f1a0c134db9d17896
+lib32-libnghttp2	1.70.0-1	multilib	lib32-libnghttp2	MIT	https://nghttp2.org/	cde3f4a0e86109d777a7d61be9f9ffc731f6f989e482c133f1c462ed69fb1bc5
+lib32-libnghttp3	1.18.0-1	multilib	lib32-libnghttp3	MIT	https://github.com/ngtcp2/nghttp3	e28f63680e645e2c1eecff9696bfd7bfb31a80733d4cecb480e642d107dbd231
+lib32-libngtcp2	1.25.0-1	multilib	lib32-libngtcp2	MIT	https://github.com/ngtcp2/ngtcp2	38c7489271b1f0936e9db3349cbb3d4d8bb4dfe0a4f4affee3b0e5793a72191e
+lib32-libpciaccess	0.19-1	multilib	lib32-libpciaccess	custom	https://xorg.freedesktop.org/	96b2734f4487dd915b6e4741e74b530a69790f9d790ca3f846128366419e0847
+lib32-libpsl	0.21.5-1	multilib	lib32-libpsl	MIT	https://github.com/rockdaboot/libpsl	5b243a0224eb502a13d367e75174adeab6a9c91fdcd7e0f692d63c7ffdb68707
+lib32-libssh2	1.11.1-5	multilib	lib32-libssh2	BSD-3-Clause	https://www.libssh2.org/	622313e575f2ba7926ed12b7b20e486e856e5dde15bea4c336e8fcaee3b6ac85
+lib32-libtasn1	4.21.0-1	multilib	lib32-libtasn1	GPL-3.0-or-later AND LGPL-2.1-or-later	https://www.gnu.org/software/libtasn1/	51579b4e0daace85d96d4dd7178be3c5566cc7d98bd2c2a8c46adad814ffbfcb
+lib32-libunistring	1.4.2-1	multilib	lib32-libunistring	GPL-2.0-or-later | LGPL-3.0-or-later	https://www.gnu.org/software/libunistring/	ee26b7d3dc63070bf1142bf99cfa1aa969f20d24f9e50fc9370d02cc5be4ee37
+lib32-libusb	1.0.30-1	multilib	lib32-libusb	LGPL-2.1-or-later	http://libusb.info/	c65621bff636002fa60d135f32e9d253d9d01db51569c2267cb55e9fc57b4e38
+lib32-libx11	1.8.13-1	multilib	lib32-libx11	MIT AND X11	https://gitlab.freedesktop.org/xorg/lib/libx11	681199d67c2c6c5838e9f8db1d651ec0250345cd1c77ed648a59e7870b3fe978
+lib32-libxau	1.0.12-1	multilib	lib32-libxau	custom	https://xorg.freedesktop.org/	00b53639b5a586863df8eadaf5801150ab07c80264be9b1ccb320f710e9b4c05
+lib32-libxcb	1.17.0-1	multilib	lib32-libxcb	custom	https://xcb.freedesktop.org/	8f9cef88f33bac2f383ec96da50c3461f8bc5b58e79686a4334d76e2e0aa5b6e
+lib32-libxcrypt	4.5.2-1	multilib	lib32-libxcrypt	LGPL	https://github.com/besser82/libxcrypt/	3bae1d5f5a274fcec8e78dbc7edeef6bfebb1e2a4458e3cb7178e1ec7f034729
+lib32-libxcursor	1.2.3-1	multilib	lib32-libxcursor	custom	https://xorg.freedesktop.org/	098f97c077c70deb90e24e03a2d01d841f055bab1f813983a759868ebdb5acb7
+lib32-libxdmcp	1.1.5-1	multilib	lib32-libxdmcp	custom	https://xorg.freedesktop.org/	047b50d4ba112eef01b3e2eecc6d934093c2202d8981067c01dac811f8862285
+lib32-libxext	1.3.7-1	multilib	lib32-libxext	LicenseRef-libxext	https://xorg.freedesktop.org/	732b539ee274f429a8fee699b136617c22cc7603d5997d002fa8161a79489483
+lib32-libxfixes	6.0.2-1	multilib	lib32-libxfixes	custom	https://xorg.freedesktop.org/	e3e29d1fadb0fe59f00cace8a5ba4df95e06033f9094841c0e56bc7fdb3e21ff
+lib32-libxml2	2.15.4-1	multilib	lib32-libxml2	MIT	https://gitlab.gnome.org/GNOME/libxml2/-/wikis/home	abefa74ff8e1501b8db68f395c70d75cedb7b01198813607cb08991ef2f83e23
+lib32-libxrender	0.9.12-1	multilib	lib32-libxrender	custom	https://xorg.freedesktop.org/	db8706a60b15e2ec72fbb78ca5680f23e37cf22d0a398e72e42b741c5798718a
+lib32-libxshmfence	1.3.3-1	multilib	lib32-libxshmfence	GPL	https://xorg.freedesktop.org/	988dc4d5fdf31b1feb3c21eb9d92b73fb20d683b8a4af583f52d3cc4b294a033
+lib32-libxxf86vm	1.1.7-1	multilib	lib32-libxxf86vm	custom	https://xorg.freedesktop.org/	0f568950f143352cc7c930185f6acef1c43fd301e52adf345ac7c1e3349db8ad
+lib32-llvm-libs	1:22.1.8-1	multilib	lib32-llvm	Apache-2.0 WITH LLVM-exception	https://llvm.org/	51d0c042294d892166b0bb0518a7c66dd6106b3b57ab11a8e9861f359cd5d011
+lib32-lm_sensors	1:3.6.2-2	multilib	lib32-lm_sensors	GPL-2.0-only OR LGPL-2.1-only	http://www.lm-sensors.org/	0d2e75d99503602b0b339a32ada558d969eb9647d29be5464d7a037c49308394
+lib32-mesa	1:26.2.3-1	multilib	lib32-mesa	MIT AND BSD-3-Clause AND SGI-B-2.0	https://www.mesa3d.org/	3976222e6046e139e113bf3098a017c105766eab06f1ea67a4bcc0d5505b16c5
+lib32-ncurses	6.6-2	multilib	lib32-ncurses	MIT-open-group	https://invisible-island.net/ncurses/ncurses.html	fb0d062ed50c6607f2c90fbff4a432251ce00b1ceb5621e5277d1ada6d1828b7
+lib32-nettle	4.0-2	multilib	lib32-nettle	LGPL-3.0-or-later OR GPL-2.0-or-later	https://www.lysator.liu.se/~nisse/nettle/	3f596e6686a6b294d4b445bb575689ecc26ca06616d649497d5e5d6674898544
+lib32-nvidia-utils	615.71.09-1	multilib	lib32-nvidia-utils	custom	http://www.nvidia.com/	a5a64b6b4a3064ba980cfe9ff17cda0370ed530001abc35b299964e75fd2c1de
+lib32-openssl	1:3.6.4-1	multilib	lib32-openssl	Apache	https://www.openssl.org	eb9f8a9c158b57a3a48d785983b4cbdc78ca0a8f7939e7765fca7ffab494b3f0
+lib32-p11-kit	0.26.5-1	multilib	lib32-p11-kit	BSD-3-Clause	https://p11-glue.freedesktop.org	e5f19d29f0f47c2b2e9072e9f1638120dabad59b8cadee8c2297d50c32eaf7f6
+lib32-sdl3	3.4.16-1	multilib	lib32-sdl3	Zlib	https://www.libsdl.org	3f4cb22fe2d2693de83fd496069c51aad9baa30cab7b2f487d814d93994c59df
+lib32-spirv-tools	1:1.4.357.0-1	multilib	lib32-spirv-tools	Apache-2.0	https://www.khronos.org/spirv/	b4d8bf66991caa2a2de8e7216c683665a8d3959353a783d697af494a38e136f3
+lib32-systemd	262-1	multilib	lib32-systemd	LGPL-2.1-or-later	https://www.github.com/systemd/systemd	75123d92715700f15b044f6d295aece6ae4c46f59c0425aadf11fad2ad9969de
+lib32-vulkan-icd-loader	1.4.357.0-1	multilib	lib32-vulkan-icd-loader	Apache-2.0	https://www.vulkan.org/	741aa42332b707d0aa7b944f7ce07a6cb4ccc0f7f513d0edb9a432608cda4d5b
+lib32-vulkan-intel	1:26.2.3-1	multilib	lib32-mesa	MIT AND BSD-3-Clause AND SGI-B-2.0	https://www.mesa3d.org/	1106a90b121ba606c972d30ac16e267c3d45ac0781aeed9b0eb875aa9e3e9f93
+lib32-vulkan-mesa-implicit-layers	1:26.2.3-1	multilib	lib32-mesa	MIT AND BSD-3-Clause AND SGI-B-2.0	https://www.mesa3d.org/	4d30a19e26e722ff49aa1a0bc0d67f86cb4ba335bc1976d4ebd7c47e24194ec7
+lib32-vulkan-swrast	1:26.2.3-1	multilib	lib32-mesa	MIT AND BSD-3-Clause AND SGI-B-2.0	https://www.mesa3d.org/	3263168d173487c7c7c7e45d5c093a596f98a90400a9de47f432f33287049e00
+lib32-wayland	1.26.0-1	multilib	lib32-wayland	MIT	https://wayland.freedesktop.org	edffef2d66b7365425e055b72af4e73857e1e67ccbd718166f72127ab80c9393
+lib32-xcb-util-keysyms	0.4.1-2	multilib	lib32-xcb-util-keysyms	custom	https://xcb.freedesktop.org	62940da026cc3ca714d6989a542edfe3aaf7ec8b5c148fc9007e2e3b9ec3f5a6
+lib32-xz	5.8.4-1	multilib	lib32-xz	GPL-2.0-or-later AND 0BSD AND LicenseRef-Public-Domain AND LGPL-2.1-or-later	https://tukaani.org/xz/	c29aea78d888f816f45c0876ae41ee29afb07f56f20e383fd66782849791760a
+lib32-zlib	1.3.2-1	multilib	lib32-zlib	Zlib	https://www.zlib.net/	3828fa9c9e6ca274159562b6511df117a131577ac87b4bd09d71a43ac7105ba8
+lib32-zstd	1.5.7-2	multilib	lib32-zstd	BSD-3-Clause | GPL-2.0-only	https://facebook.github.io/zstd/	5854c3d9e475b431f13e9e813001e47a478ac9d941ea1acf072fe7d9f3d3c358
+libappindicator	12.10.1-2	extra	libappindicator	GPL-3.0-only	https://launchpad.net/libappindicator	ea32344476a667a31c698e07150b8a126ddca37035f41f7e3a3c72aba95f2637
+libarchive	3.8.9-1	core	libarchive	BSD-2-Clause | BSD-4-Clause-UC | Apache-2.0 OR CC0-1.0 OR OpenSSL	https://libarchive.org/	07b7aaec008cc4892cb2da0c599a16438d2e70869a01b90c4e20bf153f58c3b3
+libasan	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	7f6c602ea97c01b67cf8261b87afa1a47c1eb383ded769aaef71475e781defdc
+libass	0.17.5-1	extra	libass	BSD	https://github.com/libass/libass/	d157ce85501267f92bddb29e5d1ca534120c69fb55ad8f8447082fecb1fae4bb
+libassuan	3.0.0-1	core	libassuan	FSFULLR | GPL-2.0-or-later | LGPL-2.1-or-later	https://www.gnupg.org/related_software/libassuan/	1843d675b324c9d549f3413dcbe653ec86876ac2898fc94423926ed30eab25a1
+libasyncns	1:0.8+r3+g68cd5af-3	extra	libasyncns	LGPL	https://0pointer.net/lennart/projects/libasyncns/	de65e601391ace5c126e863ad67245b03cfe87f46c12b509668f3da2419bbf15
+libatasmart	0.19-8	extra	libatasmart	LGPL-2.1-or-later	https://0pointer.de/blog/projects/being-smart.html	31e8b419d2ffe2ebb306533af3923b8f1bf75dfd6afa0df2dc861371ec9c50d6
+libatomic	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	920cfea3dcac82e3d7c8ebbf64dfe341821c1118277d55b6c1e96035cd943656
+libavc1394	0.5.4-7	extra	libavc1394	GPL-2.0-or-later AND LGPL-2.1-or-later	https://sourceforge.net/projects/libavc1394/	fc51adf3f9af30d7d58abd8962e39ae85bd6c8c36ede30e24ea3400d195a5b0a
+libblockdev	3.5.0-2	extra	libblockdev	LGPL-2.1-or-later	https://github.com/storaged-project/libblockdev	2fd763118bda5eae9d15645aac0ae3482d506d66f471fb59fc6d5c84b4267a91
+libblockdev-crypto	3.5.0-2	extra	libblockdev	LGPL-2.1-or-later	https://github.com/storaged-project/libblockdev	3f1637ecc3a63ac4509decc5f4c6e64242fdac852948c4d2d0b147daefadf74a
+libblockdev-fs	3.5.0-2	extra	libblockdev	LGPL-2.1-or-later	https://github.com/storaged-project/libblockdev	345165f70971455bcb2a0904ebabda70b3c2d633c7b80a8271fadf5f292b2a38
+libblockdev-loop	3.5.0-2	extra	libblockdev	LGPL-2.1-or-later	https://github.com/storaged-project/libblockdev	fb375443a923d4fdb8f63c87f6259add1753aab9c753885225d96aa453dc20b8
+libblockdev-mdraid	3.5.0-2	extra	libblockdev	LGPL-2.1-or-later	https://github.com/storaged-project/libblockdev	7de7b6608763647e00e81b991b69a485823f10ee250b7202d9a77d58d8ca3f18
+libblockdev-nvme	3.5.0-2	extra	libblockdev	LGPL-2.1-or-later	https://github.com/storaged-project/libblockdev	12871d559d976b7654a090db663fb71510de1786768bae72877bc73adef3d2d0
+libblockdev-part	3.5.0-2	extra	libblockdev	LGPL-2.1-or-later	https://github.com/storaged-project/libblockdev	59185b56349bef3fe2b15ec6ece646bfbe6c0d8c1f400c48c2eeee62cb3617ba
+libblockdev-smart	3.5.0-2	extra	libblockdev	LGPL-2.1-or-later	https://github.com/storaged-project/libblockdev	e992d31f806169815af390a55a20bfa5fa8ef4ddc76ed0f327dc02e75125853c
+libblockdev-swap	3.5.0-2	extra	libblockdev	LGPL-2.1-or-later	https://github.com/storaged-project/libblockdev	77cb9b5a3a16ed84e998b1a3e3633cf7a5fda34110891090cfcee4b930b571be
+libbluray	1.5.1-1	extra	libbluray	LGPL-2.1-only	https://www.videolan.org/developers/libbluray.html	69f006d2a282f28fee68b01f617528f04bec475ac67c03e334f03c606b7cb104
+libbpf	1.7.0-1	core	libbpf	LGPL-2.1-only OR BSD-2-Clause	https://github.com/libbpf/libbpf	07ca39704fd534fcb4f520550cdddad5c113521f87035fb66f66a50a6d843257
+libbs2b	3.1.0-10	extra	libbs2b	MIT	http://bs2b.sourceforge.net	96e64cebd09c01f8ab3271a1633180c11b5aa532aa73408b7bd29c6b5a45dd83
+libbsd	0.12.2-2	extra	libbsd	custom	https://libbsd.freedesktop.org	e26194849786b0202828a348be3f4b90d410604cd7d48f113a4301584a49895a
+libbytesize	2.12-3	extra	libbytesize	LGPL-2.1-or-later	https://github.com/storaged-project/libbytesize	9d83943d26d0574b22398201610431a761a419394a9724fb7ac32bf2b7720a04
+libcanberra	1:0.30+r2+gc0620e4-6	extra	libcanberra	LGPL-2.1-or-later	https://0pointer.net/lennart/projects/libcanberra/	1aca6220b76c4009dbfcad432fcef529fa8fcb2cb187b03a506a2270d50110b1
+libcap	2.78-1	core	libcap	BSD-3-Clause OR GPL-2.0-only	https://sites.google.com/site/fullycapable/	3e984fe1d323b1c5a5fc60fef005776a4882fbca913d6fe3c41ad11128929ed1
+libcap-ng	0.9.6-1	core	libcap-ng	GPL-2.0-or-later | LGPL-2.1-or-later	https://people.redhat.com/sgrubb/libcap-ng/	05b0a8356f898e251845b2e5ffa5966be21ca85f3eaaf5aeb8a9e8df4148ba5c
+libcdio	2.4.0-1	extra	libcdio	GPL-3.0-or-later	https://www.gnu.org/software/libcdio/	be3bf364e24ba2fc8662e85f884e9985c0324ecc46b0787cf82577bec7cb48b0
+libcdio-paranoia	10.2+2.0.2-3	extra	libcdio-paranoia	GPL-3.0-or-later	https://www.gnu.org/software/libcdio/	9b85bf9d7abb252f3af15c4a759cb7b9013143eb6399207d11e636d13fcd857c
+libcloudproviders	0.4.1-1	extra	libcloudproviders	LGPL-3.0-or-later	https://gitlab.gnome.org/GNOME/libcloudproviders	4118ca6e1b14202e5d08d8e6013cb47152d7b8433a94a1d67a0c025a9f2f6896
+libcolord	1.4.8-1	extra	colord	GPL-2.0-or-later	https://www.freedesktop.org/software/colord/	8e440c51060be0f6ea808462a2569f2d9f1dfe454f15723a32bb61f43dc0c286
+libcups	2:2.4.19-1	extra	cups	Apache-2.0 WITH LLVM-exception AND BSD-3-Clause AND Zlib AND BSD-2-Clause	https://openprinting.github.io/cups/	654ab815fe9cff8efd1e8efbcacd52581d753db3d39ad97cc532d2d3a7cb5982
+libdaemon	0.14-6	extra	libdaemon	LGPL	http://0pointer.de/lennart/projects/libdaemon/	ece83006a468d5205ea45d1de8e9cdb3a864700f9d904fc4b7d52d69dce1b0b6
+libdatrie	0.2.14-1	extra	libdatrie	LGPL-2.1-or-later	https://linux.thai.net/projects/datrie	f5ad651ed99afa29d44c662da4f2c6e93764e8a1d47487f41837be1c94ddd38e
+libdbusmenu-glib	18.10.20180917-2	extra	libdbusmenu	LGPL-2.1-only OR LGPL-3.0-only	https://launchpad.net/libdbusmenu	cd95a3dd2ab7de4a1f0295bcdbe4db1ae7b35771e195faf2696bc94659c6bd60
+libdbusmenu-gtk3	18.10.20180917-2	extra	libdbusmenu	LGPL-2.1-only OR LGPL-3.0-only	https://launchpad.net/libdbusmenu	4b5ce5d42a2357ddc6924259df2579f4f231813fdf6fe42f00059bfe75d8b10d
+libdeflate	1.26-1	extra	libdeflate	MIT	https://github.com/ebiggers/libdeflate	3bd3b1ca9a333ab97ebb55f760963f64817b6c4c0d54747b37187f36ab60deab
+libdisplay-info	0.3.0-1	extra	libdisplay-info	MIT	https://gitlab.freedesktop.org/emersion/libdisplay-info	07ab1479ec5e70aea174e2d0e340bd9364b507ed74f2df3bfd51b3c6f40e5787
+libdovi	3.4.0-1	extra	libdovi	MIT	https://github.com/quietvoid/dovi_tool/tree/main/dolby_vision	5832cbddc94e3eb134fc14420d8b4503cb9683041b724a64fdedd080155fa106
+libdrm	2.4.134-1	extra	libdrm	MIT	https://dri.freedesktop.org/	29d101f13d219d01ee4aae25e8f84026e0740d747d56c37ea5573c4618e7df04
+libdvdnav	7.0.0-1	extra	libdvdnav	GPL-2.0-or-later	https://www.videolan.org/developers/libdvdnav.html	442122c2f7eefdcdd6a3042b531c5cf9aec10105fc32f39912170ae7c6410a6b
+libdvdread	7.1.1-1	extra	libdvdread	GPL-2.0-or-later	https://www.videolan.org/developers/libdvdnav.html	41d9fce076d8dc28d85cbad6327ef5997dc52c13494871e3c1a2bb0c01a4112a
+libebur128	1.2.6-2	extra	libebur128	MIT	https://github.com/jiixyj/libebur128	95ea3382b10f3891f8d4527035eca3c3bca95c602bb3d2a7e26ce260e40cf7ee
+libedit	20260512_3.1-1	core	libedit	BSD-3-Clause	https://thrysoee.dk/editline/	70cb736e4fdee330cd0dfab45875f6ea378ae819958dd15748c300b8d7285b42
+libelf	0.196-1	core	elfutils	GPL-2.0-or-later OR LGPL-3.0-or-later	https://sourceware.org/elfutils/	0f75f1f363c60d73f563fddc82964acd01cdc5167dbe2309d5d90e833388842b
+libepoxy	1.5.10-3	extra	libepoxy	MIT	https://github.com/anholt/libepoxy	6e3f4e026b94d45b044f8c15ef0cc04772eafa892dd8b0bf037b1f865f0aaa33
+libevdev	1.13.7-1	extra	libevdev	MIT	https://www.freedesktop.org/wiki/Software/libevdev/	7e2db7e1ee868566e912b182a0d721b90799f6f90ab7bae4967e6e20ecc2b28a
+libevent	2.1.13-2	core	libevent	BSD-3-Clause-Modification	https://libevent.org/	9fd8563e3aa1c64d80257b7b4f60d37cf8589260ba3eb015f8257e2cfd118b04
+libexif	0.6.26-1	extra	libexif	LGPL	https://github.com/libexif/libexif	92890eb0eece217dff5df78403d32682693b0b1557f20ca9264ca798646caea5
+libfdk-aac	2.0.3-2	extra	libfdk-aac	custom	https://sourceforge.net/projects/opencore-amr/	a93803da66b50da95a4b1f4416ae28c25013041101f10ab9bff99175d4049bcd
+libffi	3.8.0-1	core	libffi	MIT	https://sourceware.org/libffi/	5d21227f2a1d10db60d0cf5bb02b36a1801ae61dc7dae8c3bc1afa548afd8601
+libfontenc	1.1.9-1	extra	libfontenc	MIT	https://gitlab.freedesktop.org/xorg/lib/libfontenc	d81a0725b82dd5e89cfd5e65b6502a281cac62c413e1170dc7c571a5f44c42f6
+libfreeaptx	0.2.2-1	extra	libfreeaptx	LGPL-2.1-or-later	https://github.com/regularhunter/libfreeaptx	bd6c02fce728512a27e6ef3a06cc42ecdd12ec3915d29b80a41ea14f247c13ff
+libgcc	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	7367dad49fc3229bde804816d412ab77306d433b1f92e4126b8b3ba3502c67d6
+libgcrypt	1.12.4-1	core	libgcrypt	BSD-3-Clause | BSD-3-Clause OR GPL-2.0-only | GPL-2.0-or-later | LGPL-2.0-or-later | LGPL-2.1-or-later | X11 | LicenseRef-scancode-public-domain | LicenseRef-OCB1	https://www.gnupg.org	25ca27f53e0862e706b325d05893e43585be2bb0a0a4a750b8faa6e0e253e136
+libgfortran	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	0b40387c87793ed7b72fc3138c6877630ed66d8b5f841e436f4372a6405663e6
+libgirepository	1.86.0-2	extra	gobject-introspection	GPL-2.0-or-later | LGPL-2.0-or-later	https://wiki.gnome.org/Projects/GObjectIntrospection	edf68340a4aab5c4e5a7a2886512367c7ed6ad2be5e1f07ffc6aff07ebb0a1bf
+libglvnd	1.7.0-3	extra	libglvnd	custom:BSD-like	https://gitlab.freedesktop.org/glvnd/libglvnd	633c2e95d7798d0ce7ee1b7fe970a22325f7f6d35b9f923bb61b223a80934437
+libgomp	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	ffad807ed2ea36a29fe6da70dd77a6c476f1a1d5357cbec0b2481dbc84f303f4
+libgpg-error	1.61-1	core	libgpg-error	LGPL-2.1-or-later | BSD-3-Clause OR LGPL-2.1-or-later | FSFULLR | GPL-2.0-or-later	https://www.gnupg.org	7d5a5b39f588b275558f5e13bd792bff84cf89abb6d48e3e494d6c30e8ea9ca4
+libgtop	2.41.3-2	extra	libgtop	GPL-2.0-or-later	https://gitlab.gnome.org/GNOME/libgtop	310e3f88213dcff7bb071cc422e155fb6fa8a34409f43ea8a62599cce48ab1af
+libgudev	238-3	extra	libgudev	LGPL-2.1-or-later	https://gitlab.gnome.org/GNOME/libgudev	2eb60ecec6a7c1c2b18ae9c259afeb45ad18abb4cdfa486ff38f333557ed520f
+libgusb	0.4.9-2	extra	libgusb	LGPL-2.1-or-later	https://github.com/hughsie/libgusb	433495cbfe5d8b7b0b6f8b7ee09cc308461a2fdfd66edee0227d1a4b02d31a3b
+libhwasan	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	299ad02f954643c8b0fb919b0d545ebba34816f0facc673399f79252b33ec018
+libice	1.1.2-1	extra	libice	MIT-open-group	https://xorg.freedesktop.org/	bb613be39e5bc1707a39f895c178674bbda52f022da51612e7a10a386608e107
+libidn2	2.3.8-1	core	libidn2	GPL2 | LGPL3	https://www.gnu.org/software/libidn/#libidn2	1749bdd4c395913df18c57fdd42820d3de88738b7163b7aa254d13e3da7b1d9d
+libiec61883	1.2.0-9	extra	libiec61883	LGPL	https://www.kernel.org/pub/linux/libs/ieee1394/	ce0718c4be56ebe9570c6571412191bc1bc57461ac646397b4e52b0f2b5032cd
+libimobiledevice	1.4.0-2	extra	libimobiledevice	LGPL-2.1-or-later	https://libimobiledevice.org/	52577eb2e9dae9385e19bc0b5ce7b3fc4df127565edcae9b1867926f79e58b22
+libimobiledevice-glue	1.3.2-1	extra	libimobiledevice-glue	LGPL-2.1-or-later	https://libimobiledevice.org/	f20da2280b05f04e9209ebf2ee88cb3a02868ae21b27679e077daa97251189b6
+libinput	1.32.0-1	extra	libinput	MIT	https://wayland.freedesktop.org/libinput/doc/latest/	f2c600dda468e3c3614ca728584dfc99ff1968e6354a235cdab5792a90c51dfb
+libisl	0.28-1	core	libisl	MIT	https://libisl.sourceforge.io	e72fd1165d674f440ff9882b514c999423098a5852ea41fa692db65f391c98c1
+libjpeg-turbo	3.2.0-2	extra	libjpeg-turbo	BSD-3-Clause | IJG	https://libjpeg-turbo.org/	14e743e58bbab35665d3e59ea71bd411f81a01d995e0101442f5f4c82c9de0ab
+libjxl	0.12.0-1	extra	libjxl	BSD-3-Clause	https://jpeg.org/jpegxl/	a4e0f65e8ba3a2da1cc348aad4f7f8aee1b504b824a64838fb3d9b2f75cc9449
+libkeybinder3	0.3.2-5	extra	libkeybinder3	MIT	https://github.com/engla/keybinder/tree/keybinder-3.0	726d51e5d4939aa575ca758dd97ff48dc567ffed9827b3536b02dc81a8f4c2a3
+libksba	1.8.1-1	core	libksba	GPL-2.0-only | GPL-3.0-only | LGPL-3.0-only	https://www.gnupg.org/related_software/libksba/	6aa88da7314b620af39ae619625b6ffac55f347c1a977cec3c4a0e4bc6f6a79d
+liblc3	1.1.3-2	extra	liblc3	Apache-2.0	https://github.com/google/liblc3	8c5039ae39f823830941ed4d52a781758041c0289b918bce5cba67eb9ee89579
+libldac	2.0.2.6-1	extra	libldac	Apache-2.0	https://github.com/EHfive/ldacBT	aa163544d10dd2e8ebfb3011894660aa9334566aad731899b274de8c0171c1ba
+libldap	2.7.1-1	core	openldap	custom	https://www.openldap.org/	bc83324fccf39b11cad9b5d672db02eef9db7fa406d335169f7732c75ac7906f
+liblsan	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	11b69f544a6f3d1c58d5612ebc336837e76567f2413b96900a6eb33d5de06e21
+libmakepkg-dropins	20-2	core	libmakepkg-dropins	GPL-2.0-or-later	https://gitlab.archlinux.org/pacman/libmakepkg-dropins	78c4e32d3140d11d2fd7d1bac6bcfdbdd34d3b59b56620f987fd28fd4334648e
+libmd	1.2.0-1	extra	libmd	BSD	https://www.hadrons.org/software/libmd/	bc357bc6d1477894356d8a15364f3849266ddf7ee2701b20f9babc1c369b339d
+libmm-glib	1.24.2-1	extra	modemmanager	LGPL-2.1-or-later	https://www.freedesktop.org/wiki/Software/ModemManager/	810a0d8a9cba68929b5f5318fac912a803dd5912d3964a54f2f92260e9ae2f53
+libmnl	1.0.5-2	core	libmnl	LGPL2.1	https://www.netfilter.org/projects/libmnl/	1ee554fe2637bbee1da61f0bdbd3f9d1dd89ddbb9809cd5ef012540a748ff4a0
+libmodplug	0.8.9.0-7	extra	libmodplug	LicenseRef-PublicDomain	http://modplug-xmms.sourceforge.net/	41a834ee39468b5ec96238cfae5e3be8f2b4d6ea26edfa4c838f2620fe30fa80
+libmpc	1.4.1-1	core	libmpc	LGPL-3.0-only	http://www.multiprecision.org/	880bdba957ebe5136449c7b61821e92628d7bdd43f370e5a0818d229372d3851
+libmysofa	1.3.5-1	extra	libmysofa	BSD-3-Clause	https://github.com/hoene/libmysofa/	4ebe0c6f3da8a11193a8dc6ad1a1905edcb13ffae99c4ada945f9794846674c4
+libndp	1.9-1	extra	libndp	LGPL-2.1-or-later	http://libndp.org/	4285f52d6399cdd9edd740488f0efdb3c7bcc7f2559c6f0ff7c2233719f619d2
+libnetfilter_conntrack	1.1.1-1	core	libnetfilter_conntrack	GPL-2.0-or-later	https://www.netfilter.org/projects/libnetfilter_conntrack/	9315ab4571be5d9764367f2e3d56004a127a7dfe6fbbfb1850c05efb674a8bdb
+libnewt	0.52.25-2	extra	libnewt	GPL-2.0-only	https://pagure.io/newt	a6f7192698b7b0a978317135f9218e1d6da550b1d50c5d823564b801df08362c
+libnfnetlink	1.0.2-2	core	libnfnetlink	GPL	https://www.netfilter.org/projects/libnfnetlink/	b06f0d8f2723ac33155bf4f584d88906c5be68d3c3c8b4f3f0694a5874672727
+libnftnl	1.3.2-1	core	libnftnl	GPL-2.0-or-later	https://netfilter.org/projects/libnftnl/	99114ae2579be7e4cdd553209394572c75751e3af9a3581d742f59a558f08620
+libnghttp2	1.70.0-1	core	libnghttp2	MIT	https://nghttp2.org/	332e2cb2d953dab326f97a3257594f8031ec0fce6305e2bcd5d64d9832c84778
+libnghttp3	1.18.0-1	core	libnghttp3	MIT	https://github.com/ngtcp2/nghttp3	4a474a6c8c2970bead13cbdf4ab47662039d43dcc48aa811ee58becd778cf890
+libngtcp2	1.25.0-1	core	libngtcp2	MIT	https://github.com/ngtcp2/ngtcp2	e4a728d9f647f3c52a3aedd67c589be5f43e7dd31ebde6867ad535ba29ec9511
+libnice	0.1.24-1	extra	libnice	MPL-1.1 OR LGPL-2.1-only	https://libnice.freedesktop.org/	78883aacdc4e1a0e4eff42cb1bfc9d3746bd3e49d644b0183ac4a1896b8efe2a
+libnl	3.12.0-1	core	libnl	LGPL-2.1-only	https://github.com/thom311/libnl/	531827dac4f6d3de9a7e4c8c31f3243bf484b39c41648178c18dc027566b1bb4
+libnm	1.58.1-1	extra	networkmanager	LGPL-2.1-or-later	https://networkmanager.dev/	a93792b3bf71f9629716d2d81c1010825ce3a89feb985db401eb98f784e3932f
+libnma	1.10.6-3	extra	libnma	GPL-2.0-or-later | LGPL-2.1-or-later	https://gitlab.gnome.org/GNOME/libnma	9420ef8a995f3bfeb2c9582f5110d5de397ffb5466a7436bd19bd451dcaa2303
+libnma-common	1.10.6-3	extra	libnma	GPL-2.0-or-later | LGPL-2.1-or-later	https://gitlab.gnome.org/GNOME/libnma	001bd6e84ba17e2b470dfee6c624eecf5086778f776e41d463dcf9532390c4b3
+libnotify	0.8.8-1	extra	libnotify	LGPL-2.1-or-later	https://gitlab.gnome.org/GNOME/libnotify	57e117e47e271e491e929ee3c6d1449d5fe334830e1d0742d458d02554f8c9ab
+libnsl	2.0.1-2	core	libnsl	LGPL-2.1-only	https://github.com/thkukuk/libnsl	4ba7b85b42fbda5a1f07e15b8f91c60faa4c5f9168cc27d49fcd20e3a3be8bd8
+libnvme	1.16.2-2	extra	libnvme	LGPL-2.1-only	https://github.com/linux-nvme/libnvme	eeac4e875668745c9d1cc41f995cc32d69bb23900af2ebbcb0d5d0d609f27fd1
+libobjc	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	b56770fbd0167ed14159744e3f18e220684f5acf65241b5110808ec49bdbffd6
+libogg	1.3.6-1	extra	libogg	BSD	https://www.xiph.org/ogg/	b6d4724c1ed16b4806fa596cd823a2930efeeddeb95f7d8a869644b665a9ba37
+libopenmpt	0.8.9-1	extra	libopenmpt	BSD-3-Clause	https://lib.openmpt.org/libopenmpt/	8ffbeb4cc21dce411ea9d59280550a2e8d28dbb6d59c18bbc56a439d85bac9bb
+libp11-kit	0.26.5-1	core	p11-kit	BSD-3-Clause	https://p11-glue.freedesktop.org	8ddc055b304a98c2434fa5d25550c94c0bbcdb22388f752e05e619b2ee98027c
+libpcap	1.11.0-1	core	libpcap	BSD-3-Clause	https://www.tcpdump.org/	ed40e51f84882865d254571015a8ad403bf9c0ec743cf454e8223199de34580d
+libpciaccess	0.19-1	extra	libpciaccess	LicenseRef-libpciaccess	https://gitlab.freedesktop.org/xorg/lib/libpciaccess	ef533895e7688da61749bee185103435dbe635d9773d092fb0516e132817e39f
+libpgm	5.3.128-4	extra	libpgm	LGPL-2.1-or-later	https://github.com/steve-o/openpgm	cca617d50f88c96d93fbedb75ec5e948e4a3471680e708e88f7d4e391923be4d
+libpipewire	1:1.6.9-1	extra	pipewire	MIT	https://pipewire.org	f2bf96acd15f145a4a2ae37f73f9426cc67a3f215a4e74a1414b4f797f233cb3
+libplacebo	7.360.1-6	extra	libplacebo	LGPL-2.1-or-later	https://github.com/haasn/libplacebo	3aab1e224aa5d162fbb048f6924889d58c6f5ae7870db2947944c064a5a28ce4
+libplist	2.7.0-3	extra	libplist	LGPL-2.1-or-later	https://libimobiledevice.org/	3bfa58c10996d9ba38e03a61b6cc9c1e5c5cd02ab12e26bce96649cb35431e3c
+libpng	1.6.58-2	extra	libpng	libpng-2.0	http://www.libpng.org/pub/png/libpng.html	54d7a4647f7289e2c5dc44f87e325d3c84af82b6277fcc292f9a80cdf31e2a69
+libproxy	0.5.12-1	extra	libproxy	LGPL-2.1-or-later	https://libproxy.github.io/libproxy/	d8c945f0acc851077b4dc68a653478100a6e50133dc927ec9a86796c6916abea
+libpsl	0.21.5-2	core	libpsl	MIT	https://github.com/rockdaboot/libpsl	e07925c2487bd7deffdd57808b19561e80a4cb25a33e51dbd94efb673bc81944
+libpulse	17.0+r98+gb096704c0-1	extra	pulseaudio	LGPL-2.1-or-later	https://www.freedesktop.org/wiki/Software/PulseAudio/	79e91509611c537755a264673e6101975ef1aaf047f381be0be2e4d348ca48c6
+libquadmath	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	c6db8f6c787601f17fa812f2270f4e53fad1426fa9e372ab2e1a881c1368cee3
+libraw1394	2.1.2-4	extra	libraw1394	LGPL-2.1-only	https://ieee1394.wiki.kernel.org/index.php/Main_Page	c4e68646b84e8657d77d50dfc8c9849df911729a4ed8daf54c042b21ae6bc4d4
+librsvg	2:2.62.4-1	extra	librsvg	LGPL-2.1-or-later	https://gitlab.gnome.org/GNOME/librsvg	f464d34dc9e8e080493a344d476fd18cc3ec4e888aba3245285e463a75989487
+libsamplerate	0.2.2-3	extra	libsamplerate	BSD	https://libsndfile.github.io/libsamplerate/	6641b016f15c73f90ee0741f0d14db1ea7ec988a2b8c74c5fce0182239bbbf00
+libsasl	2.1.28-5	core	libsasl	BSD-3-Clause-Attribution	https://www.cyrusimap.org/sasl/	113e1676371544e5142a46ee046a6179ace201c4f0a0d56b618a984b5c764463
+libseccomp	2.6.0-1	core	libseccomp	LGPL-2.1-only	https://github.com/seccomp/libseccomp	3d3effb23898177d0faece196ac664859d29027b64cdeee3a09a2c3967b8401d
+libsecret	0.21.8.2-1	core	libsecret	LGPL-2.1-or-later	https://gnome.pages.gitlab.gnome.org/libsecret/	311a982a109a3814ebc8f467215f9c92660b85833e1c65b6da16ba21d6f406ad
+libsigc++-3.0	3.8.1-1	extra	libsigc++-3.0	LGPL-2.1-or-later	https://libsigcplusplus.github.io/libsigcplusplus/	f08326a1beaaca60ef629c1a9e0eac42948a374b3584e6cc34e33523e2b3b371
+libsixel	1.10.5-1	extra	libsixel	MIT	https://github.com/libsixel/libsixel	c9569636dd03f2833720f8cb3b565c0944117fb10dc06a54d7c442a50a27072f
+libsm	1.2.6-1	extra	libsm	MIT | MIT-open-group	https://xorg.freedesktop.org/	ce334b07a9701ba6ef4d610257500f7b035dc1cdc0a658e056d293547cde0976
+libsndfile	1.2.2-4	extra	libsndfile	LGPL-2.1-or-later	https://libsndfile.github.io/libsndfile/	9b580a25a4d38f688c3561bacdd1d8c2d3451eee657f317220a38cffe41fa512
+libsodium	1.0.22-1	extra	libsodium	custom:ISC	https://github.com/jedisct1/libsodium	fc0440c108fff0341f3cb7b4ee38f5a9406b45d9315205ce999e1b147b52f972
+libsoup3	3.6.6-2	extra	libsoup3	LGPL-2.0-or-later	https://wiki.gnome.org/Projects/libsoup	0acbc7244a82d92fb9a143452f60c7d988106d3abed37e7fa770aa3dbb29f3e3
+libsoxr	0.1.3-5	extra	libsoxr	LGPL-2.1-only | LicenseRef-soxr	https://sourceforge.net/p/soxr/wiki/Home/	5d23ef0082854b031a4ac5867018969d3008f1d3ccb841872b8cdc12073ef55e
+libssh	0.12.2-1	extra	libssh	LGPL-2.1-or-later	https://www.libssh.org/	f7d543fa557482e52c0eac1d5cb348b0385fbf44bb1244d5b656d87010056a2b
+libssh2	1.11.1-7	core	libssh2	BSD-3-Clause	https://www.libssh2.org/	462cca91bff394c2719b7e8d1951f0c0a2db979d71521ac93dba6b6b6974f6b9
+libstdc++	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	15dc6bd2f3a2ee17fcd79a14325e9e0037722a592b2bdc55e1665d92112eaa51
+libstemmer	3.1.1-1	extra	snowball	BSD-3-Clause	https://snowballstem.org/	d5f9947642735e4f026cf0e382fbec7bb45f3eed3b00b8ba29562cd455746ee8
+libsysprof-capture	50.0-6	extra	sysprof	BSD-2-Clause-Patent	https://apps.gnome.org/Sysprof/	4467ddc2c476f9a6249737ff1ef5714f4b376e55719968c168f3b8a86c098bbb
+libtasn1	4.21.0-1	core	libtasn1	GPL-3.0-or-later | LGPL-2.1-or-later | GFDL-1.3-or-later	https://www.gnu.org/software/libtasn1/	00e50489d3c00951380d578cf89ebd7d7a38d97269e7ca9ccc9cde146f1e21da
+libtatsu	1.0.5-1	extra	libtatsu	LGPL-2.1-or-later	https://libimobiledevice.org/	3151e7443850fd811e88d7cd7e6606b234f69f95f06ef79fa9f601cee3f85714
+libteam	1.32-3	extra	libteam	LGPL-2.1-or-later	https://libteam.org/	179c1120809f0a9ff4515ff75a700c1b57f57ac7327f6dab0570ce5504789018
+libthai	0.1.30-1	extra	libthai	LGPL-2.1-or-later	https://linux.thai.net/projects/libthai	890798f30ac72d0ca3b59dc5fe8eebe8f923bf09bdb1bc2ec75bc200d7aa70a2
+libtheora	1.2.0-1	extra	libtheora	BSD-3-Clause	https://www.theora.org/	398931e8cdbcb359194af12564e301e1db57746a49e061d56ea8d41c9b54c9bc
+libtiff	4.7.2-1	extra	libtiff	libtiff	http://www.simplesystems.org/libtiff/	0627d404a16663e5c2fb11b6698daa69ae93ae8747ee279aecaf3f86bd547a61
+libtirpc	1.3.8-1	core	libtirpc	SISSL | BSD-3-Clause	http://git.linux-nfs.org/?p=steved/libtirpc.git;a=summary	4861eac60e6daffdf02366a09fc559ffe456e987410362793cd7faf91be22b30
+libtool	2.6.2-5	core	libtool	LGPL-2.0-or-later WITH Libtool-exception	https://www.gnu.org/software/libtool	75da3b1ff54182ba18061714996943cb04d59b5206adfc76241ebb33934984cc
+libtsan	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	8dd48336bb11dd0d15b9f5d0560166838802b21e3d279db25d6da96df19e0437
+libubsan	16.2.1+r23+gd564253eb6c8-1	core	gcc	GPL-3.0-or-later WITH GCC-exception-3.1 | GFDL-1.3-or-later	https://gcc.gnu.org	eba85316fdf63265285624baa22724fbb93e15901696f99d2c2cbde2162ad71d
+libunibreak	7.0-1	extra	libunibreak	custom:zlib/libpng	https://github.com/adah1972/libunibreak/	0bb013ef4b8c9ba0ee0fe009201726600a0021330bb4dea690450e33faa45279
+libunistring	1.4.2-1	core	libunistring	GPL-2.0-or-later | LGPL-3.0-or-later	https://www.gnu.org/software/libunistring/	582625bc02e710b587f4ed319e5c7ad29fd5d4d424b6384f125fc094f07ce590
+libunwind	1.8.3-1	extra	libunwind	MIT	https://www.nongnu.org/libunwind/	7a3106a1ec551d3047bfad524b3a7078058234047292a8fdf8cb5cb481bda5af
+liburing	2.15-1	extra	liburing	GPL-2.0-only WITH Linux-syscall-note OR MIT | LGPL-2.0-or-later | MIT	https://github.com/axboe/liburing	ceaf9e41bcd5cb06efcffbc90a39628b7a5cae5490c5e6db810a792450070ad2
+libusb	1.0.30-1	core	libusb	LGPL-2.1-or-later	https://libusb.info/	8b75816afbb316dc92110d9ac542df3e20d9550fe949a1a1402b25366c0a2c6d
+libusbmuxd	2.1.1-2	extra	libusbmuxd	GPL-2.0-or-later AND LGPL-2.1-or-later	https://libimobiledevice.org/	dcb2b0842a3f924142550704f4b968311c427dfe75b46da9c77b5906049a5a3f
+libutempter	1.2.3-1	extra	libutempter	LGPL-2.1-or-later	https://github.com/altlinux/libutempter	e1dd15aed4cd76b42729d5dc58d4db3dd49d6c5fe08b33abee0df3bcfc98fd13
+libva	2.24.1-1	extra	libva	MIT	https://intel.github.io/libva/	59b0a85c6edb8953b7cbb077a3078c0e589e4e4b06cbf871417e40d0c0357747
+libvdpau	1.5-4	extra	libvdpau	MIT	https://www.freedesktop.org/wiki/Software/VDPAU/	fcdb6731dbc33afddd899de00a113d26d7dd4c69ae6a2dcb25754085b55d90b5
+libverto	0.3.2-6	core	libverto	MIT	https://github.com/latchset/libverto	d0965b1b256e330e300c2bc3c699afa24f2d800dc476541039d452b606309496
+libvorbis	1.3.7-4	extra	libvorbis	BSD-3-Clause	https://www.xiph.org/vorbis/	3aea2a31212fe7aa9f3d8922e8f71c2608d6260e8af0b7c1b5da790786763089
+libvpl	2.17.0-1	extra	libvpl	MIT	https://intel.github.io/libvpl/	2c9f8d6dd899e8efbadf98976a62dae5fea704058f453048ac14e8ec246888e1
+libvpx	1.17.0-1	extra	libvpx	custom:BSD	https://www.webmproject.org/	023fa4af099e82ba9b2c3cb0c92bcac1b65975f3648e56f2131ede121d340115
+libwacom	2.20.0-1	extra	libwacom	MIT	https://github.com/linuxwacom/libwacom/wiki	6c646b6af034fc6b3975437cffbd0582f9f935173435b18357a2f1285b11b86c
+libwebp	1.6.0-2	extra	libwebp	BSD-3-Clause	https://developers.google.com/speed/webp/	a80e7edd3ddd27c6fd8cd83d0bd98d46b3f0279b7ee01f5baeded0d6f26f8975
+libwireplumber	0.5.17-2	extra	wireplumber	MIT	https://pipewire.pages.freedesktop.org/wireplumber/	80f2c379f75ea2f93005aa7e24f632f62f0ab02e9d83aef33dc52ba23637e59f
+libwnck3	43.3-1	extra	libwnck3	LGPL-2.0-or-later	https://gitlab.gnome.org/GNOME/libwnck	3dbf8e04421eccf3fca3ac7be43b59970cafd347ecd113a5fdd496e50b44c100
+libx11	1.8.13-1	extra	libx11	MIT AND X11	https://gitlab.freedesktop.org/xorg/lib/libx11	251f58e0a9bc2cd69b8e708f239914e48e3a91cd1822220806d273be873d026f
+libxau	1.0.12-1	extra	libxau	MIT-open-group	https://xorg.freedesktop.org/	605c8b059c36792f4e0cc235acadf39d0762df6c7878825a1be01a00ae7ea21e
+libxcb	1.17.0-1	extra	libxcb	X11	https://gitlab.freedesktop.org/xorg/lib/libxcb	2b2e7ac64b1d56c08a227c10bcab179605f2773f31db0a8c89f49f4e5b2f1292
+libxcomposite	0.4.7-1	extra	libxcomposite	MIT | HPND-sell-variant	https://xorg.freedesktop.org/	5d11e648ccccbd7cf19884a677441528d8546eb89a4fda57febb08446e619917
+libxcrypt	4.5.2-1	core	libxcrypt	LGPL	https://github.com/besser82/libxcrypt/	7d324b88963786491391468203701efd2c812798a9c3fbcc4ff8a4ddb2d9f276
+libxcursor	1.2.3-1	extra	libxcursor	HPND-sell-variant	https://gitlab.freedesktop.org/xorg/lib/libxcursor	2a90267877c2f5ffe6c41a8ef91e6def3b7720de7b4b2628b329373ce20c1b99
+libxcvt	0.1.3-1	extra	libxcvt	MIT | HPND-sell-variant	https://gitlab.freedesktop.org/xorg/lib/libxcvt	0e402123056ca36d3462ea830d8b18275f8c3d30167b5cda9b8e690f58e53003
+libxdamage	1.1.7-1	extra	libxdamage	HPND-sell-variant	https://xorg.freedesktop.org/	36be52372da7f2f49f949fc8a0f3c6e4eaee6fb03761d67e17355bd15ea6cee6
+libxdmcp	1.1.5-2	extra	libxdmcp	MIT-open-group	https://gitlab.freedesktop.org/xorg/lib/libxdmcp	623c957c2fd4b427a0f5a531da44931f9f66521391ee0bd0e635479947036b65
+libxext	1.3.7-1	extra	libxext	LicenseRef-libxext	https://gitlab.freedesktop.org/xorg/lib/libxext	ac56905dc51bb652eca5f706fd7e7bb7ea81d4e057a236139fc769ce5ea10cf1
+libxfce4ui	4.20.2-1	extra	libxfce4ui	GPL-2.0-only	https://docs.xfce.org/xfce/libxfce4ui/start	129606aaab8b2ca43dcceef6211e3fe543dc3725d759a2cbd391532be7c0c00f
+libxfce4util	4.20.1-1	extra	libxfce4util	GPL-2.0-only	https://docs.xfce.org/xfce/libxfce4util/start	6d038db50b9c19591e7d3ccb59a0badc2d212c1dfe7fc2a8f1e72cff6772c0a2
+libxfce4windowing	4.20.7-1	extra	libxfce4windowing	LGPL-2.1-only	https://docs.xfce.org/xfce/libxfce4windowing/start	a4f649654153f6c7a22e97f5635e886ea35da9a06bc9e4d68f2397f4ffa51a9b
+libxfixes	6.0.2-1	extra	libxfixes	MIT | HPND-sell-variant	https://xorg.freedesktop.org/	d58ab2dbf326e36cf84792fe0dc12c34239ea04ac34159006a566103203db272
+libxfont2	2.0.9-1	extra	libxfont2	BSD-2-Clause | BSD-4-Clause-UC | HPND-sell-variant | MIT-open-group | SMLNJ | X11	https://xorg.freedesktop.org/	1e6e54047bb0c069671d20c6eb9582310d842e88ba8943833facc5861109640c
+libxft	2.3.9-1	extra	libxft	HPND-sell-variant	https://xorg.freedesktop.org/	a7841ed8e67dc3f94eca4672c8961329dfdd6b67836f8ac720a246d3aab02ecb
+libxi	1.8.3-1	extra	libxi	MIT-open-group | SMLNJ | MIT	https://xorg.freedesktop.org	5ac5541f58978a3a5fab08c24f03da43200a7e9b25098e3e6da7bad7a0892cf0
+libxinerama	1.1.6-1	extra	libxinerama	MIT | MIT-open-group | X11	https://xorg.freedesktop.org/	7a91e2e649d9b24946b2b8088c3d7f70fa0673a96d3bae80497f403e57fb7654
+libxkbcommon	1.13.2-1	extra	libxkbcommon	MIT	https://xkbcommon.org/	18d8dc90958eda2edaab9b671ee96c2c1f2b1a322618eca97c7c04605d738581
+libxkbcommon-x11	1.13.2-1	extra	libxkbcommon	MIT	https://xkbcommon.org/	350c1f367caed92abdb1c5d230b57cf46dd75b77d27c13ea7b152947fda62508
+libxkbfile	1.2.0-1	extra	libxkbfile	LicenseRef-libxkbfile	https://gitlab.freedesktop.org/xorg/lib/libxkbfile	78f14e9854c70527975cf2204a6dcbb55473ccda8f4da953b8f15618f167a0f3
+libxklavier	5.4-7	extra	libxklavier	LGPL-2.0-or-later	https://www.freedesktop.org/wiki/Software/LibXklavier/	5229b02a530a25f13903bc87a610a675f51f7bcf93f49d5a4e60376a37acbcc3
+libxml2	2.15.4-1	core	libxml2	MIT	https://gitlab.gnome.org/GNOME/libxml2/-/wikis/home	a6b5c30f51a7ca7c85348de8e83280e6825a8f3e193cc6916ecd8e695d4a24bb
+libxmu	1.3.1-1	extra	libxmu	MIT-open-group AND SMLNJ AND X11 AND ISC	https://gitlab.freedesktop.org/xorg/lib/libxmu	31870eb5ad1911880cd7b2f3a59292b644d84b873ed62a1a7c36b9ac26bc08a5
+libxpresent	1.0.2-1	extra	libxpresent	MIT	https://gitlab.freedesktop.org/xorg/lib/libxpresent	78552cf8ae3218508dfd32317dd0d9bb99376266a372738bb4eaed4d745c41bc
+libxrandr	1.5.5-1	extra	libxrandr	HPND-sell-variant	https://xorg.freedesktop.org/	49d3a3596311477f8ad2e1735dae612013118802822f21ce22886f65103dd899
+libxrender	0.9.12-1	extra	libxrender	HPND-sell-variant	https://xorg.freedesktop.org/	fed0389073d5b107074eaab48cefcc2716e607865142cde5b579c8ceeefea142
+libxres	1.2.3-1	extra	libxres	X11	https://xorg.freedesktop.org	dab2f5a95d171b7517065d5b35addf1001beb10f52441ef5fb594cfb529a4c74
+libxshmfence	1.3.3-1	extra	libxshmfence	HPND-sell-variant	https://xorg.freedesktop.org/	39d0f128e4efc393fcd3b42f20046ec0e854341b601f14b457d67add86036d13
+libxss	1.2.5-1	extra	libxss	X11	https://gitlab.freedesktop.org/xorg/lib/libxscrnsaver	79fd8fc47e77f479e6e4229a6957f26a6dd549bac7e047bafecdcaf5fde58889
+libxt	1.3.1-1	extra	libxt	MIT | HPND-sell-variant | SMLNJ | MIT-open-group | X11	https://xorg.freedesktop.org/	5d4ee1f73c946cdd9b908b127157d6d826d198be982c91e199daf6bdd7f6b9ec
+libxtst	1.2.5-1	extra	libxtst	MIT-open-group | HPND-sell-variant | X11 | HPND-doc | HPND-doc-sell	https://gitlab.freedesktop.org/xorg/lib/libxtst	7e036fc4ae02ec16d09efed08b111e33d4753aa959d12148461d653659a9f529
+libxv	1.0.13-1	extra	libxv	SMLNJ | HPND-sell-variant	https://xorg.freedesktop.org/	9cae2311e50945fd5144575aa010da6009ca85d68a492f253920ac16c936e290
+libxxf86vm	1.1.7-1	extra	libxxf86vm	X11-distribute-modifications-variant	https://xorg.freedesktop.org/	b9215b44734a0149f6e9b3c9bfcbb5abef2b6f32b2767ed628bafc3f0cc38934
+libyaml	0.2.5-3	extra	libyaml	MIT	https://pyyaml.org/wiki/LibYAML	cd2385982a050dfce2ef0ac435b36e9574ece347bdf4ad016ee5ea78e30b4940
+licenses	20240728-1	core	licenses	LicenseRef-None	https://www.archlinux.org/	47e9f4ad914da21f6326cc4eb84a788043523191f80d8e661b936b25d7fa1879
+lightdm	1:1.33.1-1	extra	lightdm	GPL-3.0-only	https://github.com/canonical/lightdm	3f36bc3e099554e4c644b875aa54d98c52737bb26622e3710c84a425024bd8eb
+lightdm-gtk-greeter	1:2.0.9-2	extra	lightdm-gtk-greeter	GPL3 | LGPL3	https://github.com/Xubuntu/lightdm-gtk-greeter	cb2d0de9a3c036299861074c81a3ff29197e87ed400f803602dbc357ef33e808
+lilv	0.28.0-1	extra	lilv	0BSD OR ISC | ISC	https://gitlab.com/lv2/lilv	d8b6e7aea382261114d383eb0ea93249a1172e28a1bc25613c5cd2a737511c7c
+linux	7.2.7.arch1-1	core	linux	GPL-2.0-only	https://github.com/archlinux/linux	4c922b4be698a85e13647928992d4d099dc5a530915bf82a631c2624784802a4
+linux-api-headers	7.2-1	core	linux-api-headers	GPL-2.0-only	https://www.gnu.org/software/libc	d8d3483363e70b353ae31bbf8773df77780724eaeaa140faf4e4111bdb87588f
+linux-firmware	20260916-1	core	linux-firmware	CC0-1.0	https://gitlab.com/kernel-firmware/linux-firmware	a8a0530fd63ae55413379afcdf4eacb7b13d271e7ae65cb4475f86e03a45eee7
+linux-firmware-amd	20260916-1	core	linux-firmware	LicenseRef-WHENCE | LicenseRef-amd	https://gitlab.com/kernel-firmware/linux-firmware	94697c99d14ec4676edb71ff32b7ca6b801089ebc67c6fe1f71d49ca961d6512
+linux-firmware-amdgpu	20260916-1	core	linux-firmware	LicenseRef-WHENCE | LicenseRef-amdgpu | MIT	https://gitlab.com/kernel-firmware/linux-firmware	b46584dd0ff792f80a84135e4a8e19e1980fde858ffc56e8f00292ca1a21dabb
+linux-firmware-atheros	20260916-1	core	linux-firmware	LicenseRef-WHENCE | GPL-2.0-only | LicenseRef-atheros	https://gitlab.com/kernel-firmware/linux-firmware	6e0cc60ea92768d91fb3bd1f4371fa8c9089a0161c242f4d72f7cfbe9ceb9d5a
+linux-firmware-broadcom	20260916-1	core	linux-firmware	LicenseRef-WHENCE | LicenseRef-broadcom	https://gitlab.com/kernel-firmware/linux-firmware	a03a67545dbd3f92b5fb99b431d18a11f00b122ac4d8f21611916a66f3dae08b
+linux-firmware-cirrus	20260916-1	core	linux-firmware	LicenseRef-WHENCE | LicenseRef-cirrus	https://gitlab.com/kernel-firmware/linux-firmware	8cc577bd42f8bee1ecf7ea1356d343e027e5e4836491198a6caf0b9288198c7c
+linux-firmware-intel	20260916-1	core	linux-firmware	LicenseRef-WHENCE | Apache-2.0 | GPL-2.0-only | LicenseRef-intel	https://gitlab.com/kernel-firmware/linux-firmware	23d158e5b1a906e06a1d9a26e636a556d32de5a22185eddf5746dfbdad49fc13
+linux-firmware-mediatek	20260916-1	core	linux-firmware	LicenseRef-WHENCE | LicenseRef-mediatek	https://gitlab.com/kernel-firmware/linux-firmware	de1fc95b17aad16d251b41c5e14ef40caededd19779a2e0aa3ac087233c039a2
+linux-firmware-nvidia	20260916-1	core	linux-firmware	LicenseRef-WHENCE | LicenseRef-nvidia	https://gitlab.com/kernel-firmware/linux-firmware	578bb880be4a0ed1fb6c30ef6199fa8557ee4e056e4343a48861901d725f6a34
+linux-firmware-other	20260916-1	core	linux-firmware	LicenseRef-WHENCE	https://gitlab.com/kernel-firmware/linux-firmware	f8105aa5ebc26b29ed586eaa3612874546a6a20362224af95ad999fe4b075ade
+linux-firmware-radeon	20260916-1	core	linux-firmware	LicenseRef-WHENCE | LicenseRef-radeon	https://gitlab.com/kernel-firmware/linux-firmware	828bdc3bfda4babbc49e1618fc2c94ae2091203b7fe5e9010ec012e14a63a00b
+linux-firmware-realtek	20260916-1	core	linux-firmware	LicenseRef-WHENCE | LicenseRef-realtek	https://gitlab.com/kernel-firmware/linux-firmware	c8a8826f03bc460b514958c3fa95fc81c3cc781e3856160eabc6b6cae4b2ecd2
+linux-firmware-ti	20260916-1	core	linux-firmware	LicenseRef-WHENCE | GPL-2.0-or-later | LicenseRef-ti	https://gitlab.com/kernel-firmware/linux-firmware	b7511ba47de4dff69e32ee3f9f02923ae7177edda6ea25bb2b74f1517122ebb7
+linux-firmware-whence	20260916-1	core	linux-firmware	LicenseRef-WHENCE	https://gitlab.com/kernel-firmware/linux-firmware	02f3d8273e1b98a4e9f629fbaa5a703657846ad32b90d39a7c70b1f0e25df5db
+llvm-libs	22.1.8-2	extra	llvm	Apache-2.0 WITH LLVM-exception	https://llvm.org/	ad4454d1b969192e7a878066400a583b984210322d67c6fa8958ad1175342658
+lm_sensors	1:3.6.2-1	extra	lm_sensors	GPL-2.0-only OR LGPL-2.1-only	https://hwmon.wiki.kernel.org/lm_sensors	5363304255a506cf71e1ed4f0464166e5f2aad6f0ae444fe08cafd8c83bf11ff
+lmdb	0.9.35-1	extra	lmdb	custom:OpenLDAP	https://symas.com/lmdb	50ae8083860e1ffadf4fab3c173a043fd97be41f5ceda7d2e77c528cd84d2386
+lua	5.5.1-1	extra	lua	MIT	https://www.lua.org/	2cd360ab4590950b40adae136dd45a22a50b0621c67db5691e066751f6f2416f
+lua54	5.4.9-1	extra	lua54	MIT	https://www.lua.org/	ceda43657ee1d54eef282f636772baf4a7bacc86b5cd461d1891d26c23141ff1
+luajit	2.1.1788856981+c6ffc14-1	extra	luajit	MIT	https://luajit.org/	48953ad2b9f729be887356e1a57c7c7fb3779681bc22393947cdca54bf9f95f2
+lv2	1.18.10-2	extra	lv2	ISC	https://lv2plug.in/	82ad14877273ea4b06289e9bdb9a8241646c511eb9b1747e79413b6b24a9a3c5
+lz4	1:1.10.0-2	core	lz4	GPL-2.0-or-later	https://lz4.github.io/lz4/	c6200c776440678fe8c26adae6c104194b425d9393a9e3fc09f934363f0c39a6
+lzo	2.10-5	core	lzo	GPL	https://www.oberhumer.com/opensource/lzo	dd5ec871aea5ddfd38d4a25539e966dc05e75d6969ebc31917c8d25b97ccd69e
+m4	1.4.21-2	core	m4	GPL-3.0-or-later	https://www.gnu.org/software/m4	d33224f8f2aad6a4f38cf997f88c23b2a4e4dffba20348a80a50805f98455934
+mailcap	2.1.54-3	extra	mailcap	MIT	https://github.com/InfrastructureServices/mailcap	91d5c7a0583514f6398a1fff3abf71abd3d116f310c8a2ec81594c1ddc8bcbcf
+make	4.4.1-3	core	make	GPL3	https://www.gnu.org/software/make	b03efac9175b986a5f29302336fb1271874464644de3191e6a40079eb8cc5276
+mdadm	4.6-2	core	mdadm	GPL-2.0-or-later	https://git.kernel.org/pub/scm/utils/mdadm	17b2091ae3c0644e452783ec889d90e0814fd19d17989e184fcad1c73ae1aa76
+mesa	1:26.2.3-1	extra	mesa	MIT AND BSD-3-Clause AND SGI-B-2.0	https://www.mesa3d.org/	8365cf2f7f8b55619b3deb52112f402e1db6204a48b60447795631955d832e6c
+mkinitcpio	42.1-1	core	mkinitcpio	GPL-2.0-only	https://gitlab.archlinux.org/archlinux/mkinitcpio/mkinitcpio	f8a733ef33d3f72c17970ce772aca85613b3f0ad2c88463b673e54ff85672780
+mkinitcpio-archiso	73-1	extra	mkinitcpio-archiso	GPL-3.0-or-later	https://gitlab.archlinux.org/archlinux/mkinitcpio/mkinitcpio-archiso	e52560154f9c5580492ec1f5072851bb25530c134c11cf47cf4fc800566da520
+mkinitcpio-busybox	1.36.1-1	core	mkinitcpio-busybox	GPL	https://www.busybox.net/	573182e5dc39f49146d73e201bb2193372cc514e3a0fd09128205717a4fb558d
+mkinitcpio-nfs-utils	0.3-8	core	mkinitcpio-nfs-utils	GPL2	http://www.archlinux.org/	5f47497df41e8ba6383af3cc96bb4daf41b48cb17836c4f4312351787d538f3f
+mobile-broadband-provider-info	20251101-1	extra	mobile-broadband-provider-info	CC-PDDC	https://gitlab.gnome.org/GNOME/mobile-broadband-provider-info	1b0146d8b72f6ffc3edcccd5709d8de42798c4827a5fccd994c389584d60c56c
+mousepad	0.7.0-1	extra	mousepad	GPL-2.0-or-later	https://docs.xfce.org/apps/mousepad/start	7115f712a87073b590bfdc681f7a54047d4f8e66ca69299a442a76384238f48a
+mpdecimal	4.0.1-3	core	mpdecimal	BSD-2-Clause	https://www.bytereef.org/mpdecimal/index.html	8679f71ed9a982c91883adfaaf0f87a1b74d92d4060283180c4a105a6c7afb19
+mpfr	4.2.2-1	core	mpfr	GPL-3.0-or-later | LGPL-3.0-or-later	https://www.mpfr.org/	e765082b2c3260550887ccf34f6f0d24289fc5ca8c0949eb5c2e9937272ea80f
+mpg123	1.33.7-1	extra	mpg123	LGPL-2.1-only	https://mpg123.de/	af9bbea4f7c003f2c4b604430582d58b7b232c5adcda673d15401c3faf1943f2
+mpv	1:0.41.0-6	extra	mpv	GPL-2.0-or-later AND LGPL-2.1-or-later	https://mpv.io/	19d0bc2b43c9e0487caffe4be881e41a3c2f8261bac3f5bcabef254a78fba59a
+mtdev	1.1.7-1	extra	mtdev	MIT	https://bitmath.org/code/mtdev/	f04b23715273930002a0133ebd0f48ad4374b9e3ec9484a500a33b6aee478443
+mujs	1.3.10-1	extra	mujs	ISC	https://mujs.com/	6f461f07bc775a64fa13c6edafa64b6dc1b5af0177ff5e13ff4ab320a61b15e6
+nbd	3.27.1-4	extra	nbd	GPL-2.0-or-later	https://github.com/NetworkBlockDevice/nbd/	5f9a126f7e8c9db177b396e6aedd99f45da9d097399a7b101ebc488bd5e201ce
+ncurses	6.6-2	core	ncurses	MIT-open-group	https://invisible-island.net/ncurses/ncurses.html	9b80390fd681121443a45a51b74e2e2ade245ce22af8769915d63165b727e27c
+nettle	4.0-1	core	nettle	LGPL-3.0-or-later OR GPL-2.0-or-later	https://www.lysator.liu.se/~nisse/nettle	679138a8405ca383aba7836d54fdc282db9394b7dc23c097b8965f70119adf13
+network-manager-applet	1.36.0-2	extra	network-manager-applet	GPL-2.0-or-later	https://gitlab.gnome.org/GNOME/network-manager-applet	5007409b9eeef399e21646b9b3c9ee74c4ece4ad4a43220e01e9e2376eeb1a2c
+networkmanager	1.58.1-1	extra	networkmanager	LGPL-2.1-or-later | GPL-2.0-or-later	https://networkmanager.dev/	627adcc039736bc0a878c0b34d512ea4596430663c0b0e522912eeeb919c8b01
+nftables	1:1.1.7-3	extra	nftables	GPL-2.0-only	https://netfilter.org/projects/nftables/	5a25cfdb19c370d01cfe81ce8c1e2e1fa9a2e05d51d1417578e8c425893a5b29
+nm-connection-editor	1.36.0-2	extra	network-manager-applet	GPL-2.0-or-later	https://gitlab.gnome.org/GNOME/network-manager-applet	210909a6924dcc32ea328af89d9e57cc3002dd2b74fb764c1296739e61f7a87e
+npth	1.8-1	core	npth	LGPL-2.1-or-later	https://www.gnupg.org/software/npth/index.html	2f045edab9f7fd2c04667c5ba7f70c47da7b6fcfe87a99a857ab7ef5a12f39b4
+nspr	4.40-1	core	nspr	MPL-2.0	https://developer.mozilla.org/en-US/docs/Mozilla/Projects/NSPR	00c276c71d748e5220757f26776f4ad340b1cb477eb835de0d088f9b36277ad7
+nss	3.130-1	core	nss	MPL-2.0	https://firefox-source-docs.mozilla.org/security/nss/index.html	900b34f0df847f325e22a8ec27027fa91a7945eb2f19b3f888e9790c1fb95f8f
+numactl	2.0.19-1	extra	numactl	GPL-2.0-only | LGPL-2.1-only	https://github.com/numactl/numactl	699bce74daee11fa49de93999ba4e023f132bc51a7768dec845b2979d54f367d
+nvidia-open	615.71.09-4	extra	nvidia-open	MIT AND GPL-2.0-only	https://github.com/NVIDIA/open-gpu-kernel-modules	3e6cac6bb7c24cea068d1a987e7c40b68a094529c19720b3eb2db6008d281c97
+nvidia-prime	1.0-6	extra	nvidia-prime	0BSD	https://www.archlinux.org/packages/extra/any/nvidia-prime/	6ebe2fc37854b7fe202edd2d362515116d7969b0ea9f6f6bcdfa301f24eba932
+nvidia-utils	615.71.09-1	extra	nvidia-utils	LicenseRef-NVIDIA-Driver-License-Agreement	https://www.nvidia.com/	0e32f81f52ac7b9516faa5eeef79c277212f6c65df545eeb54d64257963352a5
+ocl-icd	2.3.5-1	extra	ocl-icd	BSD-2-Clause	https://github.com/OCL-dev/ocl-icd	dd5a8adc1b0f9489c2dd182bb645cdaa4b7786811b34aa4acc26cf882d1428b8
+openal	1.25.2-2	extra	openal	LGPL-2.0-or-later	https://github.com/kcat/openal-soft	f836d5ee3aa0fc4b46800ac41840e8aa35d076de93114fd07d0de43546c1bd07
+opencore-amr	0.1.6-2	extra	opencore-amr	Apache	https://sourceforge.net/projects/opencore-amr/	d7072809d9754200244280d1b8ffd945a3d87ca7562d82d0bf2bf13ce77261a9
+openjpeg2	2.5.4-1	extra	openjpeg2	BSD-2-Clause | MIT	https://github.com/uclouvain/openjpeg	f09d64baeda07bc9bc0bb6a08b5f316db372bedd100b9a56f44ffaeace26c1e6
+openssh	10.5p1-1	core	openssh	0BSD | BSD-2-Clause | BSD-3-Clause | ISC | LicenseRef-Public-Domain | MIT	https://www.openssh.com/portable.html	7095495592ec579541478fb82dc0c0038f3b9da8adc774ffe1a1589004432992
+openssl	3.6.4-1	core	openssl	Apache-2.0	https://www.openssl.org	2a3744b5ea31fcb0ac50ca89a2d6a9886eadfb51b63d76bcbd7952794b03631c
+opus	1.6.1-1	extra	opus	BSD-3-Clause	https://www.opus-codec.org/	191b1f303950e184bdbe12105d8cb06e69e727e8f9160cfdcf33105f70d05b46
+orc	0.4.44-1	extra	orc	BSD-3-Clause	https://gstreamer.freedesktop.org/modules/orc.html	87bf68a92af1281feacdccd04f9e3a8494e1da19adc76f2fd3b7080c316f8db5
+p11-kit	0.26.5-1	core	p11-kit	BSD-3-Clause	https://p11-glue.freedesktop.org	94ad53e76eaeacac1584ace5da7751d8e7fb7aefbfd3bd99d9c34d3461d630ad
+pacman	7.1.0.r9.g54d9411-2	core	pacman	GPL-2.0-or-later	https://www.archlinux.org/pacman/	2092ec7a0391416e4a1757c455bc071d7b58a124cedc83f582cb7d37d52f211b
+pacman-mirrorlist	20260610-1	core	pacman-mirrorlist	GPL-2.0-or-later	https://www.archlinux.org/mirrorlist/	f6008b33d950a4e4eb5930fe3852cceb0fe1fa5fdaff36125583201531fe4ae9
+pam	1.7.2-2	core	pam	GPL-2.0-only	http://linux-pam.org	49f54d6b632d0e83cde032eb01f903b71ac09e7dc9bbafbd64fea70227337d48
+pambase	20260616-1	core	pambase	GPL-3.0-or-later	https://www.archlinux.org	306265b486e3f7d2854d583202409cdd90f131368c92aa56f845822a5d2bbf65
+pango	1:1.58.2-1	extra	pango	LGPL-2.0-or-later	https://www.pango.org/	9b74c73056ce6b2aca83bf1647f79f0a6bf53f204c5273b03530e034472db13c
+pangomm-2.48	2.56.2-1	extra	pangomm-2.48	LGPL-2.1-or-later	https://www.gtkmm.org/	2ec28d1d584d14993c63fb518efbea6db659ef6584ed8422de1731557e48ddb0
+parted	3.8-1	extra	parted	GPL-3.0-or-later	https://www.gnu.org/software/parted/parted.html	082e294123c4b993fa367c32fd5807e0ec9366b2420d17286d64654326a880f3
+patch	2.8-1	core	patch	GPL	https://www.gnu.org/software/patch/	b4685fc56dfc18afb754f64099b82396885fefe43e82f20b37477650f642303c
+pavucontrol	1:6.2-1	extra	pavucontrol	GPL-2.0-or-later	https://freedesktop.org/software/pulseaudio/pavucontrol/	45012427f6798d5714e235913360504382618462fa70b978f940d2a290f96c1b
+pciutils	3.15.0-1	core	pciutils	GPL-2.0-only	https://mj.ucw.cz/sw/pciutils/	994429cef5db515b020bc5125faab04a441677837ebc16f03da53aecca213915
+pcre	8.45-5	core	pcre	BSD	https://www.pcre.org/	386dc0f4c46f359e9bdd033f07d37b43df1f63a2649566685dc0c86e19623274
+pcre2	10.48-1	core	pcre2	BSD-2-Clause | BSD-3-Clause WITH PCRE2-exception	https://github.com/PCRE2Project/pcre2	4afe36f5bcaefe7b6b45c863ec1afa6300a6ef72a99f53f55ebcd1f1824d0604
+pcsclite	2.5.2-1	extra	pcsclite	BSD-3-Clause | GPL-3.0-or-later | BSD-2-Clause | 0BSD	https://pcsclite.apdu.fr/	67bdafe3eb3caa02329a1ef0f664d6b51777927a9d3725caffadfc7bc746da18
+perl	5.42.2-2	core	perl	Artistic-1.0-Perl | GPL-1.0-or-later	https://www.perl.org	1f2f64d0c4c6c117ea814a2144cb9b22a93e2462e9a7773db2e982a68e378816
+pinentry	1.3.3-1	core	pinentry	GPL	https://gnupg.org/related_software/pinentry/	16dfcc18fc60f8c654687970a9b7253ce17a987c44119fe2ee37c760460fc557
+pipewire	1:1.6.9-1	extra	pipewire	MIT | LGPL-2.1-or-later	https://pipewire.org	86e9f3abe090517349f8a817bce53d79d119c3468f883169c91e5e8fa78c2945
+pipewire-alsa	1:1.6.9-1	extra	pipewire	MIT	https://pipewire.org	4b55ce5b742585fd9accddf5f22a43e0d1b6c9a94c632f1b2cad3ea9f0801808
+pipewire-audio	1:1.6.9-1	extra	pipewire	MIT	https://pipewire.org	512d3daaa526cce2bf62df5f83a5134373d14cabe1d261e5df2a620fc2fec2cf
+pipewire-pulse	1:1.6.9-1	extra	pipewire	MIT	https://pipewire.org	4fff82542f55db9f2a0f16cf7cd0eba53bdc599c506686615442803cfc9302b2
+pixman	0.46.4-1	extra	pixman	MIT	https://gitlab.freedesktop.org/pixman/pixman	e87e665d25a2230a178d8490202e1d677fde5908f68ebedf7d987308fc26fcb6
+pkgconf	3.0.7-1	core	pkgconf	ISC	https://github.com/pkgconf/pkgconf	12035a6c30576a5ebdbb2fc24706f3643bbb82108223dff8700ab1a0042a7313
+polkit	127-3	extra	polkit	LGPL-2.0-or-later	https://github.com/polkit-org/polkit	96a5189e985738bdb895febd532db5cb3799b8fbb867b7ad8ec68c6e3b85c308
+polkit-gnome	0.105-12	extra	polkit-gnome	LGPL-2.0-or-later	https://gitlab.gnome.org/Archive/policykit-gnome	4413127849dd3b541d8ede73f5ff8d6441037c59a823023e2cddb6da2312a913
+popt	1.19-2	core	popt	custom	https://github.com/rpm-software-management/popt	877635962b604efa79409c3d423f4fdffc4868776af3e0e804cc94a0b57ca151
+portaudio	1:19.7.0-4	extra	portaudio	MIT	https://github.com/portaudio/portaudio/	ca2e6423a25820b8a2808ce933365680f38cb4af7875533af2902ade761379c2
+procps-ng	4.0.7-1	core	procps-ng	GPL | LGPL	https://gitlab.com/procps-ng/procps	7a0b17ee89ad1a04f7c6c86be69c9c816ac2c14da9648dfdefb7ccf4b22c14d3
+psmisc	23.7-2	core	psmisc	GPL	https://gitlab.com/psmisc/psmisc	b6722605ae0f2912d7498e87839c702275bfd9280b076e92e80474a847561bd4
+pv	1.12.0-1	extra	pv	GPL-3.0-or-later	https://www.ivarch.com/programs/pv.shtml	ad193b6b24b6ebdf78a974ffbfbf31d7adf805a0ca126747d7936c3123eb30b4
+python	3.14.7-1	core	python	PSF-2.0	https://www.python.org/	8a350ce53aae01ae687f043b301931e411bf06333ba480b42b3b5432a0e6c79b
+python-gobject	3.56.3-1	extra	pygobject	LGPL-2.1-or-later	https://pygobject.gnome.org/	291cac7fc55c0e9949848cb3f98ff75a3d2e73520f1f11f4334dff1a3f332b58
+qemu-guest-agent	11.1.1-4	extra	qemu	BSD-2-Clause | BSD-2-Clause-Patent | BSD-3-Clause | CC0-1.0 | FSFAP | GPL-1.0-or-later | GPL-2.0-only | GPL-2.0-only WITH Linux-syscall-note | GPL-2.0-only WITH Linux-syscall-note OR BSD-2-Clause | GPL-2.0-only WITH Linux-syscall-note OR BSD-3-Clause | GPL-2.0-or-later | GPL-2.0-or-later OR BSD-3-Clause | GPL-2.0-or-later WITH Linux-syscall-note | ISC | LGPL-2.1-only OR BSD-3-Clause | LGPL-2.0-or-later | LGPL-2.1-or-later | LicenseRef-Public-Domain | MIT	https://www.qemu.org/	72de1321b13f476246c71d2b5a40fc7d41e2803497cec41ed61e726d2fdbffa2
+rav1e	0.8.1-3	extra	rav1e	BSD-2-Clause	https://github.com/xiph/rav1e/	17812c6c332ad56fbbce4b758ce8cf9b8d311b2474a574619643aedd681119c3
+readline	8.3.6-1	core	readline	GPL-3.0-or-later	https://tiswww.case.edu/php/chet/readline/rltop.html	016b2aeebfbe9dfb89283c52bb49487d95ea23a875d477da42d000a793613020
+ristretto	0.14.0-1	extra	ristretto	GPL-2.0-or-later	https://docs.xfce.org/apps/ristretto/start	b3f610d0a0bd5c67c5216efcdc2a49ef71ab6e15e0a2e882dd561efbf6ede2a0
+rsync	3.5.1-1	extra	rsync	GPL-3.0-or-later	https://rsync.samba.org/	15d025602074af0cc2c735c8034f21e42ef80ac4a4252542574e5887adf859f4
+rubberband	4.0.0-2	extra	rubberband	GPL-2.0-or-later	https://www.breakfastquay.com/rubberband/	ed5e3a9856db7a99f4aa7bfe4f0cb4903faab720020d0b07aef61376f86ef9e1
+sbc	2.2-1	extra	sbc	GPL-2.0-or-later | LGPL-2.1-or-later	https://git.kernel.org/pub/scm/bluetooth/sbc.git	a6545bbb75db51b4bc3e3022dabeb3cf5637c503a7efb45f739e758d6d88f6b2
+sdl2-compat	2.32.72-1	extra	sdl2-compat	Zlib	https://github.com/libsdl-org/sdl2-compat	fceceb87225290769682b52685579011b9b1b31b562e63a09bf5310f69138f19
+sdl3	3.4.16-1	extra	sdl3	Zlib	https://www.libsdl.org	a532e514a558b49893fb88eb7a4f41b85d374c0f71bf772b650173a9ed18db0f
+sed	4.10-2	core	sed	GPL-3.0-or-later	https://www.gnu.org/software/sed/	90733f34fe5791b554b935998df858350bcea53061257dba06829ce3533f8e01
+serd	0.32.10-1	extra	serd	0BSD OR ISC | BSD-3-Clause | ISC	https://drobilla.net/software/serd.html	7a86b0bca67dd3391016f0ca08382f102a64a860a75af883c6503a62b88f6815
+shaderc	2026.3-1	extra	shaderc	Apache-2.0	https://github.com/google/shaderc	4b8c63f7e5074aa3551507d38da77584d017fac8085d6d057af0e08cc0ca1b1b
+shadow	4.20.0.arch1-1	core	shadow	0BSD | BSD-3-Clause	https://github.com/shadow-maint/shadow	615c819eb2d3e22158289f3cc2447f81ae981a6d11b3418da30b6085306b3e77
+shared-mime-info	2.5.1-2	extra	shared-mime-info	GPL-2.0-or-later	https://www.freedesktop.org/wiki/Specifications/shared-mime-info-spec/	e71f0788fbb52679b9a75f3558ef8a2b5c3c9f691f136b7574caefc0240461c1
+slang	2.3.3-4	extra	slang	GPL-2.0-or-later	https://www.jedsoft.org/slang/	272e4afe2bff678a590d28abbeba8eda95b2041c5d0063e01a8a0f457b13a177
+snappy	1.2.2-3	extra	snappy	BSD-3-Clause	https://github.com/google/snappy	7aad7fd4c96a392d5af1d6c03d635ac0c391e2e3856d20adaa88c19ca7848715
+sndio	1.10.0-1	extra	sndio	ISC	https://sndio.org	82b16de5ef6054418db941e01f6aca2b5afb605a579eabd847155daa2fb56ea2
+sof-firmware	2026.09-1	extra	sof-bin	BSD-3-Clause AND ISC	https://www.sofproject.org/	8d115739eff5244eab4e1a6f8448d3286193ca170dd4ced7675f99e53c7a49b5
+sord	0.16.22-1	extra	sord	ISC	https://drobilla.net/software/sord.html	2d6a5986fb8904a4ab9a8270e8325003a86480decce6ba10e88971562a0166a8
+sound-theme-freedesktop	0.8-6	extra	sound-theme-freedesktop	GPL-2.0-only | GPL-2.0-or-later | LGPL-2.0-or-later | CC-BY-SA-3.0 | CC-BY-3.0 | CC-BY-4.0	https://freedesktop.org/wiki/Specifications/sound-theme-spec	266d5198ed35ed265f7e64cb014b48bd1e5a9eda1defcce817cce200ffaa6c19
+source-highlight	3.1.9-19	extra	source-highlight	GPL-3.0-or-later	https://www.gnu.org/software/src-highlite/	2f6665e8277797f557e9d69bc4f0677e1c3486c16fbcb07010bb06b27f5ff26e
+spandsp	0.0.6-7	extra	spandsp	LGPL-2.1-only	https://www.soft-switch.org/	08ee8756f182ad22f5651818c459c868cd992985f724ee4af30c0b5564c09c55
+speex	1.2.1-2	extra	speex	BSD	https://www.speex.org/	865099e55577072b97dc2bff64b78e2da1c129d61f72e1183c49da9d1d09cc03
+speexdsp	1.2.1-2	extra	speexdsp	BSD	https://www.speex.org/	9faa451dac9f4d1bafbe6446b2e3e0a9ca53444e18041db6a0ed6ddc654d98f1
+spirv-tools	1:1.4.357.0-1	extra	spirv-tools	Apache-2.0	https://www.khronos.org/spirv/	aee9b717cfd61aa74ca85d7e5608d7f8914e57e965a2cda982a922728b4772bb
+sqlite	3.53.4-1	core	sqlite	LicenseRef-Sqlite	https://www.sqlite.org/	910e7e59acc3a51c7e3468bb45c7ca20d5e987eaf2c26e4e8ad9f0624bef76d2
+sratom	0.6.22-1	extra	sratom	ISC	https://drobilla.net/software/sratom.html	d1e9488f3c1b8a05d3061bf6d798eea6edba8ad8918b44e4289df2aa09be1a5a
+srt	1.5.7-1	extra	srt	MPL-2.0	https://www.srtalliance.org/	4d053e37a4ec7dc65225e2bc9dc4ba05c5c7ce654af07c7fdf2056c46e47cb37
+startup-notification	0.12-9	extra	startup-notification	LGPL-2.0-or-later	https://www.freedesktop.org/wiki/Software/startup-notification/	ead2ea9178863a2477d69db564013eb5123f6381b388ddcd62d73b03018c7b63
+sudo	1.9.17.p2-6	core	sudo	custom	https://www.sudo.ws/sudo/	20c0467521c96e6ebdd14e23d4b9388252834adb8dcf4c4763092a117c4932ea
+svt-av1	4.2.0-1	extra	svt-av1	BSD-3-Clause | LicenseRef-AOMPL-1.0	https://gitlab.com/AOMediaCodec/SVT-AV1	3d807071e467a022eeab287ff117c73ec4abb085a0374b54d9ff33b4479f515a
+syslinux	6.04.pre3.r3.g05ac953c-5	core	syslinux	GPL-2.0-or-later	https://www.syslinux.org/	f2ab0414cbd0302591e99a1e59075ac878fb48aa8b86c221228b2316a120274e
+systemd	262-1	core	systemd	LGPL-2.1-or-later | CC0-1.0 | GPL-2.0-or-later | MIT-0	https://www.github.com/systemd/systemd	6a66944f081cbd190ed0a63bb7be8dae35d9c246dd7248a40b63e66977695f9d
+systemd-libs	262-1	core	systemd	LGPL-2.1-or-later | CC0-1.0 | GPL-2.0-or-later WITH Linux-syscall-note	https://www.github.com/systemd/systemd	da81ea2710c37b493df9c8d670c9801b2fe691f06131aba27d1dacf07c522fe5
+systemd-sysvcompat	262-1	core	systemd	LGPL-2.1-or-later	https://www.github.com/systemd/systemd	d42984261c2cbda668ff05ca6babbb05b74e15f4f7dbfe3be5a366f32416c7cb
+tar	1.35-5	core	tar	GPL-3.0-or-later	https://www.gnu.org/software/tar/	e8a3baa1b4bd754442f92c1c25794b9225700f931e1d2c175bb2e7d9a28725e7
+tdb	1.4.15-2	extra	tdb	GPL-3.0-or-later	https://tdb.samba.org/	f8edbb862dc0eebbe8f5ff448c1530db65874599cfaaea4c34e6247fe732e239
+texinfo	7.3-1	core	texinfo	GPL3	https://www.gnu.org/software/texinfo/	9abef101e4e04d5f9e3fd943631ceb47102898cce909382b17ccff22d71486aa
+thunar	4.20.10-1	extra	thunar	GPL-2.0-or-later | LGPL-2.1-only	https://docs.xfce.org/xfce/thunar/start	e3dc828f4b8701a98551ff2d4a7ec0b8a80a9aa352d238f385b9e489820858c1
+thunar-archive-plugin	0.6.0-1	extra	thunar-archive-plugin	GPL-2.0-only	https://docs.xfce.org/xfce/thunar/archive	3991baf0f8928e4025a9230597d5e7ac12b8457fb0767663c80d36ad4a2d45b8
+thunar-volman	4.20.0-2	extra	thunar-volman	GPL-2.0-or-later	https://docs.xfce.org/xfce/thunar/thunar-volman	d2f70126db0a19457f377de40623c1012c38e7ca10ca5cf52046d4107c236823
+tinysparql	3.11.1-1	extra	tinysparql	GPL-2.0-or-later	https://tinysparql.org/	4b6714456212dbc4942abc5bc6be533f2e75547e21783e78278bd1256bac4dce
+tpm2-tss	4.2.0-2	core	tpm2-tss	BSD-2-Clause	https://github.com/tpm2-software/tpm2-tss	7aa2a963f99bcd51e4f3b2587fa8f374a7cfa09ec65749cc9a72fa6f3ad34fdc
+ttf-dejavu	2.37+18+g9b5d1b2f-8	extra	ttf-dejavu	custom	https://dejavu-fonts.github.io	d46da489e776dd3d74def85d6d613509db408e9de7a7e3445c63832fd3798e65
+tumbler	4.20.2-2	extra	tumbler	GPL-2.0-or-later	https://docs.xfce.org/xfce/tumbler/start	f1678180dd28d85a509eac96747d754cded441b616aa9c7bfec4585a8605d43c
+tzdata	2026d-1	core	tzdata	LicenseRef-tz	https://www.iana.org/time-zones	79e5fa331ef9a22746b2f8592ebc3c73d494b57c8d5718e17565ce3fdd6ce127
+uchardet	0.0.8-4	extra	uchardet	MPL-1.1	https://www.freedesktop.org/wiki/Software/uchardet	afe60fcdc490303349b23d0aaf3fa19205fb4a029ba1382dd8bd2a18d5db292c
+udisks2	2.11.2-1	extra	udisks2	GPL-2.0-or-later | LGPL-2.0-or-later	https://www.freedesktop.org/wiki/Software/udisks/	4b6fa221f14a248cc86d0ea8e0380d09965305a38d3cb19aba318508fe61efdb
+upower	1.91.4-1	extra	upower	GPL-2.0-or-later	https://upower.freedesktop.org	ab8be36836750f688817b61f9afc6676a6fe38f250f832d84aefb31fc9223c1f
+usbutils	019-1	core	usbutils	GPL-2.0-only | GPL-2.0-or-later | GPL-3.0-only | LGPL-2.1-or-later | MIT	https://git.kernel.org/pub/scm/linux/kernel/git/gregkh/usbutils.git/	2e209bc71618469647efaee3000f3d41ec04851cc3ff085c3a0fa6283e19cd08
+util-linux	2.42.4-1	core	util-linux	BSD-2-Clause | BSD-3-Clause | BSD-4-Clause-UC | GPL-2.0-only | GPL-2.0-or-later | GPL-3.0-or-later | ISC | LGPL-2.1-or-later | LicenseRef-PublicDomain	https://github.com/util-linux/util-linux	95b7096bf4b45274645f6bb96f5b5508af6ea80e5fccba29244abaa53a341962
+util-linux-libs	2.42.4-1	core	util-linux	BSD-2-Clause | BSD-3-Clause | BSD-4-Clause-UC | GPL-2.0-only | GPL-2.0-or-later | GPL-3.0-or-later | ISC | LGPL-2.1-or-later | LicenseRef-PublicDomain	https://github.com/util-linux/util-linux	56075bc7da9be4470da36a040195f98aac0afbc1edcc7e4f27e6d267dcaf9f37
+v4l-utils	1.32.0-2	extra	v4l-utils	LGPL	https://linuxtv.org/	0a316d96bb8c73f0f047458d2d652971137d27de826e10f386ea933860ae885d
+vapoursynth	79-1	extra	vapoursynth	LGPL-2.1-or-later | OFL-1.1	http://www.vapoursynth.com/	3e30651c0d5de0e28cc9994b18fd63e148e948c35c3def340fb176eed8677e31
+vid.stab	1.1.2-1	extra	vid.stab	GPL-2.0-or-later	http://public.hronopik.de/vid.stab	e50577203f408e76dad3e7325c98577180fd32c4a0e0440cd85874d03b907676
+virtualbox-guest-utils	7.2.20-1	extra	virtualbox	GPL-3.0-only AND (GPL-3.0-only OR CDDL-1.0)	https://virtualbox.org/	a23308b3dca4e7a9b5d00f60aec064de1fc6175634a8609876e1c1fe38ff19dc
+vmaf	3.2.1-1	extra	vmaf	BSD-2-Clause-Patent	https://github.com/Netflix/vmaf/	c99983f741cf5679bd44eeecf6ca53931077f7d07563480376fc2b0256548910
+volume_key	0.3.12-12	extra	volume_key	GPL2	https://pagure.io/volume_key	8f6528250a09cf4781e2de814a2a4056d05ff5e3df17184aee5a0b59da12a04c
+vte-common	0.84.1-1	extra	vte3	LGPL-3.0-or-later | GPL-3.0-or-later	https://gitlab.gnome.org/GNOME/vte	006cda5b69d887ddca9e347355b2a25ff3a59cb804cec6442c1dbc9c1a681daf
+vte3	0.84.1-1	extra	vte3	LGPL-3.0-or-later	https://gitlab.gnome.org/GNOME/vte	9c86d48de0ec384709dc897aeb710717b2d53c6ad3d6eb3ad75ea729e63ce0de
+vulkan-icd-loader	1.4.357.0-1	extra	vulkan-icd-loader	Apache-2.0	https://www.vulkan.org/	9ed4c22afb7ec3204dc13e8714d8144d43926b8c6d0d8299e6b95215569cd499
+vulkan-intel	1:26.2.3-1	extra	mesa	MIT AND BSD-3-Clause AND SGI-B-2.0	https://www.mesa3d.org/	a6be0d713fcc44a8ecbf10cf7da1879bd42d6c1c84d95e62325c4496bd07bbbe
+vulkan-mesa-implicit-layers	1:26.2.3-1	extra	mesa	MIT AND BSD-3-Clause AND SGI-B-2.0	https://www.mesa3d.org/	0e0e40cd25353f2b2edbd09c6abc7f4044d11863c892125047b53aa25fb8a8c4
+vulkan-swrast	1:26.2.3-1	extra	mesa	MIT AND BSD-3-Clause AND SGI-B-2.0	https://www.mesa3d.org/	c099e085f778b3183b22a3ab81b7200dd013855c4bcbc7bb5c5189ed045311bf
+wayland	1.26.0-1	extra	wayland	MIT	https://wayland.freedesktop.org/	0bf83ec9dd5b9e4037e7fd7d5ded70838bb50f82aa43e8280c8c0025c92804a9
+webrtc-audio-processing-1	1.3-5	extra	webrtc-audio-processing-1	BSD-3-Clause	https://freedesktop.org/software/pulseaudio/webrtc-audio-processing/	e4c80cb79ef6cefa32156650d4da34c6e848adbf586f04c7987df13abd8341d2
+which	2.25-1	core	which	GPL-3.0-or-later	https://savannah.gnu.org/projects/which/	f9a30aca3eba69a4ad5e9b0117f8fcc60a33770e4ed435634b8d4c167363fe4f
+wireless-regdb	2026.09.03-1	core	wireless-regdb	LicenseRef-custom	https://wireless.wiki.kernel.org/en/developers/regulatory/wireless-regdb	e2649b989481da296a5a1793c3375d136ea27ed3faa4025b898a7119b213f823
+wireplumber	0.5.17-2	extra	wireplumber	MIT	https://pipewire.pages.freedesktop.org/wireplumber/	341c9a0a5da656832a7da0abec3aa19258e3ad1e01da39b792f9e691563398a8
+wmctrl	1.07-6	extra	wmctrl	GPL	http://tripie.sweb.cz/utils/wmctrl/	61c73328483b5bd45fe623308b5e73c723d8dbbbe9747bbb24d34043ee670366
+wpa_supplicant	2:2.12-1	core	wpa_supplicant	BSD-3-Clause	https://w1.fi/wpa_supplicant/	fe87452ac26eaab3ce37a6a682e1b3992f4b7d6a19b3117b84bfe1a2a1ea51e6
+x264	3:0.165.r3222.b35605a-2	extra	x264	GPL-2.0-only	https://www.videolan.org/developers/x264.html	c448740d7be83a63d52f1573984d3f878afec7eab21c4424727c72c639922bb7
+x265	4.3-1	extra	x265	GPL-2.0-or-later	https://www.x265.org/	d798aef9f851c07693b08dee578a1906d2af418f64e611cb96aa433ed4489c27
+xarchiver	0.5.4.27-1	extra	xarchiver	GPL-2.0-or-later	https://github.com/ib/xarchiver	f857104b7494dd39ff8ce36b978dcc7f883d24922912907f995a678f20a7a98f
+xcb-proto	1.17.0-4	extra	xcb-proto	X11-distribute-modifications-variant	https://xcb.freedesktop.org/	98f661ef7c7e05eb7a687e859cf123a92806ceed8f55c0d70ddbac799988239a
+xcb-util	0.4.1-2	extra	xcb-util	X11-distribute-modifications-variant	https://xcb.freedesktop.org	34ffaa2c68ac7985178a0cc379004fd40d0d0b1f02e48e8c0f4dc35b1e4946ea
+xcb-util-keysyms	0.4.1-5	extra	xcb-util-keysyms	X11-distribute-modifications-variant	https://xcb.freedesktop.org	312213911881c0742e2a825432feac761e863945b74bb3a6daca97a99778d35e
+xdg-desktop-portal	1.22.1-2	extra	xdg-desktop-portal	LGPL-2.1-or-later	https://flatpak.github.io/xdg-desktop-portal/	7df21ee565cd6f5b42dc374b77cd8a19ab31fb4bc5f76481f06713b5bd40d889
+xdg-desktop-portal-gtk	1.15.3-1	extra	xdg-desktop-portal-gtk	LGPL-2.0-or-later	https://github.com/flatpak/xdg-desktop-portal-gtk	ff74ba4f426ff0d17c27aa556c041db7ee91b82d35748963f813b05637594a00
+xdg-user-dirs	0.20-1	extra	xdg-user-dirs	GPL-2.0-or-later	https://www.freedesktop.org/wiki/Software/xdg-user-dirs	d2d8d9cf22fca76652320c905056dfcf55201665d025ae2c3de60702a36bfa65
+xdotool	4.20260303.1-1	extra	xdotool	BSD-3-Clause	https://www.semicomplete.com/projects/xdotool/	e215cac06133496d8ecd3ac7e456cacffed69fc52d28485891d346f7a15edcba
+xf86-input-libinput	1.5.0-1	extra	xf86-input-libinput	MIT	http://xorg.freedesktop.org/	48fc49baba870d66eb88ef59cd333287841079bc738ab61f6469265928e635fe
+xfce4-appfinder	4.20.0-2	extra	xfce4-appfinder	GPL-2.0-or-later	https://docs.xfce.org/xfce/xfce4-appfinder/start	403681efc258a26cd19275683cf934afb313b31cc44c50530cca0528fb6564b0
+xfce4-panel	4.20.8-1	extra	xfce4-panel	LGPL-2.1-only	https://docs.xfce.org/xfce/xfce4-panel/start	c50e2bbefad5065b688b09510f21a6dd54a7a9095f554252216ca985a1f33cd1
+xfce4-power-manager	4.20.1-1	extra	xfce4-power-manager	GPL-2.0-or-later	https://docs.xfce.org/xfce/xfce4-power-manager/start	065eefb9ad775cf124d9d24bfff215c66c25082777febef58e9a6ca77c444f5e
+xfce4-pulseaudio-plugin	0.5.1-1	extra	xfce4-pulseaudio-plugin	GPL-2.0-or-later	https://docs.xfce.org/panel-plugins/xfce4-pulseaudio-plugin/start	29e5cbe91580bd4435c103f23733600bfed662175e04993ee2c7a72cd0a2d52d
+xfce4-screensaver	4.20.2-1	extra	xfce4-screensaver	LGPL-2.1-only	https://docs.xfce.org/apps/screensaver/start	940b8bd35cf3f187ed2d6da4f8c3b69759ad9f92dbdc44f21269b78e9c14ad14
+xfce4-session	4.20.4-1	extra	xfce4-session	GPL-2.0-or-later	https://docs.xfce.org/xfce/xfce4-session/start	7ad9d1071f6474d51ddee4e0a8bdb08648c8bbcb941e0ab6b292cf3169ea00dc
+xfce4-settings	4.20.5-1	extra	xfce4-settings	GPL-2.0-or-later	https://docs.xfce.org/xfce/xfce4-settings/start	6f80cf4ae918c75111802e6255ea567b54c23d07b12a34c1ed4fd418af9e62d3
+xfce4-terminal	1.2.0-1	extra	xfce4-terminal	GPL-2.0-or-later	https://docs.xfce.org/apps/terminal/start	ad64b70a3dedf4524c2ba0c38914646d692f7f156286b5d66c681b496fcaee68
+xfconf	4.20.0-2	extra	xfconf	GPL-2.0-or-later	https://docs.xfce.org/xfce/xfconf/start	fe333b94ee1af48b4a0ad0869d484a914611daed41ddc465074109f43824896c
+xfdesktop	4.20.2-1	extra	xfdesktop	GPL-2.0-or-later	https://docs.xfce.org/xfce/xfdesktop/start	5ee572e34512b064e5f6e4e3f9137f6c19c4a4ad1d711319d5cd02f904e4cd6f
+xfwm4	4.20.0-2	extra	xfwm4	GPL-2.0-or-later	https://docs.xfce.org/xfce/xfwm4/start	bc7d722c72cbcd6922e9e3a3726de8116f9e828baf2b4fd072a7e5606ad44aaf
+xkeyboard-config	2.48-1	extra	xkeyboard-config	LicenseRef-xkeyboard-config	https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config	7f7f8656dbd0b37e36d3a97f6e188fc5c6cbccc4c1e5d34ff35f1d7a79b1cc73
+xorg-fonts-encodings	1.1.0-2	extra	xorg-fonts-encodings	LicenseRef-xorg-fonts-encodings	https://gitlab.freedesktop.org/xorg/font/encodings	656df66ba73b7c9d84faf25465d64a4a81f5b67a7e16b8d8fe04599a311e6f8a
+xorg-iceauth	1.0.11-1	extra	xorg-iceauth	MIT-open-group	https://gitlab.freedesktop.org/xorg/app/iceauth	8375eef66afbb68e01e8a0f04675c73c529820d9fa64082242fc6cdd632f0554
+xorg-server	21.1.24-1	extra	xorg-server	LicenseRef-Adobe-Display-PostScript | BSD-3-Clause | LicenseRef-DEC-3-Clause | HPND | LicenseRef-HPND-sell-MIT-disclaimer-xserver | HPND-sell-variant | ICU | ISC | MIT | MIT-open-group | NTP | SGI-B-2.0 | SMLNJ | X11 | X11-distribute-modifications-variant	https://xorg.freedesktop.org	2af35d60a6e0f2009bbadf335f677c90416b05c83edcf0996e7f082bcb703da8
+xorg-server-common	21.1.24-1	extra	xorg-server	LicenseRef-Adobe-Display-PostScript | BSD-3-Clause | LicenseRef-DEC-3-Clause | HPND | LicenseRef-HPND-sell-MIT-disclaimer-xserver | HPND-sell-variant | ICU | ISC | MIT | MIT-open-group | NTP | SGI-B-2.0 | SMLNJ | X11 | X11-distribute-modifications-variant	https://xorg.freedesktop.org	28d9bc6c10332a504d0ce683ad3418e718a3fe8ea4928bca141fa5bc70269a0d
+xorg-setxkbmap	1.3.5-1	extra	xorg-setxkbmap	HPND	https://xorg.freedesktop.org/	dc1dce9a0aa737d39344d15232a62ab6b1963bb5763360bf166c11699c37e3f5
+xorg-xauth	1.1.5-1	extra	xorg-xauth	MIT-open-group	https://gitlab.freedesktop.org/xorg/app/xauth	df9e0d1f29ae0135a49b17157841a4cc7c97869f9f27fd7480fff64f9afb94b7
+xorg-xinit	1.4.4-1	extra	xorg-xinit	X11-distribute-modifications-variant | MIT-open-group	https://xorg.freedesktop.org/	edf4f98e4c787074b3d182daf9eadfacee3ce14785397ccd63fe11f9ffb1c903
+xorg-xkbcomp	1.5.0-1	extra	xorg-xkbcomp	LicenseRef-xkbcomp	https://gitlab.freedesktop.org/xorg/app/xkbcomp	662f4ad50763b9d4192bb4f2bbd81ba3c50630a0ec2a83a13deb8770f785734d
+xorg-xmodmap	1.0.12-1	extra	xorg-xmodmap	MIT AND MIT-open-group	https://xorg.freedesktop.org/	b040927d0d96084c46d591a16c67e5f456e6d93d7eb6e560191d714a4fe9f577
+xorg-xprop	1.2.8-1	extra	xorg-xprop	MIT-open-group	https://gitlab.freedesktop.org/xorg/app/xprop	05dcc5b1d6616fd7566f6616bc0868b72c1028c011b95732f445db76217f8510
+xorg-xrandr	1.5.4-1	extra	xorg-xrandr	HPND-sell-variant	https://xorg.freedesktop.org/	6968da5335edf2dfe8c7c99c23f93404d9c68d15c8c638f701208d608336f209
+xorg-xrdb	1.2.3-1	extra	xorg-xrdb	MIT-open-group	https://xorg.freedesktop.org/	12b984dc4b3bbf7539ed040ddfbfaba4937daf064180b09ec29292aaa6912678
+xorg-xset	1.2.6-1	extra	xorg-xset	MIT-open-group	https://xorg.freedesktop.org/	7acf9f5288256310872441b5f3105b8bed7c30e0d046e7851f346db485c0c954
+xorgproto	2025.1-1	extra	xorgproto	BSD-2-Clause | HPND | HPND-sell-variant | ICU | MIT | MIT-open-group | SGI-B-2.0 | SMLNJ | X11 | X11-distribute-modifications-variant	https://xorg.freedesktop.org/	f7bf3eed570618511fb53cc1bd32c2f1ee82e02662075436a59e6e50436f30de
+xvidcore	1.3.7-4	extra	xvidcore	GPL-2.0-only	https://www.xvid.com/	02f16d9aefb29f12ec3c5e3386475e1417a4331c5ee32dfc0d6075325e5cb889
+xxhash	0.8.4-1	extra	xxhash	GPL2 | BSD	https://cyan4973.github.io/xxHash/	ef60bad0552de3eb8a0e1e2a07eb1bcaceaa771a5f36401a2cf0de135ffcc72b
+xz	5.8.4-1	core	xz	GPL-2.0-or-later AND 0BSD AND LicenseRef-Public-Domain AND LGPL-2.1-or-later	https://tukaani.org/xz/	89b8e777c8f7a39413e1b223d4c212caec6ddd9470b3d1ea1d5161bcc6215c04
+zeromq	4.3.5-3	extra	zeromq	MPL-2.0	http://www.zeromq.org	e3ec5be13978db5ba53c86a2416fac800bc14da8d6c6c3325afd928ebf79d27b
+zimg	3.0.6-2	extra	zimg	WTFPL	https://github.com/sekrit-twc/zimg	cfd009bc43571c04a189dff125c57552f826840e82cfb146eb94990339adf9a6
+zix	0.8.2-1	extra	zix	0BSD OR ISC	https://gitlab.com/drobilla/zix	563534f9bf8ac7b17f9936d0a00f2853b7ed8a0154d2d2e8147bf34fa4983dcf
+zlib	1:1.3.2-3	core	zlib	Zlib	https://www.zlib.net/	41cf0bb5df14e18f7fb868a97da3feb7c4127fba99bb332ad54b14322faac1b1
+zstd	1.5.7-3	core	zstd	BSD-3-Clause | GPL-2.0-only	https://facebook.github.io/zstd/	d4cf0049137124c8a025eedfad267a3e8a02310c9efb9d1ae4a61aa1d02789fc

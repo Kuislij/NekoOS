@@ -25,6 +25,10 @@ function Get-NekoLiveContents {
     if ($info.format -ne 1 -or $info.live_persistence -isnot [bool] -or $info.live_persistence) {
         throw 'Expected an ephemeral NekoOS Live ISO.'
     }
+    if ($info.PSObject.Properties['profile'] -and
+        ($info.profile -isnot [string] -or $info.profile -cnotin @('live', 'live-gpu'))) {
+        throw 'Unknown Live ISO profile.'
+    }
     return [PSCustomObject]@{
         Path = Join-Path $IsoDirectory $isoName
         Sha256 = $hashes[$isoName]
@@ -44,7 +48,7 @@ function Get-NekoLiveBundle {
 
 function Get-NekoPreviewImage {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$IsoDirectory)
+    param([Parameter(Mandatory)][string]$IsoDirectory, [switch]$PassThru)
     $folder = Get-Item -LiteralPath $IsoDirectory
     if (!$folder.PSIsContainer -or $folder.FullName.StartsWith('\\') -or
         ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -66,7 +70,19 @@ function Get-NekoPreviewImage {
     if ((Get-FileHash -LiteralPath $bundle.Path -Algorithm SHA256).Hash -ne $bundle.Sha256) {
         throw 'Preview ISO checksum mismatch.'
     }
+    if ($PassThru) { return $bundle }
     return $bundle.Path
+}
+
+function Get-NekoLiveTarget {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Bundle, [switch]$Preview)
+    if ($Bundle.Info.profile -ceq 'live-gpu') {
+        if (!$Preview) { throw 'Use -Preview for the separate Live GPU machine.' }
+        return [PSCustomObject]@{ Name = 'NekoOS Live GPU'; Marker = 'NekoOS/LiveGPU' }
+    }
+    if ($Preview) { return [PSCustomObject]@{ Name = 'NekoOS Preview'; Marker = 'NekoOS/Preview' } }
+    return [PSCustomObject]@{ Name = 'NekoOS Live'; Marker = 'NekoOS/Live' }
 }
 
 function Get-NekoLiveSettings {
@@ -86,4 +102,4 @@ function Get-NekoLiveSettings {
     return $settings
 }
 
-Export-ModuleMember -Function Get-NekoLiveBundle, Get-NekoLiveSettings, Get-NekoLiveContents, Get-NekoPreviewImage
+Export-ModuleMember -Function Get-NekoLiveBundle, Get-NekoLiveSettings, Get-NekoLiveContents, Get-NekoPreviewImage, Get-NekoLiveTarget

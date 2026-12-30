@@ -114,6 +114,59 @@ class InputEvidence(unittest.TestCase):
             with self.subTest(key=key, index=index), self.assertRaises(RuntimeError):
                 guest.software_pair(wrong)
 
+    def test_visible_action_can_be_inside_the_shadowed_window(self):
+        def sample(x, y):
+            return (37, 125, 219) if 7 <= x < 116 and 29 <= y < 63 else (233, 233, 233)
+        self.assertEqual(guest.primary_button(sample, 800, 33), [713, 78])
+        for empty in ((37, 125, 219), (215, 215, 215)):
+            with self.assertRaises(RuntimeError):
+                guest.primary_button(lambda x, y: empty, 800, 33)
+
+    def test_virtualbox_live_gpu_uses_the_same_iso_and_saves_from_the_small_display(self):
+        import arch_gpu_report as review
+        import arch_live_gpu as gpu
+        iso = json.loads(review.REFERENCE.read_bytes())
+        ref = review.reference(review.REFERENCE)
+        data = json.loads((REPORTS / 'virtualbox-live-gpu-2026-12-30.json').read_bytes())
+        self.assertEqual((data['result'], data['phase']), ('passed', 'done'))
+        self.assertIs(data['physical'], False)
+        self.assertIs(data['unregistered'], True)
+        self.assertEqual(data['commit'], ref['stamp']['commit'])
+        self.assertEqual(data['iso'], iso['iso_sha256'])
+        probe.verify_points(data['points'], live=True)
+        for key in ('graphics', 'build'):
+            self.assertEqual(data[key]['note'], data['points']['saved']['sha256'])
+        self.assertTrue(data['build']['window']['copied'])
+        self.assertEqual(data['build']['window']['stamp'], ref['stamp']['sha256'])
+        trial = data['comparison']
+        runs = guest.software_pair(trial['runs'])
+        self.assertEqual(runs['auto']['system']['environment'], 'oracle')
+        pointer = data['saveTarget']
+        self.assertEqual(pointer['target'], trial['dialog']['button'])
+        self.assertTrue(all(abs(p-t) <= 3 for p, t in zip(pointer['pointer'], pointer['target'], strict=True)))
+        self.assertEqual(trial['export']['build'], ref['stamp'])
+        self.assertEqual(trial['export']['sha256'], gpu.export_digest(ref['stamp'], runs))
+        result = review.compare(dict(schema=1, kind='neko-gpu', physical_verified=False, build=ref['stamp'],
+                                     runs=runs), ref)
+        self.assertEqual(result['prime_observed'], 0)
+        views = []
+        for bits, api in guest.FRAME_CASES:
+            entry = trial['scenes'][api + str(bits)]
+            scene = entry['scene']
+            self.assertEqual((scene['bits'], scene['api'], scene['colors']), (bits, api, 5))
+            self.assertEqual(scene['window'][2:], [448, 252])
+            views.append(scene)
+        for key, page in (('table', 'results'), ('comparison', 'comparison'), ('dialog', 'save')):
+            self.assertEqual(trial[key]['page'], page)
+            views.append(trial[key])
+        for item in views:
+            self.assertEqual(item['screen'], [800, 600])
+            x, y, w, h = item['window']
+            self.assertTrue(0 <= x < x+w <= 800 and 0 <= y < y+h <= 600)
+        for name, field in (('compare', 'screenshot'), ('save', 'save')):
+            screen = REPORTS / f'virtualbox-live-gpu-{name}-2026-12-30.png'
+            self.assertEqual(sha256(screen.read_bytes()).hexdigest(), trial[field])
+
     def test_virtualbox_clicked_live_frame_and_copied_all_four_results(self):
         data = json.loads((REPORTS / 'virtualbox-frames-2026-12-30.json').read_bytes())
         direct = json.loads((REPORTS / 'live-frames-2026-12-30.json').read_bytes())

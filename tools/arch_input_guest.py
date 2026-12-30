@@ -133,6 +133,35 @@ def virtual_graphics(data):
                 reasons=data['reasons'], physical_nvidia_tested=False, can_install=False)
 
 
+def primary_button(color, right, top):
+    """The X11 window includes transparent GTK shadows. Locate the visible blue action itself."""
+    points = []
+    for y in range(90):
+        for x in range(148):
+            red, green, blue = color(x, y)
+            if red < 100 and blue > 165 and blue > green + 45 and green > red + 30:
+                points.append((x, y))
+    require(len(points) >= 1600, 'No visible Save button')
+    xs, ys = zip(*points)
+    require(75 <= max(xs)-min(xs) <= 140 and 23 <= max(ys)-min(ys) <= 54, 'Ambiguous Save target')
+    return [right-148+(min(xs)+max(xs))//2, top+(min(ys)+max(ys))//2]
+
+
+def save_target(right, top):
+    import gi
+    gi.require_version('Gdk', '3.0')
+    from gi.repository import Gdk
+    area = Gdk.pixbuf_get_from_window(Gdk.get_default_root_window(), right-148, top, 148, 90)
+    pixels = area.get_pixels()
+    stride, channels = area.get_rowstride(), area.get_n_channels()
+
+    def color(x, y):
+        start = y*stride + x*channels
+        return pixels[start:start+3]
+
+    return primary_button(color, right, top)
+
+
 def graphics_window():
     active = x('getactivewindow')
     title = x('getwindowname', active)
@@ -140,14 +169,17 @@ def graphics_window():
         return dict(page='finder')
     pages = {'Графика NekoOS': 'overview', 'Графика NekoOS — Драйверы': 'drivers',
              'Графика NekoOS — Кадры': 'frames', 'Графика NekoOS — Результаты': 'results',
-             'Графика NekoOS — Сравнение': 'comparison',
+             'Графика NekoOS — Сравнение': 'comparison', 'Сохранить отчёт о графике': 'save',
              'Графика NekoOS — Видео': 'video', 'Графика NekoOS — Результаты видео': 'video-results'}
     require(title in pages, 'Graphics does not have focus')
     w, h = display()
     left, top, width, height = rectangle(active)
     require(left >= 0 and top >= 0 and width >= 480 and height >= 300
             and left + width <= w and top + height <= h, 'Clipped graphics window')
-    return dict(page=pages[title], screen=[w, h], window=[left, top, width, height])
+    result = dict(page=pages[title], screen=[w, h], window=[left, top, width, height])
+    if result['page'] == 'save':
+        result['button'] = save_target(left+width, top)
+    return result
 
 
 FRAME_CASES = [(64, 'opengl'), (64, 'vulkan'), (32, 'opengl'), (32, 'vulkan')]
@@ -338,6 +370,23 @@ def copied_frames(page='results'):
     return check[page](json.loads(text))
 
 
+def saved_comparison():
+    # The disposable Live session starts with an empty HOME. Do not follow links.
+    path, = HOME.glob('NekoOS-GPU-*.json')
+    require(path.is_file() and not path.is_symlink() and path.stat().st_mode & 0o777 == 0o600
+            and path.stat().st_size <= 65536, 'Missing private export')
+    raw = Path('/usr/share/nekoos/live-build.json').read_bytes()
+    meta = json.loads(raw)
+    require(meta['profile'] == 'live-gpu' and meta['source_dirty'] is False, 'Unexpected Live profile')
+    stamp = dict(commit=meta['git_commit'], sha256=hashlib.sha256(raw).hexdigest())
+    expected = dict(schema=1, kind='neko-gpu', physical_verified=False, build=stamp,
+                    runs=copied_frames('comparison'))
+    payload = path.read_bytes()
+    require(payload == (json.dumps(expected, ensure_ascii=False, sort_keys=True, indent=2,
+                                   allow_nan=False) + '\n').encode(), 'Different saved results')
+    return dict(sha256=hashlib.sha256(payload).hexdigest(), bytes=len(payload), build=stamp)
+
+
 def build_window(stamp, copied=False):
     info = json.loads(stamp)
     commit = info['git_commit']
@@ -373,6 +422,8 @@ def observe(action):
         return visible_frame()
     if action == 'gpu-copied':
         return copied_frames()
+    if action == 'gpu-saved':
+        return saved_comparison()
     if action == 'gpu-comparison':
         return copied_frames('comparison')
     if action == 'video-quiet':

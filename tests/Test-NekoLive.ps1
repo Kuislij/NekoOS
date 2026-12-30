@@ -72,6 +72,23 @@ try {
     $files['build-info.json'] = $files['build-info.json'].Replace('true', 'false')
     Write-NekoSample
     if ((Get-NekoPreviewImage $folder) -cne $bundle.Path) { throw 'Preview must reuse the ISO in place.' }
+    $regular = Get-NekoPreviewImage $folder -PassThru
+    if ((Get-NekoLiveTarget $regular).Name -cne 'NekoOS Live' -or
+        (Get-NekoLiveTarget $regular -Preview).Name -cne 'NekoOS Preview') { throw 'Legacy Live target changed.' }
+    $clean = $files['build-info.json']
+    $files['build-info.json'] = $clean.Replace('"format":1', '"format":1,"profile":"live-gpu"')
+    Write-NekoSample
+    $gpu = Get-NekoPreviewImage $folder -PassThru
+    $target = Get-NekoLiveTarget $gpu -Preview
+    if ($target.Name -cne 'NekoOS Live GPU' -or $target.Marker -cne 'NekoOS/LiveGPU' -or
+        $gpu.Path -cne $bundle.Path) { throw 'GPU Preview must have an independent machine and use its own DVD.' }
+    try { $null = Get-NekoLiveTarget $gpu; throw 'GPU allowed to replace Live' }
+    catch { if ($_.Exception.Message -notlike 'Use -Preview*') { throw } }
+    $files['build-info.json'] = $files['build-info.json'].Replace('live-gpu', 'not-a-profile')
+    Write-NekoSample
+    Assert-NekoPreviewRefused 'Unknown Live ISO profile'
+    $files['build-info.json'] = $clean
+    Write-NekoSample
     Add-Content -LiteralPath $bundle.Path -Value 'changed' -Encoding Ascii
     Assert-NekoPreviewRefused 'Preview ISO checksum mismatch'
     Write-NekoSample
