@@ -10,7 +10,7 @@ BENCH = 'tools/arch_video_bench.py'
 INPUTS = (BENCH, 'tools/arch_video_test.py', 'tools/arch_video_report.py', 'tools/arch_report.py',
           'tools/arch_vm.py', 'tools/arch_update.py', 'tools/arch_graphics_test.py',
           'scripts/arch.sh', 'scripts/arch-build-root.sh', 'arch/packages.x86_64',
-          'arch/video/lighthouse.rs', 'arch/graphics/probe.rs', 'arch/graphics/build.sh', ui.NVML,
+          'arch/video/lighthouse.rs', 'arch/graphics/probe.rs', 'arch/graphics/build.sh', ui.NVML, ui.OUTPUTS,
           'arch/graphics/scene.rs', *('arch/graphics/scene/' + name + '.rs'
                                       for name in ('draw', 'gpu', 'sdl', 'usage')),
           *(ui.OVERLAY + path for path in ui.VIDEO_FILES))

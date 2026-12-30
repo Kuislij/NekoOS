@@ -25,9 +25,10 @@ class LiveGPU(unittest.TestCase):
         manual, automatic = [entry['measurement'] for entry in old['boots'][1:3]]
         for value in (manual, automatic):
             value['system']['packages'] = gpu.versions()
+            value['system']['outputs'] = copy.deepcopy(gpu.scenes.VIRTIO_OUTPUTS)
         system = manual['system']
         helper = system['helpers']['32']
-        self.graphics = dict(probe=system['helpers']['64'])
+        self.graphics = dict(probe=system['helpers']['64'], sources={gpu.ui.OUTPUTS: digest('connector probe')})
         self.stamp = dict(commit='c' * 40, sha256=digest('stamp'))
         refused = dict(schema=1, interactive=True, requested='nvidia-prime', system=system,
                        cases=[dict(bits=b, api=a, reason='prime-guest', status='unavailable')
@@ -96,6 +97,8 @@ class LiveGPU(unittest.TestCase):
                 (('usb', 'frames.json'), digest('bad copy')),
                 (('automatic', 'system', 'packages', 'lib32-nvidia-utils'), 'different'),
                 (('automatic', 'system', 'environment'), 'none'),
+                (('automatic', 'system', 'outputs', 'ports', 0, 'state'), 'off'),
+                (('interactive', 'auto', 'system', 'outputs', 'ports', 0, 'kind'), 'panel'),
                 (('interactive', 'auto', 'cases', 3, 'mode'), 'observed'),
                 (('interactive', 'auto', 'cases', 2, 'input'), 'synthetic'),
                 (('interactive', 'nvidia-prime', 'requested'), 'auto'),

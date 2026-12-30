@@ -165,6 +165,7 @@ def overview(state):
     add(summary, label('OPENGL   /   ТЕКУЩЕЕ ОКНО', 'small'))
     add(summary, label(MODES[gl['mode']], 'medium'))
     add(summary, label(gl['renderer'] or 'Не удалось создать контекст OpenGL.', selectable=True))
+    add(summary, label(diagnostics.output_label(state['outputs']), 'small', selectable=True))
     for index, card in enumerate(state['cards'], start=1):
         panel = add(page, box(pad=13, space=5, kind='card'))
         title = 'ВИРТУАЛЬНЫЙ АДАПТЕР' if card['branch'] == 'virtual' else 'ВИДЕОАДАПТЕР'
@@ -256,7 +257,9 @@ def read_state():
     # Bound total wait, including a locked or unresponsive package manager.
     try:
         raw = diagnostics.command('/usr/bin/python3', '-IB', diagnostics.HERE / 'diagnostics.py', deadline=20)
-        return json.loads(raw)
+        state = json.loads(raw)
+        state['outputs'] = diagnostics.read_outputs(state['cards'])
+        return state
     except diagnostics.ERRORS:
         return None
 
@@ -433,6 +436,7 @@ class ScenePage:
                 if labels:
                     add(card, label('   ·   '.join(labels), 'small', 'dim', width=70, selectable=True))
                     add(card, label('120 кадров после прогрева. CPU указан относительно одного ядра.', 'small', 'dim', width=72))
+            add(card, label(diagnostics.output_label(data['system']['outputs']), 'small', width=72, selectable=True))
             note = add(self.page, box(pad=12, kind='note'))
             add(note, label(guidance(data), width=72))
         else:

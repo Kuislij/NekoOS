@@ -9,11 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 if __name__ == '__main__':
     sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT / 'arch/airootfs/usr/local/lib/nekoos/graphics'))
+import diagnostics
 import frames
 import arch_live_report
 from arch_report import replay, replay_bytes, require, same
 
 REFERENCE = ROOT / 'docs/validation/live-gpu-2026-12-30.json'
+REFERENCES = (REFERENCE,)
 MODES = {'observed': 'есть показания процесса', 'software': 'на процессоре',
          'virtual': 'виртуальная среда', 'unknown': 'GPU не подтверждён'}
 REASONS = {'prime-guest': 'нет доступа к физической NVIDIA',
@@ -45,6 +47,8 @@ def identity(system, baseline):
                 and card['branch'] in ('virtual', 'unknown', '470', '580', '615', 'amd', 'intel')
                 and all(re.fullmatch('[a-zA-Z0-9_-]{1,48}', card[k]) for k in ('driver', 'module')),
                 'Некорректные данные видеокарты')
+    if 'outputs' in baseline:
+        diagnostics.check_outputs(cards, system['outputs'])
 
 
 def scene(row, bits, api, system):
@@ -72,6 +76,14 @@ def scene(row, bits, api, system):
 
 
 def compare(data, ref):
+    if ref is None:
+        # Never construct a reference path from the untrusted USB file.
+        for path in REFERENCES:
+            trusted = reference(path)
+            if same(data['build'], trusted['stamp']):
+                ref = trusted
+                break
+        require(ref is not None, 'Неизвестная сборка Live GPU')
     require(set(data) == {'kind', 'schema', 'build', 'runs', 'physical_verified'} and data['kind'] == 'neko-gpu'
             and same(data['schema'], 1) and data['physical_verified'] is False
             and same(data['build'], ref['stamp']), 'Нужен сохранённый отчёт именно этой сборки Live GPU')
@@ -96,7 +108,8 @@ def compare(data, ref):
             elif block in frames.PRIME_ERRORS:
                 require(prime and block == 'prime-tool', 'Пропуск PRIME не соответствует среде')
             results[key][api + str(bits)] = scene(row, bits, api, system)
-    return dict(commit=ref['stamp']['commit'], environment=system['environment'], physical_verified=False,
+    output = diagnostics.output_label(system['outputs']) if 'outputs' in system else None
+    return dict(commit=ref['stamp']['commit'], environment=system['environment'], physical_verified=False, output=output,
                 prime_observed=sum(frames.on_nvidia(c) for c in results['nvidia-prime'].values()), runs=results)
 
 
@@ -121,10 +134,10 @@ def stream_export(stream, ref):
 def main():
     parser = argparse.ArgumentParser(description='Сравнение двух серий из окна Live GPU', allow_abbrev=False)
     parser.add_argument('file', type=Path, help='JSON из Live GPU или - для чтения из стандартного ввода')
-    parser.add_argument('--reference', type=Path, default=REFERENCE, help='Полный отчёт проверки ISO с --gpu и --disks')
+    parser.add_argument('--reference', type=Path, help='Полный отчёт проверки ISO с --gpu и --disks')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args()
-    ref = reference(args.reference)
+    ref = reference(args.reference) if args.reference else None
     if args.file == Path('-'):
         result = stream_export(sys.stdin.buffer, ref)
     else:
@@ -133,6 +146,8 @@ def main():
         print(json.dumps(result, indent=2))
     else:
         print('Live GPU ·', result['commit'][:10], '·', result['environment'])
+        if result['output']:
+            print(result['output'])
         print('Режим      Автоматически                                  NVIDIA PRIME')
         for bits, api in frames.CASES:
             key = api + str(bits)

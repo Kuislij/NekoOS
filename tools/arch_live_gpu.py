@@ -231,11 +231,13 @@ def exercise(guest, mode, record, work, previews):
         record['boot'].update(boot_files(guest))
         check_boot(record['boot'])
         record['automatic'] = test.automatic(guest, True)
+        test.check_output(guest, record['automatic'])
         record['refusal'] = test.serial_json(guest, r'''status=0
 observed=$(set -o pipefail; /usr/local/bin/neko-graphics --render --prime | base64 -w0) || status=$?
 test "$status" = 1''')
     if mode == 'uefi-usb':
         pair, screens, pixels = test.manual(guest, work, previews, also_prime=True, export=save_to_usb)
+        test.check_output(guest, pair['auto'])
         saved = ui.line(guest, 'NEKO_GPU_EXPORT', r'''shopt -s nullglob
 files=("$HOME"/NekoOS-GPU-*.json)
 test "${#files[@]}" = 1
@@ -331,6 +333,8 @@ def validate(record, graphics, stamp, modes):
     system = dict(kernel=KERNEL, nvidia_module='-', complete=True, environment=record['accelerator'],
                   cards=[dict(pci='1af4:1050', driver='virtio_gpu', module='virtio_gpu', branch='virtual')],
                   packages=versions(), helpers={'64': graphics['probe'], '32': record['probe32']})
+    if ui.OUTPUTS in graphics['sources']:
+        system['outputs'] = scenes.VIRTIO_OUTPUTS
     pair = record['interactive']
     require(set(pair) == {'auto', 'nvidia-prime'}, 'Both comparison results are required')
     count = scenes.check_measurement(record['automatic'], system, True, False)

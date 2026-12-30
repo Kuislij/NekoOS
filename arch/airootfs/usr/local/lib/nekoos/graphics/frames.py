@@ -66,6 +66,16 @@ def nvml_evidence(system, row):
             and (row['bits'] == 64 or packages.get('lib32-nvidia-utils') == library))
 
 
+def counter(system, row):
+    """Each probe record carries exactly one kind of per-process activity."""
+    engine = row['engine_ns']
+    if type(engine) is not int:
+        return False
+    if 'nvml_sm_percent' in row:
+        return engine == 0 and nvml_evidence(system, row)
+    return engine > 0
+
+
 def classify(system, row):
     """Report observed counters, never certify a physical machine from a renderer string."""
     if row['class'] == 'cpu' or SOFTWARE.search(row['renderer']):
@@ -77,7 +87,7 @@ def classify(system, row):
         return 'unknown'
     match = [c for c in system['cards'] if c['pci'] == row['pci']]
     if (not system['complete'] or len(match) != 1 or row['class'] not in ('accelerated', 'integrated', 'discrete')
-            or not (row['engine_ns'] or nvml_evidence(system, row))
+            or not counter(system, row)
             or row['driver'] not in ('amdgpu', 'nouveau', 'i915', 'xe', 'nvidia', 'nvidia-drm')):
         return 'unknown'
     card = match[0]
@@ -197,7 +207,7 @@ def context():
     keys = ('pci', 'driver', 'module', 'branch')
     return dict(kernel=state['kernel'], nvidia_module=state['nvidia_module'], complete=state['complete'],
                 environment=detect(state), cards=[{k: c[k] for k in keys} for c in state['cards']],
-                packages=packages(), helpers=files())
+                packages=packages(), helpers=files(), outputs=diagnostics.read_outputs(state['cards']))
 
 
 def prime_blocker(system):

@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'arch/airootfs/usr/local/lib/nekoos/graphics'))
 import arch_driver_kit as kit
 import arch_driver_guard as guard
 import arch_driver_install as installer
@@ -129,16 +130,24 @@ class GraphicsRequirements(unittest.TestCase):
     def test_driver_control_does_not_confuse_all_four_renderers_with_nvidia(self):
         trial = json.loads((ROOT / 'docs/validation/render-2026-12-30.json').read_bytes())['boots'][2]
         data = trial['measurement']
+        data['system']['outputs'] = dict(complete=True, ports=[
+            dict(pci='1af4:1050', driver='virtio_gpu', kind='virtual', state='active')])
         profile = dict(kernel=data['system']['kernel'], version=kit.COMMON,
                        probe32=data['system']['helpers']['32'], inputs={'probe': data['system']['helpers']['64']},
                        adapters=['1af4:1050=virtual'])
         self.assertEqual(guard.check_renderers(profile, data, 'frames'), ','.join(['software']*4))
+        with self.assertRaisesRegex(guard.Rejected, 'display'):
+            guard.check_renderers(profile, dict(data, system=dict(data['system'], outputs=None)), 'frames')
         with self.assertRaisesRegex(guard.Rejected, 'acceleration'):
             guard.check_renderers(profile, data, 'nvidia')
         # A synthetic contract tests matching logic only. No display is involved.
         fixture = deepcopy(data)
         fixture['system'].update(environment='none', nvidia_module=kit.COMMON,
                                  cards=[dict(pci='10de:25a2', driver='nvidia', branch='615')])
+        fixture['system']['outputs'] = dict(complete=True, ports=[
+            dict(pci='10de:25a2', driver='nvidia', kind='dp', state='active')])
+        profile['packages'] = {'nvidia-utils': kit.COMMON + '-1', 'lib32-nvidia-utils': kit.COMMON + '-1'}
+        fixture['system']['packages'].update(profile['packages'])
         profile['adapters'] = ['10de:25a2=615']
         for row in fixture['cases']:
             row.update(pci='10de:25a2', renderer='GPU', mode='observed', engine_ns=1, driver='nvidia-drm')
@@ -173,6 +182,56 @@ class GraphicsRequirements(unittest.TestCase):
                       ['10de:ffff=unknown'], ['10de:25a2=intel']):
             with self.subTest(group=group), self.assertRaisesRegex(guard.Rejected, '^adapters$'):
                 guard.require_group(dict(adapters=sorted(group)), group)
+
+    def test_hybrid_boot_checks_the_panel_and_offloaded_process_in_both_abis(self):
+        trial = json.loads((ROOT / 'docs/validation/render-2026-12-30.json').read_bytes())['boots'][2]
+        data = trial['measurement']
+        data['requested'] = 'nvidia-prime'
+        system = data['system']
+        packages = {'nvidia-prime': '1.0-6', 'nvidia-utils': kit.COMMON + '-1', 'lib32-nvidia-utils': kit.COMMON + '-1'}
+        system['packages'].update(packages)
+        panel = dict(pci='8086:9a68', driver='i915', kind='panel', state='active')
+        system.update(environment='none', nvidia_module=kit.COMMON, outputs=dict(complete=True, ports=[panel]),
+                      cards=[dict(pci='8086:9a68', driver='i915', branch='intel'),
+                             dict(pci='10de:25a2', driver='nvidia', branch='615')])
+        profile = dict(kernel=system['kernel'], version=kit.COMMON, packages=packages,
+                       probe32=system['helpers']['32'], inputs={'probe': system['helpers']['64']},
+                       adapters=['10de:25a2=615', '8086:9a68=intel'])
+        for row in data['cases']:
+            row.update(pci='10de:25a2', renderer='GPU', mode='observed', engine_ns=0, driver='nvidia', nvml_sm_percent=7)
+            row['class'] = 'discrete' if row['api'] == 'vulkan' else 'accelerated'
+        with patch.object(guard.os, 'geteuid', return_value=1000), patch.object(guard.os, 'uname') as host, \
+                patch.object(guard.sp, 'run') as command, patch('builtins.print'):
+            host.return_value.release = profile['kernel']
+            command.return_value.returncode = 0
+            command.return_value.stdout = json.dumps(data).encode()
+            guard.desktop(profile, 'nvidia')
+            self.assertEqual(command.call_args.args[0], [str(guard.LAUNCHER), '--render', '--prime'])
+            self.assertFalse(guard.offload(profile, 'frames'))
+        self.assertFalse(guard.offload(dict(adapters=['10de:25a2=615']), 'nvidia'))
+        for value in (0, 101, True, 0.1, '1', None):
+            wrong = deepcopy(data)
+            wrong['cases'][3]['nvml_sm_percent'] = value
+            with self.subTest(value=value), self.assertRaises(guard.Rejected):
+                guard.check_renderers(profile, wrong, 'nvidia')
+        for change in (lambda d: d.pop('requested'),
+                       lambda d: d['system']['packages'].pop('lib32-nvidia-utils'),
+                       lambda d: d['system']['packages'].update({'nvidia-prime': 'other'}),
+                       lambda d: d['cases'][0].update(engine_ns=14),
+                       lambda d: d['cases'][0].update(engine_ns=False),
+                       lambda d: d['cases'][0].pop('nvml_sm_percent'),
+                       lambda d: d['cases'][1].update(driver='nvidia-drm'),
+                       lambda d: d['cases'][2].update(renderer='Software Rasterizer'),
+                       lambda d: d['system'].pop('outputs'),
+                       lambda d: d['system']['outputs'].update(complete=False),
+                       lambda d: d['system']['outputs']['ports'][0].update(driver='xe'),
+                       lambda d: d['system']['outputs']['ports'][0].update(state='off'),
+                       lambda d: d['system']['outputs']['ports'][0].update(kind='hdmi'),
+                       lambda d: d['system']['outputs']['ports'][0].update(pci='10de:25a2', driver='nvidia')):
+            wrong = deepcopy(data)
+            change(wrong)
+            with self.assertRaises(guard.Rejected):
+                guard.check_renderers(profile, wrong, 'nvidia')
 
     def test_inspection_requires_an_unprivileged_complete_read(self):
         required = '1af4:1050=virtual'

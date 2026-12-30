@@ -6,6 +6,7 @@ import time
 import uuid
 
 import arch_driver_kit as kit
+import arch_graphics_test as graphics
 from arch_release_qa import signed_fixture
 from arch_report import require
 import arch_update as update
@@ -45,6 +46,11 @@ def bind_profile(profile, report):
     inputs = {name: report['sources']['arch/airootfs' + update.DRIVER_ROOT + '/' + name]
               for name in ('diagnostics.py', 'catalog.json', 'frames.py', 'window.py')}
     inputs['probe'] = report['adapters']['probe']
+    if graphics.OUTPUTS in report['sources']:
+        for name in ('renderer.py', 'video.py'):
+            inputs[name] = report['sources']['arch/airootfs' + update.DRIVER_ROOT + '/' + name]
+        return dict(profile, schema=3, adapters=report['adapters']['seed'], inputs=inputs,
+                    launcher=report['sources']['arch/airootfs/usr/local/bin/neko-graphics'])
     return dict(profile, schema=2, adapters=report['adapters']['seed'], inputs=inputs)
 
 

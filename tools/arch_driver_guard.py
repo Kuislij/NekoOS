@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 GRAPHICS = Path('/usr/local/lib/nekoos/graphics')
+LAUNCHER = Path('/usr/local/bin/neko-graphics')
 RAMDISK = Path('/boot/initramfs-linux.img')
 CASES = ((64, 'opengl'), (64, 'vulkan'), (32, 'opengl'), (32, 'vulkan'))
 
@@ -159,6 +160,49 @@ def inspect_group(profile):
     require_group(profile, result.stdout.strip().split(','))
 
 
+def offload(profile, requirement):
+    devices = {value.split('=')[-1] for value in profile['adapters']}
+    return requirement == 'nvidia' and devices == {'intel', '615'}
+
+
+def check_display(profile, system):
+    """Keep the internal display usable even if an external monitor survives."""
+    import diagnostics
+    try:
+        outputs = diagnostics.check_outputs(system['cards'], system.get('outputs'))
+    except diagnostics.ERRORS as error:
+        raise Rejected('display') from error
+    require(outputs['complete'] and any(p['state'] == 'active' for p in outputs['ports']), 'display')
+    if profile['adapters'] == ['1af4:1050=virtual']:
+        require(any(p['kind'] == 'virtual' and p['driver'] == 'virtio_gpu' and p['state'] == 'active'
+                    for p in outputs['ports']), 'display')
+    elif offload(profile, 'nvidia'):
+        # This profile targets the laptop with an Intel-driven internal panel.
+        require(any(p['kind'] == 'panel' and p['state'] == 'active' and p['pci'].startswith('8086:')
+                    and p['driver'] in ('i915', 'xe') for p in outputs['ports']), 'display')
+
+
+def check_nvidia(profile, data):
+    # Use the same sealed, unprivileged parser as the desktop.
+    import frames
+    system = data['system']
+    require(system['environment'] == 'none' and system['nvidia_module'] == profile['version'], 'acceleration')
+    packages = system['packages']
+    library = packages.get('nvidia-utils', '')
+    require(library.rsplit('-', 1)[0] == profile['version'] and packages.get('lib32-nvidia-utils') == library
+            and all(profile['packages'].get(k) == library for k in ('nvidia-utils', 'lib32-nvidia-utils')),
+            'acceleration')
+    if offload(profile, 'nvidia'):
+        require(data.get('requested') == 'nvidia-prime' and frames.prime_blocker(system) is None
+                and packages['nvidia-prime'] == profile['packages']['nvidia-prime'], 'acceleration')
+    else:
+        require('requested' not in data, 'acceleration')
+    for row in data['cases']:
+        require(frames.on_nvidia(row) and frames.classify(system, row) == 'observed'
+                and row['class'] == ('accelerated' if row['api'] == 'opengl' else 'discrete')
+                and re.fullmatch(r'10de:[a-f0-9]{4}', row['pci'] or ''), 'acceleration')
+
+
 def check_renderers(profile, data, requirement):
     """The presence of an Xfce session or an NVIDIA package never satisfies the GPU check."""
     require(requirement in ('frames', 'nvidia'), 'policy')
@@ -168,29 +212,24 @@ def check_renderers(profile, data, requirement):
             'environment')
     require_group(profile, [c['pci'] + '=' + c['branch'] for c in system['cards']])
     require(system['helpers'].get('64') == profile['inputs']['probe'], 'probe')
+    check_display(profile, system)
     require(len(data['cases']) == len(CASES), 'frames')
     for row, (bits, api) in zip(data['cases'], CASES):
         require((row['bits'], row['api']) == (bits, api) and row['status'] == 'passed'
                 and row['input'] == 'synthetic' and row['points'] == 27 and row['after'] == [576, 324]
                 and len(row['frame_ns']) == 120 and all(type(t) is int and t > 0 for t in row['frame_ns']),
                 'frames')
-        if requirement == 'nvidia':
-            require(row['mode'] == 'observed' and system['environment'] == 'none'
-                    and row['class'] == ('accelerated' if api == 'opengl' else 'discrete')
-                    and not re.search('llvmpipe|softpipe|swrast|lavapipe|swiftshader', row['renderer'], re.I)
-                    and row['driver'] in ('nvidia', 'nvidia-drm')
-                    and type(row['engine_ns']) is int and row['engine_ns'] > 0
-                    and system['nvidia_module'] == profile['version']
-                    and re.fullmatch(r'10de:[a-f0-9]{4}', row['pci'] or '')
-                    and [c['driver'] for c in system['cards'] if c['pci'] == row['pci']] == ['nvidia'],
-                    'acceleration')
+    if requirement == 'nvidia':
+        check_nvidia(profile, data)
     return ','.join(r['mode'] for r in data['cases'])
 
 
 def desktop(profile, requirement):
     require(os.geteuid() == 1000 and os.uname().release == profile['kernel'], 'kernel')
-    response = sp.run(['/usr/local/bin/neko-graphics', '--render'], stdout=sp.PIPE, check=False,
-                      timeout=190, stdin=sp.DEVNULL)
+    command = [str(LAUNCHER), '--render']
+    if offload(profile, requirement):
+        command.append('--prime')
+    response = sp.run(command, stdout=sp.PIPE, check=False, timeout=190, stdin=sp.DEVNULL)
     require(response.returncode == 0 and 0 < len(response.stdout) < 65536, 'frames')
     data = json.loads(response.stdout)
     print('NEKO_DRIVER_RENDER', ','.join(r['mode'] for r in data['cases']), flush=True)
@@ -200,9 +239,10 @@ def desktop(profile, requirement):
 
 def main(action, value):
     profile = json.loads((GRAPHICS / 'driver-profile.json').read_bytes())
-    require(profile['schema'] == 2 and profile['version'] == '615.71.09', 'profile')
-    require(set(profile['inputs']) == {'probe', 'diagnostics.py', 'catalog.json', 'frames.py', 'window.py'},
-            'inputs')
+    require(profile['schema'] == 3 and profile['version'] == '615.71.09', 'profile')
+    require(set(profile['inputs']) == {'probe', 'diagnostics.py', 'catalog.json', 'frames.py', 'window.py',
+                                       'renderer.py', 'video.py'} and
+            checksum(LAUNCHER, 'inputs') == profile['launcher'], 'inputs')
     for name, digest in profile['inputs'].items():
         require(checksum(GRAPHICS / name, 'inputs') == digest, 'inputs')
     versions = dict(line.split() for line in read('pacman', '-Q').splitlines())
@@ -220,6 +260,7 @@ def main(action, value):
         digest = ramdisk(profile)
         print('NEKO_DRIVER_PREFLIGHT', profile['kernel'], profile['plan'], len(profile['files']), digest, flush=True)
     elif action == 'desktop':
+        sys.path.insert(0, str(GRAPHICS))
         desktop(profile, value)
     else:
         raise Rejected('mode')

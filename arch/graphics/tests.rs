@@ -43,6 +43,107 @@ impl Drop for Fixture {
     }
 }
 
+#[cfg(target_pointer_width = "64")]
+impl Fixture {
+    fn connector(&self, device: &Path, card: &str, port: &str) -> PathBuf {
+        let class = self.0.join("sys/class/drm");
+        let drm = device.join("drm").join(card);
+        let name = format!("{card}-{port}");
+        let node = drm.join(&name);
+        fs::create_dir_all(&class).unwrap();
+        fs::create_dir_all(&node).unwrap();
+        if !class.join(card).exists() {
+            symlink(&drm, class.join(card)).unwrap();
+            symlink(device, drm.join("device")).unwrap();
+        }
+        symlink(&node, class.join(name)).unwrap();
+        for (attr, text) in [
+            ("status", "connected"),
+            ("enabled", "enabled"),
+            ("dpms", "On"),
+        ] {
+            fs::write(node.join(attr), text).unwrap();
+        }
+        node
+    }
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn panel_owner_ignores_boot_vga_and_does_not_export_connector_identifiers() {
+    let f = Fixture::new();
+    let intel = f.gpu("0000:00:02.0", "0x8086", "0x9a68", "i915", "i915");
+    let nvidia = f.gpu("0000:01:00.0", "0x10de", "0x25a2", "nvidia", "nvidia");
+    fs::write(nvidia.join("boot_vga"), "1").unwrap();
+    let panel = f.connector(&intel, "card7", "eDP-1");
+    fs::write(panel.join("edid"), "PRIVATE").unwrap();
+    let hdmi = f.connector(&nvidia, "card1", "HDMI-A-1");
+    fs::write(hdmi.join("dpms"), "Off").unwrap();
+    let cable = f.connector(&intel, "card7", "DP-2");
+    fs::write(cable.join("status"), "disconnected").unwrap();
+    fs::write(cable.join("enabled"), "disabled").unwrap();
+    assert_eq!(
+        outputs::inventory(&f.0),
+        [
+            "outputs1\ttrue",
+            "port\t10de:25a2\tnvidia\thdmi\toff",
+            "port\t8086:9a68\ti915\tpanel\tactive"
+        ]
+    );
+    fs::write(panel.join("status"), "unknown").unwrap();
+    assert_eq!(outputs::inventory(&f.0), ["outputs1\tfalse"]);
+    fs::write(panel.join("status"), "connected").unwrap();
+    fs::remove_file(panel.join("dpms")).unwrap();
+    assert_eq!(outputs::inventory(&f.0), ["outputs1\tfalse"]);
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn output_uses_virtio_child_and_rejects_mismatched_paths() {
+    let f = Fixture::new();
+    assert_eq!(outputs::inventory(&f.0), ["outputs1\tfalse"]);
+    let pci = f.gpu("pci1", "0x1af4", "0x1050", "virtio-pci", "virtio_pci");
+    let device = pci.join("virtio0");
+    fs::create_dir_all(&device).unwrap();
+    symlink(f.0.join("drivers/virtio_gpu"), device.join("driver")).unwrap();
+    f.connector(&device, "card0", "Virtual-1");
+    assert_eq!(
+        outputs::inventory(&f.0),
+        [
+            "outputs1\ttrue",
+            "port\t1af4:1050\tvirtio_gpu\tvirtual\tactive"
+        ]
+    );
+    let link = f.0.join("sys/class/drm/card0");
+    fs::remove_file(&link).unwrap();
+    symlink(&pci, &link).unwrap();
+    assert_eq!(outputs::inventory(&f.0), ["outputs1\tfalse"]);
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn virtio_card_on_the_pci_transport_uses_its_graphics_child() {
+    let f = Fixture::new();
+    let pci = f.gpu(
+        "0000:00:01.0",
+        "0x1af4",
+        "0x1050",
+        "virtio-pci",
+        "virtio_pci",
+    );
+    let device = pci.join("virtio0");
+    fs::create_dir_all(&device).unwrap();
+    symlink(f.0.join("drivers/virtio_gpu"), device.join("driver")).unwrap();
+    f.connector(&pci, "card1", "Virtual-1");
+    assert_eq!(
+        outputs::inventory(&f.0),
+        [
+            "outputs1\ttrue",
+            "port\t1af4:1050\tvirtio_gpu\tvirtual\tactive"
+        ]
+    );
+}
+
 #[test]
 fn firmware_states_are_not_guessed() {
     let f = Fixture::new();

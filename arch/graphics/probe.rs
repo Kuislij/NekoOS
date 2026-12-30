@@ -5,6 +5,8 @@ use std::path::Path;
 #[cfg(target_pointer_width = "64")]
 #[path = "../video/lighthouse.rs"]
 mod lighthouse;
+#[cfg(target_pointer_width = "64")]
+mod outputs;
 mod scene;
 
 const NVIDIA: &str = include_str!("../airootfs/usr/local/lib/nekoos/graphics/nvidia.ids");
@@ -297,6 +299,13 @@ fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if args.first().is_some_and(|s| s == "--render") {
         std::process::exit(scene::main(&args));
+    }
+    #[cfg(target_pointer_width = "64")]
+    if args.len() == 1 && args[0] == "--outputs" {
+        for line in outputs::inventory(Path::new("/")) {
+            println!("{line}");
+        }
+        return;
     }
     #[cfg(target_pointer_width = "64")]
     if args.len() == 1 && (args[0] == "--clip-rgb" || args[0] == "--clip-pcm") {

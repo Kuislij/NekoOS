@@ -83,6 +83,23 @@ glslang и SPIRV-Tools. При сбое после изменения
 
 ## Гибридная графика
 
+Для маршрута изображения в №69 используем [готовый интерфейс Linux DRM
+7.2](https://github.com/torvalds/linux/blob/v7.2/drivers/gpu/drm/drm_sysfs.c#L211-L246)
+и [X.Org xrandr](https://gitlab.freedesktop.org/xorg/app/xrandr/-/tree/xrandr-1.5.4)
+из пакета `xorg-xrandr 1.5.4-1`. [Проба на Rust](../../arch/graphics/outputs.rs)
+читает `status`, `enabled` и `dpms`. Нужны одновременно подключённый разъём,
+назначенный энкодер и питание On. Обход связей DRM и PCI учитывает virtio.
+Устройства с одинаковым PCI-кодом модели не различаем по порядку. Сохраняем
+тип экрана, состояние, код модели и драйвер. Адрес шины, EDID и серийные
+номера в JSON не попадают. Смена данных между сериями отменяет сравнение.
+
+Чтение sysfs работает без прав администратора, обращения к EDID, смены
+видеорежима и новых зависимостей. В отдельной VM проверяем список активных
+мониторов командой `xrandr --listactivemonitors` и пиксели в окне. Данные DRM
+сами по себе не доказывают, что на матрице видна картинка. Код ядра и
+xrandr не копировали. Сохраняются штатные пакеты linux и xorg-xrandr с их
+лицензиями. Для возврата остаются прежний образ и его проверка отчётов.
+
 **Arch nvidia-prime** · [13.05.2026](https://gitlab.archlinux.org/archlinux/packaging/packages/nvidia-prime/-/commit/3a4c0d80f146aed0f2f94f748c9a3a1a06752bf6) · [0BSD](https://gitlab.archlinux.org/archlinux/packaging/packages/nvidia-prime/-/blob/3a4c0d80f146aed0f2f94f748c9a3a1a06752bf6/LICENSE).
 В [PKGBUILD](https://gitlab.archlinux.org/archlinux/packaging/packages/nvidia-prime/-/blob/3a4c0d80f146aed0f2f94f748c9a3a1a06752bf6/PKGBUILD) указаны Bash и nvidia-utils.
 [prime-run](https://gitlab.archlinux.org/archlinux/packaging/packages/nvidia-prime/-/blob/3a4c0d80f146aed0f2f94f748c9a3a1a06752bf6/prime-run) задаёт параметры NVIDIA только дочерней

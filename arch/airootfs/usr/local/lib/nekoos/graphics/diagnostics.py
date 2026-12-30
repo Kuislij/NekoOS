@@ -57,6 +57,53 @@ def inventory(text):
                 nvidia_module=loaded, complete=complete == 'true', cards=cards), options
 
 
+PORTS = {'panel': 'Встроенный экран', 'hdmi': 'HDMI', 'dp': 'DisplayPort', 'dvi': 'DVI',
+         'vga': 'VGA', 'virtual': 'Виртуальный экран', 'other': 'Экран'}
+
+
+def check_outputs(cards, outputs):
+    """Keep the saved data as narrow as the probe. Do not assign identical boards by order."""
+    require(type(outputs) is dict and set(outputs) == {'complete', 'ports'}
+            and type(outputs['complete']) is bool and type(outputs['ports']) is list
+            and len(outputs['ports']) <= 64 and (outputs['complete'] or not outputs['ports']), 'outputs')
+    for port in outputs['ports']:
+        require(type(port) is dict and set(port) == {'pci', 'driver', 'kind', 'state'}
+                and port['kind'] in PORTS and port['state'] in ('active', 'off')
+                and re.fullmatch('[a-f0-9]{4}:[a-f0-9]{4}', port['pci'])
+                and re.fullmatch('[a-zA-Z0-9_][a-zA-Z0-9_-]{0,47}', port['driver'])
+                and [c['driver'] for c in cards if c['pci'] == port['pci']] == [port['driver']], 'outputs')
+    return outputs
+
+
+def read_outputs(cards):
+    try:
+        raw = command(HERE / 'probe', '--outputs', deadline=3)
+        first, *rows = raw.splitlines()
+        require(first == 'outputs1\ttrue' and len(rows) <= 64, 'outputs')
+        ports = []
+        for line in rows:
+            tag, pci, driver, kind, state = line.split('\t')
+            require(tag == 'port', 'outputs')
+            ports.append(dict(pci=pci, driver=driver, kind=kind, state=state))
+        return check_outputs(cards, dict(complete=True, ports=ports))
+    except ERRORS:
+        return dict(complete=False, ports=[])
+
+
+def output_label(outputs):
+    if not outputs['complete']:
+        return 'Не удалось определить, к какой карте подключён экран.'
+    labels = []
+    for port in sorted(outputs['ports'], key=lambda p: p['kind'] != 'panel'):
+        if port['state'] != 'active':
+            continue
+        vendor = {'8086': 'Intel', '1002': 'AMD', '10de': 'NVIDIA'}.get(port['pci'][:4], port['driver'])
+        labels.append(f"{PORTS[port['kind']]} → {vendor} {port['pci']}")
+    if not labels:
+        return 'DRM не показывает активных экранов.'
+    return '   ·   '.join(labels[:2]) + (f'   +{len(labels)-2}' if len(labels) > 2 else '')
+
+
 def render():
     try:
         data = json.loads(command('/usr/bin/python3', '-IB', HERE / 'renderer.py', deadline=7))

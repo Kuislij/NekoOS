@@ -39,7 +39,8 @@ VIDEO_FILES = (PROGRAM + 'video.py', '/etc/mpv/mpv.conf', '/etc/xdg/mimeapps.lis
 GUEST += VIDEO_FILES
 SOURCES += ('arch/video/lighthouse.rs', 'arch/packages.x86_64', *(OVERLAY + path for path in VIDEO_FILES))
 NVML = 'arch/graphics/scene/nvidia.rs'
-SOURCES += (NVML,)
+OUTPUTS = 'arch/graphics/outputs.rs'
+SOURCES += (NVML, OUTPUTS)
 OVERVIEW = 'Графика NekoOS'
 DRIVERS = OVERVIEW + ' — Драйверы'
 DEVICES = {'bios': ('1af4:1050', 'virtio', 'virtio_gpu', 'virtio_gpu'),
@@ -86,6 +87,11 @@ def digests(mapping, names):
 
 
 def scene_sources(record, names):
+    # Older, published probes did not inspect DRM connectors.
+    if record.get('arch/graphics/probe.rs') in (
+            '40f3379abbfee5657dd4563dd51a344b088875d377d3b2343230b2d68c071fe1',
+            '132b7c713c141c7246c0e50fece72626a3ee1bf55b0bf9f251d6470f7f952d28'):
+        names = tuple(path for path in names if path != OUTPUTS)
     # The published desktop/video trials predate the optional NVML sampler.
     # Only the exact earlier scene and GPU implementation used no sampler.
     if (record.get('arch/graphics/scene.rs') == '82c3a86a379ab5b8c1853d5bd182d500552c8e20df648668508a2985f791e153'

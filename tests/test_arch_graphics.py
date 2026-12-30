@@ -24,6 +24,24 @@ card\t1af4:1050\tvirtio\tvirtual\tGPU\tvirtio_gpu\tvirtio_gpu\tyes
 """
 
 
+class Outputs(unittest.TestCase):
+    def test_internal_panel_matches_driver_not_boot_order(self):
+        state, _ = gpu.inventory(HYBRID)
+        raw = 'outputs1\ttrue\nport\t8086:9a68\ti915\tpanel\tactive\n'
+        with patch.object(gpu, 'command', return_value=raw) as call:
+            data = gpu.read_outputs(state['cards'])
+            call.assert_called_once_with(gpu.HERE / 'probe', '--outputs', deadline=3)
+            self.assertEqual(gpu.output_label(data), 'Встроенный экран → Intel 8086:9a68')
+            self.assertFalse(gpu.read_outputs(state['cards'] * 2)['complete'])
+        for bad in (raw.replace('i915', 'xe'), raw.replace('panel', 'EDID-XXX'), raw.replace('active', 'On'),
+                    raw.replace('8086:9a68', '10de:25a2'), raw.replace('true', 'false'), 'outputs1\ttrue\nextra',
+                    raw + raw.split('\n')[1] * 64, 'outputs1\tfalse\n', ''):
+            with self.subTest(data=bad[:25]), patch.object(gpu, 'command', return_value=bad):
+                self.assertEqual(gpu.read_outputs(state['cards']), dict(complete=False, ports=[]))
+        with patch.object(gpu, 'command', side_effect=subprocess.TimeoutExpired('probe', 3)):
+            self.assertFalse(gpu.read_outputs(state['cards'])['complete'])
+
+
 class Plans(unittest.TestCase):
     def setUp(self):
         self.local = dict(gpu.CATALOG['base'])

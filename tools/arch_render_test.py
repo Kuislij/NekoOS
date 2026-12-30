@@ -76,6 +76,19 @@ def serial_json(guest, script):
     return json.loads(base64.b64decode(payload, validate=True), object_pairs_hook=object_fields)
 
 
+def check_output(guest, result):
+    """Compare the virtio connector with Xorg's independent active monitor list."""
+    monitor = ui.line(guest, 'NEKO_ACTIVE_OUTPUT', r'''desktop_environment
+observed=$(LC_ALL=C xrandr --listactivemonitors | awk '
+    NR == 1 && $1 == "Monitors:" && $2 == 1 {single=1}
+    NR == 2 && $NF ~ /^Virtual-?[0-9]+$/ {virtual=1}
+    END {if (single && virtual && NR == 2) print "virtual"; else print "unknown"}')''')
+    outputs = result['system'].get('outputs')
+    require(monitor == 'virtual' and outputs == report.VIRTIO_OUTPUTS,
+            f'DRM connector and Xorg disagree on virtio display: {outputs}, {monitor}')
+    print('NEKO_RENDER_OUTPUT virtio_gpu virtual active xrandr=1', flush=True)
+
+
 def automatic(guest, complete):
     return serial_json(guest, r'''status=0
 file=$(mktemp "$XDG_RUNTIME_DIR/frames.XXXXXXXX")
@@ -257,6 +270,7 @@ def boot(case, disk, work, medium, data, timeout):
                 result, screens, pixels = manual(guest, work, previews)
             else:
                 result = automatic(guest, case == 'reopen')
+            check_output(guest, result)
             print('NEKO_RENDER_CHECKED', case, [(r['bits'], r['api'], r.get('mode', r.get('reason')))
                                                 for r in result['cases']], flush=True)
             after = ui.fingerprint(guest)

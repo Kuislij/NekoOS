@@ -55,6 +55,9 @@ class Export(unittest.TestCase):
         system.update(environment='none', nvidia_module=gpu.kit.COMMON,
                       cards=[dict(pci='8086:9a68', driver='i915', module='i915', branch='intel'),
                              dict(pci='10de:25a2', driver='nvidia', module='nvidia', branch='615')])
+        system['outputs'] = dict(complete=True, ports=[
+            dict(pci='8086:9a68', driver='i915', kind='panel', state='active')])
+        self.ref['system']['outputs'] = gpu.scenes.VIRTIO_OUTPUTS
         auto['system'] = prime['system'] = system
         prime['cases'] = copy.deepcopy(auto['cases'])
         for run, vendor, driver, kind, pci in ((auto, 'Intel', 'i915', 'integrated', '8086:9a68'),
@@ -67,6 +70,12 @@ class Export(unittest.TestCase):
                 else:
                     row['engine_ns'] = 35440
         result = review.compare(self.data, self.ref)
+        self.assertEqual(result['output'], 'Встроенный экран → Intel 8086:9a68')
+        for value in (dict(driver='nvidia'), dict(pci='10de:25a2'), dict(kind='panel-1'), dict(serial='private')):
+            wrong = copy.deepcopy(self.data)
+            wrong['runs']['auto']['system']['outputs']['ports'][0].update(value)
+            with self.assertRaises((ValueError, RuntimeError)):
+                review.compare(wrong, self.ref)
         self.assertEqual(result['prime_observed'], 4)
         self.assertEqual(result['runs']['auto']['vulkan32']['evidence'], 'DRM')
         self.assertEqual(result['runs']['nvidia-prime']['opengl64']['evidence'], 'NVML')

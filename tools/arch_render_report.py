@@ -52,6 +52,10 @@ def check_case(row, bits, api, external):
     require(same(row, expected), 'Inconsistent software frame result')
 
 
+VIRTIO_OUTPUTS = dict(complete=True, ports=[
+    dict(pci='1af4:1050', driver='virtio_gpu', kind='virtual', state='active')])
+
+
 def check_measurement(value, system, expanded, external):
     require(set(value) == {'schema', 'interactive', 'system', 'cases', 'physical_verified'}
             and same(value['schema'], 1) and value['physical_verified'] is False
@@ -120,6 +124,8 @@ def validate(data):
                       cards=[dict(pci='1af4:1050', driver='virtio_gpu', module='virtio_gpu', branch='virtual')],
                       packages={**BASE, **(versions if expanded else {})},
                       helpers={'64': data['probe'], **({'32': medium['helper']} if expanded else {})})
+        if ui.OUTPUTS in data['sources']:
+            system['outputs'] = VIRTIO_OUTPUTS
         scenes += check_measurement(boot['measurement'], system, expanded, external)
     require(len(boot_ids) == 4 and len(set(known.values())) == 2, 'Expected install, reboot and return')
     return dict(result='passed', boots=len(boot_ids), software_scenes=scenes, timed_frames=120 * scenes,
