@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Generate the Harbor MP4 in a read-only Arch root, collect Windows observations or replay evidence."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import arch_graphics_audit as audit
+from arch_report import replay, require
+from arch_update import atomic_json
+import arch_vm as vm
+import windows_harbor_report as report
+
+GENERATOR = """from pathlib import Path
+import sys, tempfile, threading
+sys.path.insert(0, '/usr/local/lib/nekoos/graphics')
+import video
+with tempfile.TemporaryDirectory() as d:
+    p = Path(d)
+    video.raw(p, threading.Event())
+    movie = video.encode(p, 'h264', threading.Event())
+    sys.stdout.buffer.write(movie.read_bytes())
+"""
+
+
+def movie(root, folder):
+    data = audit.sandbox(root, folder, 'python3', '-IB', '-c', GENERATOR, timeout=200)
+    require(report.sha(data) == report.MOVIE and len(data) == 1134388, 'Wrong Lighthouse clip')
+    return data
+
+
+def clip():
+    root = vm.ROOT
+    require(sys.platform == 'linux' and os.geteuid() and root.resolve() == root
+            and not str(root).startswith('/mnt/'), 'Run as a regular Linux user in Linux storage')
+    arch = vm.safe_directory(root / 'build/arch')
+    target = arch / 'Lighthouse.mp4'
+    with vm.file_lock(arch / '.build.lock', shared=True):
+        if not os.path.lexists(target):
+            with tempfile.TemporaryDirectory(dir=arch) as d:
+                raw = movie(vm.safe_directory(arch / 'rootfs'), Path(d))
+            with target.open('xb') as f:
+                f.write(raw)
+        require(report.sha(report.read(target, 2 * 1024**2)) == report.MOVIE, 'Existing movie differs')
+    return dict(mode='source', clip=report.MOVIE, path=str(target.relative_to(root)))
+
+
+def reference(base):
+    sources = {p: vm.sha256_file(vm.ROOT / p) for p in report.SOURCES}
+    kit = vm.safe_directory(base)
+    report.verify_kit(kit)
+    folder = vm.safe_directory(kit / 'reference')
+    host = report.decode(report.read(folder / 'windows.json'))
+    logs = {}
+    for key, _, _ in report.cases():
+        source = vm.safe_directory(folder / key)
+        require(report.sha(report.read(source / 'Lighthouse.mp4', 2 * 1024**2)) == report.MOVIE
+                and report.sha(report.read(source / 'pier.sav')) == report.saved(1), 'Wrong MP4 or saved action')
+        logs[key] = report.read(source / 'harbor.jsonl', 256 * 1024).decode('ascii')
+    data = dict(schema=1, suite='harbor-reference', sources=sources,
+                kit=report.read(kit / 'manifest.json').decode('ascii'), host=host, logs=logs)
+    result = report.validate(data)
+    report.verify_kit(kit)
+    require(sources == {p: vm.sha256_file(vm.ROOT / p) for p in report.SOURCES}, 'Changed inputs')
+    path = vm.ROOT / 'build/logs/harbor-windows.json'
+    atomic_json(path, data)
+    return dict(result, report_sha256=vm.sha256_file(path))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--clip', action='store_true')
+    mode.add_argument('--reference', type=Path, metavar='KIT')
+    mode.add_argument('--verify', type=Path, metavar='REPORT')
+    parser.add_argument('--commit')
+    args = parser.parse_args()
+    if args.commit is not None and not args.verify:
+        parser.error('--commit requires --verify')
+    try:
+        if args.verify:
+            result = replay(args.verify, report.validate,
+                            lambda data: report.sources(data, args.commit), args.commit is not None)
+        elif args.clip:
+            result = clip()
+        else:
+            result = reference(args.reference)
+        print('NEKO_HARBOR_PASSED', json.dumps(result, sort_keys=True))
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError, RuntimeError,
+            subprocess.SubprocessError) as error:
+        print(f'NEKO_HARBOR_FAILED {error}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
