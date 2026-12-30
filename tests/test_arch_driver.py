@@ -1,5 +1,8 @@
 """Controls for the signed dual-ABI GPU profile and the boot gate."""
 import base64
+from copy import deepcopy
+from hashlib import sha256
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -8,7 +11,92 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_driver_kit as kit
+import arch_driver_guard as guard
+import arch_driver_install as installer
 import arch_render_kit as render
+
+
+class GraphicsRequirements(unittest.TestCase):
+    def test_driver_control_does_not_confuse_all_four_renderers_with_nvidia(self):
+        trial = json.loads((ROOT / 'docs/validation/render-2026-12-30.json').read_bytes())['boots'][2]
+        data = trial['measurement']
+        profile = dict(kernel=data['system']['kernel'], version=kit.COMMON,
+                       probe32=data['system']['helpers']['32'])
+        self.assertEqual(guard.check_renderers(profile, data, 'frames'), ','.join(['software']*4))
+        with self.assertRaisesRegex(guard.Rejected, 'acceleration'):
+            guard.check_renderers(profile, data, 'nvidia')
+        # A synthetic contract tests matching logic only. No display is involved.
+        fixture = deepcopy(data)
+        fixture['system'].update(environment='none', nvidia_module=kit.COMMON,
+                                 cards=[dict(pci='10de:25a2', driver='nvidia')])
+        for row in fixture['cases']:
+            row.update(pci='10de:25a2', renderer='GPU', mode='observed', engine_ns=1, driver='nvidia-drm')
+            row['class'] = 'discrete' if row['api'] == 'vulkan' else 'accelerated'
+        guard.check_renderers(profile, fixture, 'nvidia')
+        for change in (lambda d: d['cases'][3].update(engine_ns=0),
+                       lambda d: d['cases'][0].update(engine_ns=True),
+                       lambda d: d['cases'][0].update(renderer='llvmpipe'),
+                       lambda d: d['cases'][2].update(pci='8086:9a68'),
+                       lambda d: d['cases'][1].update(mode='software'),
+                       lambda d: d['cases'][0].update(status='unavailable'),
+                       lambda d: d['cases'][0].update(points=0),
+                       lambda d: d['system'].update(nvidia_module='other'),
+                       lambda d: d['system'].update(environment='kvm'),
+                       lambda d: d['system']['cards'].append(d['system']['cards'][0]),
+                       lambda d: d['system']['helpers'].pop('32')):
+            wrong = deepcopy(fixture)
+            change(wrong)
+            with self.assertRaises(guard.Rejected):
+                guard.check_renderers(profile, wrong, 'nvidia')
+
+    def test_mixed_and_missing_files_are_rejected_by_category(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            for path, problem in (('usr/lib/modules/7/nvidia.ko.zst', 'module'),
+                                  ('usr/lib/modules/7/vmlinuz', 'kernel'),
+                                  ('usr/lib32/libGLX.so.0', 'library32'),
+                                  ('usr/lib/firmware/nvidia/gsp.bin', 'firmware')):
+                profile = dict(files={path: sha256(b'matched').hexdigest()})
+                file = root / path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                with self.assertRaisesRegex(guard.Rejected, problem):
+                    guard.inspect_files(profile, root)
+                file.write_bytes(b'wrong')
+                with self.assertRaisesRegex(guard.Rejected, problem):
+                    guard.inspect_files(profile, root)
+                file.write_bytes(b'matched')
+                if problem == 'library32':
+                    with self.assertRaisesRegex(guard.Rejected, problem):
+                        guard.inspect_files(profile, root)
+                else:
+                    guard.inspect_files(profile, root)
+            with self.assertRaisesRegex(guard.Rejected, 'path'):
+                guard.inspect_files({'files': {'usr/../outside': '0'*64}}, root)
+
+    def test_initramfs_must_contain_all_early_and_late_files_and_one_kernel(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            files = {'usr/lib/modules/K/' + str(i) + '.ko.zst': sha256(bytes([i])).hexdigest() for i in range(6)}
+            files.update({'usr/lib/firmware/fw-' + str(i): sha256(bytes([i])).hexdigest() for i in range(6, 11)})
+            profile = dict(kernel='K', files=files)
+            for i, key in enumerate(files):
+                path = root / key
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(bytes([i]))
+            guard.verify_tree(profile, root)
+            path.write_bytes(b'incorrect')
+            with self.assertRaisesRegex(guard.Rejected, 'initramfs-file'):
+                guard.verify_tree(profile, root)
+            path.write_bytes(bytes([10]))
+            (root / 'usr/lib/modules/old').mkdir()
+            with self.assertRaisesRegex(guard.Rejected, 'initramfs-kernel'):
+                guard.verify_tree(profile, root)
+
+    def test_a_host_path_cannot_be_passed_as_a_system_or_library_disk(self):
+        with self.assertRaisesRegex(RuntimeError, 'token'):
+            installer.isolated('invalid', 'a'*64)
+        with self.assertRaisesRegex(RuntimeError, 'Unknown test release'):
+            installer.main('a'*32, 'f'*64, '../other', 'c'*64, 'e'*64)
 
 
 class DriverKits(unittest.TestCase):

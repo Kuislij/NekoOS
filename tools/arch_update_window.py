@@ -93,7 +93,10 @@ def generation(state, key):
         version, browser = 'Локальная версия', 'Состав не подтверждён'
     message = f'{version}  ·  {value[4:12]}\n{browser}'
     if key == 'previous' and (state.get('last_recovery') or {}).get('failed') == value:
-        message += '\nПоследняя проверка этой копии прервалась' if state['last_recovery']['cause'] == 'interrupted_boot' else '\nС этой копией был сбой запуска'
+        reason = state['last_recovery']['cause']
+        message += '\n' + {'interrupted_boot': 'Последняя проверка этой копии прервалась',
+                           'graphics_not_ready': 'Не прошла проверка графики',
+                           'desktop_not_ready': 'С этой копией был сбой запуска'}[reason]
     return message
 
 

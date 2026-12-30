@@ -28,6 +28,7 @@ from arch_release import release_record
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOT_TIMEOUT = 360
+DRIVER_ROOT = '/usr/local/lib/nekoos/graphics'
 ID = re.compile(r'gen-[0-9a-f]{32}')
 SHA = re.compile(r'[0-9a-f]{64}')
 NOTE = 'NekoOS: данные отдельно от версии системы.\n'
@@ -193,6 +194,45 @@ done
 '''
 
 
+def check_graphics_record(record):
+    """A missing optional record preserves older generations. A malformed one never downgrades a check."""
+    if 'graphics' not in record:
+        return
+    data = record['graphics']
+    if (not isinstance(data, dict) or set(data) != {'profile', 'guard', 'initrd', 'require'}
+            or data['require'] not in ('frames', 'nvidia')
+            or any(not isinstance(data[k], str) or not SHA.fullmatch(data[k])
+                   for k in ('profile', 'guard', 'initrd'))):
+        raise RuntimeError('Invalid graphics readiness record')
+
+
+def require_graphics_transition(source, candidate):
+    check_graphics_record(source)
+    check_graphics_record(candidate)
+    previous = source.get('graphics')
+    if previous and ('graphics' not in candidate or
+                     previous['require'] == 'nvidia' and candidate['graphics']['require'] != 'nvidia'):
+        raise RuntimeError('Candidate lost a required graphics check')
+
+
+def graphics_check(record):
+    check_graphics_record(record)
+    if 'graphics' not in record:
+        return ''
+    data = record['graphics']
+    # The unprivileged user runs the measured program. Only reading the root-only
+    # initramfs digest uses sudo on this managed demo VM. No password is cached.
+    return r'''
+desktop_environment
+printf '%s\n' '@GUARD@  @ROOT@/driver-guard.py' '@PROFILE@  @ROOT@/driver-profile.json' |
+    sha256sum --strict --status -c -
+printf 'neko\n' | sudo -k -S -p '' /usr/bin/sha256sum /boot/initramfs-linux.img |
+    grep -Fxq '@INITRD@  /boot/initramfs-linux.img'
+/usr/bin/python3 -IB @ROOT@/driver-guard.py desktop @REQUIRE@
+'''.replace('@ROOT@', DRIVER_ROOT).replace('@GUARD@', data['guard']).replace(
+        '@PROFILE@', data['profile']).replace('@INITRD@', data['initrd']).replace('@REQUIRE@', data['require'])
+
+
 def atomic_json(path, value):
     vm.safe_directory(path.parent, create=True)
     if os.path.lexists(path):
@@ -311,11 +351,12 @@ class Manager:
             raise RuntimeError('Invalid managed VM state')
         for identifier, record in state['generations'].items():
             self.disk(identifier)
-            if (not isinstance(record, dict) or set(record) != {'snapshot', 'seal', 'facts'}
+            if (not isinstance(record, dict) or set(record) - {'graphics'} != {'snapshot', 'seal', 'facts'}
                     or not isinstance(record['snapshot'], str)
                     or record['seal'] is not None and (not isinstance(record['seal'], str) or SHA.fullmatch(record['seal']) is None)
                     or not isinstance(record['facts'], dict)):
                 raise RuntimeError('Invalid generation metadata')
+            check_graphics_record(record)
         pending = state['pending']
         if pending is not None:
             if (not isinstance(pending, dict) or set(pending) - {'approval_sha256', 'application'} not in (
@@ -364,7 +405,7 @@ class Manager:
         recovery = state['last_recovery']
         if recovery is not None:
             if (not isinstance(recovery, dict) or set(recovery) != {'failed', 'restored', 'cause', 'time_utc'} or
-                    recovery['cause'] not in ('desktop_not_ready', 'interrupted_boot') or
+                    recovery['cause'] not in ('desktop_not_ready', 'graphics_not_ready', 'interrupted_boot') or
                     not isinstance(recovery['time_utc'], str) or
                     not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z', recovery['time_utc'])):
                 raise RuntimeError('Invalid recovery history')
@@ -506,7 +547,7 @@ class Manager:
     def restore_selection(self, state, cause):
         if state['trial'] is None or state['trial']['phase'] != 'booting':
             raise RuntimeError('No interrupted or failed first boot to recover')
-        if cause not in ('desktop_not_ready', 'interrupted_boot'):
+        if cause not in ('desktop_not_ready', 'graphics_not_ready', 'interrupted_boot'):
             raise RuntimeError('Invalid recovery cause')
         failed, restored = state['active'], state['previous']
         state['generations'][failed]['seal'] = vm.sha256_file(self.disk(failed))
@@ -681,6 +722,8 @@ class Manager:
         if state['trial'] is not None and state['trial']['phase'] == 'booting':
             state = self.recover_boot('interrupted_boot')
         identifier = state['active']
+        display = graphics_check(state['generations'][identifier])
+        cause = 'desktop_not_ready'
         nonce = self.begin_boot(state) if state['trial'] is not None else None
         confirmed = False
         try:
@@ -690,22 +733,26 @@ class Manager:
                 if nonce is not None:
                     try:
                         guest.check(HOME_CHECK + BOOT_CHECK, 'NEKO_BOOT_READY_' + nonce)
+                        if display:
+                            cause = 'graphics_not_ready'
+                            guest.check(display, 'NEKO_GRAPHICS_CONFIRMED_' + nonce)
                     except RuntimeError as error:
                         self.raise_boot_error(guest, error)
                     self.finish_boot(identifier, nonce)
                     print('Рабочий стол новой версии проверен. Предыдущая система сохранена для отката.', flush=True)
                 else:
-                    guest.check(HOME_CHECK + BOOT_CHECK, 'NEKO_RECOVERED_DESKTOP_READY')
+                    guest.check(HOME_CHECK + BOOT_CHECK + display, 'NEKO_RECOVERED_DESKTOP_READY')
                 confirmed = True
                 yield guest
         except BootFailure:
             if confirmed or nonce is None:
                 raise
             # The Guest context has stopped QEMU before changing pointers or hashes.
-            recovered = self.recover_boot('desktop_not_ready')
+            recovered = self.recover_boot(cause)
+            fallback = graphics_check(recovered['generations'][recovered['active']])
             with self.boot(self.disk(recovered['active']), self.home, tag + '-recovered', uefi, offline,
                            headless=headless, no_reboot=False, timeout=timeout, channel=channel) as guest:
-                guest.check(HOME_CHECK + BOOT_CHECK, 'NEKO_RECOVERED_DESKTOP_READY')
+                guest.check(HOME_CHECK + BOOT_CHECK + fallback, 'NEKO_RECOVERED_DESKTOP_READY')
                 yield guest  # One fallback attempt; an unhealthy fallback stops here.
         except BaseException:
             if nonce is not None and not confirmed:
@@ -1020,6 +1067,13 @@ class Manager:
                 facts = self.stage_guest(identifier, private_home, release, checkpoint, downloads=downloads,
                                          cache_id=cache_id, change=change, fault=fault, progress=progress)
             del state['pending']['private_home']
+            # Only a driver-aware transaction returns this separate boot proof.
+            # An ordinary package update cannot drop a required capability.
+            facts = dict(facts)
+            record = state['generations'][identifier]
+            if 'GRAPHICS' in facts:
+                record['graphics'] = facts.pop('GRAPHICS')
+            require_graphics_transition(state['generations'][state['active']], record)
             checkpoint('seal')
             if vm.sha256_file(self.disk(state['active'])) != original_root or vm.sha256_file(self.home) != original_home:
                 raise RuntimeError('Staging unexpectedly changed active system or home')
@@ -1037,6 +1091,8 @@ class Manager:
         with self.locked_state() as (state, locks, _):
             if state['pending'] is None or state['pending']['phase'] != 'ready':
                 raise RuntimeError('Only a completely tested candidate may be activated')
+            require_graphics_transition(state['generations'][state['active']],
+                                        state['generations'][state['pending']['id']])
             retired = state['previous']
             if retired is not None and not replace_previous:
                 raise RuntimeError('A recovery generation is retained. Review plan before activate --replace-previous')

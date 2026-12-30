@@ -1106,6 +1106,97 @@ class ManagedUpdateTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'first-boot recovery state'):
                 self.manager.load()
 
+    def test_graphics_metadata_rejects_bad_digests_and_unsafe_criteria(self):
+        self.ready()
+        good = dict(guard='a'*64, profile='c'*64, initrd='d'*64, require='nvidia')
+        self.assertEqual(update.graphics_check({}), '')
+        script = update.graphics_check(dict(graphics=good))
+        self.assertIn('desktop nvidia', script)
+        self.assertIn('d'*64 + '  /boot/initramfs-linux.img', script)
+        self.assertLess(script.index('sha256sum'), script.index('/usr/bin/python3'))
+        for change in (None, {}, dict(good, require=''), dict(good, require='frames\nexit 0'),
+                       dict(good, initrd=True), dict(good, profile='bad'), dict(good, guard='0'*65),
+                       dict(good, kernel='extra')):
+            with self.subTest(value=change):
+                state = copy.deepcopy(self.state)
+                state['generations'][self.new]['graphics'] = change
+                self.manager.save(state)
+                with self.assertRaisesRegex(RuntimeError, 'graphics readiness'):
+                    self.manager.activate()
+                with self.assertRaisesRegex(RuntimeError, 'graphics readiness'):
+                    update.graphics_check(dict(graphics=change))
+
+    def test_graphics_loss_reverts_once_after_a_healthy_desktop_and_rechecks_fallback(self):
+        self.ready()
+        for key, requirement in ((self.new, 'nvidia'), (self.old, 'frames')):
+            self.state['generations'][key]['graphics'] = dict(
+                guard='a'*64, profile='c'*64, initrd='d'*64, require=requirement)
+        self.manager.save(self.state)
+        self.manager.activate()
+        new, restored = Mock(), Mock()
+        new.check.side_effect = [None, RuntimeError('software')]
+        new.process.poll.return_value = None
+        new.qmp = None
+        new.content.return_value = ''
+        launched = []
+
+        @contextmanager
+        def boot(disk, home, *args, **kwargs):
+            self.assertEqual(home, self.manager.home)
+            launched.append(disk)
+            yield new if len(launched) == 1 else restored
+
+        with patch.object(self.manager, 'boot', boot):
+            with self.manager.guarded_boot() as guest:
+                self.assertIs(guest, restored)
+        self.assertEqual(launched, [self.manager.disk(self.new), self.manager.disk(self.old)])
+        self.assertIn('xfce4-panel', new.check.call_args_list[0].args[0])
+        self.assertIn('desktop nvidia', new.check.call_args_list[1].args[0])
+        self.assertIn('desktop frames', restored.check.call_args.args[0])
+        state = self.manager.load()
+        self.assertEqual((state['active'], state['previous']), (self.old, self.new))
+        self.assertEqual(state['last_recovery']['cause'], 'graphics_not_ready')
+        self.assertIsNone(state['trial'])
+        self.assertEqual(self.manager.home.read_bytes(), b'current user files')
+
+    def test_staging_or_activation_cannot_drop_the_confirmed_driver_requirement(self):
+        requirement = dict(guard='a'*64, profile='c'*64, initrd='d'*64, require='nvidia')
+        self.state['generations'][self.old]['graphics'] = requirement
+        self.manager.save(self.state)
+        with patch.object(self.manager, 'stage_guest', return_value=self.facts):
+            with self.assertRaisesRegex(RuntimeError, 'required graphics'):
+                self.manager.prepare(use_cache=False)
+        self.assertEqual(self.manager.load()['pending']['phase'], 'failed')
+        self.manager.discard()
+        self.ready()
+        for replacement in ({}, dict(graphics=dict(requirement, require='frames'))):
+            self.state['generations'][self.new].update(replacement)
+            self.manager.save(self.state)
+            with self.assertRaisesRegex(RuntimeError, 'required graphics'):
+                self.manager.activate()
+            self.assertEqual(self.manager.load()['active'], self.old)
+
+    def test_graphics_pass_is_required_before_confirming_a_trial(self):
+        self.ready()
+        self.state['generations'][self.new]['graphics'] = dict(
+            guard='a'*64, profile='c'*64, initrd='d'*64, require='frames')
+        self.manager.save(self.state)
+        self.manager.activate()
+        guest = Mock()
+        phases = []
+        guest.check.side_effect = lambda *args: phases.append(self.manager.load(check_disks=False)['trial']['phase'])
+
+        @contextmanager
+        def boot(*args, **kwargs):
+            yield guest
+
+        with patch.object(self.manager, 'boot', boot):
+            with self.manager.guarded_boot():
+                self.assertIsNone(self.manager.load(check_disks=False)['trial'])
+        self.assertEqual(phases, ['booting', 'booting'])
+        self.assertIn('NEKO_GRAPHICS_CONFIRMED_', guest.check.call_args.args[1])
+        self.assertIsNone(self.manager.load()['last_recovery'])
+
     def test_guard_limit_is_bounded_and_can_be_set_for_slow_hosts(self):
         self.ready()
         self.manager.activate()
