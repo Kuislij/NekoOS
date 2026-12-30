@@ -99,20 +99,21 @@ def startup(row, arch, api, mode, again):
             and (not row['present'] or focus == 'private'), 'Failed or unexpected occluded presentation')
 
 
-def sequence(row, allow_occluded):
+def sequence(row, allow_occluded, *, guest=False):
     fixed(row, dict(kind='sequence'), ('interval_us', 'occluded', 'working_set', 'private', 'peak'), 'sample fields')
     require(type(row['interval_us']) is list and len(row['interval_us']) == 120
             and all(integer(v, 1, 25_000_000) for v in row['interval_us'])
             and integer(row['occluded'], 0, 120 if allow_occluded else 0)
             and integer(row['working_set'], 1) and integer(row['peak'], row['working_set'])
-            and integer(row['private'], 1), 'Missing frames or memory counters')
+            # Wine can return zero for PrivateUsage. Require smaps_rollup in the VM verifier.
+            and integer(row['private'], 0 if guest else 1), 'Missing frames or memory counters')
 
 
 def trace(text, arch, api, mode, again, display):
     require(type(text) is str and text.endswith('\n') and len(text) <= 32768, 'Invalid Wind log')
     start, times, *body, last = map(decode, text.splitlines())
     startup(start, arch, api, mode, again)
-    sequence(times, start['focus_test'] == 'private')
+    sequence(times, start['focus_test'] == 'private', guest=mode == 'guest')
     require(last == {'kind': 'done'}, 'Incomplete Wind log')
     if not again:
         require(same(body.pop(1), dict(kind='audio', operation='write' if mode == 'guest' else 'query', result=0)),
@@ -157,6 +158,7 @@ def windows_adapter(start, devices):
 def sources(data, commit):
     for path in SOURCES:
         verify_blob(commit, path, data['sources'][path])
+
 
 def validate(data):
     require(set(data) == {'schema', 'suite', 'sources', 'host', 'kit', 'display', 'runs', 'png'}

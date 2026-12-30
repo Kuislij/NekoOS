@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the Wind Direct3D reference without running an executable on the host."""
+"""Test Wind in disposable offline VMs or replay observations. No host execution of Windows binaries."""
 import argparse
 import json
 from pathlib import Path
@@ -10,6 +10,7 @@ import tempfile
 if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arch_vm as vm
+import arch_wind_report as report
 from arch_report import replay, require
 from arch_update import atomic_json
 import windows_wind_pixels as colors
@@ -64,18 +65,46 @@ def reference(base):
     return dict(result, report_sha256=vm.sha256_file(report))
 
 
+def verifier(data):
+    return report if data.get('suite') == 'wind-guest' else ref
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--reference', type=Path, metavar='KIT')
+    mode.add_argument('--guest', type=Path, metavar='KIT')
     mode.add_argument('--verify', type=Path, metavar='REPORT')
+    parser.add_argument('--packages', type=Path, metavar='PRIVATE_CACHE')
+    parser.add_argument('--download', action='store_true')
+    parser.add_argument('--timeout', type=int, help='seconds per guest boot, default 1800')
+    parser.add_argument('--measurements', action='store_true', help='show the timing table for a guest report')
     parser.add_argument('--commit')
     args = parser.parse_args()
-    if args.commit and not args.verify:
-        parser.error('--commit requires --verify')
+    if (args.commit is not None or args.measurements) and not args.verify:
+        parser.error('--commit and --measurements require --verify')
+    if args.guest:
+        if not args.packages:
+            parser.error('--guest requires --packages pointing to a private cache')
+        if args.timeout is None:
+            args.timeout = 1800
+        if not 300 <= args.timeout <= 7200:
+            parser.error('--timeout must be between 300 and 7200 seconds')
+    elif args.packages or args.download or args.timeout is not None:
+        parser.error('--packages, --download and --timeout require --guest')
     try:
         if args.verify:
-            result = replay(args.verify, ref.validate, lambda data: ref.sources(data, args.commit), bool(args.commit))
+            result = replay(args.verify, lambda data: verifier(data).validate(data),
+                            lambda data: verifier(data).sources(data, args.commit), args.commit is not None)
+            if args.measurements:
+                data = ref.read(args.verify, 16 * 1024**2)
+                require(ref.sha(data) == result['report_sha256'] and result['mode'] == 'guest',
+                        'Need the verified guest report')
+                for row in report.measurements(ref.decode(data)):
+                    print('NEKO_WIND_PAIR', json.dumps(row, sort_keys=True))
+        elif args.guest:
+            import arch_wind_vm
+            result = arch_wind_vm.run(args)
         else:
             result = reference(args.reference)
         print('NEKO_WIND_PASSED', json.dumps(result, sort_keys=True))
