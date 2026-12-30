@@ -85,7 +85,7 @@ test "$status" = ''' + ('0' if complete else '1') + r'''
 observed=$(base64 -w0 <"$file")''')
 
 
-def manual(guest, work, previews, *, also_prime=False):
+def manual(guest, work, previews, *, also_prime=False, export=None):
     screens, pixels = {}, {}
 
     def capture(name):
@@ -145,6 +145,8 @@ PY
         capture('save')
         guest.qmp.key('ret')
         ui.focus(guest, 'Графика NekoOS — Сравнение')
+        if export:
+            export(guest, capture)
     guest.qmp.key('esc')
     ui.check(guest, r'''desktop_environment
 for i in {1..60};do

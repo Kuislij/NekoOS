@@ -93,6 +93,27 @@ class InputEvidence(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 guest.software_frames(dict(data, **change))
 
+    def test_virtualbox_live_gpu_requires_both_abis_and_a_real_prime_refusal(self):
+        from test_arch_render import example
+        import arch_live_gpu as gpu
+        card = dict(pci='15ad:0405', driver='vmwgfx', branch='virtual')
+        system = dict(cards=[card], packages=gpu.versions(), environment='oracle', complete=True,
+                      helpers={'32': '1' * 64, '64': '2' * 64}, nvidia_module='-')
+        rows = [dict(example(), api=api, bits=bits, input='pointer' if api == 'opengl' else 'keyboard')
+                for bits, api in guest.FRAME_CASES]
+        auto = dict(schema=1, physical_verified=False, interactive=True, cases=rows, system=system)
+        refused = [dict(status='unavailable', reason='prime-guest', bits=bits, api=api)
+                   for bits, api in guest.FRAME_CASES]
+        data = {'auto': auto, 'nvidia-prime': dict(auto, requested='nvidia-prime', cases=refused)}
+        self.assertIs(guest.software_pair(data), data)
+        for key, index, change in [('auto', 2, dict(bits=64)), ('auto', 3, dict(mode='observed')),
+                                   ('auto', 0, dict(nvml_sm_percent=70)), ('auto', 1, dict(input='pointer')),
+                                   ('nvidia-prime', 3, dict(reason='prime-card'))]:
+            wrong = deepcopy(data)
+            wrong[key]['cases'][index].update(change)
+            with self.subTest(key=key, index=index), self.assertRaises(RuntimeError):
+                guest.software_pair(wrong)
+
     def test_virtualbox_clicked_live_frame_and_copied_all_four_results(self):
         data = json.loads((REPORTS / 'virtualbox-frames-2026-12-30.json').read_bytes())
         direct = json.loads((REPORTS / 'live-frames-2026-12-30.json').read_bytes())

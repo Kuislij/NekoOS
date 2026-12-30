@@ -140,6 +140,7 @@ def graphics_window():
         return dict(page='finder')
     pages = {'Графика NekoOS': 'overview', 'Графика NekoOS — Драйверы': 'drivers',
              'Графика NekoOS — Кадры': 'frames', 'Графика NekoOS — Результаты': 'results',
+             'Графика NekoOS — Сравнение': 'comparison',
              'Графика NekoOS — Видео': 'video', 'Графика NekoOS — Результаты видео': 'video-results'}
     require(title in pages, 'Graphics does not have focus')
     w, h = display()
@@ -149,6 +150,9 @@ def graphics_window():
     return dict(page=pages[title], screen=[w, h], window=[left, top, width, height])
 
 
+FRAME_CASES = [(64, 'opengl'), (64, 'vulkan'), (32, 'opengl'), (32, 'vulkan')]
+
+
 def visible_frame():
     import gi
     gi.require_version('Gdk', '3.0')
@@ -156,9 +160,11 @@ def visible_frame():
     from gi.repository import Gdk, GdkX11
     active = x('getactivewindow')
     title = x('getwindowname', active)
-    require(title in ('Пробел или щелчок   ·   OpenGL 64 бит',
-                      'NekoOS   ·   OpenGL   ·   64 бит   ·   Нажмите пробел или щёлкните в окне'),
-            'Unexpected rendering window')
+    labels = {'opengl': 'OpenGL', 'vulkan': 'Vulkan'}
+    titles = {f'Пробел или щелчок   ·   {labels[api]} {bits} бит': (bits, api) for bits, api in FRAME_CASES}
+    titles['NekoOS   ·   OpenGL   ·   64 бит   ·   Нажмите пробел или щёлкните в окне'] = FRAME_CASES[0]
+    require(title in titles, 'Unexpected rendering window')
+    bits, api = titles[title]
     win = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), int(active))
     left, top = win.get_origin()[-2:]
     require(display() == [800, 600] and (win.get_width(), win.get_height()) == (448, 252)
@@ -171,23 +177,26 @@ def visible_frame():
     for px, py, rgb in checks:
         offset = py * screen.get_rowstride() + px * screen.get_n_channels()
         require(bytes(pixels[offset:offset+3]) == bytes(rgb), 'Unexpected scene color')
-    return dict(screen=[800, 600], window=[left, top, 448, 252], colors=len(checks))
+    return dict(screen=[800, 600], window=[left, top, 448, 252], colors=len(checks), bits=bits, api=api)
 
 
-def software_frames(data):
+def frame_system(data):
     require(type(data['schema']) is int and data['schema'] == 1
             and data['physical_verified'] is False and data['interactive'] is True,
             'Expected an interactive software control')
     card, = data['system']['cards']
     require((card['pci'], card['driver'], card['branch']) == ('15ad:0405', 'vmwgfx', 'virtual'),
             'Wrong virtual device')
-    good, vk, x86, vk86 = data['cases']
+
+
+def software_scene(good, bits, api, source):
     require((good['bits'], good['api'], good['status'], good['mode'], good['input']) ==
-            (64, 'opengl', 'passed', 'software', 'pointer') and good['pci'] is None
+            (bits, api, 'passed', 'software', source) and good['pci'] is None
+            and 'nvml_sm_percent' not in good
             and good['engine_ns'] == 0 and good['class'] == 'cpu' and good['driver'] is None
             and good['renderer'].startswith(('llvmpipe', 'softpipe'))
             and good['before'] == [448, 252] and good['after'] == [576, 324] and good['points'] == 27
-            and good['warmup'] == 30, 'Invalid 64-bit OpenGL control')
+            and good['warmup'] == 30, 'Invalid software control')
     times = good['frame_ns']
     require(len(times) == 120 and all(type(t) is int and t > 0 for t in times)
             and sum(times) == good['wall_ns'] and sorted(times)[113] == good['p95_ns']
@@ -195,10 +204,38 @@ def software_frames(data):
             and type(good['cpu_us']) is type(good['first_us']) is int
             and good['cpu_us'] > 0 and good['first_us'] > 0
             and good['cpu_percent'] == round(good['cpu_us'] * 100000 / sum(times), 2), 'Invalid frame times')
+
+
+def software_frames(data):
+    frame_system(data)
+    good, vk, x86, vk86 = data['cases']
+    software_scene(good, 64, 'opengl', 'pointer')
     for row, bits, api, reason in ((vk, 64, 'vulkan', 'window'), (x86, 32, 'opengl', 'loader32'),
                                    (vk86, 32, 'vulkan', 'loader32')):
         require(row == dict(status='unavailable', reason=reason, bits=bits, api=api),
                 'Unexpected software fallback')
+    return data
+
+
+def software_pair(data):
+    """The GPU profile must draw all four scenes and refuse PRIME under VMSVGA."""
+    require(set(data) == {'auto', 'nvidia-prime'}, 'Both results required')
+    auto = data['auto']
+    frame_system(auto)
+    system = auto['system']
+    require(set(auto) == {'schema', 'system', 'cases', 'interactive', 'physical_verified'}
+            and system['complete'] is True and system['environment'] not in ('unknown', 'none')
+            and system['nvidia_module'] == '-' and set(system['helpers']) == {'32', '64'}
+            and len(set(system['helpers'].values())) == 2, 'Expected both software controls')
+    packages = system['packages']
+    for name in ('sdl3', 'nvidia-utils', 'vulkan-intel', 'vulkan-icd-loader', 'vulkan-swrast', 'mesa'):
+        require(packages[name] == packages['lib32-' + name], 'Different versions for 32/64 bits')
+    blocked = []
+    for row, (bits, api) in zip(auto['cases'], FRAME_CASES, strict=True):
+        software_scene(row, bits, api, 'pointer' if api == 'opengl' else 'keyboard')
+        blocked.append(dict(bits=bits, api=api, status='unavailable', reason='prime-guest'))
+    require(data['nvidia-prime'] == dict(auto, requested='nvidia-prime', cases=blocked),
+            'PRIME must not be silently replaced with a second automatic run')
     return data
 
 
@@ -289,15 +326,16 @@ def software_video(data):
     return data
 
 
-def copied_frames(movie=False):
+def copied_frames(page='results'):
     import gi
     gi.require_version('Gtk', '3.0')
     gi.require_version('Gdk', '3.0')
     from gi.repository import Gdk, Gtk
-    require(graphics_window()['page'] == ('video-results' if movie else 'results'), 'Expected results')
+    require(graphics_window()['page'] == page, 'Expected results')
     text = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
     require(text and len(text) <= 30000, 'No copied frame report')
-    return (software_video if movie else software_frames)(json.loads(text))
+    check = {'video-results': software_video, 'results': software_frames, 'comparison': software_pair}
+    return check[page](json.loads(text))
 
 
 def build_window(stamp, copied=False):
@@ -335,12 +373,14 @@ def observe(action):
         return visible_frame()
     if action == 'gpu-copied':
         return copied_frames()
+    if action == 'gpu-comparison':
+        return copied_frames('comparison')
     if action == 'video-quiet':
         return quiet_movie()
     if action == 'video-playing':
         return visible_movie()
     if action == 'video-copied':
-        return copied_frames(movie=True)
+        return copied_frames('video-results')
     if action == 'ready':
         require('thunar' in windows() and command('pgrep', '-u', '1000', '-x', 'xfce4-panel'), 'No desktop')
         return snapshot()

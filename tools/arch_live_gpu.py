@@ -156,6 +156,74 @@ sha256sum @FILES@
     return dict(packages=packages, probe32=binary, files=digest, extra=extra)
 
 
+# Only files in arch_iso's private temporary directory. No drive/device argument.
+SENTINEL = 'Мои документы\n'.encode()
+SENTINEL_SHA = hashlib.sha256(SENTINEL).hexdigest()
+
+
+def export_drive(work):
+    volume = work / 'report.img'
+    with volume.open('xb') as disk:
+        disk.truncate(64 * 1024**2)
+    subprocess.run(['mkfs.fat', '-F', '32', '-n', 'NEKOGPU', volume], check=True, timeout=30)
+    before = work / 'before.txt'
+    with before.open('xb') as stream:
+        stream.write(SENTINEL)
+    subprocess.run(['mcopy', '-i', volume, before, '::/before.txt'], check=True, timeout=30)
+    return ['-drive', 'if=none,id=export,file=' + str(volume).replace(',', ',,') + ',format=raw',
+            '-device', 'usb-storage,drive=export,serial=nekoexport,removable=on']
+
+
+def save_to_usb(guest, capture):
+    # The serial shell is not the active seat. Use the same GVfs service as Thunar.
+    ui.check(guest, r'''desktop_environment
+test "$(id -u)" = 1000
+dev=$(readlink -e /dev/disk/by-label/NEKOGPU)
+test "$(lsblk -nd -o SERIAL "$dev")" = nekoexport
+test "$(lsblk -nd -o TRAN "$dev")" = usb
+test -z "$(findmnt -rn -S "$dev")"
+gio mount -d "$dev"
+test "$(findmnt -rn -S "$dev" -o TARGET)" = /run/media/neko/NEKOGPU
+test -w /run/media/neko/NEKOGPU
+test -f /run/media/neko/NEKOGPU/before.txt''')
+    ui.focus(guest, 'Графика NekoOS — Сравнение')
+    guest.qmp.key('ctrl-s')
+    ui.focus(guest, 'Сохранить отчёт о графике')
+    ui.check(guest, r'''desktop_environment
+read -r sw sh < <(xdotool getdisplaygeometry)
+read -r x y w h < <(xdotool getwindowgeometry --shell "$(xdotool getactivewindow)" |
+    awk -F= '/^(X|Y|WIDTH|HEIGHT)=/ {v[$1]=$2} END {print v["X"],v["Y"],v["WIDTH"],v["HEIGHT"]}')
+(( x >= 0 && y >= 0 && w >= 480 && h >= 300 && x+w <= sw && y+h <= sh ))
+xdotool key --clearmodifiers ctrl+a
+xdotool type --clearmodifiers --delay 25 /run/media/neko/NEKOGPU/frames.json
+sleep .4''')
+    capture('save-usb')
+    guest.qmp.key('ret')
+    ui.focus(guest, 'Графика NekoOS — Сравнение')
+    ui.check(guest, r'''desktop_environment
+dev=$(readlink -e /dev/disk/by-label/NEKOGPU)
+test -s /run/media/neko/NEKOGPU/frames.json
+gio mount -u /run/media/neko/NEKOGPU
+test -z "$(findmnt -rn -S "$dev")"''')
+
+
+def read_export(work, logs, record):
+    """Read after the VM has shut down. Never trust a report-supplied path."""
+    hashes = {}
+    for filename in ('before.txt', 'frames.json'):
+        output = work / ('copied-' + filename)
+        subprocess.run(['mcopy', '-i', work / 'report.img', '::/' + filename, output],
+                       stdin=subprocess.DEVNULL, check=True, timeout=30)
+        require(vm.safe_regular(output).st_size <= 65536, 'Unexpected USB export size')
+        hashes[filename] = vm.sha256_file(output)
+    require(hashes == {'frames.json': record['export_sha256'], 'before.txt': SENTINEL_SHA},
+            'USB export differs from the saved file or changed the existing document')
+    record['usb'] = hashes
+    with vm.open_guarded_log(logs / 'arch-iso-gpu-export.json') as stream:
+        stream.write(vm.read_regular(work / 'copied-frames.json'))
+    print('NEKO_LIVE_GPU_USB_EXPORT', hashes['frames.json'], flush=True)
+
+
 def exercise(guest, mode, record, work, previews):
     import arch_render_test as test
     record['installations'][mode] = installation(guest, record['probe32'])
@@ -167,7 +235,7 @@ def exercise(guest, mode, record, work, previews):
 observed=$(set -o pipefail; /usr/local/bin/neko-graphics --render --prime | base64 -w0) || status=$?
 test "$status" = 1''')
     if mode == 'uefi-usb':
-        pair, screens, pixels = test.manual(guest, work, previews, also_prime=True)
+        pair, screens, pixels = test.manual(guest, work, previews, also_prime=True, export=save_to_usb)
         saved = ui.line(guest, 'NEKO_GPU_EXPORT', r'''shopt -s nullglob
 files=("$HOME"/NekoOS-GPU-*.json)
 test "${#files[@]}" = 1
@@ -245,7 +313,7 @@ def check_refusal(value, system, interactive):
 
 def validate(record, graphics, stamp, modes):
     require(set(record) == {'sources', 'boot', 'probe32', 'installations', 'accelerator', 'fallback', 'automatic',
-                            'refusal', 'interactive', 'screens', 'scanout', 'export_sha256'}
+                            'refusal', 'interactive', 'screens', 'scanout', 'export_sha256', 'usb'}
             and record['accelerator'] in ('kvm', 'qemu') and vm.valid_digest(record['probe32'])
             and record['probe32'] != graphics['probe'], 'Incomplete Live GPU experiment')
     ui.digests(record['sources'], SOURCES)
@@ -270,9 +338,12 @@ def validate(record, graphics, stamp, modes):
     check_refusal(record['refusal'], system, False)
     check_refusal(pair['nvidia-prime'], system, True)
     require(record['export_sha256'] == export_digest(stamp, pair), 'Saved report differs from the compared runs')
-    names = scenes.SCREENS + ('prime', 'save')
+    require(same(record['usb'], {'frames.json': record['export_sha256'], 'before.txt': SENTINEL_SHA}),
+            'The Live GPU export did not survive on removable media')
+    names = scenes.SCREENS + ('prime', 'save', 'save-usb')
     ui.digests(record['screens'], names)
     require(len(set(record['screens'].values())) == len(names)
             and same(record['scanout'], {k: 9 for k in scenes.SCREENS[1:-1]}), 'Missing GPU display or input')
     return dict(software_scenes=count, timed_frames=120*count, gpu_verified=False, recovery_boots=2,
-                prime_refusals=2, signed_boot_files=len(EARLY), signed_files=len(FILES)+len(EXTRA))
+                prime_refusals=2, signed_boot_files=len(EARLY), signed_files=len(FILES)+len(EXTRA),
+                usb_export_sha256=record['export_sha256'])

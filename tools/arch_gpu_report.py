@@ -1,0 +1,130 @@
+"""Read the JSON saved by the Live GPU window. No VM, GPU access or subprocesses."""
+import argparse
+import json
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+if __name__ == '__main__':
+    sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'arch/airootfs/usr/local/lib/nekoos/graphics'))
+import frames
+import arch_live_report
+from arch_report import replay, require, same
+
+REFERENCE = ROOT / 'docs/validation/live-gpu-2026-12-30.json'
+MODES = {'observed': 'есть показания процесса', 'software': 'на процессоре',
+         'virtual': 'виртуальная среда', 'unknown': 'GPU не подтверждён'}
+
+
+def reference(path):
+    def load(data):
+        checked = arch_live_report.validate(data, require_gpu=True)
+        return dict(stamp=dict(commit=checked['build_commit'], sha256=checked['build_sha256']),
+                    system=data['gpu_profile']['automatic']['system'])
+
+    return replay(path, load, None, False)
+
+
+def identity(system, baseline):
+    require(set(system) == set(baseline) and type(system['complete']) is bool
+            and re.fullmatch('[a-z0-9_-]{1,32}', system['environment'])
+            and system['nvidia_module'] in ('-', baseline['packages']['nvidia-utils'].rsplit('-', 1)[0]),
+            'Неизвестная среда или версия NVIDIA')
+    for key in ('kernel', 'helpers', 'packages'):
+        require(same(system[key], baseline[key]), 'Версии ядра, программ или библиотек отличаются от сборки')
+    cards = system['cards']
+    require(isinstance(cards, list) and len(cards) <= 64, 'Некорректный список карт')
+    for card in cards:
+        require(set(card) == {'pci', 'driver', 'module', 'branch'} and frames.PCI.fullmatch(card['pci'])
+                and card['branch'] in ('virtual', 'unknown', '470', '580', '615', 'amd', 'intel')
+                and all(re.fullmatch('[a-zA-Z0-9_-]{1,48}', card[k]) for k in ('driver', 'module')),
+                'Некорректные данные видеокарты')
+
+
+def scene(row, bits, api, system):
+    """Reuse the live parser for ranges, calculated statistics and counter attribution."""
+    if row['status'] != 'passed':
+        require(same(row, frames.outcome(bits, api, row['reason'])), 'Не совпадает причина пропуска')
+        return dict(status=row['status'], reason=row['reason'])
+    require(isinstance(row['frame_ns'], list) and len(row['frame_ns']) == 120
+            and row['sdl'] == 3004016 and row['video'] == 'x11', 'Неполный замер сцены')
+    telemetry = 'nvml_sm_percent' in row
+    values = ['scene2' if telemetry else 'scene1', bits, api, row['sdl'], row['video'], row['renderer'],
+              row['version'], row['class'], row['pci'] or '-', row['driver'] or '-', row['engine_ns'],
+              row['input'], row['vsync'], row['first_us'], row['cpu_us'], row['wall_ns'],
+              ','.join(map(str, row['frame_ns']))]
+    if telemetry:
+        values.append(row['nvml_sm_percent'])
+    parsed = frames.parse('\t'.join(map(str, values)) + '\n', 0, bits, api, True, system)
+    require(same(row, parsed), 'Измерения, режим или статистика кадров не согласуются')
+    result = {k: parsed[k] for k in ('status', 'mode', 'pci', 'driver', 'input', 'first_us', 'p95_ns', 'cpu_percent')}
+    if parsed['mode'] == 'observed':
+        if frames.on_nvidia(parsed):
+            require(system['nvidia_module'] != '-', 'Нет модуля NVIDIA для измеренного ускорения')
+        result['evidence'] = 'NVML' if telemetry else 'DRM'
+    return result
+
+
+def compare(data, ref):
+    require(set(data) == {'kind', 'schema', 'build', 'runs', 'physical_verified'} and data['kind'] == 'neko-gpu'
+            and same(data['schema'], 1) and data['physical_verified'] is False
+            and same(data['build'], ref['stamp']), 'Нужен сохранённый отчёт именно этой сборки Live GPU')
+    runs = data['runs']
+    require(set(runs) == {'auto', 'nvidia-prime'}, 'Проведите обе проверки в одном окне и сохраните заново')
+    system = runs['auto']['system']
+    identity(system, ref['system'])
+    results = {}
+    for key in ('auto', 'nvidia-prime'):
+        run = runs[key]
+        prime = key == 'nvidia-prime'
+        expected = dict(schema=1, interactive=True, physical_verified=False, system=system, cases=run['cases'])
+        if prime:
+            expected['requested'] = key
+        require(isinstance(run['cases'], list) and same(run, expected), 'Смешаны разные режимы или конфигурации')
+        reason = frames.prime_blocker(system) if prime else None
+        results[key] = {}
+        for (bits, api), row in zip(frames.CASES, run['cases'], strict=True):
+            block = row.get('reason')
+            if reason:
+                require(block in (reason, 'cancelled'), 'Невозможный результат PRIME в этой среде')
+            elif block in frames.PRIME_ERRORS:
+                require(prime and block == 'prime-tool', 'Пропуск PRIME не соответствует среде')
+            results[key][api + str(bits)] = scene(row, bits, api, system)
+    return dict(commit=ref['stamp']['commit'], environment=system['environment'], physical_verified=False,
+                prime_observed=sum(frames.on_nvidia(c) for c in results['nvidia-prime'].values()), runs=results)
+
+
+def describe(value):
+    if value['status'] != 'passed':
+        return value['reason']
+    text = MODES[value['mode']]
+    if 'evidence' in value:
+        text = f"{value['pci']} {value['driver']} ({value['evidence']})"
+    return f"{text} · {value['p95_ns']/1e6:.2f} мс"
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Сравнение двух серий из окна Live GPU', allow_abbrev=False)
+    parser.add_argument('file', type=Path)
+    parser.add_argument('--reference', type=Path, default=REFERENCE, help='Полный отчёт проверки ISO с --gpu и --disks')
+    parser.add_argument('--json', action='store_true')
+    args = parser.parse_args()
+    ref = reference(args.reference)
+    result = replay(args.file, lambda d: compare(d, ref), None, False)
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        print('Live GPU ·', result['commit'][:10], '·', result['environment'])
+        for mode, value in result['runs']['auto'].items():
+            print(f"{mode:9}  {describe(value):42}  PRIME · {describe(result['runs']['nvidia-prime'][mode])}")
+        print(f"Показания NVIDIA при запросе PRIME в {result['prime_observed']} из 4 режимов.")
+        print('Время указано для 95% кадров. По файлу нельзя подтвердить физический запуск.')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError) as error:
+        sys.exit(f'NEKO_GPU_REPORT_FAILED: {error}')

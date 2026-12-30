@@ -265,7 +265,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
     previews = vm.safe_directory(root / 'out/previews', create=True)
     if gpu_profile:
         import arch_live_gpu as laptop
-        graphics = build_info = True
+        graphics = build_info = disks = True
         trial = laptop.evidence(root, iso)
     iso_hash = vm.sha256_file(iso)
     if gpu_profile:
@@ -309,6 +309,8 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
             command = qemu_command(iso, headless, mode.endswith('usb'), firmware, qmp_path, probe, test=True)
             for drive in partitions:
                 command.extend(drive.arguments())
+            if gpu_profile and mode == 'uefi-usb':
+                command.extend(laptop.export_drive(work))
             log = logs / f'{prefix}-{mode}.log'
             print(f'Проверяю Live ISO: {mode}', flush=True)
             with vm.Guest(command, log, timeout=timeout) as guest:
@@ -399,6 +401,8 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
                         except (OSError, RuntimeError, ValueError):
                             pass
                     raise
+            if gpu_profile and mode == 'uefi-usb':
+                laptop.read_export(work, logs, trial)
             if vm.sha256_file(probe) != before:
                 raise RuntimeError(f'Live {mode} changed the test internal disk')
             if partitions:
@@ -476,6 +480,11 @@ def main(argv=None):
         parser.error('--build-info is a Live ISO test option')
     if args.action == 'test' and (args.uefi or args.usb):
         parser.error('ISO test always checks both firmwares and both media types')
+    if args.gpu and args.action == 'test':
+        args.disks = True
+        for tool in ('mkfs.fat', 'mcopy'):
+            if shutil.which(tool) is None:
+                raise RuntimeError(f'Missing Live GPU test tool: {tool}')
     if args.disks:
         import arch_live_disks
         arch_live_disks.preflight()

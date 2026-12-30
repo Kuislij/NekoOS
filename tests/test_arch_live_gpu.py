@@ -41,12 +41,13 @@ class LiveGPU(unittest.TestCase):
                            installations={mode: dict(packages=gpu.PACKAGES, probe32=helper,
                                                      files=gpu.drivers.FILES[gpu.kit.BASE], extra=dict(gpu.EXTRA))
                                           for mode in arch_iso.MODES},
-                           screens={k: digest(k) for k in gpu.scenes.SCREENS + ('prime', 'save')},
+                           screens={k: digest(k) for k in gpu.scenes.SCREENS + ('prime', 'save', 'save-usb')},
                            scanout={k: 9 for k in gpu.scenes.SCREENS[1:-1]},
                            fallback={fw: dict(menu=digest(fw), desktop=digest('desktop'), poweroff=True,
                                               stamp=self.stamp, blacklist=gpu.BLACKLIST) for fw in gpu.FIRMWARES})
 
         self.record['export_sha256'] = gpu.export_digest(self.stamp, self.record['interactive'])
+        self.record['usb'] = {'frames.json': self.record['export_sha256'], 'before.txt': gpu.SENTINEL_SHA}
 
     def test_signed_boot_files_match_the_reviewed_driver_trial(self):
         ref = json.loads((ROOT / 'docs/validation/driver-update-2026-12-30.json').read_bytes())
@@ -91,6 +92,8 @@ class LiveGPU(unittest.TestCase):
                 (('boot', 'efi', 'initramfs-linux.img'), digest('different EFI')),
                 (('probe32',), self.graphics['probe']),
                 (('export_sha256',), digest('unrelated report')),
+                (('usb', 'before.txt'), digest('overwritten')),
+                (('usb', 'frames.json'), digest('bad copy')),
                 (('automatic', 'system', 'packages', 'lib32-nvidia-utils'), 'different'),
                 (('automatic', 'system', 'environment'), 'none'),
                 (('interactive', 'auto', 'cases', 3, 'mode'), 'observed'),

@@ -256,6 +256,33 @@ def geometry():
     return monitor.get_workarea()
 
 
+def report_dialog(parent, live):
+    dialog = Gtk.FileChooserDialog(title='Сохранить отчёт о графике', transient_for=parent, use_header_bar=1,
+                                   modal=True, action=Gtk.FileChooserAction.SAVE)
+    dialog.add_buttons('Отмена', Gtk.ResponseType.CANCEL, 'Сохранить', Gtk.ResponseType.ACCEPT)
+    dialog.set_default_response(Gtk.ResponseType.ACCEPT)
+    dialog.set_local_only(True)
+    dialog.set_current_folder(str(Path.home()))
+    dialog.set_current_name(datetime.now().strftime('NekoOS-GPU-%Y%m%d-%H%M%S.json'))
+    if live:
+        hint = Gtk.Label(label='В Live файлы из домашней папки исчезнут после выключения.')
+        hint.set_line_wrap(True)
+        hint.set_max_width_chars(55)
+        hint.show()
+        dialog.set_extra_widget(hint)
+    # GtkFileChooser may restore a size from a larger display during map.
+    area = geometry()
+    width, height = min(900, area.width - 52), min(600, area.height - 110)
+    dialog.set_default_size(width, height)
+
+    def fit(widget):
+        widget.resize(width, height)
+        widget.move(area.x + (area.width - width) // 2, area.y + (area.height - height - 52) // 2)
+
+    dialog.connect_after('map', fit)
+    return dialog
+
+
 def ms(value):
     return f'{value:.2f}'.replace('.', ',') + ' мс'
 
@@ -426,17 +453,7 @@ class ScenePage:
     def save(self):
         if self.owner.busy or not self.report:
             return
-        dialog = Gtk.FileChooserDialog(title='Сохранить отчёт о графике', transient_for=self.owner.window,
-                                       modal=True, action=Gtk.FileChooserAction.SAVE)
-        dialog.add_buttons('Отмена', Gtk.ResponseType.CANCEL, 'Сохранить', Gtk.ResponseType.ACCEPT)
-        dialog.set_default_response(Gtk.ResponseType.ACCEPT)
-        dialog.set_local_only(True)
-        dialog.set_current_folder(str(Path.home()))
-        dialog.set_current_name(datetime.now().strftime('NekoOS-GPU-%Y%m%d-%H%M%S.json'))
-        if Path('/usr/share/nekoos/live-build.json').is_file():
-            hint = Gtk.Label(label='В Live файлы из домашней папки исчезнут после выключения.')
-            hint.show()
-            dialog.set_extra_widget(hint)
+        dialog = report_dialog(self.owner.window, Path('/usr/share/nekoos/live-build.json').is_file())
         try:
             if dialog.run() != Gtk.ResponseType.ACCEPT:
                 return

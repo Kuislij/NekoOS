@@ -60,6 +60,39 @@ timeout 5 xdotool search --onlyvisible --sync --name '^Графика NekoOS$'
 xdotool key Escape
 wait "$app"
 trap - EXIT
+"$PYTHON" -IB - <<'PY'
+import sys
+import gi
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+from gi.repository import Gtk, Gdk, GLib
+sys.path.insert(0, '.')
+import window
+window.Gtk, window.Gdk = Gtk, Gdk
+parent = Gtk.Window()
+parent.set_default_size(600, 400)
+parent.set_position(Gtk.WindowPosition.CENTER)
+parent.show_all()
+area = window.geometry()
+# Simulate a panel reserving 28 px at the top of the smallest desktop.
+area.y += 28
+area.height -= 28
+window.geometry = lambda: area
+dialog = window.report_dialog(parent, True)
+GLib.timeout_add(450, lambda: dialog.response(Gtk.ResponseType.CANCEL))
+dialog.run()
+w, h = dialog.get_allocated_width(), dialog.get_allocated_height()
+left, top = dialog.get_position()
+assert left >= area.x and top >= area.y and left+w <= area.x+area.width and top+h <= area.y+area.height
+for control in (dialog.get_widget_for_response(Gtk.ResponseType.ACCEPT),
+                dialog.get_widget_for_response(Gtk.ResponseType.CANCEL), dialog.get_extra_widget()):
+    a = control.get_allocation()
+    x, y = control.translate_coordinates(dialog, 0, 0)
+    assert control.get_mapped() and x >= 0 and y >= 0 and a.width > 0 and a.height > 0
+    assert x+a.width <= w and y+a.height <= h
+dialog.destroy()
+parent.destroy()
+PY
 '''
             run = subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 800x600x24 -nolisten tcp',
                                   'dbus-run-session', '--', 'bash', '-c', script],

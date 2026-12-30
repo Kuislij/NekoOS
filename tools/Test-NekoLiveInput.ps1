@@ -221,21 +221,54 @@ function Test-InputFrames {
     Send-InputKeys '1d 04 84 9d'
     [void](Wait-InputGuest gpu-window {param($p) $p.page -eq 'frames' -and ($p.screen -join 'x') -eq '800x600'})
     Send-InputKeys '1d 1c 9c 9d'
-    $scene = Wait-InputGuest gpu-frame {param($p) $p.colors -eq 5} 32
-    Save-InputScreen frame
-    $x = [int]$scene.window[0] + 145
-    $y = [int]$scene.window[1] + 168
-    if ($x -lt 0 -or $x -ge 800 -or $y -lt 0 -or $y -ge 600) { throw 'Scene outside the guest display' }
-    Send-InputMouse $x $y
-    try { Send-InputMouse $x $y 1 } finally { Send-InputMouse $x $y }
+    $gpuProfile = $bundle.Info.profile -ceq 'live-gpu'
+    $modes = if ($gpuProfile) { 'opengl64','vulkan64','opengl32','vulkan32' } else { 'opengl64' }
+    $scenes = [ordered]@{}
+    foreach ($mode in $modes) {
+        $scene = Wait-InputGuest gpu-frame {
+            param($p) $p.colors -eq 5 -and "$($p.api)$($p.bits)" -ceq $mode
+        } 40
+        $file = if ($gpuProfile) { "frame-$mode" } else { 'frame' }
+        Save-InputScreen $file
+        $scenes[$mode] = [ordered]@{
+            scene = $scene
+            sha256 = (Get-FileHash -LiteralPath (Join-Path $work "$file.png")).Hash.ToLowerInvariant()
+        }
+        if ($scene.api -eq 'opengl') {
+            $x = [int]$scene.window[0] + 145
+            $y = [int]$scene.window[1] + 168
+            if ($x -lt 0 -or $x -ge 800 -or $y -lt 0 -or $y -ge 600) { throw 'Scene outside the guest display' }
+            Send-InputMouse $x $y
+            try { Send-InputMouse $x $y 1 } finally { Send-InputMouse $x $y }
+            Send-InputMouse 8 80
+        } else {
+            Send-InputKeys '39 b9'
+        }
+        Write-Host "NEKO_VBOX_FRAME_VISIBLE $mode"
+    }
     $table = Wait-InputGuest gpu-window {param($p) $p.page -eq 'results' -and ($p.screen -join 'x') -eq '800x600'} 40
     Send-InputMouse 8 80
+    if ($gpuProfile) {
+        Save-InputScreen frame-results
+        Send-InputKeys '1d 2a 1c 9c aa 9d'
+        $pair = Wait-InputGuest gpu-window {param($p) $p.page -eq 'comparison' -and ($p.screen -join 'x') -eq '800x600'}
+        Send-InputKeys '1d 2a 2e ae aa 9d'
+        $data = Wait-InputGuest gpu-comparison {param($p) $p.auto.cases.Count -eq 4}
+        Save-InputScreen frame-comparison
+        $report.comparison = [ordered]@{
+            scenes = $scenes; table = $table; comparison = $pair; runs = $data
+            results = (Get-FileHash -LiteralPath (Join-Path $work 'frame-results.png')).Hash.ToLowerInvariant()
+            screenshot = (Get-FileHash -LiteralPath (Join-Path $work 'frame-comparison.png')).Hash.ToLowerInvariant()
+        }
+        Write-Host 'NEKO_VBOX_FRAME_COMPARISON software=4 prime=refused'
+        return
+    }
     Send-InputKeys '1d 2a 2e ae aa 9d'
     $result = Wait-InputGuest gpu-copied {param($p) $p.cases.Count -eq 4}
     Save-InputScreen frame-results
     $report.frames = [ordered]@{
         scene = $scene; table = $table; result = $result
-        screenshot = (Get-FileHash -LiteralPath (Join-Path $work 'frame.png')).Hash.ToLowerInvariant()
+        screenshot = $scenes.opengl64.sha256
         results = (Get-FileHash -LiteralPath (Join-Path $work 'frame-results.png')).Hash.ToLowerInvariant()
     }
     Write-Host "NEKO_VBOX_FRAME $($result.cases[0].input) $($result.cases[0].mode) $($result.cases[0].frame_ns.Count)"
