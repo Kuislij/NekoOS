@@ -216,8 +216,11 @@ MSI, дополнительная DLL, прерывания, ремонт и о�
 [120 загрузок](docs/validation-session-initrd-2026-12-29.md) для initramfs.
 Устойчивого ускорения нет, штатные параметры сохранены. Исправлен первый
 виртуальный аудиовыход. Обе сборки проверены с обновлением и откатом.
-Для [№79](docs/validation-storage-2026-12-29.md) продолжайте
-по [инструкции](docs/continue.md). В [№81](docs/validation-catalog-2026-12-29.md)
+В [№79](docs/validation-storage-2026-12-29.md) проверены копирование,
+отказы при нехватке места, обновление и возврат. Для новой копии
+управляемого системного диска сжатие выбирается явно через `--compact`
+или `-Compact` в Windows. Не включайте его автоматически.
+В [№81](docs/validation-catalog-2026-12-29.md)
 проверены задержка карточек, смена источника и обновление Flatpak.
 Новые опыты Windows
 `--trace`, `--native`, `--local-files`, `--components`, `--providers`, `--documents` и `--seamless`
@@ -225,11 +228,14 @@ MSI, дополнительная DLL, прерывания, ремонт и о�
 проверенный комплект. Результаты WSL учитывайте отдельно от VM.
 Очередь можно сверить через `python3 tools/check_tasks.py`.
 Для новой сборки проверяйте `bash os arch test-center`,
-`bash os arch test-apps --installed-client`, `bash os arch test-archives` и
-`bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks`.
+`bash os arch test-apps --installed-client`, `bash os arch test-archives`,
+`bash os arch test-graphics` и
+`bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks --graphics`.
+В [№67](docs/graphics.md) окно работает только для просмотра.
+Виртуальные адаптеры и модель PCI не подтверждают физическое ускорение.
 В [№37](docs/live-iso.md) проверены три одновременных диска GPT и
 четыре способа загрузки. Перед выгрузкой сверяйте `iso report`
-с коммитом и `--check-artifact` на том же комплекте.
+с коммитом и `--check-artifact --require-graphics` на том же комплекте.
 Остальные источники моделируются в тестах. Не смешивайте доступы из
 карточки с доказанной изоляцией. В Live Ristretto предустановлен.
 

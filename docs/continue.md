@@ -26,7 +26,7 @@ git status --short --branch
 git log -5 --oneline
 gh issue list --repo Kuislij/NekoOS --state open --limit 100 --json number,title,labels,milestone
 gh issue view 73 --repo Kuislij/NekoOS
-gh issue view 79 --repo Kuislij/NekoOS --comments
+gh issue view 67 --repo Kuislij/NekoOS --comments
 wsl -d Ubuntu -u neko --cd /home/neko/src/NekoOS -- git status --short --branch
 ```
 
@@ -78,7 +78,8 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 | Нехватка места до и во время копирования на временной tmpfs | `bash os arch update test-space` |
 | Ошибки первого запуска и восстановление | `bash os arch update test-boot` |
 | Прерванная подготовка и блокировки дисков | `bash os arch update test-disks` |
-| Live ISO с каталогом, архивами и тремя дисками GPT | `bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks` |
+| Две загрузки Xfce со сменой виртуального адаптера | `bash os arch test-graphics` |
+| Live ISO с каталогом, архивами, графикой и тремя дисками GPT | `bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks --graphics` |
 
 Выбирайте проверки по изменённому сценарию. Для нового образа сначала
 пересоберите затронутый профиль. Проверки с `--no-build` используют уже
@@ -107,8 +108,8 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 Не повторяйте опыт для подбора результата. В обеих сборках исправление
 виртуального звука прошло проверку с сетью, блокировкой, обновлением и откатом.
 
-В [№79](validation-storage-2026-12-29.md) уже есть работающий сборщик,
-очередь загрузки, окно хранилища и проверки нехватки места. Сверьте
+В [№79](validation-storage-2026-12-29.md) проверены сборка, докачка,
+окно хранилища, сжатие системных копий и нехватка места. Сверьте
 `bash os arch update test-cache-window`. Для [замеров](performance.md)
 снимите `peak JOB --timeline TAG` в чистой копии. Проверьте `peak-report`
 с `--check-sources` и парным `--guest` для заданий с отчётом из VM.
@@ -121,7 +122,11 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 Смотрите на `NEKO_FLATPAK_PASSED_STEP` и итог `NEKO_MANAGED_FLATPAK_PASSED`.
 В [№37](live-iso.md) прошли четыре загрузки с `--disks`. Перед публикацией
 сверьте `bash os arch iso report build/logs/arch-iso-test-summary.json
---commit "$(git rev-parse HEAD)" --check-artifact` на чистой сборке.
+--commit "$(git rev-parse HEAD)" --check-artifact --require-graphics`
+на чистой сборке. В [№67](graphics.md) для смены адаптера используйте
+`bash os arch test-graphics`. На Windows есть отдельная проверка
+`tools\Test-NekoLiveInput.ps1 -IsoDirectory <каталог> -Graphics -Network`.
+Она не требует изменения рабочей VM.
 Рабочие версии перенесены в main, архивные ветки WIP сохранены.
 
 Для оригинальных EXE сверяйте [порядок вызовов](windows-trace.md),
@@ -237,7 +242,7 @@ NekoPad через реальный дочерний MSI, дополнитель
 Собственные EXE проверялись по [эталону Windows 11](windows-probes.md)
 через [командную строку](windows-terminal.md) и [Thunar](windows-plan.md).
 Обработчик доступен только на одноразовых тестовых дисках.
-Для графики независимо доступна [№67](https://github.com/Kuislij/NekoOS/issues/67).
+Для графики сверяйте ограничения [№67](graphics.md).
 У Steam две проверки — клиент Linux в [№65](https://github.com/Kuislij/NekoOS/issues/65)
 и запуск Windows-сборки из библиотеки в [№66](https://github.com/Kuislij/NekoOS/issues/66).
 Если есть открытая зависимость, сначала выполните её. Для нового сбоя Win32

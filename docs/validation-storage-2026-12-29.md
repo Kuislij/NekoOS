@@ -601,3 +601,38 @@ bash os arch measure peak-report --check-sources \
   docs/validation/space-test-update-compact-smaller-2026-12-30.json \
   --guest docs/validation/space-test-update-compact-smaller-2026-12-30-guest.json
 ```
+
+## Повтор сборки Live 30 декабря
+
+На [b3cfd02](https://github.com/Kuislij/NekoOS/commit/b3cfd0268e1b09ef80f1c6b79b47aef79f71811e)
+в той же тестовой копии повторили сборку и четыре загрузки. У сборки
+получены 58 замеров по группам файлов, у испытания — 102. Во всех 160
+точках `scan_errors` равен нулю. При публикации удалось учесть растущий
+временный комплект. Максимум дополнительного места для файлов ISO
+составил 1 987 538 944 байта. Старый и новый комплекты сосуществуют
+до проверки и замены. Кэш пакетов уже был заполнен, а в образе добавилась
+[диагностика графики](graphics.md). Время двух сборок напрямую не сравниваем.
+
+| Ряд | Время, с | Пик сверх начала, байт | Записано в WSL, байт | Принято по сети, байт | Δ занято в Linux, байт | Δ свободно на F, байт |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Сборка](validation/space-iso-build-graphics-2026-12-30.json) | 170,774 | 10 556 706 816 | 11 207 774 208 | 9 426 341 | +2 088 960 | −28 672 |
+| [Загрузка и проверка](validation/space-iso-test-disks-graphics-2026-12-30.json) | 301,643 | 7 561 216 | 55 447 552 | 132 599 | +278 528 | −81 920 |
+
+VHDX занимал 86 013 640 704 байта в начале и конце обеих серий.
+[Внутри гостя](validation/space-iso-test-disks-graphics-2026-12-30-guest.json)
+повторены проверки всех трёх дисков. Снова совпали все 12 сумм после
+выключения. Во всех режимах прошли HTTPS и проверка OpenGL. В BIOS
+с USB открыто и закрыто [окно диагностики](validation/graphics-live-2026-12-30.png).
+В шести опубликованных локально файлах сверены контрольные суммы,
+режимы загрузки и версия сборщика. Копирование комплекта для VirtualBox
+на F выполнено уже после измерений.
+
+```bash
+bash os arch measure peak-report --check-sources \
+  docs/validation/space-iso-build-graphics-2026-12-30.json
+bash os arch measure peak-report --check-sources \
+  docs/validation/space-iso-test-disks-graphics-2026-12-30.json \
+  --guest docs/validation/space-iso-test-disks-graphics-2026-12-30-guest.json
+bash os arch iso report docs/validation/space-iso-test-disks-graphics-2026-12-30-guest.json \
+  --commit b3cfd0268e1b09ef80f1c6b79b47aef79f71811e --require-graphics
+```

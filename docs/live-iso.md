@@ -7,7 +7,16 @@ Xorg/Xfce, Thunar, Firefox, NetworkManager, Bash, GCC и firmware.
 
 ## Запуск и проверка
 
-Локальная сборка из [коммита `e12a6ae`](https://github.com/Kuislij/NekoOS/commit/e12a6ae3d8e0adfcce604982b45ddbdec59e0881)
+В [сборке `b3cfd02`](https://github.com/Kuislij/NekoOS/commit/b3cfd0268e1b09ef80f1c6b79b47aef79f71811e)
+появилась [диагностика графики](graphics.md). Образ содержит 552 пакета,
+размер 1 987 510 272 байта, SHA-256
+`749a11abea24bcf5b39ab034b6c1725be052940915d957a0444fd5d83fd500f5`.
+В [четырёх загрузках](validation/space-iso-test-disks-graphics-2026-12-30-guest.json)
+подтверждены сброс сеанса, ввод, сеть, состояние трёх виртуальных дисков
+и программная отрисовка. На [снимке USB BIOS](validation/graphics-live-2026-12-30.png)
+видно окно «Графика NekoOS». Реальная флешка и видеокарта не участвовали.
+
+Предыдущая сборка из [коммита `e12a6ae`](https://github.com/Kuislij/NekoOS/commit/e12a6ae3d8e0adfcce604982b45ddbdec59e0881)
 содержит 547 пакетов. В Xfce появились [регулятор громкости, PipeWire,
 WirePlumber и выбор устройства](desktop-settings.md). Размер образа
 1 985 839 104 байта, SHA-256
@@ -65,7 +74,7 @@ Linux-команды из нативной Linux filesystem, от обычног
 ```bash
 bash os arch iso build
 bash os arch iso verify
-bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks
+bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks --graphics
 bash os arch iso run --no-build --uefi --usb
 ```
 
@@ -73,6 +82,11 @@ bash os arch iso run --no-build --uefi --usb
 Для образа без Xarchiver, включая `65df4ea`, опустите `--archives`.
 Этот параметр проверяет [просмотр и извлечение ZIP и 7z](archives.md)
 в Thunar при загрузке USB через UEFI.
+Для старого образа без [настроек графики](graphics.md) опустите `--graphics`.
+С этим ключом сравниваются файлы программы в образе и в текущей сборке.
+В каждом из четырёх сеансов проверяются виртуальный адаптер, реальный
+контекст OpenGL и запрет установки драйверов. В режиме BIOS USB также
+открывается и закрывается окно настроек Xfce.
 Хосту нужны curl, GnuPG, tar, zstd, rsync, Python, rustc 1.70+, util-linux, e2fsprogs,
 QEMU и OVMF. Для `--disks` на Ubuntu дополнительно нужны пакеты
 `fdisk` и `dosfstools` с утилитами `sfdisk` и `mkfs.fat`.
@@ -291,7 +305,7 @@ bash os arch iso report build/logs/arch-iso-test-summary.json --commit "$(git re
 
 ```bash
 bash os arch iso report build/logs/arch-iso-test-summary.json \
-  --commit "$(git rev-parse HEAD)" --check-artifact
+  --commit "$(git rev-parse HEAD)" --check-artifact --require-graphics
 ```
 
 Проверяются ровно шесть файлов, все суммы в `SHA256SUMS`, режимы
@@ -300,6 +314,9 @@ bash os arch iso report build/logs/arch-iso-test-summary.json \
 загрузок. Даже целый ISO из другой сборки со своим правильным манифестом
 при несовпадении суммы не пройдёт. Это сверка комплекта перед упаковкой.
 Она не подтверждает личность издателя скачанного файла.
+Ключ `--require-graphics` требует четыре результата диагностики и
+контрольную сумму снимка окна. Для старого отчёта без этой проверки
+опустите ключ. В ручной сборке GitHub он включён.
 
 Пользовательская VM и физические диски хоста в тест не подключаются.
 См. [четыре загрузки с GPT и измерения места](validation-storage-2026-12-29.md#четыре-загрузки-live-с-тремя-дисками-gpt),

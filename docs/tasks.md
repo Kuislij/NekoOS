@@ -2,11 +2,13 @@
 
 [Закреплённая очередь в GitHub](https://github.com/Kuislij/NekoOS/issues/73) · [Открытые P0](https://github.com/Kuislij/NekoOS/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [Порядок работы](continue.md) · [План дистрибутива](roadmap.md)
 
-**Продолжить сейчас** — [№79](https://github.com/Kuislij/NekoOS/issues/79).
-Для [№79](validation-storage-2026-12-29.md) измерены сборки, установка
-и возврат с документом, проверена докачка при обрыве, отказы и Live.
-Сравнить способы копирования системных дисков и повторить измерение
-Live после изменения прав каталога публикации. В [№37](live-iso.md)
+**Продолжить сейчас** — [№67](https://github.com/Kuislij/NekoOS/issues/67).
+В [№67](graphics.md) проверены подбор по PCI, подписи 17 архивов
+и окно Xfce при смене виртуальной карты. Сверить Live, VirtualBox и
+доступное оборудование. В [№79](validation-storage-2026-12-29.md)
+измерены сборки, установка, обновление, отказы и возврат с документом.
+Для новой системной копии доступен [режим сжатия](managed-updates.md#сжатие-системной-копии).
+В [№37](live-iso.md)
 прошли четыре загрузки с тремя GPT-дисками. В [№81](validation-catalog-2026-12-29.md)
 завершены 48 запусков, сверка плана Xfce с CLI и смена источника.
 По №78 после [40 загрузок с Thunar](validation-session-2026-12-29.md) и
@@ -33,7 +35,6 @@ Live после изменения прав каталога публикаци�
 Для [№61](https://github.com/Kuislij/NekoOS/issues/61) уже проверены
 [подлинные сборки разных лет](windows-generations.md) в NekoOS.
 Остаются сравнения с лицензированными историческими системами.
-Для видеокарт доступна [№67](https://github.com/Kuislij/NekoOS/issues/67).
 [Как отличать локальный запуск от гостевой Windows и проверять GPU](windows-compatibility.md).
 
 [Производительность всей ОС](https://github.com/Kuislij/NekoOS/milestone/7)
@@ -85,7 +86,6 @@ Live после изменения прав каталога публикаци�
 | --- | --- | --- |
 | [#44 · Открывать Live ISO в окне VirtualBox на Windows с удобной мышью и масштабированием](https://github.com/Kuislij/NekoOS/issues/44) | P1 | — |
 | [#34 · Проверить управление мышью и клавиатурой в видимом окне QEMU под WSLg](https://github.com/Kuislij/NekoOS/issues/34) | P1 | — |
-| [#79 · Сократить пик места на SSD и лишние записи при сборке, установке и обновлении](https://github.com/Kuislij/NekoOS/issues/79) | P1 | 12, 18, 36 |
 
 ## 4. Нативный запуск Windows-программ и инженерные приложения
 
@@ -240,6 +240,7 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#75 · Установить игру через Setup.exe и продолжить с одного сохранения из папки и меню](https://github.com/Kuislij/NekoOS/issues/75) | P1 | 32, 52 |
 | [#77 · Сравнивать производительность сборок NekoOS и обнаруживать регрессии перед выпуском](https://github.com/Kuislij/NekoOS/issues/77) | P1 | 36 |
 | [#78 · Ускорить готовность Xfce и сохранить отзывчивость при фоновой нагрузке](https://github.com/Kuislij/NekoOS/issues/78) | P1 | 35, 36 |
+| [#79 · Сократить пик места на SSD и лишние записи при сборке, установке и обновлении](https://github.com/Kuislij/NekoOS/issues/79) | P1 | 12, 18, 36 |
 | [#81 · Ускорить поиск и переключение карточек в центре приложений](https://github.com/Kuislij/NekoOS/issues/81) | P1 | 25, 36 |
 | [#82 · Находить первый расходящийся шаг Win32 и NT на одном EXE в Windows и NekoOS](https://github.com/Kuislij/NekoOS/issues/82) | P1 | 28, 30 |
 | [#83 · Запускать незнакомые EXE и MSI по общему плану без правила для конкретной программы](https://github.com/Kuislij/NekoOS/issues/83) | P1 | 32, 50, 51, 52 |

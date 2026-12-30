@@ -1,5 +1,6 @@
 """Replay real and synthetic four-boot reports without launching VMs or opening disks."""
 import copy
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -40,6 +41,15 @@ def example():
 
 
 class Replay(unittest.TestCase):
+    def test_live_graphics_on_the_four_disks_run(self):
+        folder = ROOT / 'docs/validation'
+        data = json.loads((folder / 'space-iso-test-disks-graphics-2026-12-30-guest.json').read_bytes())
+        summary = report.validate(data, require_graphics=True)
+        self.assertEqual((summary['graphics_checks'], summary['disk_checks']), (4, 12))
+        self.assertEqual(summary['iso_sha256'], '749a11abea24bcf5b39ab034b6c1725be052940915d957a0444fd5d83fd500f5')
+        image = (folder / 'graphics-live-2026-12-30.png').read_bytes()
+        self.assertEqual(hashlib.sha256(image).hexdigest(), data['graphics']['overview_bios_usb'])
+
     def test_graphics_is_required_for_new_builds_and_optional_for_old_reports(self):
         import arch_graphics_test as gpu
         data = example()
