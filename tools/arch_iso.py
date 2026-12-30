@@ -266,7 +266,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
     if gpu_profile:
         import arch_live_gpu as laptop
         graphics = build_info = True
-        trial = laptop.evidence(root, iso.parent)
+        trial = laptop.evidence(root, iso)
     iso_hash = vm.sha256_file(iso)
     if gpu_profile:
         previews = vm.safe_directory(previews / 'live-gpu', create=True)

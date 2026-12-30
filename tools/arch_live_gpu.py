@@ -1,6 +1,10 @@
 """Exercise the optional Live GPU medium without attaching a user disk or claiming physical results."""
 import hashlib
 import json
+import os
+from pathlib import Path
+import struct
+import subprocess
 import tempfile
 import time
 
@@ -15,6 +19,10 @@ import arch_vm as vm
 PACKAGES = '273894777825ab51c9d28a4c87db6f183fb9b2689829402b2e4d23ca0518d9af'
 KERNEL = kit.PROFILES[kit.BASE]['kernel']
 FILES = sorted(path for paths in kit.tracked(KERNEL).values() for path in paths)
+# Subset of the same #68 file map, extracted from the boot image separately.
+EARLY = [path for path in FILES if path.endswith('.ko.zst') or path.startswith('usr/lib/firmware/')]
+INIT_FILES = 'b3cb79e4ee8a3c10570b2d89cdb52649ae5c9400003bbe849e96e34822da825d'
+VMLINUZ = '8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901'
 # Additional MTREE entries from the same signed nvidia-utils and lib32-nvidia-utils.
 EXTRA = {
     'usr/lib/libnvidia-ml.so.1': '283793c0c30dc32f87c0e9fc9b5326fe764bad156e61afa3e997684c47b29a95',
@@ -42,9 +50,71 @@ def versions():
     return result
 
 
-def evidence(root, directory):
-    require(vm.sha256_file(directory / 'packages.lock') == PACKAGES, 'Review the Live GPU inventory')
-    return dict(sources={name: vm.sha256_file(root / name) for name in SOURCES},
+def efi_offset(sector, size):
+    """The pinned archiso baseline puts one EFI System Partition in the hybrid MBR."""
+    require(len(sector) == 512 and sector[510:] == b'\x55\xaa', 'Missing Live GPU MBR')
+    entries = [struct.unpack_from('<II', sector, i + 8)
+               for i in range(446, 510, 16) if sector[i+4] == 0xef]
+    require(len(entries) == 1, 'Expected one Live GPU EFI partition')
+    start, count = entries[0]
+    require(start > 0 and 0 < count <= 2**21 and (start + count) * 512 <= size,
+            'Invalid Live GPU EFI partition bounds')
+    return start * 512
+
+
+def efi_files(iso):
+    # Read the ESP without mounting it or handing an external program a device.
+    with iso.open('rb') as image:
+        offset = efi_offset(image.read(512), os.fstat(image.fileno()).st_size)
+    hashes = {}
+    with tempfile.TemporaryDirectory() as work:
+        for name in ('vmlinuz-linux', 'initramfs-linux.img'):
+            dest = Path(work) / name
+            subprocess.run(['mcopy', '-i', f'{iso}@@{offset}', f'::/neko/boot/x86_64/{name}', dest],
+                           env={'HOME': work, 'LC_ALL': 'C', 'PATH': os.environ['PATH']},
+                           stdin=subprocess.DEVNULL, check=True, timeout=90)
+            hashes[name] = vm.sha256_file(dest)
+    require(hashes['vmlinuz-linux'] == VMLINUZ, 'EFI kernel differs from the signed Linux package')
+    return hashes
+
+
+def boot_files(guest):
+    # lsinitcpio handles both early and main archives. Extract only in guest RAM, unprivileged.
+    raw = ui.line(guest, 'NEKO_GPU_BOOT', r'''test "$(id -u)" = 1000
+observed=$(python3 -IB - <<'PY'
+from pathlib import Path
+import hashlib, subprocess, tempfile
+def sha(path):
+    assert path.is_file() and not path.is_symlink(), path
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+boot = Path('/run/archiso/bootmnt/neko/boot/x86_64')
+ramdisk = boot / 'initramfs-linux.img'
+with tempfile.TemporaryDirectory(dir='/tmp') as tmp:
+    tree = Path(tmp)
+    subprocess.run(['/usr/bin/lsinitcpio', '-x', ramdisk], stdin=subprocess.DEVNULL,
+                   stdout=subprocess.DEVNULL, cwd=tree, check=True, timeout=120)
+    assert [p.name for p in (tree / 'usr/lib/modules').iterdir()] == ['@KERNEL@']
+    print(sha(boot / 'vmlinuz-linux'), sha(ramdisk), *(sha(tree / p) for p in @PATHS@))
+PY
+)'''.replace('@KERNEL@', KERNEL).replace('@PATHS@', repr(EARLY)))
+    kernel, ramdisk, *sums = raw.split()
+    files = dict(zip(EARLY, sums, strict=True))
+    return dict(iso={'vmlinuz-linux': kernel, 'initramfs-linux.img': ramdisk},
+                early=hashlib.sha256(kit.encode(files)).hexdigest())
+
+
+def check_boot(entry):
+    esp = entry['efi']
+    require(set(entry) == {'efi', 'iso', 'early'} and set(esp) == {'vmlinuz-linux', 'initramfs-linux.img'}
+            and esp['vmlinuz-linux'] == VMLINUZ and vm.valid_digest(esp['initramfs-linux.img'])
+            and esp['initramfs-linux.img'] != VMLINUZ and same(esp, entry['iso']) and entry['early'] == INIT_FILES,
+            'Kernel or early graphics files differ between the signed packages, ISO and EFI')
+
+
+def evidence(root, iso):
+    require(vm.sha256_file(iso.parent / 'packages.lock') == PACKAGES, 'Review the Live GPU inventory')
+    return dict(boot={'efi': efi_files(iso)}, sources={name: vm.sha256_file(root / name) for name in SOURCES},
                 probe32=vm.sha256_file(root / 'build/arch/graphics-probe32'), installations={},
                 accelerator='kvm' if 'kvm' in vm.acceleration() else 'qemu', fallback={})
 
@@ -90,6 +160,8 @@ def exercise(guest, mode, record, work, previews):
     import arch_render_test as test
     record['installations'][mode] = installation(guest, record['probe32'])
     if mode == 'bios-cd':
+        record['boot'].update(boot_files(guest))
+        check_boot(record['boot'])
         record['automatic'] = test.automatic(guest, True)
         record['refusal'] = test.serial_json(guest, r'''status=0
 observed=$(set -o pipefail; /usr/local/bin/neko-graphics --render --prime | base64 -w0) || status=$?
@@ -172,11 +244,12 @@ def check_refusal(value, system, interactive):
 
 
 def validate(record, graphics, stamp, modes):
-    require(set(record) == {'sources', 'probe32', 'installations', 'accelerator', 'fallback', 'automatic',
+    require(set(record) == {'sources', 'boot', 'probe32', 'installations', 'accelerator', 'fallback', 'automatic',
                             'refusal', 'interactive', 'screens', 'scanout', 'export_sha256'}
             and record['accelerator'] in ('kvm', 'qemu') and vm.valid_digest(record['probe32'])
             and record['probe32'] != graphics['probe'], 'Incomplete Live GPU experiment')
     ui.digests(record['sources'], SOURCES)
+    check_boot(record['boot'])
     require(set(record['installations']) == set(modes) and set(record['fallback']) == set(FIRMWARES),
             'Missing GPU boot modes')
     for entry in record['installations'].values():
@@ -202,4 +275,4 @@ def validate(record, graphics, stamp, modes):
     require(len(set(record['screens'].values())) == len(names)
             and same(record['scanout'], {k: 9 for k in scenes.SCREENS[1:-1]}), 'Missing GPU display or input')
     return dict(software_scenes=count, timed_frames=120*count, gpu_verified=False, recovery_boots=2,
-                prime_refusals=2, signed_files=len(FILES)+len(EXTRA))
+                prime_refusals=2, signed_boot_files=len(EARLY), signed_files=len(FILES)+len(EXTRA))

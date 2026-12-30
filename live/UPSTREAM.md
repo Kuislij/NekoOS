@@ -19,4 +19,13 @@ zstd initramfs compression and the separate Xfce Live profile. The changes
 are applied by scripts/arch-iso-build-root.sh in the NekoOS repository:
 https://github.com/Kuislij/NekoOS
 
+NekoOS modifications, 2026-12-30, optional Live GPU profile only. The
+baseline BIOS and UEFI templates offer a second entry with the NVIDIA
+modules blacklisted and five seconds for selection. The releng mkinitcpio
+configuration adds the Intel and NVIDIA modules used in the driver trial.
+The original Arch nvidia-prime wrapper is installed from its signed package.
+Its offload selectors are applied to the test process only. See
+https://github.com/Kuislij/NekoOS/blob/main/docs/live-gpu.md for package
+origins, licenses, test limits and the recovery path.
+
 These templates do not imply Arch Linux endorsement of NekoOS.

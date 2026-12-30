@@ -125,6 +125,12 @@ cp -a -- "$runner/usr/share/archiso/configs/releng/airootfs/etc/mkinitcpio.conf.
 cp -a -- "$runner/usr/share/archiso/configs/releng/airootfs/etc/mkinitcpio.d/linux.preset" "$profile/airootfs/etc/mkinitcpio.d/"
 sed -i -e 's/^COMPRESSION=.*/COMPRESSION="zstd"/' -e 's/^COMPRESSION_OPTIONS=.*/COMPRESSION_OPTIONS=(-T2 -3)/' \
     "$profile/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+# The archiso preset selects this file directly. Its generic kms hook
+# discovers in-tree drivers but misses NVIDIA modules under extramodules.
+if [[ $flavor == live-gpu ]]; then
+    printf '\nMODULES+=(i915 nvidia nvidia_modeset nvidia_uvm nvidia_drm)\n' >> \
+        "$profile/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+fi
 overlay=(-aH --chown=0:0 --chmod=D755,F644 --exclude=__pycache__ --exclude='*.py[co]')
 rsync "${overlay[@]}" -- "$root/arch/airootfs/" "$profile/airootfs/"
 rsync "${overlay[@]}" -- "$root/live/airootfs/" "$profile/airootfs/"

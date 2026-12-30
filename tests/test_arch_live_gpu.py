@@ -3,8 +3,11 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import struct
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -29,7 +32,9 @@ class LiveGPU(unittest.TestCase):
         refused = dict(schema=1, interactive=True, requested='nvidia-prime', system=system,
                        cases=[dict(bits=b, api=a, reason='prime-guest', status='unavailable')
                               for b, a in gpu.scenes.CASES], physical_verified=False)
-        self.record = dict(sources={k: digest(k) for k in gpu.SOURCES}, probe32=helper,
+        images = {'vmlinuz-linux': gpu.VMLINUZ, 'initramfs-linux.img': digest('initrd')}
+        self.record = dict(boot=dict(efi=images, iso=images.copy(), early=gpu.INIT_FILES),
+                           sources={k: digest(k) for k in gpu.SOURCES}, probe32=helper,
                            accelerator=system['environment'], automatic=automatic,
                            interactive={'auto': manual, 'nvidia-prime': refused},
                            refusal=dict(refused, interactive=False),
@@ -43,6 +48,37 @@ class LiveGPU(unittest.TestCase):
 
         self.record['export_sha256'] = gpu.export_digest(self.stamp, self.record['interactive'])
 
+    def test_signed_boot_files_match_the_reviewed_driver_trial(self):
+        ref = json.loads((ROOT / 'docs/validation/driver-update-2026-12-30.json').read_bytes())
+        files = ref['kit']['profiles'][gpu.kit.BASE]['files']
+        self.assertEqual(gpu.VMLINUZ, files[f'usr/lib/modules/{gpu.KERNEL}/vmlinuz'])
+        early = {name: files[name] for name in gpu.EARLY}
+        self.assertEqual(len(early), 11)
+        self.assertEqual(gpu.INIT_FILES, hashlib.sha256(gpu.kit.encode(early)).hexdigest())
+
+    def test_hybrid_mbr_has_exactly_one_bounded_efi_partition(self):
+        sector = bytearray(512)
+        sector[510:] = b'\x55\xaa'
+        sector[466] = 0xef
+        struct.pack_into('<II', sector, 470, 103, 27)
+        self.assertEqual(gpu.efi_offset(sector, 130 * 512), 103 * 512)
+        extra = sector.copy()
+        extra[450] = 0xef
+        for data, size in ((sector, 130 * 512 - 1), (extra, 130 * 512), (sector[:500], 0),
+                           (bytes(510) + b'\x55\xaa', 100 * 512)):
+            with self.assertRaises(ValueError):
+                gpu.efi_offset(data, size)
+
+    def test_fallback_prepares_an_isolated_qmp_socket_before_boot(self):
+        with tempfile.TemporaryDirectory() as work, mock.patch.object(
+                arch_iso, 'qemu_command', side_effect=RuntimeError('test stop')) as command:
+            with self.assertRaisesRegex(RuntimeError, 'test stop'):
+                gpu.fallback('test.iso', work, None, None, True, 900, self.stamp)
+            iso, hidden, usb, firmware, socket = command.call_args.args
+            self.assertEqual((iso, hidden, usb, firmware), ('test.iso', True, True, None))
+            self.assertEqual(socket.parent.parent, Path(work))
+            self.assertFalse(socket.parent.exists())
+
     def test_virtual_scenes_do_not_certify_an_rtx(self):
         result = gpu.validate(self.record, self.graphics, self.stamp, arch_iso.MODES)
         self.assertEqual((result['software_scenes'], result['timed_frames'], result['signed_files']), (8, 960, 39))
@@ -50,6 +86,9 @@ class LiveGPU(unittest.TestCase):
 
     def test_incomplete_or_mixed_runs_are_rejected(self):
         for keys, change in (
+                (('boot', 'early'), digest('omitted NVIDIA')),
+                (('boot', 'iso', 'vmlinuz-linux'), digest('other kernel')),
+                (('boot', 'efi', 'initramfs-linux.img'), digest('different EFI')),
                 (('probe32',), self.graphics['probe']),
                 (('export_sha256',), digest('unrelated report')),
                 (('automatic', 'system', 'packages', 'lib32-nvidia-utils'), 'different'),
