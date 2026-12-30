@@ -16,6 +16,7 @@ file_permissions=(
   ["/usr/local/bin/neko-update"]="0:0:755"
   ["/usr/local/bin/neko-apps"]="0:0:755"
   ["/usr/local/bin/neko-graphics"]="0:0:755"
+  ["/usr/local/bin/neko-live-info"]="0:0:755"
   ["/usr/local/lib/nekoos/graphics/probe"]="0:0:755"
   ["/etc/sudoers.d/10-nekoos-wheel"]="0:0:440"
   ["/usr/local/lib/nekoos/setup-desktop.sh"]="0:0:755"

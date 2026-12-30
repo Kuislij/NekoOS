@@ -41,6 +41,26 @@ def example():
 
 
 class Replay(unittest.TestCase):
+    def test_guest_stamps_are_bound_to_the_source_commit(self):
+        data = example()
+        with self.assertRaises(ValueError):
+            report.validate(data, require_build_info=True)
+        data['build_info'] = dict(modes={m: dict(commit='a' * 40, sha256='b' * 64) for m in arch_iso.MODES},
+                                  window_uefi_cd='e' * 64, sources=dict.fromkeys(arch_iso.BUILD_INPUTS, 'f' * 64))
+        replay = report.validate(data, require_build_info=True)
+        self.assertEqual((replay['build_commit'], replay['build_sha256']), ('a' * 40, 'b' * 64))
+        with self.assertRaisesRegex(ValueError, 'Коммит'):
+            report.sources(data, 'd' * 40)
+        for defect in (lambda x: x['modes'].pop('bios-usb'),
+                       lambda x: x['modes']['uefi-usb'].update(commit='c' * 40),
+                       lambda x: x['modes']['bios-cd'].update(sha256='c' * 64),
+                       lambda x: x['sources'].pop('live/profiledef.sh'),
+                       lambda x: x.update(window_uefi_cd=None)):
+            changed = copy.deepcopy(data)
+            defect(changed['build_info'])
+            with self.assertRaises(ValueError):
+                report.validate(changed)
+
     def test_live_graphics_on_the_four_disks_run(self):
         folder = ROOT / 'docs/validation'
         data = json.loads((folder / 'space-iso-test-disks-graphics-2026-12-30-guest.json').read_bytes())

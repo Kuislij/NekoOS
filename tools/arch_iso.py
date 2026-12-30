@@ -19,10 +19,18 @@ import arch_archives as archive_test
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ('nekoos-live-x86_64.iso', 'packages.lock', 'build-info.json', 'archiso-version.txt', 'boot-modes.txt')
 MODES = ('bios-cd', 'uefi-cd', 'bios-usb', 'uefi-usb')
+BUILD_INPUTS = ('scripts/arch-iso-build-root.sh', 'live/profiledef.sh', 'tools/arch_graphics_test.py',
+                'live/airootfs/usr/local/bin/neko-live-info',
+                'live/airootfs/usr/share/applications/neko-live-info.desktop',
+                'live/airootfs/usr/local/lib/nekoos/setup-live.sh')
 
 
 def verified_files(root=ROOT):
-    directory = vm.safe_directory(root / 'out/arch/iso')
+    return verify_bundle(root / 'out/arch/iso')
+
+
+def verify_bundle(directory):
+    directory = vm.safe_directory(directory)
     manifest = vm.read_regular(directory / 'SHA256SUMS').decode('ascii')
     hashes = {}
     if not manifest.endswith('\n'):
@@ -39,7 +47,7 @@ def verified_files(root=ROOT):
             raise RuntimeError(f'ISO checksum verification failed: {name}')
     if vm.read_regular(directory / 'boot-modes.txt').decode() != ''.join(mode + '\n' for mode in MODES):
         raise RuntimeError('Unexpected ISO boot modes')
-    info = json.loads(vm.read_regular(directory / 'build-info.json'))
+    info = vm.read_json(directory / 'build-info.json')
     if not isinstance(info, dict) or info.get('format') != 1 or info.get('live_persistence') is not False:
         raise RuntimeError('Invalid live ISO metadata')
     return directory / NAMES[0], info, hashes
@@ -50,28 +58,37 @@ def verify_iso(root=ROOT):
     return image, info
 
 
-def verify_artifact(iso_sha256, commit, root=ROOT):
+def verify_artifact(iso_sha256, commit, root=ROOT, *, build_sha256=None):
     """Require the tested image and the six files accepted by Get-NekoOSLive."""
     with vm.file_lock(root / 'build/arch/.build.lock', shared=True):
         image, info, hashes = verified_files(root)
-        if {path.name for path in image.parent.iterdir()} != {*NAMES, 'SHA256SUMS'}:
-            raise RuntimeError('Unexpected files in the Live ISO artifact')
-        if hashes[image.name] != iso_sha256:
-            raise RuntimeError('The Live ISO artifact differs from the boot-tested image')
-        if (type(info['format']) is not int or info.get('source_dirty') is not False
-                or not re.fullmatch('[a-f0-9]{40}(?:[a-f0-9]{24})?', commit) or info.get('git_commit') != commit
-                or info.get('secure_boot') is not False or not vm.valid_digest(info.get('profile_sha256'))
-                or not isinstance(info.get('snapshot'), str)
-                or not re.fullmatch('[0-9]{4}/[0-9]{2}/[0-9]{2}', info['snapshot'])):
-            raise RuntimeError('The Live ISO artifact does not match the clean build commit or profile')
-        tool = info.get('archiso')
-        if (not isinstance(tool, str) or not re.fullmatch(r'[0-9.]+-[0-9]+', tool)
-                or vm.read_regular(image.parent / 'archiso-version.txt') != f'archiso {tool}\n'.encode('ascii')):
-            raise RuntimeError('The Live ISO artifact has inconsistent archiso versions')
-        with os.fdopen(os.open(image, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
-            stream.seek(32768)
-            if stream.read(7) != b'\x01CD001\x01':
-                raise RuntimeError('The Live ISO artifact lacks the expected ISO 9660 header')
+        validate_bundle(image, info, hashes, iso_sha256, commit)
+        if build_sha256 is not None and hashes['build-info.json'] != build_sha256:
+            raise RuntimeError('The Live ISO artifact differs from the guest build stamp')
+
+
+def validate_bundle(image, info, hashes, iso_sha256=None, commit=None):
+    """Check all six public files from one verified, clean build."""
+    if {path.name for path in image.parent.iterdir()} != {*NAMES, 'SHA256SUMS'}:
+        raise RuntimeError('Unexpected files in the Live ISO artifact')
+    if iso_sha256 is not None and hashes[image.name] != iso_sha256:
+        raise RuntimeError('The Live ISO artifact differs from the boot-tested image')
+    if commit is None:
+        commit = info.get('git_commit')
+    if (type(info['format']) is not int or not isinstance(commit, str) or info.get('source_dirty') is not False
+            or not re.fullmatch('[a-f0-9]{40}(?:[a-f0-9]{24})?', commit) or info.get('git_commit') != commit
+            or info.get('secure_boot') is not False or not vm.valid_digest(info.get('profile_sha256'))
+            or not isinstance(info.get('snapshot'), str)
+            or not re.fullmatch('[0-9]{4}/[0-9]{2}/[0-9]{2}', info['snapshot'])):
+        raise RuntimeError('The Live ISO artifact does not match the clean build commit or profile')
+    tool = info.get('archiso')
+    if (not isinstance(tool, str) or not re.fullmatch(r'[0-9.]+-[0-9]+', tool)
+            or vm.read_regular(image.parent / 'archiso-version.txt') != f'archiso {tool}\n'.encode('ascii')):
+        raise RuntimeError('The Live ISO artifact has inconsistent archiso versions')
+    with os.fdopen(os.open(image, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
+        stream.seek(32768)
+        if stream.read(7) != b'\x01CD001\x01':
+            raise RuntimeError('The Live ISO artifact lacks the expected ISO 9660 header')
 
 
 def qemu_command(iso, headless=False, usb=False, firmware=None, qmp=None, probe=None, test=False):
@@ -189,7 +206,52 @@ if xdotool search --onlyvisible --name '^Графика NekoOS$'; then exit 1; f
 xdotool getdisplaygeometry''')
 
 
-def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disks=False, graphics=False):
+def observe_build(guest):
+    """Read the identity from the running system before comparing it with the host."""
+    import arch_graphics_test as ui
+    result = ui.line(guest, 'NEKO_LIVE_REVISION', r'''stamp=/usr/share/nekoos/live-build.json
+test "$(stat -c '%u:%a' "$stamp")" = 0:644
+test ! -L "$stamp" && test ! -w "$stamp"
+neko-live-info --json | cmp - "$stamp"
+commit=$(neko-live-info --json | python3 -IBc 'import json,sys; print(json.load(sys.stdin)["git_commit"])')
+hash=$(sha256sum "$stamp" | cut -d' ' -f1)
+observed="$commit $hash"''')
+    commit, sha = result.split()
+    if not re.fullmatch('[a-f0-9]{40}(?:[a-f0-9]{24})?', commit) or not vm.valid_digest(sha):
+        raise RuntimeError('Invalid Live build stamp')
+    return dict(commit=commit, sha256=sha)
+
+
+def build_window(guest, commit, image):
+    import arch_graphics_test as ui
+    if not re.fullmatch('[a-f0-9]{40}(?:[a-f0-9]{24})?', commit):
+        raise RuntimeError('Unexpected build identifier')
+    ui.check(guest, r'''desktop_environment
+desktop-file-validate /usr/share/applications/neko-live-info.desktop
+nohup gio launch /usr/share/applications/neko-live-info.desktop </dev/null >"$XDG_RUNTIME_DIR/build.log" 2>&1 &''')
+    title = 'О сборке NekoOS · ' + commit[:10]
+    ui.focus(guest, title)
+    guest.qmp.key('ctrl-c')
+    ui.check(guest, r'''desktop_environment
+python3 -IB - <<'PY'
+import gi, json
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+from gi.repository import Gdk, Gtk
+if Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() != json.load(open('/usr/share/nekoos/live-build.json'))['git_commit']:
+    raise SystemExit('Incorrect copied build')
+PY''')
+    guest.qmp.screenshot(image)
+    guest.qmp.key('esc')
+    ui.check(guest, r'''desktop_environment
+for i in {1..60}; do if ! xdotool search --onlyvisible --name '^О сборке NekoOS'; then break; fi; sleep .2; done
+if xdotool search --onlyvisible --name '^О сборке NekoOS'; then exit 1; fi
+xdotool getdisplaygeometry''')
+    return vm.sha256_file(image)
+
+
+def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disks=False, graphics=False,
+             build_info=False):
     build = vm.safe_directory(root / 'build/archiso', create=True)
     logs = vm.safe_directory(root / 'build/logs', create=True)
     previews = vm.safe_directory(root / 'out/previews', create=True)
@@ -215,6 +277,10 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
                             'tools/arch_live_guest.py', 'scripts/arch-iso.sh')}
             partitions = [guards.create(work, bus) for bus in guards.BUSES]
         network = {}
+        if build_info:
+            stamp = iso.parent / 'build-info.json'
+            expected_stamp = dict(commit=vm.read_json(stamp)['git_commit'], sha256=vm.sha256_file(stamp))
+            build_data = dict(modes={}, sources={name: vm.sha256_file(root / name) for name in BUILD_INPUTS})
         if graphics:
             import arch_graphics_test as gpu
             gpu_data = dict(modes={}, sources={name: vm.sha256_file(root / name) for name in gpu.SOURCES},
@@ -240,6 +306,12 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
                     guest.wait_for_shell()
                     guest.check(LIVE_CHECK, 'NEKO_LIVE_ROOT_READY')
                     guest.check(vm.DESKTOP_CHECK, 'NEKO_LIVE_DESKTOP_READY')
+                    if build_info:
+                        seen = observe_build(guest)
+                        if seen != expected_stamp:
+                            raise RuntimeError('The running Live system differs from build-info.json')
+                        build_data['modes'][mode] = seen
+                        print('NEKO_LIVE_BUILD', mode, seen['commit'], flush=True)
                     if partitions:
                         disk_modes[mode] = {'desktop': guards.guest_check(guest, partitions, 'desktop')}
                     samples.append(vm.guest_storage(guest, mode + '-desktop'))
@@ -286,6 +358,9 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
                         disk_modes[mode]['access'] = guards.guest_check(guest, partitions, 'access')
                     if graphics:
                         check_graphics(guest, mode, previews, gpu_data)
+                    if build_info and mode == 'uefi-cd':
+                        build_data['window_uefi_cd'] = build_window(
+                            guest, seen['commit'], previews / 'arch-live-build.png')
                     if apps and mode == 'bios-cd':
                         guest.check(CATALOG_CHECK, 'NEKO_LIVE_APPS_READY')
                         guest.qmp.screenshot(previews / 'arch-live-apps.png')
@@ -328,6 +403,11 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
                 'negative_control': 'one byte changed, detected and restored on each fixture before first boot',
                 'modes': disk_modes,
                 'inputs_sha256': disk_inputs}
+        if build_info:
+            if vm.sha256_file(stamp) != expected_stamp['sha256'] or any(
+                    vm.sha256_file(root / name) != digest for name, digest in build_data['sources'].items()):
+                raise RuntimeError('Build identity or Live sources changed')
+            summary['build_info'] = build_data
         if archives:
             if not extracted:
                 raise RuntimeError('Live USB archive check did not run')
@@ -352,6 +432,7 @@ def main(argv=None):
     parser.add_argument('--archives', action='store_true', help='also open and extract ZIP and 7z in Thunar')
     parser.add_argument('--disks', action='store_true', help='test disposable GPT disks on virtio, SATA and NVMe')
     parser.add_argument('--graphics', action='store_true', help='verify the Live graphics panel in Xfce')
+    parser.add_argument('--build-info', action='store_true', help='compare four guest stamps and copy the commit')
     parser.add_argument('--timeout', type=int, default=900)
     args = parser.parse_args(argv)
     if sys.platform != 'linux' or os.geteuid() == 0 or str(ROOT).startswith('/mnt/'):
@@ -366,6 +447,8 @@ def main(argv=None):
         parser.error('--disks is a Live ISO test option')
     if args.graphics and args.action != 'test':
         parser.error('--graphics is a Live ISO test option')
+    if args.build_info and args.action != 'test':
+        parser.error('--build-info is a Live ISO test option')
     if args.action == 'test' and (args.uefi or args.usb):
         parser.error('ISO test always checks both firmwares and both media types')
     if args.disks:
@@ -388,7 +471,7 @@ def main(argv=None):
         with vm.file_lock(build / '.vm.lock'):
             if args.action == 'test':
                 test_iso(iso, args.headless, args.timeout, apps=args.apps, archives=args.archives, disks=args.disks,
-                         graphics=args.graphics)
+                         graphics=args.graphics, build_info=args.build_info)
             else:
                 print('NekoOS Live: файлы сеанса временные; пользователь и пароль — neko.', flush=True)
                 with tempfile.TemporaryDirectory(prefix='live-run-', dir=build) as directory:

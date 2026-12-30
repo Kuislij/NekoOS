@@ -1,5 +1,6 @@
 """ISO integrity, read-only launch and separation from persistent user disks."""
 import hashlib
+import importlib.machinery
 import importlib.util
 import json
 from pathlib import Path
@@ -58,6 +59,37 @@ class LiveManifestTests(unittest.TestCase):
         iso.verify_iso(self.root)
         with self.assertRaisesRegex(RuntimeError, 'boot-tested'):
             iso.verify_artifact(*expected)
+
+    def test_build_description_travels_with_the_verified_iso(self):
+        expected = self.artifact()
+        verified = iso.verify_bundle(self.directory)
+        iso.validate_bundle(*verified)
+        stamp = verified[2]['build-info.json']
+        iso.verify_artifact(*expected, build_sha256=stamp)
+        with self.assertRaisesRegex(RuntimeError, 'stamp'):
+            iso.verify_artifact(*expected, build_sha256='0' * 64)
+        (self.directory / 'build-info.json').write_text('{"format":1,"format":1,"live_persistence":false}')
+        self.manifest()
+        with self.assertRaisesRegex(RuntimeError, 'duplicate'):
+            iso.verify_bundle(self.directory)
+
+    def test_guest_info_rejects_malformed_and_persistent_versions(self):
+        script = iso.ROOT / 'live/airootfs/usr/local/bin/neko-live-info'
+        loader = importlib.machinery.SourceFileLoader('live_info_test', str(script))
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        info = importlib.util.module_from_spec(spec)
+        loader.exec_module(info)
+        self.artifact()
+        path = self.directory / 'build-info.json'
+        data = info.parse(path.read_bytes())
+        self.assertEqual(data['git_commit'], 'a' * 40)
+        for update in (dict(git_commit='x' * 40), dict(format=True), dict(profile_sha256=''),
+                       dict(source_dirty=1), dict(snapshot='2026/02/30'), dict(live_persistence=True),
+                       dict(secure_boot=0), dict(archiso='90-1\n')):
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                info.parse(json.dumps(dict(data, **update)))
+        with self.assertRaisesRegex(ValueError, 'duplicate'):
+            info.parse('{"format": 1, "format": 1}')
 
     def test_published_bundle_must_match_the_windows_downloader(self):
         for defect in (dict(source_dirty=True), dict(source_dirty=0), dict(git_commit='c' * 40),

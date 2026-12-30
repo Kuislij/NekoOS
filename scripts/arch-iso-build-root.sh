@@ -28,6 +28,19 @@ chown "$owner" "$root/build/archiso"
 exec 9>>"$root/build/arch/.build.lock"
 flock -n 9 || die 'Another Arch build or VM is using the build inputs.'
 [[ ! -L "$root/out/arch/iso" ]] || die 'Unsafe ISO output directory.'
+profile_hash() {
+    (
+        cd "$root"
+        find live arch/airootfs arch/graphics \( -name __pycache__ -o -name '*.py[co]' \) -prune -o -type f -print0 |
+            sort -z | xargs -0 sha256sum
+        sha256sum arch/packages.x86_64 scripts/arch-iso-build-root.sh arch/sources.sh tools/arch_snapshot.py build/arch/graphics-probe
+    ) | sha256sum | cut -d' ' -f1
+}
+revision() { git -c safe.directory="$root" -C "$root" rev-parse --verify HEAD; }
+dirty_count() { git -c safe.directory="$root" -C "$root" status --porcelain --untracked-files=normal | wc -l; }
+git_commit=$(revision)
+git_dirty=$(dirty_count)
+profile_sha=$(profile_hash)
 available=$(df --output=avail -B1 "$root/build/archiso" | tail -n 1)
 (( available >= 12 * 1024 * 1024 * 1024 )) || die 'At least 12 GiB of free Linux filesystem space is required.'
 bootstrap="$root/cache/arch/bootstrap-$ARCH_BOOTSTRAP_VERSION.tar.zst"
@@ -116,26 +129,22 @@ find "$profile/syslinux" "$profile/efiboot" -type f \( -name '*.cfg' -o -name '*
         -e 's/console=tty1/console=tty0 console=ttyS0,115200/g' \
         -e 's/archisosearchuuid=%ARCHISO_UUID%/& console=tty0 console=ttyS0,115200 systemd.show_status=false cow_spacesize=50%/g' \
         -e 's/^TIMEOUT .*/TIMEOUT 20/' -e 's/^timeout .*/timeout 2/'
-profile_sha=$( {
-    cd "$root"
-    find live arch/airootfs arch/graphics \( -name __pycache__ -o -name '*.py[co]' \) -prune -o -type f -print0 |
-        sort -z | xargs -0 sha256sum
-    sha256sum arch/packages.x86_64 scripts/arch-iso-build-root.sh arch/sources.sh tools/arch_snapshot.py build/arch/graphics-probe
-} | sha256sum | cut -d' ' -f1)
-chroot "$runner" /usr/bin/mkarchiso -v -w /work -o /result /profile
-mapfile -t generated < <(find "$runner/result" -maxdepth 1 -type f -name '*.iso')
-[[ ${#generated[@]} == 1 ]] || die 'Expected exactly one built ISO.'
-mv -- "${generated[0]}" "$output/nekoos-live-x86_64.iso"
-cp -- "$runner/work/iso/neko/pkglist.x86_64.txt" "$output/packages.lock"
-git_commit=$(git -c safe.directory="$root" -C "$root" rev-parse HEAD)
-git_dirty=$(git -c safe.directory="$root" -C "$root" status --porcelain --untracked-files=normal | wc -l)
-python3 - "$output/build-info.json" "$ARCH_REPOSITORY_SNAPSHOT" "$profile_sha" "$git_commit" "$git_dirty" <<'PY'
+# One description travels inside the guest and next to the ISO.
+python3 -IB - "$output/build-info.json" "$ARCH_REPOSITORY_SNAPSHOT" "$profile_sha" "$git_commit" "$git_dirty" <<'PY'
 import json, sys
 from pathlib import Path
 Path(sys.argv[1]).write_text(json.dumps({'format': 1, 'snapshot': sys.argv[2], 'profile_sha256': sys.argv[3],
     'git_commit': sys.argv[4], 'source_dirty': int(sys.argv[5]) != 0, 'archiso': '90-1',
     'source_date_epoch': 1790812800, 'live_persistence': False, 'secure_boot': False}, indent=2) + '\n')
 PY
+install -Dm0644 "$output/build-info.json" "$profile/airootfs/usr/share/nekoos/live-build.json"
+chroot "$runner" /usr/bin/mkarchiso -v -w /work -o /result /profile
+[[ "$(revision)" == "$git_commit" && "$(dirty_count)" == "$git_dirty" &&
+   "$(profile_hash)" == "$profile_sha" ]] || die 'Source version changed during Live build.'
+mapfile -t generated < <(find "$runner/result" -maxdepth 1 -type f -name '*.iso')
+[[ ${#generated[@]} == 1 ]] || die 'Expected exactly one built ISO.'
+mv -- "${generated[0]}" "$output/nekoos-live-x86_64.iso"
+cp -- "$runner/work/iso/neko/pkglist.x86_64.txt" "$output/packages.lock"
 printf 'bios-cd\nuefi-cd\nbios-usb\nuefi-usb\n' > "$output/boot-modes.txt"
 (cd "$output" && sha256sum nekoos-live-x86_64.iso packages.lock build-info.json archiso-version.txt boot-modes.txt > SHA256SUMS)
 chmod 0755 "$output"

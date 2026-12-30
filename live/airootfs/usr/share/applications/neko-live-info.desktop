@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=NekoOS Live Build
+Name[ru]=О сборке NekoOS
+Comment=Identify this Live session and copy its source commit
+Comment[ru]=Узнать версию Live и скопировать коммит исходников
+Exec=/usr/local/bin/neko-live-info
+Icon=media-optical
+Terminal=false
+StartupNotify=true
+Categories=Settings;X-XFCE-SettingsDialog;X-XFCE-SystemSettings;
+Keywords=ISO;Live;version;build;
+Keywords[ru]=сборка;версия;флешка;

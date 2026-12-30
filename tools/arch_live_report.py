@@ -71,7 +71,7 @@ def check_mode(sample, labels, hashes):
     return attempts
 
 
-def validate(data, *, require_graphics=False):
+def validate(data, *, require_graphics=False, require_build_info=False):
     require(data['result'] == 'passed' and data['boot_modes'] == list(arch_iso.MODES)
             and digest(data['iso_sha256']) and digest(data['internal_probe_sha256'])
             and data['internal_disk_unchanged'] is True and data['live_state_reset_between_boots'] is True,
@@ -83,6 +83,18 @@ def validate(data, *, require_graphics=False):
             'Нет полного набора исходников, режимов или отрицательного контроля')
     labels, hashes = fixtures(gpt['fixtures'])
     attempts = {mode: check_mode(gpt['modes'][mode], labels, hashes) for mode in arch_iso.MODES}
+    build = {}
+    if 'build_info' in data or require_build_info:
+        info = data.get('build_info')
+        require(isinstance(info, dict) and set(info) == {'sources', 'modes', 'window_uefi_cd'}
+                and digest(info['window_uefi_cd']) and set(info['sources']) == set(arch_iso.BUILD_INPUTS)
+                and all(digest(v) for v in info['sources'].values())
+                and set(info['modes']) == set(arch_iso.MODES), 'Нет четырёх проверок версии внутри Live')
+        first = info['modes']['bios-cd']
+        require(isinstance(first, dict) and set(first) == {'commit', 'sha256'} and digest(first['sha256'])
+                and isinstance(first['commit'], str) and re.fullmatch('[a-f0-9]{40}(?:[a-f0-9]{24})?', first['commit'])
+                and all(same(first, entry) for entry in info['modes'].values()), 'Версии сеансов Live различаются')
+        build = dict(build_commit=first['commit'], build_sha256=first['sha256'])
     graphics_checks = 0
     if 'graphics' in data or require_graphics:
         import arch_graphics_test as gpu
@@ -96,10 +108,15 @@ def validate(data, *, require_graphics=False):
             graphics_checks += 1
     return dict(iso_sha256=data['iso_sha256'], boot_modes=list(arch_iso.MODES), buses=list(guards.BUSES),
                 disk_checks=len(attempts) * len(hashes), partition_checks=len(attempts)*sum(map(len, labels.values())),
-                thunar=attempts, udisks_denials=2*len(attempts)*len(hashes), graphics_checks=graphics_checks)
+                thunar=attempts, udisks_denials=2*len(attempts)*len(hashes), graphics_checks=graphics_checks, **build)
 
 
 def sources(data, commit):
+    if 'build_info' in data:
+        stamp = data['build_info']
+        require(stamp['modes']['bios-cd']['commit'] == commit, 'Коммит гостевой сборки не совпадает с запросом')
+        for name in arch_iso.BUILD_INPUTS:
+            verify_blob(commit, name, stamp['sources'][name])
     for name in INPUTS:
         verify_blob(commit, name, data['internal_gpt']['inputs_sha256'][name])
     if 'graphics' in data:
@@ -115,14 +132,16 @@ def main():
     parser.add_argument('--check-artifact', action='store_true',
                         help='also verify the local ISO for publication, requires --commit')
     parser.add_argument('--require-graphics', action='store_true', help='require all four Live graphics checks')
+    parser.add_argument('--require-build-info', action='store_true', help='require all four guest build stamps')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args()
     if args.check_artifact and not args.commit:
         parser.error('--check-artifact requires --commit')
-    result = replay(args.report, lambda d: validate(d, require_graphics=args.require_graphics),
+    result = replay(args.report, lambda d: validate(d, require_graphics=args.require_graphics,
+                                                   require_build_info=args.require_build_info),
                     lambda d: sources(d, args.commit), args.commit is not None)
     if args.check_artifact:
-        arch_iso.verify_artifact(result['iso_sha256'], args.commit)
+        arch_iso.verify_artifact(result['iso_sha256'], args.commit, build_sha256=result.get('build_sha256'))
         result['checked_artifact'] = True
     if args.json:
         print(json.dumps(result, indent=2))
@@ -130,6 +149,8 @@ def main():
         print('Live ISO · ' + result['iso_sha256'])
         if args.check_artifact:
             print('Образ проверен для публикации · ' + args.commit)
+        if 'build_commit' in result:
+            print('Коммит из четырёх сеансов · ' + result['build_commit'])
         print('Режимы · ' + ', '.join(result['boot_modes']))
         print('Сверок GPT-дисков после выключения ·', result['disk_checks'])
         print('Проверок разделов ·', result['partition_checks'])
