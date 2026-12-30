@@ -139,7 +139,8 @@ def graphics_window():
     if title == 'Поиск приложений':
         return dict(page='finder')
     pages = {'Графика NekoOS': 'overview', 'Графика NekoOS — Драйверы': 'drivers',
-             'Графика NekoOS — Кадры': 'frames', 'Графика NekoOS — Результаты': 'results'}
+             'Графика NekoOS — Кадры': 'frames', 'Графика NekoOS — Результаты': 'results',
+             'Графика NekoOS — Видео': 'video', 'Графика NekoOS — Результаты видео': 'video-results'}
     require(title in pages, 'Graphics does not have focus')
     w, h = display()
     left, top, width, height = rectangle(active)
@@ -201,15 +202,62 @@ def software_frames(data):
     return data
 
 
-def copied_frames():
+def visible_movie():
+    import gi
+    gi.require_version('Gdk', '3.0')
+    gi.require_version('GdkX11', '3.0')
+    from gi.repository import Gdk, GdkX11
+    active = x('getactivewindow')
+    require(display() == [800, 600] and x('getwindowname', active) == 'Маяк   ·   H.264 High',
+            'Expected the player on the small screen')
+    pid = x('getwindowpid', active)
+    require(pid.isdecimal() and (Path('/proc') / pid / 'exe').resolve() == Path('/usr/bin/mpv'),
+            'Expected the packaged mpv')
+    win = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), int(active))
+    left, top = win.get_origin()[-2:]
+    width, height = win.get_width(), win.get_height()
+    require(width >= 320 and height >= 180 and 0 <= left <= 800 - width and 0 <= top <= 600 - height,
+            'Clipped movie')
+    screen = Gdk.pixbuf_get_from_window(Gdk.get_default_root_window(), left, top, width, height)
+    pixels = screen.get_pixels()
+    scale = min(width / 320, height / 180)
+    # Check the sky, distant hills, tower, house and cat, away from the player controls.
+    points = [(300, 8, (26, 36, 84)), (24, 38, (85, 86, 148)), (243, 68, (225, 100, 75)),
+              (278, 85, (13, 21, 44)), (63, 144, (43, 42, 82))]
+    for px, py, rgb in points:
+        x0 = int(width / 2 + (px + .5 - 160) * scale)
+        y0 = int(height / 2 + (py + .5 - 90) * scale)
+        offset = y0 * screen.get_rowstride() + x0 * screen.get_n_channels()
+        require(max(abs(pixels[offset + i] - rgb[i]) for i in range(3)) <= 40, 'Unexpected movie color')
+    return dict(screen=[800, 600], window=[left, top, width, height], colors=len(points))
+
+
+def software_video(data):
+    require(data['schema'] == 2 and data['profile'] == 'h264' and data['requested'] == 'auto'
+            and data['status'] == 'played' and data['physical_verified'] is False
+            and data['hardware_encoding_tested'] is False and data['encoder'] == 'libx264'
+            and data['size'] == [1280, 720] and data['frames'] == 240 and data['seconds'] == 8,
+            'Expected an ordinary software video test')
+    row = data['player']
+    require(row['decoders'] == ['no'] and row['audio'] == 'aac' and row['codec'] == 'h264'
+            and row['vo'] in ('x11', 'gpu', 'gpu-next') and row['ao'] in ('pipewire', 'pulse', 'alsa')
+            and row['fullscreen'] is True and row['paused'] is True and row['end'] == 'eof'
+            and 7500 <= row['movie_ms'] <= 8100 and 7000 <= row['sound_ms'] <= 8100
+            and row['sync_samples'] > 0 and all(type(row[k]) is int and 0 <= row[k] < 240
+                                                for k in ('frame_drops', 'decoder_drops')),
+            'Wrong player state, decoder, audio or drops')
+    return data
+
+
+def copied_frames(movie=False):
     import gi
     gi.require_version('Gtk', '3.0')
     gi.require_version('Gdk', '3.0')
     from gi.repository import Gdk, Gtk
-    require(graphics_window()['page'] == 'results', 'Expected frame results')
+    require(graphics_window()['page'] == ('video-results' if movie else 'results'), 'Expected results')
     text = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
     require(text and len(text) <= 30000, 'No copied frame report')
-    return software_frames(json.loads(text))
+    return (software_video if movie else software_frames)(json.loads(text))
 
 
 def build_window(stamp, copied=False):
@@ -247,6 +295,10 @@ def observe(action):
         return visible_frame()
     if action == 'gpu-copied':
         return copied_frames()
+    if action == 'video-playing':
+        return visible_movie()
+    if action == 'video-copied':
+        return copied_frames(movie=True)
     if action == 'ready':
         require('thunar' in windows() and command('pgrep', '-u', '1000', '-x', 'xfce4-panel'), 'No desktop')
         return snapshot()

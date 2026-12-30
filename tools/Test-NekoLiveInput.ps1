@@ -8,6 +8,7 @@ param(
     [switch]$Network,
     [switch]$Graphics,
     [switch]$Frames,
+    [switch]$Video,
     [switch]$BuildInfo,
     [switch]$SerialDiagnostics
 )
@@ -239,6 +240,35 @@ function Test-InputFrames {
     Write-Host "NEKO_VBOX_FRAME $($result.cases[0].input) $($result.cases[0].mode) $($result.cases[0].frame_ns.Count)"
 }
 
+function Test-InputVideo {
+    $report.phase = 'video'
+    Send-InputKeys '1d 05 85 9d'
+    $page = Wait-InputGuest gpu-window {param($p) $p.page -eq 'video' -and ($p.screen -join 'x') -eq '800x600'}
+    Save-InputScreen video
+    Send-InputMouse 8 80
+    Send-InputKeys '1d 1c 9c 9d'
+    $movie = Wait-InputGuest video-playing {param($p) $p.colors -eq 5} 90
+    Send-InputKeys '39 b9'
+    Save-InputScreen video-paused
+    Send-InputKeys '21 a1'
+    $full = Wait-InputGuest video-playing {param($p) ($p.window -join ',') -eq '0,0,800,600'} 20
+    Save-InputScreen video-fullscreen
+    Send-InputKeys '39 b9'
+    $end = Wait-InputGuest gpu-window {param($p) $p.page -eq 'video-results' -and ($p.screen -join 'x') -eq '800x600'} 45
+    Send-InputKeys '1d 2a 2e ae aa 9d'
+    $data = Wait-InputGuest video-copied {param($p) $p.status -eq 'played'}
+    Save-InputScreen video-result
+    $shots = [ordered]@{}
+    foreach ($label in 'video','video-paused','video-fullscreen','video-result') {
+        $shots[$label] = (Get-FileHash -LiteralPath (Join-Path $work "$label.png")).Hash.ToLowerInvariant()
+    }
+    $report.video = [ordered]@{
+        page = $page; window = $movie; full = $full; summary = $end; playback = $data
+        shots = $shots; host_audio = 'null'
+    }
+    Write-Host "NEKO_VBOX_VIDEO $($data.profile) $($data.player.vo) $($data.player.ao) $($data.player.movie_ms)"
+}
+
 function Test-InputGraphics {
     $report.phase = 'graphics'
     $gpu = Read-InputGuest gpu
@@ -253,6 +283,7 @@ function Test-InputGraphics {
     $drivers = Wait-InputGuest gpu-window {param($p) $p.page -eq 'drivers'}
     Save-InputScreen graphics-drivers
     if ($Frames) { Test-InputFrames }
+    if ($Video) { Test-InputVideo }
     Send-InputKeys '01 81'
     [void](Wait-InputGuest view {param($p) $p.active -eq 'mousepad'})
     [void](Set-InputDisplay 1280 800)
@@ -303,6 +334,9 @@ try {
     $id = $Matches[1]
     [void](Get-InputMachine)
     $options = Get-NekoLiveSettings -Offline
+    # Keep the guest HDA device, route the test pips to a silent host backend.
+    # The user's VM, system volume and microphone are never changed.
+    if ($Video) { $options += @('--audio-driver', 'null') }
     Invoke-InputManager modifyvm $id @options | Out-Null
     # Optional serial output only for this new diskless test. Never enable
     # the UART, a named pipe or a host serial port on the user's own VM.
@@ -317,6 +351,9 @@ try {
     $config = Get-InputMachine
     [xml]$definition = Get-Content -LiteralPath (Join-Path $work "$name\$name.vbox") -Raw -Encoding utf8
     $drives = $definition.SelectNodes("//*[local-name()='StorageController']/*[local-name()='AttachedDevice']")
+    if ($Video -and $definition.SelectSingleNode("//*[local-name()='AudioAdapter']").GetAttribute('driver') -ne 'Null') {
+        throw 'Expected a silent audio backend in the temporary video test VM'
+    }
     if ($drives.Count -ne 1 -or $drives[0].GetAttribute('type') -ne 'DVD' -or
         $definition.SelectNodes("//*[local-name()='SharedFolder']").Count -or
         $config -notcontains 'clipboard="disabled"' -or $config -notcontains 'draganddrop="disabled"' -or
@@ -369,7 +406,7 @@ try {
     try {
         if (!$session.Console.Mouse.AbsoluteSupported) { throw 'VirtualBox did not expose an absolute tablet' }
         Test-InputTrace
-        if ($Graphics -or $Frames) { Test-InputGraphics }
+        if ($Graphics -or $Frames -or $Video) { Test-InputGraphics }
         if ($BuildInfo) { Test-InputBuild }
     } finally { $session.UnlockMachine() }
     if ($Network) {

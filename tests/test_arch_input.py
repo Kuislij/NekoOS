@@ -160,6 +160,22 @@ class InputEvidence(unittest.TestCase):
                     with self.assertRaises(RuntimeError):
                         guest.graphics_window()
 
+    def test_virtual_movie_requires_both_the_player_and_a_complete_observation(self):
+        data = dict(schema=2, profile='h264', requested='auto', status='played', physical_verified=False,
+                    hardware_encoding_tested=False, encoder='libx264', size=[1280, 720], seconds=8, frames=240,
+                    player=dict(decoders=['no'], audio='aac', codec='h264', vo='x11', ao='pipewire',
+                                fullscreen=True, paused=True, end='eof', movie_ms=7933, sound_ms=7620,
+                                frame_drops=0, decoder_drops=0, sync_samples=200))
+        self.assertIs(guest.software_video(data), data)
+        for field, value in (('vo', 'null'), ('ao', 'null'), ('fullscreen', False),
+                             ('paused', False), ('decoders', ['nvdec']), ('end', 'quit'),
+                             ('frame_drops', None), ('sound_ms', 2000), ('sync_samples', 0)):
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                guest.software_video(dict(data, player=dict(data['player'], **{field: value})))
+        for change in (dict(physical_verified=True), dict(encoder='h264_nvenc'), dict(requested='no')):
+            with self.assertRaises(RuntimeError):
+                guest.software_video(dict(data, **change))
+
     def test_build_panel_needs_the_expected_title_and_a_clean_stamp_that_fits(self):
         data = dict(git_commit='a' * 40, source_dirty=False, live_persistence=False)
         stamp = json.dumps(data).encode()
