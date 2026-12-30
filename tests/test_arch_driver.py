@@ -90,14 +90,16 @@ class GraphicsRequirements(unittest.TestCase):
         trial = json.loads((ROOT / 'docs/validation/render-2026-12-30.json').read_bytes())['boots'][2]
         data = trial['measurement']
         profile = dict(kernel=data['system']['kernel'], version=kit.COMMON,
-                       probe32=data['system']['helpers']['32'])
+                       probe32=data['system']['helpers']['32'], inputs={'probe': data['system']['helpers']['64']},
+                       adapters=['1af4:1050=virtual'])
         self.assertEqual(guard.check_renderers(profile, data, 'frames'), ','.join(['software']*4))
         with self.assertRaisesRegex(guard.Rejected, 'acceleration'):
             guard.check_renderers(profile, data, 'nvidia')
         # A synthetic contract tests matching logic only. No display is involved.
         fixture = deepcopy(data)
         fixture['system'].update(environment='none', nvidia_module=kit.COMMON,
-                                 cards=[dict(pci='10de:25a2', driver='nvidia')])
+                                 cards=[dict(pci='10de:25a2', driver='nvidia', branch='615')])
+        profile['adapters'] = ['10de:25a2=615']
         for row in fixture['cases']:
             row.update(pci='10de:25a2', renderer='GPU', mode='observed', engine_ns=1, driver='nvidia-drm')
             row['class'] = 'discrete' if row['api'] == 'vulkan' else 'accelerated'
@@ -112,11 +114,25 @@ class GraphicsRequirements(unittest.TestCase):
                        lambda d: d['system'].update(nvidia_module='other'),
                        lambda d: d['system'].update(environment='kvm'),
                        lambda d: d['system']['cards'].append(d['system']['cards'][0]),
+                       lambda d: d['system']['helpers'].pop('64'),
                        lambda d: d['system']['helpers'].pop('32')):
             wrong = deepcopy(fixture)
             change(wrong)
             with self.assertRaises(guard.Rejected):
                 guard.check_renderers(profile, wrong, 'nvidia')
+
+    def test_even_a_successful_renderer_cannot_drop_the_second_board(self):
+        igpu, rtx = '8086:9a68=intel', '10de:25a2=615'
+        profile = dict(adapters=sorted([igpu, rtx, rtx]))
+        guard.require_group(profile, [rtx, igpu, rtx])
+        for rows in ([rtx, rtx], [igpu, rtx], [igpu, rtx, '10de:2684=615'],
+                     [igpu, rtx, '10de:1b80=580'], [igpu, rtx, rtx, rtx]):
+            with self.subTest(rows=rows), self.assertRaisesRegex(guard.Rejected, '^adapters$'):
+                guard.require_group(profile, rows)
+        for group in ([], [igpu, '1af4:1050=virtual'], [rtx, '10de:1b80=580'],
+                      ['10de:ffff=unknown'], ['10de:25a2=intel']):
+            with self.subTest(group=group), self.assertRaisesRegex(guard.Rejected, '^adapters$'):
+                guard.require_group(dict(adapters=sorted(group)), group)
 
     def test_mixed_and_missing_files_are_rejected_by_category(self):
         with tempfile.TemporaryDirectory() as name:

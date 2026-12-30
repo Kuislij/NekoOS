@@ -90,6 +90,8 @@ def releases(data, installed):
     for sequence, (stamp, key) in enumerate(trial.NAMES.items(), 1):
         spec = kit.PROFILES[stamp]
         profile = medium['profiles'][stamp]
+        if data['schema'] == 2:
+            profile = trial.bind_profile(profile, data)
         entry = data['catalogs'][key]
         release = dict(format=1, architecture='x86_64', channel='testing', snapshot=stamp,
                        databases={k: profile['repos'][k] for k in ('core', 'extra')})
@@ -130,7 +132,8 @@ def boots(rows):
 
 
 def controls(data):
-    require(same(data['refused'], list(trial.FAILURES)), 'Missing staging control')
+    expected = trial.FAILURES if data['schema'] == 2 else trial.FAILURES[:-1]
+    require(same(data['refused'], list(expected)), 'Missing staging control')
     negative = data['incomplete']
     hashes(negative['before'], ('active', 'previous', 'home'))
     require(len(set(negative['before'].values())) == 3 and
@@ -162,8 +165,20 @@ def controls(data):
 def validate(data):
     required = ('schema sources platform images after kit kit_after result boots catalogs verified documents '
                 'selections screens refused incomplete acceleration xorg history').split()
-    require(isinstance(data, dict) and set(data) == set(required) and same(data['schema'], 1)
-            and data['result'] == 'passed', 'Incomplete managed driver trial')
+    require(isinstance(data, dict) and type(data.get('schema')) is int
+            and data['schema'] in (1, 2), 'Unknown managed driver report')
+    if data['schema'] == 2:
+        required.append('adapters')
+        group = data['adapters']
+        expected = {key: ['1af4:1050=virtual'] for key in ('seed', 'before', 'incomplete', 'after')}
+        require(vm.valid_digest(group['probe']) and same(group, dict(expected, probe=group['probe'])),
+                'Changed or missing required graphics device')
+    else:
+        # Only the two historical trials predate the hardware binding.
+        require(data['sources'][trial.GUARD] == '49685036b0be4f78fc78c3d7ec7a2b4787f82fefca766bfb0f492196281ef1b0'
+                and data['sources']['tools/arch_driver_trial.py'] ==
+                'c0c33e2a9f76ce71daad65496d9766242363b06b27211a43a15bee654625eff9', 'Missing adapter evidence')
+    require(set(data) == set(required) and data['result'] == 'passed', 'Incomplete managed driver trial')
     config = data['platform']
     require(config['accelerator'] in ('kvm', 'tcg') and re.fullmatch(r'\d+\.\d+\.\d+[\w.+~-]*', config['qemu'])
             and same(config, dict(machine='q35', gpu='virtio-vga', physical=False, network='none',
@@ -178,4 +193,4 @@ def validate(data):
     boots(data['boots'])
     controls(data)
     return dict(boots=len(BOOTS), desktop_checks=len(RENDERED), recoveries=len(RECOVERIES),
-                controls=len(trial.FAILURES), documents=len(NOTES), archives=113, physical=False, accelerated=False)
+                controls=len(data['refused']), documents=len(NOTES), archives=113, physical=False, accelerated=False)

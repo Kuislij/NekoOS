@@ -137,6 +137,28 @@ def ramdisk(profile):
     return before
 
 
+def require_group(profile, rows):
+    """Match the complete multiset, even if a different device rendered all frames."""
+    expected = profile['adapters']
+    require(isinstance(expected, list) and 0 < len(expected) <= 64
+            and expected == sorted(rows), 'adapters')
+    if expected != ['1af4:1050=virtual']:
+        require(all(re.fullmatch('8086:(?:9a68|9a60)=intel|10de:[a-f0-9]{4}=615', value)
+                    for value in expected), 'adapters')
+
+
+def inspect_group(profile):
+    # Read sysfs through the regular desktop probe, without privileges, a shell,
+    # package operations, a display or any caller-supplied paths.
+    user = pwd.getpwnam('neko')
+    require(user.pw_uid == 1000 and user.pw_gid != 0, 'privilege')
+    result = sp.run(['/usr/bin/python3', '-IB', GRAPHICS / 'diagnostics.py', '--driver-group'],
+                    stdin=sp.DEVNULL, capture_output=True, timeout=20, text=True, cwd='/',
+                    env={'PATH': '/usr/bin', 'LC_ALL': 'C'}, user=user.pw_uid, group=user.pw_gid, extra_groups=[])
+    require(result.returncode == 0 and not result.stderr, 'adapters')
+    require_group(profile, result.stdout.strip().split(','))
+
+
 def check_renderers(profile, data, requirement):
     """The presence of an Xfce session or an NVIDIA package never satisfies the GPU check."""
     require(requirement in ('frames', 'nvidia'), 'policy')
@@ -144,6 +166,8 @@ def check_renderers(profile, data, requirement):
     require(data['interactive'] is False and system['complete'] is True
             and system['kernel'] == profile['kernel'] and system['helpers'].get('32') == profile['probe32'],
             'environment')
+    require_group(profile, [c['pci'] + '=' + c['branch'] for c in system['cards']])
+    require(system['helpers'].get('64') == profile['inputs']['probe'], 'probe')
     require(len(data['cases']) == len(CASES), 'frames')
     for row, (bits, api) in zip(data['cases'], CASES):
         require((row['bits'], row['api']) == (bits, api) and row['status'] == 'passed'
@@ -176,7 +200,11 @@ def desktop(profile, requirement):
 
 def main(action, value):
     profile = json.loads((GRAPHICS / 'driver-profile.json').read_bytes())
-    require(profile['schema'] == 1 and profile['version'] == '615.71.09', 'profile')
+    require(profile['schema'] == 2 and profile['version'] == '615.71.09', 'profile')
+    require(set(profile['inputs']) == {'probe', 'diagnostics.py', 'catalog.json', 'frames.py', 'window.py'},
+            'inputs')
+    for name, digest in profile['inputs'].items():
+        require(checksum(GRAPHICS / name, 'inputs') == digest, 'inputs')
     versions = dict(line.split() for line in read('pacman', '-Q').splitlines())
     package_versions(profile, versions)
     inspect_files(profile)
@@ -184,6 +212,7 @@ def main(action, value):
     library_links(profile['version'])
     if action == 'preflight' and value == profile['plan']:
         require(os.geteuid() == 0, 'privilege')
+        inspect_group(profile)
         modules(profile)
         kernel_path = 'usr/lib/modules/' + profile['kernel'] + '/vmlinuz'
         require(checksum(Path('/boot/vmlinuz-linux'), 'kernel') == profile['files'][kernel_path], 'kernel')

@@ -15,7 +15,11 @@ NAMES = {kit.BASE: 'before', kit.NEXT: 'after'}
 INSTALL = 'tools/arch_driver_install.py'
 GUARD = 'tools/arch_driver_guard.py'
 XCONF = '/etc/X11/xorg.conf.d/99-neko-driver-qa.conf'
-FAILURES = ('module', 'firmware', 'library32', 'library64', 'initramfs-file')
+FAILURES = ('module', 'firmware', 'library32', 'library64', 'initramfs-file', 'adapters')
+OBSERVE = r'''test "$(id -u)" = 1000
+cards=$(/usr/bin/python3 -IB /usr/local/lib/nekoos/graphics/diagnostics.py --driver-group)
+printf 'NEKO_DRIVER_GROUP %s\n' "$cards"
+'''
 CHECK = '/usr/bin/python3 -IB ' + update.DRIVER_ROOT + '/driver-guard.py'
 MODES = 'software,software,software,software'
 BOOT_ID = r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
@@ -25,6 +29,23 @@ def one(text, pattern):
     hits = re.findall('^' + pattern + '$', text, re.M)
     require(len(hits) == 1, 'Expected one guest observation for ' + pattern[:57])
     return hits[0]
+
+
+def observed(text):
+    rows = one(text, r'NEKO_DRIVER_GROUP ([a-z0-9:=,]+)').split(',')
+    require(0 < len(rows) <= 64 and rows == sorted(rows)
+            and all(re.fullmatch('[a-f0-9]{4}:[a-f0-9]{4}=(?:virtual|intel|615)', row) for row in rows),
+            'Missing GPU inventory')
+    return rows
+
+
+def bind_profile(profile, report):
+    # The package medium stays unchanged. Bind the installed guard to the
+    # inventory captured *before* staging, including two cards of one model.
+    inputs = {name: report['sources']['arch/airootfs' + update.DRIVER_ROOT + '/' + name]
+              for name in ('diagnostics.py', 'catalog.json', 'frames.py', 'window.py')}
+    inputs['probe'] = report['adapters']['probe']
+    return dict(profile, schema=2, adapters=report['adapters']['seed'], inputs=inputs)
 
 
 def check(guest, script):
@@ -74,6 +95,14 @@ trap 'mv -T "$target.qa" "$target"' EXIT
              'printf "%s\\n" "$output"\ntest "$status" = 1\n'
              'grep -Fxq "NEKO_DRIVER_REFUSED ' + reason + '" <<< "$output"\n')
         print('NEKO_DRIVERS_BLOCKED', reason, flush=True)
+    # Only the validation process in this disposable guest sees an empty
+    # PCI directory. The kernel, display service and real host keep their view.
+    private = 'mount -t tmpfs -o ro,nosuid,nodev,noexec tmpfs /sys/bus/pci/devices\nexec ' + CHECK
+    root(guest, 'status=0\noutput=$(unshare --mount --propagation private bash -ec ' +
+         shlex.quote(private + ' preflight ' + profile['plan']) + ' 2>&1) || status=$?\n'
+         'printf "%s\\n" "$output"\ntest "$status" = 1\n'
+         'grep -Fxq "NEKO_DRIVER_REFUSED adapters" <<< "$output"\n')
+    print('NEKO_DRIVERS_BLOCKED adapters', flush=True)
     root(guest, CHECK + ' preflight ' + profile['plan'])
     text = guest.content()
     actual = re.findall(r'^NEKO_DRIVER_REFUSED (\S+)$', text, re.M)
@@ -174,13 +203,18 @@ class DriverManager(update.Manager):
                 '-drive', f'file={str(self.medium).replace(",", ",,")},format=raw,if=virtio,readonly=on',
                 '-smbios', 'type=1,product=NekoDriverQA,serial=' + token]
         script = vm.read_regular(vm.ROOT / GUARD)
-        raw = kit.encode(profile)
+        medium_profile = kit.audit.digest(kit.encode(profile))
+        raw = kit.encode(bind_profile(profile, self.report))
         proof = dict(guard=kit.audit.digest(script), profile=kit.audit.digest(raw), require='frames')
         with vm.Guest(cmd, self.logs / f'arch-update-stage-{key}.log', timeout=self.timeout) as guest:
             guest.wait_for_shell()
             entry = self.observe(guest, 'stage-' + key, 'bios')
             check(guest, update.HOME_CHECK + 'grep -Fxq NekoDriverQA /sys/class/dmi/id/product_name')
             root(guest, f'grep -Fxq {token} /sys/class/dmi/id/product_serial')
+            check(guest, OBSERVE)
+            current = observed(guest.content())
+            require(current == self.report['adapters']['seed'], 'GPU group changed before the transaction')
+            self.report['adapters'][key] = current
             if fault:
                 require(stamp == kit.NEXT, 'Negative controls need a prior kernel')
                 root(guest, 'test ! -e /var/tmp/driver-previous.img && test ! -L /var/tmp/driver-previous.img\n'
@@ -188,7 +222,7 @@ class DriverManager(update.Manager):
             self.upload_script(guest, vm.read_regular(vm.ROOT / INSTALL), '/run/neko-package-qa')
             self.mark_generation(guest, identifier)
             check(guest, 'sudo -n /usr/bin/python3 -IB /run/neko-package-qa ' +
-                  ' '.join([token, self.data['sha256'], stamp, profile['plan'], proof['profile']]))
+                  ' '.join([token, self.data['sha256'], stamp, profile['plan'], medium_profile]))
             installed, kernel, count, total = one(guest.content(), r'NEKO_DRIVERS_INSTALLED (\S+) (\S+) (\d+) (\d+)')
             require(installed == stamp and kernel == profile['kernel'] and int(count) == len(profile['packages']),
                     'Unexpected package transaction')

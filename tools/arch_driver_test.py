@@ -174,8 +174,12 @@ def scenario(m, images):
     m.select_catalog(kit.BASE)
     m.initialize(images)
     active = m.load()['active']
-    m.health(active, m.home, 'seed', extra=documents(1, create=True))
+    m.health(active, m.home, 'seed', extra=documents(1, create=True) + '\n' + trial.OBSERVE)
     note_result(m, 'seed', 1)
+    log = vm.terminal_text((m.logs / 'arch-update-seed.log').read_text(errors='replace'))
+    m.report['adapters'] = dict(seed=trial.observed(log), probe=vm.sha256_file(ROOT / 'build/arch/graphics-probe'))
+    require(m.report['adapters']['seed'] == ['1af4:1050=virtual'], 'Expected the isolated virtio control')
+    print('NEKO_DRIVERS_GROUP', *m.report['adapters']['seed'], flush=True)
     m.prepare(use_cache=False, compact=True)
     m.activate()
     selected(m, 'first-base', kit.BASE, 1)
@@ -226,7 +230,7 @@ def exercise(args, logs, previews, work):
     print('NEKO_DRIVERS_KIT', flush=True)
     medium, metadata = kit.prepare(work, ROOT / 'build/arch/rootfs', args.packages, args.toolchain32)
     report.check_kit(metadata)
-    data = dict(schema=1, sources=sources, platform=config, images=images[1], kit=metadata,
+    data = dict(schema=2, sources=sources, platform=config, images=images[1], kit=metadata,
                 result='incomplete', boots=[], catalogs={}, verified={}, documents={}, selections={}, screens={})
     m = trial.DriverManager(work, args.timeout, medium, metadata, data)
     try:
