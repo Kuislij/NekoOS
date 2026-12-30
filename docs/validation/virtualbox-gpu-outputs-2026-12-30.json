@@ -1,0 +1,1603 @@
+{
+  "schema": 1,
+  "result": "passed",
+  "iso": "57cc0d680cda07dc42de4fb5f8541b81deba16c95988cee45c2e768690601e66",
+  "commit": "0821473e76ce91888ea2b2af25dbcea8c4f43ebe",
+  "windows": "10.0.26300.0",
+  "observer": "1c8bcac23c63061093ab310267b8a28fcb912da8f385f406549368c4a0b9b642",
+  "driver": "90b3a52b16e25ec3c71835a0ecab8a9f58a302bda6cf5411145c62d2606fdbe9",
+  "input": "VirtualBox API, USB tablet and PS/2 keyboard",
+  "physical": false,
+  "fullscreen": "not-tested",
+  "host_scaling": "not-tested",
+  "network": "offline-then-nat-https-200",
+  "points": {
+    "ready": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "thunar",
+      "pointer": [
+        640,
+        400
+      ],
+      "windows": {
+        "thunar": [
+          5,
+          56,
+          640,
+          480
+        ]
+      }
+    },
+    "initial": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "thunar",
+      "pointer": [
+        640,
+        400
+      ],
+      "windows": {
+        "thunar": [
+          47,
+          94,
+          600,
+          410
+        ]
+      },
+      "layout": "us,ru",
+      "toggle": "Alt+Shift",
+      "kernel": "7.2.7-arch1-1",
+      "apps": [
+        "thunar 4.20.10-1",
+        "mousepad 0.7.0-1",
+        "xfce4-session 4.20.4-1"
+      ],
+      "boot": "8ce5832a-53c1-4f3a-88e5-ecbc5ba0617d"
+    },
+    "moved": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "thunar",
+      "pointer": [
+        222,
+        82
+      ],
+      "windows": {
+        "thunar": [
+          47,
+          94,
+          600,
+          410
+        ]
+      }
+    },
+    "dragged": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "thunar",
+      "pointer": [
+        350,
+        162
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ]
+      }
+    },
+    "editor": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        350,
+        162
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      }
+    },
+    "first": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      },
+      "marks": {
+        "q": 8
+      },
+      "sha256": "c190186b0a6bc7efeb67eb9e55e15982efa81ddedfda2bd523260212bb69ca89",
+      "mixed": false,
+      "boot": "8ce5832a-53c1-4f3a-88e5-ecbc5ba0617d"
+    },
+    "second": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      },
+      "marks": {
+        "q": 8,
+        "w": 24
+      },
+      "sha256": "d25c244b502bed820241432c416f52eb7f2a664253fb4b16a02189df549d5a0f",
+      "mixed": false,
+      "boot": "8ce5832a-53c1-4f3a-88e5-ecbc5ba0617d"
+    },
+    "saved": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      },
+      "marks": {
+        "q": 8,
+        "w": 24
+      },
+      "sha256": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+      "mixed": true,
+      "boot": "8ce5832a-53c1-4f3a-88e5-ecbc5ba0617d"
+    },
+    "thunar": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "thunar",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      }
+    },
+    "returned": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          320,
+          149,
+          680,
+          510
+        ]
+      }
+    },
+    "small": {
+      "screen": [
+        800,
+        600
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          115,
+          85,
+          680,
+          510
+        ]
+      }
+    },
+    "expanded": {
+      "screen": [
+        1280,
+        800
+      ],
+      "active": "mousepad",
+      "pointer": [
+        492,
+        333
+      ],
+      "windows": {
+        "thunar": [
+          175,
+          174,
+          600,
+          410
+        ],
+        "mousepad": [
+          115,
+          85,
+          680,
+          510
+        ]
+      }
+    }
+  },
+  "virtualbox": "7.2.24r175303",
+  "serial_diagnostics": false,
+  "profile": [
+    "--memory",
+    "4096",
+    "--cpus",
+    "2",
+    "--ioapic",
+    "on",
+    "--vram",
+    "128",
+    "--graphicscontroller",
+    "vmsvga",
+    "--accelerate-3d",
+    "off",
+    "--boot1",
+    "dvd",
+    "--boot2",
+    "none",
+    "--boot3",
+    "none",
+    "--boot4",
+    "none",
+    "--firmware",
+    "bios",
+    "--rtc-use-utc",
+    "on",
+    "--usb-ohci",
+    "on",
+    "--mouse",
+    "usbtablet",
+    "--keyboard",
+    "ps2",
+    "--nic1",
+    "nat",
+    "--nic-type1",
+    "82540EM",
+    "--cable-connected1",
+    "off",
+    "--nat-localhostreachable1",
+    "off",
+    "--clipboard-mode",
+    "disabled",
+    "--drag-and-drop",
+    "disabled",
+    "--audio-enabled",
+    "on",
+    "--audio-in",
+    "off",
+    "--audio-out",
+    "on",
+    "--audio-controller",
+    "ac97"
+  ],
+  "phase": "done",
+  "guest_additions": "7.2.20",
+  "additions_ms": 36146,
+  "ready_ms": 51813,
+  "saveTarget": {
+    "dialog": {
+      "page": "save",
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        0,
+        33,
+        800,
+        562
+      ],
+      "button": [
+        713,
+        78
+      ]
+    },
+    "target": [
+      713,
+      78
+    ],
+    "pointer": [
+      713,
+      78
+    ]
+  },
+  "comparison": {
+    "scenes": {
+      "opengl64": {
+        "scene": {
+          "screen": [
+            800,
+            600
+          ],
+          "window": [
+            5,
+            56,
+            448,
+            252
+          ],
+          "colors": 5,
+          "bits": 64,
+          "api": "opengl"
+        },
+        "sha256": "dd3f3ec7c7bbac4fa42e729794806ee39b40da21afc6daaca1ed2c05b795e0e9"
+      },
+      "vulkan64": {
+        "scene": {
+          "screen": [
+            800,
+            600
+          ],
+          "window": [
+            5,
+            56,
+            448,
+            252
+          ],
+          "colors": 5,
+          "bits": 64,
+          "api": "vulkan"
+        },
+        "sha256": "0c68bc47b392c2f2ab5ab87b0becc1ee48d92909ffd5ab4a25247094ed0bbc5b"
+      },
+      "opengl32": {
+        "scene": {
+          "screen": [
+            800,
+            600
+          ],
+          "window": [
+            5,
+            56,
+            448,
+            252
+          ],
+          "colors": 5,
+          "bits": 32,
+          "api": "opengl"
+        },
+        "sha256": "6f127381dc0c7e32c675a52347b49606f2b6c8b35735f451575e073f4c7952b4"
+      },
+      "vulkan32": {
+        "scene": {
+          "screen": [
+            800,
+            600
+          ],
+          "window": [
+            5,
+            56,
+            448,
+            252
+          ],
+          "colors": 5,
+          "bits": 32,
+          "api": "vulkan"
+        },
+        "sha256": "773ac68d25f023ee0d425ba2b1389db5c6032b1355f0f3064c9c1b5710718f7b"
+      }
+    },
+    "table": {
+      "page": "results",
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        105,
+        56,
+        690,
+        539
+      ]
+    },
+    "comparison": {
+      "page": "comparison",
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        105,
+        56,
+        690,
+        539
+      ]
+    },
+    "runs": {
+      "auto": {
+        "schema": 1,
+        "interactive": true,
+        "system": {
+          "kernel": "7.2.7-arch1-1",
+          "nvidia_module": "-",
+          "complete": true,
+          "environment": "oracle",
+          "cards": [
+            {
+              "pci": "15ad:0405",
+              "driver": "vmwgfx",
+              "module": "vmwgfx",
+              "branch": "virtual"
+            }
+          ],
+          "packages": {
+            "glibc": "2.44+r50+g1848099f063e-1",
+            "lib32-glibc": "2.44+r50+g1848099f063e-1",
+            "lib32-libdrm": "2.4.134-1",
+            "lib32-libglvnd": "1.7.0-1",
+            "lib32-llvm-libs": "1:22.1.8-1",
+            "lib32-mesa": "1:26.2.3-1",
+            "lib32-nvidia-utils": "615.71.09-1",
+            "lib32-sdl3": "3.4.16-1",
+            "lib32-vulkan-icd-loader": "1.4.357.0-1",
+            "lib32-vulkan-intel": "1:26.2.3-1",
+            "lib32-vulkan-swrast": "1:26.2.3-1",
+            "libdrm": "2.4.134-1",
+            "libglvnd": "1.7.0-3",
+            "linux": "7.2.7.arch1-1",
+            "llvm-libs": "22.1.8-2",
+            "mesa": "1:26.2.3-1",
+            "nvidia-open": "615.71.09-4",
+            "nvidia-prime": "1.0-6",
+            "nvidia-utils": "615.71.09-1",
+            "sdl3": "3.4.16-1",
+            "vulkan-icd-loader": "1.4.357.0-1",
+            "vulkan-intel": "1:26.2.3-1",
+            "vulkan-swrast": "1:26.2.3-1"
+          },
+          "helpers": {
+            "32": "91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5",
+            "64": "6a314358aa7112e5286be1eacaf88cef0d86af66c9409946fc499706219987a6"
+          },
+          "outputs": {
+            "complete": true,
+            "ports": [
+              {
+                "pci": "15ad:0405",
+                "driver": "vmwgfx",
+                "kind": "virtual",
+                "state": "active"
+              }
+            ]
+          }
+        },
+        "cases": [
+          {
+            "status": "passed",
+            "api": "opengl",
+            "bits": 64,
+            "sdl": 3004016,
+            "video": "x11",
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+            "version": "4.6 (Compatibility Profile) Mesa 26.2.3-arch1.1",
+            "pci": null,
+            "driver": null,
+            "engine_ns": 0,
+            "input": "pointer",
+            "vsync": 0,
+            "first_us": 912899,
+            "before": [
+              448,
+              252
+            ],
+            "after": [
+              576,
+              324
+            ],
+            "points": 27,
+            "warmup": 30,
+            "frame_ns": [
+              4721972,
+              3165662,
+              3902478,
+              3941247,
+              2913479,
+              4157319,
+              3936995,
+              3770365,
+              3314081,
+              3913164,
+              3265338,
+              3131843,
+              3668387,
+              3934639,
+              3609479,
+              3203091,
+              4150022,
+              4563394,
+              2955047,
+              3778345,
+              2998479,
+              5041437,
+              4244271,
+              3190776,
+              3671988,
+              4862211,
+              3725604,
+              2472373,
+              3830450,
+              4309551,
+              3255752,
+              3584583,
+              3275801,
+              4375792,
+              4371563,
+              4913014,
+              4875461,
+              3825215,
+              4448168,
+              7905541,
+              6682024,
+              5501457,
+              3903122,
+              4253725,
+              4600319,
+              5379361,
+              3588469,
+              3678887,
+              3593116,
+              4294872,
+              4402352,
+              5028920,
+              3003110,
+              6770409,
+              4395694,
+              4924602,
+              4669971,
+              5813731,
+              2463022,
+              4249451,
+              3825785,
+              2538832,
+              2214533,
+              4261717,
+              2718911,
+              5141697,
+              10228566,
+              5117415,
+              8797595,
+              9505951,
+              9107148,
+              7780907,
+              3195850,
+              5284596,
+              5384412,
+              3682588,
+              3955175,
+              3199176,
+              4606248,
+              4032013,
+              5151553,
+              3986433,
+              2427633,
+              6412951,
+              3768184,
+              2264998,
+              2979289,
+              2283453,
+              3369795,
+              2405276,
+              6788230,
+              3894788,
+              2643111,
+              5649991,
+              6021252,
+              2692436,
+              3990605,
+              5270960,
+              2642044,
+              2849114,
+              3083884,
+              2521611,
+              3429702,
+              3016085,
+              2694072,
+              3356676,
+              3227921,
+              2553349,
+              2093123,
+              2921053,
+              4006213,
+              8005910,
+              4604929,
+              2142060,
+              2917291,
+              2953093,
+              2221333,
+              7001046,
+              4813878,
+              2948131
+            ],
+            "p50_ns": 3894788,
+            "p95_ns": 7780907,
+            "max_ns": 10228566,
+            "wall_ns": 500953562,
+            "cpu_us": 323580,
+            "cpu_percent": 64.59,
+            "class": "cpu",
+            "mode": "software"
+          },
+          {
+            "status": "passed",
+            "api": "vulkan",
+            "bits": 64,
+            "sdl": 3004016,
+            "video": "x11",
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+            "version": "1.4.354 (109060099)",
+            "pci": null,
+            "driver": null,
+            "engine_ns": 0,
+            "input": "keyboard",
+            "vsync": 0,
+            "first_us": 1350172,
+            "before": [
+              448,
+              252
+            ],
+            "after": [
+              576,
+              324
+            ],
+            "points": 27,
+            "warmup": 30,
+            "frame_ns": [
+              3034973,
+              4876726,
+              2808929,
+              2350305,
+              2718081,
+              2477590,
+              3497535,
+              3742122,
+              4324486,
+              4160426,
+              5177510,
+              3004627,
+              3560037,
+              3336306,
+              2549467,
+              3019783,
+              3003809,
+              4641583,
+              3563468,
+              3851796,
+              4274251,
+              3894540,
+              4559643,
+              3554233,
+              4150113,
+              5546201,
+              3507863,
+              3068726,
+              3455574,
+              3368172,
+              3598031,
+              3598934,
+              3617873,
+              3859947,
+              2888490,
+              4054677,
+              2627279,
+              3684138,
+              3167665,
+              2792274,
+              3060296,
+              3891899,
+              4217441,
+              3811525,
+              2618820,
+              3316055,
+              4193115,
+              5704257,
+              3868299,
+              2236158,
+              3596804,
+              6202145,
+              2584439,
+              6009540,
+              3573987,
+              5229020,
+              3054663,
+              3351226,
+              3758228,
+              4596023,
+              3843301,
+              7009036,
+              5195939,
+              3811360,
+              6819493,
+              5399520,
+              4506280,
+              5899553,
+              4753581,
+              4756548,
+              5114007,
+              4000564,
+              3135882,
+              5412465,
+              6908931,
+              11033003,
+              9550001,
+              6809218,
+              10060942,
+              17967301,
+              11454587,
+              12105248,
+              12606135,
+              7394203,
+              8412467,
+              7039063,
+              11298758,
+              20004901,
+              7221974,
+              17304334,
+              10143035,
+              11960392,
+              17285300,
+              4869608,
+              7703443,
+              6528493,
+              10489685,
+              6560857,
+              7561800,
+              9029935,
+              8099523,
+              6958583,
+              8625573,
+              9190831,
+              10926675,
+              6178347,
+              5427297,
+              8118997,
+              10314724,
+              6280835,
+              5791892,
+              4230855,
+              8158937,
+              5862094,
+              7788797,
+              6486206,
+              6597215,
+              4682245,
+              6307805,
+              7149807
+            ],
+            "p50_ns": 4682245,
+            "p95_ns": 11960392,
+            "max_ns": 20004901,
+            "wall_ns": 703980504,
+            "cpu_us": 426848,
+            "cpu_percent": 60.63,
+            "class": "cpu",
+            "mode": "software"
+          },
+          {
+            "status": "passed",
+            "api": "opengl",
+            "bits": 32,
+            "sdl": 3004016,
+            "video": "x11",
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+            "version": "4.6 (Compatibility Profile) Mesa 26.2.3-arch1.1",
+            "pci": null,
+            "driver": null,
+            "engine_ns": 0,
+            "input": "pointer",
+            "vsync": 0,
+            "first_us": 2135875,
+            "before": [
+              448,
+              252
+            ],
+            "after": [
+              576,
+              324
+            ],
+            "points": 27,
+            "warmup": 30,
+            "frame_ns": [
+              3401424,
+              4043422,
+              3827991,
+              5850522,
+              3914622,
+              3908548,
+              4738500,
+              5123415,
+              4857252,
+              5108463,
+              5479103,
+              4902696,
+              5018193,
+              4698065,
+              3918695,
+              4040783,
+              3613030,
+              3737708,
+              4326914,
+              3850454,
+              3748125,
+              4592069,
+              4471964,
+              5620196,
+              4097325,
+              4953634,
+              5564726,
+              4427641,
+              3462090,
+              4539001,
+              3271856,
+              4298723,
+              3917647,
+              4321282,
+              3803402,
+              4470003,
+              6004009,
+              7174310,
+              4257230,
+              6788882,
+              5293246,
+              4884103,
+              4318053,
+              4283360,
+              4263363,
+              15980367,
+              5780374,
+              4996169,
+              5215343,
+              6647426,
+              5011555,
+              7038237,
+              8055154,
+              6986191,
+              5733670,
+              5759295,
+              6786928,
+              7793620,
+              7879971,
+              7246499,
+              7903311,
+              7587279,
+              8714787,
+              7801171,
+              7778311,
+              8021606,
+              7903575,
+              7573742,
+              7942391,
+              8412147,
+              8398708,
+              9120028,
+              13242804,
+              9987722,
+              10299877,
+              15869919,
+              13279919,
+              11943526,
+              9056599,
+              11717127,
+              12661163,
+              8936808,
+              14166710,
+              8712539,
+              11903959,
+              7298013,
+              11187622,
+              14479354,
+              15287752,
+              14931876,
+              21850788,
+              14726556,
+              12596271,
+              14915519,
+              20239109,
+              17591462,
+              21409290,
+              15849259,
+              7963507,
+              6842802,
+              6230612,
+              6532239,
+              5140025,
+              6693734,
+              5670324,
+              4942609,
+              8005199,
+              8203331,
+              6819726,
+              5870235,
+              5181430,
+              6531747,
+              5518470,
+              5793351,
+              4005300,
+              7495149,
+              5294623,
+              5329746,
+              5425798,
+              4917386
+            ],
+            "p50_ns": 5870235,
+            "p95_ns": 15849259,
+            "max_ns": 21850788,
+            "wall_ns": 897802781,
+            "cpu_us": 577587,
+            "cpu_percent": 64.33,
+            "class": "cpu",
+            "mode": "software"
+          },
+          {
+            "status": "passed",
+            "api": "vulkan",
+            "bits": 32,
+            "sdl": 3004016,
+            "video": "x11",
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+            "version": "1.4.354 (109060099)",
+            "pci": null,
+            "driver": null,
+            "engine_ns": 0,
+            "input": "keyboard",
+            "vsync": 0,
+            "first_us": 1761533,
+            "before": [
+              448,
+              252
+            ],
+            "after": [
+              576,
+              324
+            ],
+            "points": 27,
+            "warmup": 30,
+            "frame_ns": [
+              3670219,
+              5328861,
+              4910965,
+              3896738,
+              5197371,
+              5853449,
+              6951115,
+              5833509,
+              6373559,
+              8245982,
+              19979988,
+              6825947,
+              6492680,
+              8801321,
+              5918802,
+              5775363,
+              8065903,
+              19102097,
+              10541463,
+              17385278,
+              5726760,
+              15254155,
+              13498529,
+              11932785,
+              13563810,
+              13157269,
+              15612516,
+              11913803,
+              21075400,
+              9675409,
+              19354431,
+              13068440,
+              9115227,
+              10509399,
+              6498380,
+              6303589,
+              21830020,
+              11345146,
+              12130950,
+              17281487,
+              16044268,
+              17798108,
+              49180937,
+              15844224,
+              7190971,
+              9774356,
+              5867803,
+              7585140,
+              7472625,
+              7372725,
+              11829589,
+              6130945,
+              9393869,
+              7518554,
+              7737994,
+              10186344,
+              8012383,
+              9009763,
+              7804540,
+              7293237,
+              8544573,
+              9328377,
+              10205119,
+              10783971,
+              9530821,
+              7488425,
+              6688506,
+              7871920,
+              7762329,
+              7799736,
+              7543885,
+              8623789,
+              8205174,
+              9502666,
+              12265312,
+              11032113,
+              9822640,
+              7901651,
+              8902465,
+              7363373,
+              7695857,
+              8803718,
+              8049018,
+              8862267,
+              12061287,
+              13853257,
+              7617507,
+              7480392,
+              9294340,
+              9766974,
+              9020797,
+              7401324,
+              7055376,
+              8845481,
+              8675477,
+              8276928,
+              8314715,
+              7540775,
+              8023411,
+              8362171,
+              8513076,
+              8186888,
+              10813942,
+              14500562,
+              12384345,
+              11011352,
+              19057650,
+              27363511,
+              20984648,
+              9644955,
+              15711293,
+              9274842,
+              7326502,
+              13073252,
+              14897063,
+              19581815,
+              10579104,
+              10515633,
+              10287278,
+              6699512
+            ],
+            "p50_ns": 8862267,
+            "p95_ns": 19581815,
+            "max_ns": 49180937,
+            "wall_ns": 1265621630,
+            "cpu_us": 1016234,
+            "cpu_percent": 80.3,
+            "class": "cpu",
+            "mode": "software"
+          }
+        ],
+        "physical_verified": false
+      },
+      "nvidia-prime": {
+        "schema": 1,
+        "interactive": true,
+        "system": {
+          "kernel": "7.2.7-arch1-1",
+          "nvidia_module": "-",
+          "complete": true,
+          "environment": "oracle",
+          "cards": [
+            {
+              "pci": "15ad:0405",
+              "driver": "vmwgfx",
+              "module": "vmwgfx",
+              "branch": "virtual"
+            }
+          ],
+          "packages": {
+            "glibc": "2.44+r50+g1848099f063e-1",
+            "lib32-glibc": "2.44+r50+g1848099f063e-1",
+            "lib32-libdrm": "2.4.134-1",
+            "lib32-libglvnd": "1.7.0-1",
+            "lib32-llvm-libs": "1:22.1.8-1",
+            "lib32-mesa": "1:26.2.3-1",
+            "lib32-nvidia-utils": "615.71.09-1",
+            "lib32-sdl3": "3.4.16-1",
+            "lib32-vulkan-icd-loader": "1.4.357.0-1",
+            "lib32-vulkan-intel": "1:26.2.3-1",
+            "lib32-vulkan-swrast": "1:26.2.3-1",
+            "libdrm": "2.4.134-1",
+            "libglvnd": "1.7.0-3",
+            "linux": "7.2.7.arch1-1",
+            "llvm-libs": "22.1.8-2",
+            "mesa": "1:26.2.3-1",
+            "nvidia-open": "615.71.09-4",
+            "nvidia-prime": "1.0-6",
+            "nvidia-utils": "615.71.09-1",
+            "sdl3": "3.4.16-1",
+            "vulkan-icd-loader": "1.4.357.0-1",
+            "vulkan-intel": "1:26.2.3-1",
+            "vulkan-swrast": "1:26.2.3-1"
+          },
+          "helpers": {
+            "32": "91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5",
+            "64": "6a314358aa7112e5286be1eacaf88cef0d86af66c9409946fc499706219987a6"
+          },
+          "outputs": {
+            "complete": true,
+            "ports": [
+              {
+                "pci": "15ad:0405",
+                "driver": "vmwgfx",
+                "kind": "virtual",
+                "state": "active"
+              }
+            ]
+          }
+        },
+        "cases": [
+          {
+            "bits": 64,
+            "api": "opengl",
+            "status": "unavailable",
+            "reason": "prime-guest"
+          },
+          {
+            "bits": 64,
+            "api": "vulkan",
+            "status": "unavailable",
+            "reason": "prime-guest"
+          },
+          {
+            "bits": 32,
+            "api": "opengl",
+            "status": "unavailable",
+            "reason": "prime-guest"
+          },
+          {
+            "bits": 32,
+            "api": "vulkan",
+            "status": "unavailable",
+            "reason": "prime-guest"
+          }
+        ],
+        "physical_verified": false,
+        "requested": "nvidia-prime"
+      }
+    },
+    "dialog": {
+      "page": "save",
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        0,
+        33,
+        800,
+        562
+      ],
+      "button": [
+        713,
+        78
+      ]
+    },
+    "export": {
+      "sha256": "b503de7dea49b1058b5dbb77ec50200345e043074fb17994e545e9ca47f1be27",
+      "bytes": 18272,
+      "build": {
+        "commit": "0821473e76ce91888ea2b2af25dbcea8c4f43ebe",
+        "sha256": "92bca61d4438baf97f373278693a6fc29c74662871a20efff69172227e06ef9b"
+      }
+    },
+    "save": "6fd8bf3e75d41289c214ffe57cc06d3ffff31d6ad1e6c336ff9cbb85e4c35a34",
+    "results": "35fab1219ab367bbed8b994d95f17a51c2020cfcfa399ea360de9186cd8ad4db",
+    "screenshot": "0cd72ed81ba972615bd382b5066de5160aa0a3a148a63ff5717a3b9bf70640b2"
+  },
+  "video_probe": {
+    "quiet": {
+      "muted": true,
+      "sink": "alsa_output.pci-0000_00_05.0.analog-stereo",
+      "driver": "snd_intel8x0"
+    },
+    "first": {
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        5,
+        56,
+        624,
+        351
+      ],
+      "colors": 5,
+      "frame": 15,
+      "sinks": [
+        "RUNNING"
+      ],
+      "pointers": {
+        "card0/pcm0p/sub0/status": {
+          "hw_ptr": 36864,
+          "appl_ptr": 45056
+        }
+      }
+    }
+  },
+  "video": {
+    "page": {
+      "page": "video",
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        105,
+        56,
+        690,
+        539
+      ]
+    },
+    "start": {
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        5,
+        56,
+        624,
+        351
+      ],
+      "colors": 5,
+      "frame": 15,
+      "sinks": [
+        "RUNNING"
+      ],
+      "pointers": {
+        "card0/pcm0p/sub0/status": {
+          "hw_ptr": 36864,
+          "appl_ptr": 45056
+        }
+      }
+    },
+    "window": {
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        5,
+        56,
+        624,
+        351
+      ],
+      "colors": 5,
+      "frame": 35,
+      "sinks": [
+        "RUNNING"
+      ],
+      "pointers": {
+        "card0/pcm0p/sub0/status": {
+          "hw_ptr": 68328,
+          "appl_ptr": 75776
+        }
+      }
+    },
+    "paused": {
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        5,
+        56,
+        624,
+        351
+      ],
+      "colors": 5,
+      "frame": 42,
+      "sinks": [
+        "IDLE"
+      ],
+      "pointers": {
+        "card0/pcm0p/sub0/status": {
+          "hw_ptr": 114936,
+          "appl_ptr": 118784
+        }
+      }
+    },
+    "full": {
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        0,
+        0,
+        800,
+        600
+      ],
+      "colors": 5,
+      "frame": 42,
+      "sinks": [
+        "IDLE"
+      ],
+      "pointers": {
+        "card0/pcm0p/sub0/status": {
+          "hw_ptr": 173552,
+          "appl_ptr": 181248
+        }
+      }
+    },
+    "resumed": {
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        0,
+        0,
+        800,
+        600
+      ],
+      "colors": 5,
+      "frame": 67,
+      "sinks": [
+        "RUNNING"
+      ],
+      "pointers": {
+        "card0/pcm0p/sub0/status": {
+          "hw_ptr": 231144,
+          "appl_ptr": 240640
+        }
+      }
+    },
+    "summary": {
+      "page": "video-results",
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        105,
+        56,
+        690,
+        539
+      ]
+    },
+    "playback": {
+      "schema": 2,
+      "profile": "h264",
+      "size": [
+        1280,
+        720
+      ],
+      "seconds": 8,
+      "frames": 240,
+      "audio_hz": 48000,
+      "encoder": "libx264",
+      "requested": "auto",
+      "hardware_encoding_tested": false,
+      "physical_verified": false,
+      "sha256": "ae8a60cd624479fdfab516c234398650e39eb24e65b575e83b2f2154f83e1a45",
+      "player": {
+        "decoders": [
+          "no"
+        ],
+        "vo": "x11",
+        "ao": "pipewire",
+        "codec": "h264",
+        "pixel": "yuv420p",
+        "audio": "aac",
+        "frame_drops": 0,
+        "decoder_drops": 0,
+        "sync_samples": 218,
+        "sync_p95_ms": 1.304,
+        "movie_ms": 7933,
+        "sound_ms": 7599,
+        "fullscreen": true,
+        "paused": true,
+        "seeks": 0,
+        "end": "eof"
+      },
+      "status": "played"
+    },
+    "shots": {
+      "video": "7deb304a8512ef5e699e69ae0d68d918f7da031808dfb155af621a64fbe11f6d",
+      "video-paused": "3276439d859c7151bb5b57c57075ac9fc4f34969b91ef29a250281b109daa2d6",
+      "video-fullscreen": "71e1b0ea6b017f1aaa95f134f6dd06aebeab9bc6cff8cd2e159b7202fbfe6b79",
+      "video-result": "a5cf6af3f3c6295fd625ad0fc7b82b854ca06919fc0a468577e34e65c85064e8"
+    },
+    "host_audio": "default",
+    "guest_audio": {
+      "muted": true,
+      "sink": "alsa_output.pci-0000_00_05.0.analog-stereo",
+      "driver": "snd_intel8x0"
+    }
+  },
+  "graphics": {
+    "adapter": {
+      "pci": "15ad:0405",
+      "driver": "vmwgfx",
+      "gl": "software",
+      "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)",
+      "reasons": [
+        "live",
+        "virtual",
+        "offline"
+      ],
+      "physical_nvidia_tested": false,
+      "can_install": false
+    },
+    "overview": {
+      "page": "overview",
+      "screen": [
+        1280,
+        800
+      ],
+      "window": [
+        300,
+        155,
+        690,
+        574
+      ]
+    },
+    "small": {
+      "page": "overview",
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        105,
+        56,
+        690,
+        539
+      ]
+    },
+    "drivers": {
+      "page": "drivers",
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        105,
+        56,
+        690,
+        539
+      ]
+    },
+    "note": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+    "screenshot": "19eca2c8b03a416efba579816952748e840ea256dbf3c58ce9ba7d85ca248a30"
+  },
+  "build": {
+    "window": {
+      "commit": "0821473e76ce91888ea2b2af25dbcea8c4f43ebe",
+      "stamp": "92bca61d4438baf97f373278693a6fc29c74662871a20efff69172227e06ef9b",
+      "copied": true,
+      "screen": [
+        800,
+        600
+      ],
+      "window": [
+        144,
+        101,
+        511,
+        424
+      ]
+    },
+    "note": "6de55f36fa28c3b0e53cfac40ea40ef79f9014718c43223c13c061373191e96c",
+    "screenshot": "324c11a5121fa8e18c07234cfaa9270c4775cb0c44a6da2eb96fd53b4ba6bf9f"
+  },
+  "unregistered": true
+}
