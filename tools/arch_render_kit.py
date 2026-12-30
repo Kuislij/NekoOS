@@ -38,18 +38,23 @@ def verify_plan(data):
     require(audit.digest(raw) == PLAN, 'Unexpected multilib package set, database, version or signer')
 
 
-def resolve(lines):
+def package_rows(lines, limit):
     rows = {}
     for line in lines.splitlines():
         name, size, version, repo, sha, filename, signature = line.split('|')
         require(snapshot.NAME.fullmatch(name) and not name.startswith(('.', '-')) and name not in rows
                 and repo in ('core', 'extra', 'multilib') and snapshot.SHA.fullmatch(sha)
-                and 0 < int(size) < 140 * 1024**2 and snapshot.FILE.fullmatch(filename)
+                and 0 < int(size) < limit and snapshot.FILE.fullmatch(filename)
                 and filename.startswith(name + '-') and filename.endswith('.pkg.tar.zst'), 'Bad package plan')
         raw = base64.b64decode(signature, validate=True)
         require(64 <= len(raw) <= 8192, 'Missing package signature')
         rows[name] = (dict(version=version, repo=repo, sha256=sha, download=int(size),
                            filename=filename, signature_sha256=audit.digest(raw)), raw)
+    return rows
+
+
+def resolve(lines):
+    rows = package_rows(lines, 140 * 1024**2)
     require(set(NAMES) <= rows.keys() and len(rows) == 64
             and sum(p[0]['download'] for p in rows.values()) == 105395850, 'Unexpected dependency closure')
     return rows
