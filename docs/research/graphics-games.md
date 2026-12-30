@@ -1,0 +1,256 @@
+# Графика, видео и игры
+
+[Каталог исследования](README.md) · [Очередь разработки](../tasks.md)
+
+Исследование от 30 декабря 2026 года. Для каждого проекта зафиксирована
+прочитанная ревизия с датой коммита. Это исходники для сравнения.
+Версии в подписанном срезе Arch могут отличаться. Указана лицензия
+проекта или конкретного файла. Перед включением в поставку нужна
+[проверка зависимостей и условий распространения](../licenses.md).
+Тесты в этом обзоре изучены по коду. Ссылки на успешные задания CI
+относятся к чужим стендам. Новых запусков в NekoOS не было.
+
+**Первый опыт на ноутбуке** — взять существующую
+[сцену №69](../graphics-frames.md), сравнить автоматический выбор и PRIME
+и установить, на каком GPU действительно выполнена работа. Изменять
+настройки рабочего стола и подключать игровой композитор для этого не нужно.
+[Очередь](../tasks.md) остаётся прежней.
+
+| Стенд | Что уже известно | Что ещё нужно доказать |
+| --- | --- | --- |
+| QEMU и VirtualBox | В QEMU проверены OpenGL и Vulkan x86 и x86_64 на CPU, в Preview — [интерфейс и отчёт](../virtualbox.md). | Виртуальная карта и llvmpipe не дают результата для Intel или NVIDIA на ноутбуке. |
+| Windows и WSL2 | [Известны коды](../graphics.md) Intel `8086:9a68` и GeForce RTX 3050 Mobile `10de:25a2`. В [WSL](../video.md) проверялись NVDEC и NVENC через драйвер Windows. | Путь дисплея, PRIME, Linux-драйвер, сон и вывод кадров на матрицу остаются открытыми. |
+| Физическая NekoOS | Имеется план испытания. | Установить схему подключения дисплеев, проверить ускорение в обеих разрядностях, затем повторить после обновления и возврата. Запись USB и перезагрузка требуют отдельного согласования. |
+
+## Выбор драйвера
+
+[№67](https://github.com/Kuislij/NekoOS/issues/67) закрыта в пределах
+проверенного подбора. Для [№68](https://github.com/Kuislij/NekoOS/issues/68)
+полезна **адаптация правил** при сохранении [своей проверки поколений](../driver-update.md).
+
+**CachyOS chwd** · [15.12.2026](https://github.com/CachyOS/chwd/commit/5ef1c2a6f11b5055dac84dab40a71de91e8c1c86) · [GPL-3.0-only, Rust, TOML, libpci и libusb](https://github.com/CachyOS/chwd/blob/5ef1c2a6f11b5055dac84dab40a71de91e8c1c86/Cargo.toml).
+В [алгоритме выбора](https://github.com/CachyOS/chwd/blob/5ef1c2a6f11b5055dac84dab40a71de91e8c1c86/src/data.rs#L507-L535) ищется общий профиль
+для устройств конфликтующей группы. Если общего профиля нет, часть устройств
+может быть пропущена. В [тестах](https://github.com/CachyOS/chwd/blob/5ef1c2a6f11b5055dac84dab40a71de91e8c1c86/src/data.rs#L1175-L1217) разобраны
+одна карта и общая ветка драйвера. [Профиль NVIDIA](https://github.com/CachyOS/chwd/blob/5ef1c2a6f11b5055dac84dab40a71de91e8c1c86/profiles/pci/graphic_drivers/profiles.toml#L19-L68)
+опирается на пакеты ядер CachyOS, форму корпуса и исполняемые действия.
+[Помощник Lua](https://github.com/CachyOS/chwd/blob/5ef1c2a6f11b5055dac84dab40a71de91e8c1c86/scripts/chwd#L124-L158) сам вызывает pacman.
+Такой установщик в работающую NekoOS переносить не стоит.
+
+Предложение для №68 — показывать, какие именно устройства и требования
+к библиотекам учитывает каждое правило. Для двух несовместимых карт вывести
+конфликт до переключения. Пропуск обязательной карты должен отменять активацию.
+На копии проверить подписи, согласованность ядра, модуля, прошивки,
+initramfs и библиотек x86 и x86_64. После старта подтвердить рабочий
+дисплей и требуемую отрисовку. При потере обязательного ускорения нужен
+один возврат к предыдущему поколению с текущим HOME. Отдельно проверить
+доступность прежней загрузочной записи без внешнего управляющего процесса.
+
+## Проверка ускорения
+
+В [№69](https://github.com/Kuislij/NekoOS/issues/69) есть конкретный
+риск неверной диагностики. [Проба NekoOS](../../arch/graphics/scene/gpu.rs)
+определяет ускорение OpenGL через текущий GLX-контекст и
+`GLX_MESA_query_renderer`. Если запрос недоступен, она может вернуть
+`unknown`. Это отдельный исход. Из него нельзя заключить, что работает CPU.
+В Vulkan проба читает выбранное SDL физическое устройство.
+[Счётчики DRM](https://docs.kernel.org/gpu/drm-usage-stats.html)
+могут отсутствовать. Для NVIDIA дополнительно оценить
+[телеметрию по процессам](https://docs.nvidia.com/deploy/nvidia-smi/),
+если её поддерживает данная GeForce. Сопоставлять процесс сцены,
+устройство и интервалы нагрузки. Неподдерживаемые измерения оставлять
+пустыми. Строка с моделью GPU сама по себе успеха не доказывает.
+
+**Khronos Vulkan-Tools** · [21.12.2026](https://github.com/KhronosGroup/Vulkan-Tools/commit/4eb1dfe850835bfef494592cea78b4c2da700ef9) · [Apache-2.0](https://github.com/KhronosGroup/Vulkan-Tools/blob/4eb1dfe850835bfef494592cea78b4c2da700ef9/LICENSE.txt).
+Для быстрой диагностики достаточно готовой утилиты. В
+[сводке vulkaninfo](https://github.com/KhronosGroup/Vulkan-Tools/blob/4eb1dfe850835bfef494592cea78b4c2da700ef9/vulkaninfo/vulkaninfo.cpp#L1171-L1196)
+видны устройства, API и версии драйвера. Брать только нужные поля,
+исключать UUID. [Сборка](https://github.com/KhronosGroup/Vulkan-Tools/blob/4eb1dfe850835bfef494592cea78b4c2da700ef9/CMakeLists.txt#L59-L61) использует
+Vulkan-Headers и Vulkan-Loader. Есть [тесты режимов показа на имитации драйвера](https://github.com/KhronosGroup/Vulkan-Tools/blob/4eb1dfe850835bfef494592cea78b4c2da700ef9/tests/icd/mock_icd_tests.cpp#L247-L289).
+Доступность карты в списке отделять от её фактического выбора программой.
+
+**Khronos VK-GL-CTS** · [18.12.2026](https://github.com/KhronosGroup/VK-GL-CTS/commit/6343a79c01cdd888ac292a9288dc8daaa1dac210) · [Apache-2.0](https://github.com/KhronosGroup/VK-GL-CTS/blob/6343a79c01cdd888ac292a9288dc8daaa1dac210/LICENSE).
+Потребуются отдельный стенд, [цели CMake](https://github.com/KhronosGroup/VK-GL-CTS/blob/6343a79c01cdd888ac292a9288dc8daaa1dac210/README.md#L36-L63) и
+[зависимости](https://github.com/KhronosGroup/VK-GL-CTS/blob/6343a79c01cdd888ac292a9288dc8daaa1dac210/external/fetch_sources.py#L459-L492), включая
+glslang и SPIRV-Tools. При сбое после изменения
+размера окна выборочно проверить [Vulkan WSI resize](https://github.com/KhronosGroup/VK-GL-CTS/blob/6343a79c01cdd888ac292a9288dc8daaa1dac210/external/vulkancts/modules/vulkan/wsi/vktWsiSwapchainTests.cpp#L3140-L3149),
+при расхождении цветов — [OpenGL read pixels с отображённым буфером](https://github.com/KhronosGroup/VK-GL-CTS/blob/6343a79c01cdd888ac292a9288dc8daaa1dac210/external/openglcts/modules/gl/gl4cBufferStorageTests.cpp#L2803-L2813).
+Первый случай регистрируется условно в зависимости от платформы.
+Сверить список случаев конкретной сборки, разрядность, устройство и WSI.
+Сохранить имя теста и журнал QPA, различать пропуск, отсутствие возможности
+и ошибку. Не включать полный комплект в Live. Такая выборка помогает
+локализовать сбой, но не даёт сертификации Khronos.
+
+## Гибридная графика
+
+**Arch nvidia-prime** · [13.05.2026](https://gitlab.archlinux.org/archlinux/packaging/packages/nvidia-prime/-/commit/3a4c0d80f146aed0f2f94f748c9a3a1a06752bf6) · [0BSD](https://gitlab.archlinux.org/archlinux/packaging/packages/nvidia-prime/-/blob/3a4c0d80f146aed0f2f94f748c9a3a1a06752bf6/LICENSE).
+В [PKGBUILD](https://gitlab.archlinux.org/archlinux/packaging/packages/nvidia-prime/-/blob/3a4c0d80f146aed0f2f94f748c9a3a1a06752bf6/PKGBUILD) указаны Bash и nvidia-utils.
+[prime-run](https://gitlab.archlinux.org/archlinux/packaging/packages/nvidia-prime/-/blob/3a4c0d80f146aed0f2f94f748c9a3a1a06752bf6/prime-run) задаёт параметры NVIDIA только дочерней
+команде, включая ограничение видимости Vulkan. Пакет уже предусмотрен
+[планом NekoOS](../graphics.md). Это первый кандидат для сравнения со
+штатным запуском. В проверенном дереве пакета отдельной серии тестов нет.
+Сверить настройки с [руководством ветки 615.71.09](https://download.nvidia.com/XFree86/Linux-x86_64/615.71.09/README/primerenderoffload.html)
+или с веткой фактически установленного драйвера.
+
+**switcheroo-control** · [26.05.2026](https://gitlab.freedesktop.org/hadess/switcheroo-control/-/commit/78f973615284c4447c60a8ff6fbc70bd44c19f4f) · [GPL-3.0-or-later, GLib, GIO, GUdev, опционально libdrm](https://gitlab.freedesktop.org/hadess/switcheroo-control/-/blob/78f973615284c4447c60a8ff6fbc70bd44c19f4f/meson.build).
+Для [№70](https://github.com/Kuislij/NekoOS/issues/70) оценить адаптер
+к D-Bus. Служба [различает NVIDIA и Mesa](https://gitlab.freedesktop.org/hadess/switcheroo-control/-/blob/78f973615284c4447c60a8ff6fbc70bd44c19f4f/src/switcheroo-control.c#L281-308),
+а [switcherooctl](https://gitlab.freedesktop.org/hadess/switcheroo-control/-/blob/78f973615284c4447c60a8ff6fbc70bd44c19f4f/src/switcherooctl.in#L60-66) передаёт переменные
+запускаемой программе. В коде оговорено ограничение при нескольких NVIDIA.
+Есть [проверки двух GPU и горячего подключения](https://gitlab.freedesktop.org/hadess/switcheroo-control/-/blob/78f973615284c4447c60a8ff6fbc70bd44c19f4f/tests/integration-test.py#L460-518)
+и [успешное задание GitLab](https://gitlab.freedesktop.org/hadess/switcheroo-control/-/jobs/100782445).
+Оценить пользу дополнительной службы после простого опыта с prime-run.
+
+Для №69 сохранить четыре сочетания API и разрядности для каждого
+доступного режима. Независимо записать карту вывода и карту рендеринга.
+В Live заранее различать отсутствие загрузчика i686 и отсутствие probe32.
+В качестве отрицательного контроля на копии воспроизвести недоступность
+одной 32-битной библиотеки и переход на программный рендеринг. В отчёте
+должно быть видно, где не стартовало приложение, а где CPU выдал кадры.
+Сопоставить результаты до смены драйвера, после обновления и после возврата.
+
+В №70 проверить выбор для **конкретной игры** при уже работающем Steam,
+включая запущенное через Proton приложение. Проверить сохранение выбора
+после перезапуска, возврат к автоматическому режиму, отсутствие дискретной
+карты, внешний монитор, отключение кабеля, сон и пробуждение с открытым
+документом. Для замера простоя завершить наблюдатели и перепроверить
+результат без постоянного опроса GPU.
+
+## Видео
+
+В [№71](https://github.com/Kuislij/NekoOS/issues/71) разделить четыре
+факта — поддерживаемый профиль, выбранный приложением декодер, реальная
+активность блока GPU и воспроизведение без потери кадров или звука.
+
+**Intel libva-utils** · [11.12.2026](https://github.com/intel/libva-utils/commit/6a47d74228b470bfff0dc2b7c2d16a4b5d563b9b) · [MIT](https://github.com/intel/libva-utils/blob/6a47d74228b470bfff0dc2b7c2d16a4b5d563b9b/COPYING).
+[Сборка](https://github.com/intel/libva-utils/blob/6a47d74228b470bfff0dc2b7c2d16a4b5d563b9b/meson.build) зависит от libva и выбранных интерфейсов
+DRM, X11 или Wayland. [vainfo](https://github.com/intel/libva-utils/blob/6a47d74228b470bfff0dc2b7c2d16a4b5d563b9b/vainfo/vainfo.c#L523-L569) запрашивает
+профили и точки входа. Есть [тест согласованности списка](https://github.com/intel/libva-utils/blob/6a47d74228b470bfff0dc2b7c2d16a4b5d563b9b/test/test_va_api_query_config.cpp#L36-L72).
+Готовую утилиту использовать для начальной диагностики по каждому узлу DRM.
+Воспроизведение нужно подтвердить отдельным действием.
+
+**elFarto nvidia-vaapi-driver** · [27.12.2026](https://github.com/elFarto/nvidia-vaapi-driver/commit/c5733e1bfee3196a030acf4db25029d790852b84) · [MIT](https://github.com/elFarto/nvidia-vaapi-driver/blob/c5733e1bfee3196a030acf4db25029d790852b84/COPYING).
+В [Meson](https://github.com/elFarto/nvidia-vaapi-driver/blob/c5733e1bfee3196a030acf4db25029d790852b84/meson.build#L18-L27) указаны EGL, ffnvcodec, libdrm и libva.
+Реализованы [вход декодирования VLD](https://github.com/elFarto/nvidia-vaapi-driver/blob/c5733e1bfee3196a030acf4db25029d790852b84/src/vabackend.c#L1069-L1100)
+и [передача в NVDEC](https://github.com/elFarto/nvidia-vaapi-driver/blob/c5733e1bfee3196a030acf4db25029d790852b84/src/vabackend.c#L3588-L3619).
+NVENC проверять отдельно. Для быстрого заимствования подходит
+[метод сравнения H.264 по узлам DRM](https://github.com/elFarto/nvidia-vaapi-driver/blob/c5733e1bfee3196a030acf4db25029d790852b84/tests/test_render_node_selection.sh#L43-L88)
+с проверкой количества кадров и их содержимого относительно декодирования на CPU.
+
+[Инструкция проекта](https://github.com/elFarto/nvidia-vaapi-driver/blob/c5733e1bfee3196a030acf4db25029d790852b84/README.md#L132-L152) для Firefox предусматривает
+отключение изоляции процесса RDD. **Этот вариант исключён.**
+[Прямой доступ к драйверу](https://github.com/elFarto/nvidia-vaapi-driver/blob/c5733e1bfee3196a030acf4db25029d790852b84/README.md#L178-L187) также обозначен
+как экспериментальный. Вначале оценить mpv с прямым NVDEC, затем Firefox
+со штатной защитой и доступным безопасным путём, включая встроенный GPU.
+Если путь недоступен, показывать причину и программное декодирование.
+На том же ролике из [№71](../video.md) проверить восемь сигналов, паузу,
+перемотку, повтор после смены драйвера и профиль с ожидаемым переходом на CPU.
+Сохранить случай с пропуском вспышки при быстром старте Firefox в QEMU.
+
+## Steam и Proton
+
+**Steam Runtime Tools** · [08.12.2026](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/commit/3d11181379157a01ea179791be1602264ab25a12) · [LGPL-2.1-or-later для проекта, отдельные файлы MIT, Zlib и Apache-2.0](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/3d11181379157a01ea179791be1602264ab25a12/COPYING).
+[Зависимости](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/3d11181379157a01ea179791be1602264ab25a12/meson.build#L290-330) включают GLib, GIO и JSON-GLib,
+графические проверки зависят от состава сборки. Быстрый выигрыш —
+сопоставить результаты NekoOS и [отчёта по архитектурам](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/3d11181379157a01ea179791be1602264ab25a12/bin/system-info.c#L1390-1412)
+в среде запуска конкретной игры. Для каждой архитектуры сохранить
+[рендерер, версию, коды и причины отказа](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/3d11181379157a01ea179791be1602264ab25a12/bin/system-info.c#L281-358).
+Полный отчёт содержит в том числе переменные среды. Публиковать только
+заранее выбранные технические поля. В [тестах графики](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/3d11181379157a01ea179791be1602264ab25a12/tests/graphics.c#L5148-5184)
+разобраны разные ответы вспомогательных процессов. Подтверждён
+[успешный тест в Arch Linux](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/jobs/3742638).
+
+**Valve Steam Runtime** · [28.09.2026](https://github.com/ValveSoftware/steam-runtime/commit/8cb6d88c6c4467e76a1176d4815f6dac0eb9cd24) · [MIT для скриптов и документации Valve, отдельные лицензии пакетов](https://github.com/ValveSoftware/steam-runtime/blob/8cb6d88c6c4467e76a1176d4815f6dac0eb9cd24/COPYING).
+[Сборщик](https://github.com/ValveSoftware/steam-runtime/blob/8cb6d88c6c4467e76a1176d4815f6dac0eb9cd24/build-runtime.py) использует Python, python-debian и dpkg-deb.
+Есть [проверка чтения манифестов](https://github.com/ValveSoftware/steam-runtime/blob/8cb6d88c6c4467e76a1176d4815f6dac0eb9cd24/tests/read-manifests.py).
+Использовать [описание вариантов среды](https://github.com/ValveSoftware/steam-runtime/blob/8cb6d88c6c4467e76a1176d4815f6dac0eb9cd24/README.md#L29-L75) и
+[методику диагностики](https://github.com/ValveSoftware/steam-runtime/blob/8cb6d88c6c4467e76a1176d4815f6dac0eb9cd24/doc/reporting-steamlinuxruntime-bugs.md).
+Не собирать второй Steam Runtime и не предполагать одну версию контейнера
+для всех игр. Зафиксировать фактическую связку игры, среды и Proton.
+
+- [№65](https://github.com/Kuislij/NekoOS/issues/65). На сохраняемом профиле
+  проверить клиент без root и одну Linux-игру. Учесть место для обеих
+  архитектур и кэшей, прерывание загрузки, повторный вход и удаление игры.
+  Не публиковать аккаунт, пути профиля или коды входа.
+- [№66](https://github.com/Kuislij/NekoOS/issues/66). Для двух Windows-игр
+  разных поколений Direct3D сохранить AppID, BuildID, подтверждение Windows-депо,
+  версию Proton, GPU и условия питания. Запускать через «Играть». Проверить
+  управление, звук, полный экран, Alt+Tab и загрузку сохранения после
+  повторного входа. Учитывать политику издателя и сетевые ограничения.
+  Исключить обход DRM и античитов.
+
+**umu-launcher** · [29.12.2026](https://github.com/Open-Wine-Components/umu-launcher/commit/abb308d92fa4c4bdb6ba55f3ef346082fd35f454) · [GPLv3](https://github.com/Open-Wine-Components/umu-launcher/blob/abb308d92fa4c4bdb6ba55f3ef346082fd35f454/LICENSE).
+[Python ≥ 3.10, python-xlib и urllib3](https://github.com/Open-Wine-Components/umu-launcher/blob/abb308d92fa4c4bdb6ba55f3ef346082fd35f454/pyproject.toml#L39-L67).
+Кандидат для отдельного запуска через Proton **вне Steam**.
+[Выбор префикса и Proton](https://github.com/Open-Wine-Components/umu-launcher/blob/abb308d92fa4c4bdb6ba55f3ef346082fd35f454/umu/umu_run.py#L133-L182) может привести
+к общей папке по умолчанию или автоматической загрузке. Даже при запрете
+обновлений [первичная подготовка среды](https://github.com/Open-Wine-Components/umu-launcher/blob/abb308d92fa4c4bdb6ba55f3ef346082fd35f454/umu/umu_runtime.py#L249-L298)
+может потребовать сети. В [проверке offline](https://github.com/Open-Wine-Components/umu-launcher/blob/abb308d92fa4c4bdb6ba55f3ef346082fd35f454/tests/test_offline.sh#L28-L38)
+авторы отмечают код 127 и проверяют наличие записей журнала.
+Для NekoOS требовать отдельный профиль каждой установки, подтверждённую
+поставку закреплённых версий, восстановление после обрыва и реальную
+загрузку сохранения без сети там, где игра её поддерживает.
+Этот опыт учитывать отдельно от №66 и [независимой подсистемы №92–93](../windows-native-plan.md).
+
+## Окно игры
+
+**Valve Gamescope** · [22.12.2026](https://github.com/ValveSoftware/gamescope/commit/7b1e43e0d713808195b561b1544a9c37ad6ad2a0) · [BSD-2-Clause, отдельные части BSD-3-Clause и MIT](https://github.com/ValveSoftware/gamescope/blob/7b1e43e0d713808195b561b1544a9c37ad6ad2a0/LICENSE).
+Требуются Vulkan, [Wayland, wlroots с Xwayland, библиотеки X11 и выбранного способа вывода](https://github.com/ValveSoftware/gamescope/blob/7b1e43e0d713808195b561b1544a9c37ad6ad2a0/src/meson.build).
+Оценивать по конкретному сбою в №66 или №70. В Xfce сначала сравнить
+обычный запуск с вложенным окном при одинаковых разрешении и частоте.
+[Выбор устройства Vulkan](https://github.com/ValveSoftware/gamescope/blob/7b1e43e0d713808195b561b1544a9c37ad6ad2a0/src/main.cpp#L174-L228) здесь относится
+к композитору. Игру проверять независимо. Есть тесты
+[положения окна](https://github.com/ValveSoftware/gamescope/blob/7b1e43e0d713808195b561b1544a9c37ad6ad2a0/tests/test_focus_placement.cpp) и
+[очереди временных меток](https://github.com/ValveSoftware/gamescope/blob/7b1e43e0d713808195b561b1544a9c37ad6ad2a0/tests/test_present_timing.cpp#L46-L56).
+В [CI этой ревизии](https://github.com/ValveSoftware/gamescope/actions/runs/51164460209)
+прошли сборка с ASan и модульные проверки. Измерить цену дополнительной
+композиции, поведение ввода, возврат из полноэкранного режима и закрытие
+всех процессов. Постоянная замена рабочего сеанса не требуется.
+
+## Производительность
+
+В [№80](https://github.com/Kuislij/NekoOS/issues/80) исходная проблема —
+[длинные кадры Direct3D 9](../windows-graphics.md) на программной графике.
+Отделить холодную компиляцию от ожидания очереди и паузы VM.
+Сравнение с физическим GPU вести самостоятельной серией.
+
+**MangoHud** · [30.12.2026](https://github.com/flightlessmango/MangoHud/commit/549ac89f3917004d0f459d0476bbe007c423401a) · [MIT](https://github.com/flightlessmango/MangoHud/blob/549ac89f3917004d0f459d0476bbe007c423401a/LICENSE).
+Для диагностики пригоден локальный журнал. Проверить [поддержку OpenGL и NVML](https://github.com/flightlessmango/MangoHud/blob/549ac89f3917004d0f459d0476bbe007c423401a/src/meson.build#L102-L124)
+в пакете нужной разрядности. При ненулевом интервале [запись](https://github.com/flightlessmango/MangoHud/blob/549ac89f3917004d0f459d0476bbe007c423401a/src/logging.cpp#L350-L394)
+берёт последнее значение периодически. Такой CSV недостаточен для p99
+всех кадров. При нулевом интервале запись тоже требует наличия метрик.
+Сверить число записей и точку измерения с независимым счётчиком.
+В [тесте AMD](https://github.com/flightlessmango/MangoHud/blob/549ac89f3917004d0f459d0476bbe007c423401a/tests/test_amdgpu.cpp) нет подтверждения точности
+телеметрии RTX. С Gamescope проект рекомендует [mangoapp](https://github.com/flightlessmango/MangoHud/blob/549ac89f3917004d0f459d0476bbe007c423401a/README.md#L284-L289).
+Разделить измерение кадров игры и композитора, проверить накладные расходы
+самого инструмента. Не включать оверлей там, где это запрещено.
+
+**Feral GameMode** · [15.06.2026](https://github.com/FeralInteractive/gamemode/commit/a74b8106a2236d1f2696aa44c93bc4c8ef13b42e) · [BSD-3-Clause](https://github.com/FeralInteractive/gamemode/blob/a74b8106a2236d1f2696aa44c93bc4c8ef13b42e/LICENSE.txt).
+В [сборке](https://github.com/FeralInteractive/gamemode/blob/a74b8106a2236d1f2696aa44c93bc4c8ef13b42e/meson.build) используются D-Bus, libsystemd или libelogind
+и inih. [Вход и выход из режима](https://github.com/FeralInteractive/gamemode/blob/a74b8106a2236d1f2696aa44c93bc4c8ef13b42e/daemon/gamemode-context.c#L569-L645)
+затрагивают несколько общесистемных параметров. В этой ревизии
+[параметр `disable_splitlock` по умолчанию равен 1](https://github.com/FeralInteractive/gamemode/blob/a74b8106a2236d1f2696aa44c93bc4c8ef13b42e/daemon/gamemode-config.c#L410-L416).
+**Не принимать профиль целиком.** Для оценки оставить защиту без изменений,
+исключить разгон и дополнительные скрипты. Выбрать одну обратимую настройку,
+проверить фактическое состояние до, во время и после выхода. Есть
+[тесты двух клиентов, очистки и регулятора частоты](https://github.com/FeralInteractive/gamemode/blob/a74b8106a2236d1f2696aa44c93bc4c8ef13b42e/daemon/gamemode-tests.c#L148-L363).
+Добавить случай аварийного завершения игры и службы. Если нет надёжного
+возврата, функцию не включать.
+
+В №80 сравнить на одной сцене время до первого принятого ввода, p95 и p99
+интервалов кадров, число пауз, температуру, расход энергии и загрузку
+сохранения. Фиксировать кэш, разрешение, частоту, синхронизацию, питание,
+драйвер и фон. Проверять одно изменение за раз и повторять на второй игре.
+Не объявлять ускорение при ухудшении качества или разбросе больше эффекта.
+
+## Игровые заставки
+
+В [№87](https://github.com/Kuislij/NekoOS/issues/87) ни один из этих
+инструментов не восполняет [отсутствующий signals.json](../validation-harbor-checkpoint-2026-12-30.md).
+Сначала сохранить сообщение из listen.log при смене выхода Beacon x86,
+затем повторить исходные пять загрузок с прежними допусками. Проверки
+NVDEC, параметров композитора и графика кадров проводить отдельно, только
+если этого требует локализованный сбой. Сопоставлять с метками видео,
+сигналами на выходе, переходом к управлению и сохранением после пропуска.
+Результаты штатного Proton и изменённого Wine учитывать отдельно от
+самостоятельного исполнения EXE в NekoOS.
