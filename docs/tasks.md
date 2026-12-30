@@ -2,10 +2,12 @@
 
 [Закреплённая очередь в GitHub](https://github.com/Kuislij/NekoOS/issues/73) · [Открытые P0](https://github.com/Kuislij/NekoOS/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [Порядок работы](continue.md) · [План дистрибутива](roadmap.md)
 
-**Продолжить сейчас** — [№46](https://github.com/Kuislij/NekoOS/issues/46).
-Проверить обе версии в меню Ventoy до и после замены одного ISO.
-В [новом профиле](live-iso.md) проверить коммит из окна Live. Сначала
-использовать только одноразовый виртуальный носитель.
+**Продолжить сейчас** — [№41](https://github.com/Kuislij/NekoOS/issues/41).
+Начать с отдельной OVMF и одноразовых ключей. Проверить доверенную
+загрузку, отказ в запуске, смену и отзыв ключа и возврат. На оборудовании
+нужно отдельное согласование. В [№46](ventoy.md) проверены обе версии
+в меню Ventoy до и после замены одного ISO. Коммит из [новой сборки](live-iso.md)
+сверен с окном Live и с SHA-256 подключённого образа.
 В [№67](graphics.md) проверены подбор по PCI, подписи 17 архивов
 и окно Xfce при смене виртуальной карты. Прошли четыре загрузки Live
 и [две страницы в VirtualBox](virtualbox.md#графика-в-live-30-декабря).
@@ -137,7 +139,6 @@ DLL, подпись, запуск C# с Wine Mono и удаление. До вк
 | Задача | Приоритет | После |
 | --- | --- | --- |
 | [#45 · Упростить получение проверенного Live ISO из GitHub Actions на Windows](https://github.com/Kuislij/NekoOS/issues/45) | P1 | — |
-| [#46 · Проверить обновление Live-флешки простым копированием ISO через Ventoy](https://github.com/Kuislij/NekoOS/issues/46) | P1 | 37 |
 | [#41 · Проверить загрузку с USB на оборудовании и отдельно спланировать Secure Boot](https://github.com/Kuislij/NekoOS/issues/41) | P1 | 37 |
 | [#69 · Подтвердить аппаратное ускорение OpenGL и Vulkan в 32- и 64-битных программах](https://github.com/Kuislij/NekoOS/issues/69) | P1 | 36, 67 |
 | [#68 · Обновлять драйвер NVIDIA вместе с ядром и возвращать рабочую графику при сбое](https://github.com/Kuislij/NekoOS/issues/68) | P1 | 8, 11, 67 |
@@ -237,6 +238,7 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#38 · Разделить вход разработчика, Live-сеанс и установленную пользовательскую систему](https://github.com/Kuislij/NekoOS/issues/38) | P1 | — |
 | [#39 · Проверить звук, подключение к сети и настройки экрана в Xfce](https://github.com/Kuislij/NekoOS/issues/39) | P1 | — |
 | [#42 · Управлять обновлениями и восстановлением из понятного графического интерфейса](https://github.com/Kuislij/NekoOS/issues/42) | P2 | 6, 8, 9 |
+| [#46 · Проверить обновление Live-флешки простым копированием ISO через Ventoy](https://github.com/Kuislij/NekoOS/issues/46) | P1 | 37 |
 | [#50 · Подбирать локальную среду для скачанного EXE или MSI без ручной настройки](https://github.com/Kuislij/NekoOS/issues/50) | P1 | 28, 30 |
 | [#51 · Ограничить доступ скачанного установщика и его дочерних процессов](https://github.com/Kuislij/NekoOS/issues/51) | P1 | 19, 30 |
 | [#52 · Автоматически готовить зависимости и восстанавливать прерванную установку EXE и MSI](https://github.com/Kuislij/NekoOS/issues/52) | P1 | 20, 50, 51 |

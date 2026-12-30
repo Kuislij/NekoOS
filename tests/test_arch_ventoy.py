@@ -1,6 +1,7 @@
 """Ventoy QA must not accept physical media or infer the active build from the menu."""
 from copy import deepcopy
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -42,6 +43,24 @@ def sample():
 
 
 class VentoyReport(unittest.TestCase):
+    def test_published_menu_build_panel_and_independent_direct_boot_match(self):
+        root = ROOT / 'docs/validation'
+        data = json.loads((root / 'ventoy-2026-12-30.json').read_bytes())
+        result = vt.validate(data)
+        direct = json.loads((root / 'live-build-info-2026-12-30.json').read_bytes())
+        self.assertEqual(result['tested_commits'][2], direct['build_info']['modes']['uefi-usb']['commit'])
+        self.assertEqual(data['files']['replacement']['sha256'], direct['iso_sha256'])
+        self.assertEqual(data['files']['replacement']['stamp'], direct['build_info']['modes']['uefi-usb']['sha256'])
+        self.assertEqual([b['identity']['source'] for b in data['boots']],
+                         ['manifest', 'manifest', 'embedded', 'manifest'])
+        for i, key, label in ((0, 'menu', 'recovery'), (2, 'menu', 'testing'),
+                              (2, 'normal', 'normal'), (2, 'build', 'build')):
+            image = (root / f'ventoy-{label}-2026-12-30.png').read_bytes()
+            self.assertEqual(hashlib.sha256(image).hexdigest(), data['boots'][i]['screens'][key])
+            self.assertEqual(image[:8], b'\x89PNG\r\n\x1a\n')
+            if key != 'build':
+                self.assertEqual([int.from_bytes(image[p:p + 4], 'big') for p in (16, 20)], [1024, 768])
+
     def test_full_selection_and_readback(self):
         result = vt.validate(sample())
         self.assertEqual((result['boots'], result['gpt_checks'], result['udisks_denials']), (4, 12, 24))
