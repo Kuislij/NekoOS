@@ -107,6 +107,25 @@ bash os arch test-drivers --verify build/logs/arch-driver-summary.json --commit 
 При новом подписании меняются одноразовые данные и контрольные суммы
 дисков. Повторять нужно сценарий и проверять его отчёт.
 
+## Повтор после добавления mpv
+
+На [том же шаблоне](validation/video-desktop-2026-12-30.json), что и
+проверка видео в Xfce, прошли [ещё 20 загрузок](validation/driver-video-2026-12-30.json)
+с отдельными идентификаторами. Обе версии системы с тестовым набором
+драйверов содержали по 609 пакетов. Планы драйверов и 113 архивов
+совпали с первым опытом на 603 пакетах.
+
+Снова сработали все пять отказов до активации. Проверили
+[новый рабочий стол](validation/driver-video-first-update-2026-12-30.png)
+и автоматическое возвращение после [потери требуемого ускорения](validation/driver-video-acceleration-recovered-2026-12-30.png)
+и после [ошибки Xorg](validation/driver-video-xorg-recovered-2026-12-30.png).
+Все три документа сохранились. Виртуальная видеокарта осталась virtio-vga.
+Драйвер Windows не обновлялся.
+
+```sh
+bash os arch test-drivers --verify docs/validation/driver-video-2026-12-30.json --commit c7afef8547b0b36c89c02ed6c366591c2d0ad7ad
+```
+
 ## Что ещё требуется
 
 Для [№67](graphics.md) и №68 нужны отдельный загрузочный стенд, доступный

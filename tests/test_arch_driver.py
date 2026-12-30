@@ -30,6 +30,21 @@ class RecoveryEvidence(unittest.TestCase):
             image = self.evidence.with_name(f'driver-{name}-2026-12-30.png')
             self.assertEqual(sha256(image.read_bytes()).hexdigest(), digest)
 
+    def test_independent_repeat_after_mpv_with_the_video_test_template(self):
+        trial = json.loads(self.evidence.with_name('driver-video-2026-12-30.json').read_bytes())
+        first = json.loads(self.evidence.read_bytes())
+        desktop = json.loads(self.evidence.with_name('video-desktop-2026-12-30.json').read_bytes())
+        self.assertEqual(report.validate(trial), report.validate(first))
+        self.assertEqual(trial['images'], desktop['template'])
+        self.assertEqual(trial['kit']['plans'], first['kit']['plans'])
+        self.assertTrue({row['boot'] for row in trial['boots']}.isdisjoint(row['boot'] for row in first['boots']))
+        for stage in ('before', 'after'):
+            self.assertEqual(first['verified'][stage]['installed'], 603)
+            self.assertEqual(trial['verified'][stage]['installed'], 609)
+        for label, digest in trial['screens'].items():
+            path = self.evidence.with_name(f'driver-video-{label}-2026-12-30.png')
+            self.assertEqual(sha256(path.read_bytes()).hexdigest(), digest)
+
     def test_incomplete_or_exaggerated_results_fail_replay(self):
         trial = json.loads(self.evidence.read_bytes())
         fake = '0' * 64
