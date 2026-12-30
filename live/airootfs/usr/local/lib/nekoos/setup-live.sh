@@ -44,6 +44,16 @@ Mousepad, файловый менеджер Thunar и просмотрщик и�
 Для выключения используйте меню в правом верхнем углу рабочего стола.
 Сведения о лицензиях программ находятся в /usr/share/licenses.
 EOF
+if [[ -x /usr/local/lib/nekoos/graphics/probe32 && -x /usr/bin/prime-run ]]; then
+    cat >> /home/neko/README-NekoOS.txt <<'EOF'
+
+В этом образе Live GPU есть библиотеки Intel и NVIDIA для 32 и 64 бит.
+Откройте «Настройки → Графика NekoOS → Кадры» и запустите проверку.
+Нажмите пробел или щёлкните по коту в каждом окне. Сначала проверьте
+автоматический выбор, затем NVIDIA PRIME, если он доступен.
+Скопируйте отчёт до выключения, чтобы сохранить результаты.
+EOF
+fi
 chown neko:neko /home/neko/README-NekoOS.txt
 # This image-only hook must not run again when a live user installs a package.
 rm -f /etc/pacman.d/hooks/95-neko-live.hook

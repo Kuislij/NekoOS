@@ -25,8 +25,15 @@ BUILD_INPUTS = ('scripts/arch-iso-build-root.sh', 'live/profiledef.sh', 'tools/a
                 'live/airootfs/usr/local/lib/nekoos/setup-live.sh')
 
 
-def verified_files(root=ROOT):
-    return verify_bundle(root / 'out/arch/iso')
+def iso_dir(root, gpu):
+    return root / ('out/arch/iso-gpu' if gpu else 'out/arch/iso')
+
+
+def verified_files(root=ROOT, *, gpu=False):
+    bundle = verify_bundle(iso_dir(root, gpu))
+    if bundle[1].get('profile', 'live') != ('live-gpu' if gpu else 'live'):
+        raise RuntimeError('The ISO was built for a different Live profile')
+    return bundle
 
 
 def verify_bundle(directory):
@@ -48,20 +55,21 @@ def verify_bundle(directory):
     if vm.read_regular(directory / 'boot-modes.txt').decode() != ''.join(mode + '\n' for mode in MODES):
         raise RuntimeError('Unexpected ISO boot modes')
     info = vm.read_json(directory / 'build-info.json')
-    if not isinstance(info, dict) or info.get('format') != 1 or info.get('live_persistence') is not False:
+    if (not isinstance(info, dict) or info.get('format') != 1 or info.get('live_persistence') is not False
+            or info.get('profile', 'live') not in ('live', 'live-gpu')):
         raise RuntimeError('Invalid live ISO metadata')
     return directory / NAMES[0], info, hashes
 
 
-def verify_iso(root=ROOT):
-    image, info, _ = verified_files(root)
+def verify_iso(root=ROOT, *, gpu=False):
+    image, info, _ = verified_files(root, gpu=gpu)
     return image, info
 
 
-def verify_artifact(iso_sha256, commit, root=ROOT, *, build_sha256=None):
+def verify_artifact(iso_sha256, commit, root=ROOT, *, build_sha256=None, gpu=False):
     """Require the tested image and the six files accepted by Get-NekoOSLive."""
     with vm.file_lock(root / 'build/arch/.build.lock', shared=True):
-        image, info, hashes = verified_files(root)
+        image, info, hashes = verified_files(root, gpu=gpu)
         validate_bundle(image, info, hashes, iso_sha256, commit)
         if build_sha256 is not None and hashes['build-info.json'] != build_sha256:
             raise RuntimeError('The Live ISO artifact differs from the guest build stamp')
@@ -251,12 +259,15 @@ xdotool getdisplaygeometry''')
 
 
 def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disks=False, graphics=False,
-             build_info=False):
+             build_info=False, gpu_profile=False):
     build = vm.safe_directory(root / 'build/archiso', create=True)
     logs = vm.safe_directory(root / 'build/logs', create=True)
     previews = vm.safe_directory(root / 'out/previews', create=True)
     iso_hash = vm.sha256_file(iso)
-    with vm.open_guarded_log(logs / 'arch-iso-test-summary.json') as stream:
+    if gpu_profile:
+        previews = vm.safe_directory(previews / 'live-gpu', create=True)
+    prefix = 'arch-iso-gpu-test' if gpu_profile else 'arch-iso-test'
+    with vm.open_guarded_log(logs / f'{prefix}-summary.json') as stream:
         stream.write((json.dumps({'result': 'running', 'iso_sha256': iso_hash}) + '\n').encode())
     with tempfile.TemporaryDirectory(prefix='live-test-', dir=build) as temporary:
         work = Path(temporary)
@@ -294,7 +305,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
             command = qemu_command(iso, headless, mode.endswith('usb'), firmware, qmp_path, probe, test=True)
             for drive in partitions:
                 command.extend(drive.arguments())
-            log = logs / f'arch-iso-test-{mode}.log'
+            log = logs / f'{prefix}-{mode}.log'
             print(f'Проверяю Live ISO: {mode}', flush=True)
             with vm.Guest(command, log, timeout=timeout) as guest:
                 try:
@@ -416,7 +427,7 @@ def test_iso(iso, headless, timeout, root=ROOT, apps=False, archives=False, disk
             if any(vm.sha256_file(root / name) != digest for name, digest in gpu_data['sources'].items()):
                 raise RuntimeError('Live graphics test sources changed')
             summary['graphics'] = gpu_data
-        with vm.open_guarded_log(logs / 'arch-iso-test-summary.json') as stream:
+        with vm.open_guarded_log(logs / f'{prefix}-summary.json') as stream:
             stream.write((json.dumps(summary, indent=2) + '\n').encode())
     print('NEKO_LIVE_ISO_TEST_PASSED: BIOS/UEFI CD+USB, desktop/input/HTTPS/GCC, ephemeral home, untouched internal disk')
 
@@ -425,6 +436,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('verify', 'run', 'test'))
     parser.add_argument('--no-build', action='store_true')
+    parser.add_argument('--gpu', action='store_true', help='use the separate Intel + NVIDIA Live profile')
     parser.add_argument('--headless', action='store_true')
     parser.add_argument('--uefi', action='store_true')
     parser.add_argument('--usb', action='store_true')
@@ -456,12 +468,13 @@ def main(argv=None):
         arch_live_disks.preflight()
     build = vm.safe_directory(ROOT / 'build/archiso', create=True)
     # Same lock as publication: do not replace an ISO while QEMU reads it.
-    if not os.path.lexists(ROOT / 'out/arch/iso'):
+    if not os.path.lexists(iso_dir(ROOT, args.gpu)):
+        options = ['--gpu'] if args.gpu else []
         if args.no_build or args.action == 'verify':
-            raise RuntimeError('Live ISO is missing; run bash os arch iso build')
-        subprocess.run(['bash', str(ROOT / 'scripts/arch-iso-build.sh')], check=True)
+            raise RuntimeError('Live ISO is missing; run bash os arch iso build' + (' --gpu' if args.gpu else ''))
+        subprocess.run(['bash', str(ROOT / 'scripts/arch-iso-build.sh'), *options], check=True)
     with vm.file_lock(ROOT / 'build/arch/.build.lock', shared=True):
-        iso, _ = verify_iso()
+        iso, _ = verify_iso(ROOT, gpu=args.gpu)
         if args.action == 'verify':
             print('NEKO_LIVE_ISO_VERIFIED')
             return
@@ -471,7 +484,7 @@ def main(argv=None):
         with vm.file_lock(build / '.vm.lock'):
             if args.action == 'test':
                 test_iso(iso, args.headless, args.timeout, apps=args.apps, archives=args.archives, disks=args.disks,
-                         graphics=args.graphics, build_info=args.build_info)
+                         graphics=args.graphics or args.gpu, build_info=args.build_info or args.gpu, gpu_profile=args.gpu)
             else:
                 print('NekoOS Live: файлы сеанса временные; пользователь и пароль — neko.', flush=True)
                 with tempfile.TemporaryDirectory(prefix='live-run-', dir=build) as directory:

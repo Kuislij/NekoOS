@@ -37,6 +37,21 @@ class LiveManifestTests(unittest.TestCase):
         self.assertEqual(selected, self.directory / iso.NAMES[0])
         self.assertFalse(metadata['live_persistence'])
 
+    def test_gpu_build_cannot_replace_the_regular_live(self):
+        expected = self.artifact(profile='live-gpu')
+        with self.assertRaisesRegex(RuntimeError, 'different Live profile'):
+            iso.verify_iso(self.root)
+        target = self.root / 'out/arch/iso-gpu'
+        self.directory.rename(target)
+        self.directory = target
+        iso.verify_artifact(*expected, gpu=True)
+        self.artifact()
+        with self.assertRaisesRegex(RuntimeError, 'different Live profile'):
+            iso.verify_iso(self.root, gpu=True)
+        self.artifact(profile='custom')
+        with self.assertRaisesRegex(RuntimeError, 'metadata'):
+            iso.verify_bundle(self.directory)
+
     def artifact(self, **changes):
         image = b'\0' * 32768 + b'\x01CD001\x01'
         (self.directory / iso.NAMES[0]).write_bytes(image)

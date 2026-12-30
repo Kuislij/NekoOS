@@ -22,6 +22,20 @@ def digest(data):
 
 
 class ArchiveTests(unittest.TestCase):
+    def test_multilib_requires_both_opt_in_and_pin(self):
+        pair = dict.fromkeys(('core', 'extra'), digest(b'db'))
+        all_pins = dict(pair, multilib=digest(b'multilib'))
+        for profile, pins in [('disk', all_pins), ('live', all_pins), ('live-gpu', pair),
+                              ('live-gpu', dict(pair, multilib='')), ('unknown', pair)]:
+            with self.subTest(profile=profile, pins=pins), self.assertRaisesRegex(RuntimeError, 'pins'):
+                snapshot.prepare(self.root, (PRIMARY, SECONDARY), '2026/09/29', pins, profile, ['base'])
+        row = 'NEKO_PLAN|lib32-x|lib32-x-1.pkg.tar.zst|' + digest(b'x') + '|multilib|c2ln\n'
+        with self.assertRaisesRegex(RuntimeError, 'Invalid pinned package entry'):
+            snapshot.package_plan(row)
+        self.assertEqual(snapshot.package_plan(row, all_pins)['lib32-x-1.pkg.tar.zst'][2], 'multilib')
+        with self.assertRaisesRegex(RuntimeError, 'Invalid pinned package entry'):
+            snapshot.package_plan(row.replace('multilib', 'testing'), all_pins)
+
     def setUp(self):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)

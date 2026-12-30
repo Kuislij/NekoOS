@@ -19,6 +19,7 @@ def parse(raw):
 
     data = json.loads(raw, object_pairs_hook=fields)
     if not (isinstance(data, dict) and type(data.get('format')) is int and data['format'] == 1
+            and data.get('profile', 'live') in ('live', 'live-gpu')
             and type(data.get('source_dirty')) is bool and data.get('live_persistence') is False
             and data.get('secure_boot') is False and re.fullmatch('[a-f0-9]{40}(?:[a-f0-9]{24})?', data['git_commit'])
             and re.fullmatch('[a-f0-9]{64}', data['profile_sha256'])
@@ -66,6 +67,8 @@ def show(data):
         field(1, 'Снимок пакетов', day)
         field(2, 'Ядро Linux', Path('/proc/sys/kernel/osrelease').read_text().strip())
         field(3, 'Загрузка', 'UEFI' if Path('/sys/firmware/efi').is_dir() else 'BIOS')
+        if data.get('profile') == 'live-gpu':
+            field(4, 'Профиль', 'Live GPU  ·  Intel + NVIDIA  ·  32 и 64 бита')
         page.add(grid)
         page.add(Gtk.Separator())
         name = Gtk.Label(label='Коммит исходников', xalign=0)
