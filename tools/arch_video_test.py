@@ -86,9 +86,19 @@ def run(args):
     require(sys.platform == 'linux' and os.geteuid() and ROOT.resolve() == ROOT
             and not str(ROOT).startswith('/mnt/'), 'Run as an ordinary Linux user in the Linux workspace')
     folder = vm.safe_directory(ROOT / 'build/arch')
-    require(shutil.which('bwrap'), 'Install bubblewrap on the Linux build host')
     with vm.file_lock(folder / '.test.lock'), vm.file_lock(folder / '.build.lock', shared=True):
+        if args.mode == 'desktop':
+            import arch_video_desktop
+            return arch_video_desktop.exercise(args.timeout)
+        require(shutil.which('bwrap'), 'Install bubblewrap on the Linux build host')
         return execute(folder, args.mode, args.timeout)
+
+
+def verifier(data):
+    if data.get('suite') == 'video-desktop':
+        import arch_video_desktop_report
+        return arch_video_desktop_report
+    return report
 
 
 def main():
@@ -98,14 +108,17 @@ def main():
                       help='Use only software video codecs in a private environment')
     mode.add_argument('--wsl-rtx3050', dest='mode', action='store_const', const='wsl-rtx3050',
                       help='Explicitly expose WSL GPU libraries and /dev/dxg for the RTX 3050 Laptop trial')
-    mode.add_argument('--verify', type=Path, help='Recheck a saved report without running a codec')
-    parser.add_argument('--timeout', type=int, help='Overall timeout in seconds')
+    mode.add_argument('--desktop', dest='mode', action='store_const', const='desktop',
+                      help='Check Thunar, mpv, Firefox and virtual stereo output over two offline boots')
+    mode.add_argument('--verify', type=Path, help='Recheck a saved report without running a codec or VM')
+    parser.add_argument('--timeout', type=int, help='Timeout in seconds for the codec test or each VM boot')
     parser.add_argument('--commit', help='Verify the sources of a saved report against this full commit')
     args = parser.parse_args()
     if args.verify:
         if args.timeout is not None:
             parser.error('--timeout requires a new run')
-        result = replay(args.verify, report.validate, lambda data: report.sources(data, args.commit),
+        result = replay(args.verify, lambda data: verifier(data).validate(data),
+                        lambda data: verifier(data).sources(data, args.commit),
                         args.commit is not None)
     else:
         if args.timeout is None:

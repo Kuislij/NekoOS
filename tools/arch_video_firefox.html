@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маяк NekoOS</title>
+<style>
+  :root { background: #101933; color: #fbf3d9; font: 16px system-ui, sans-serif }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center }
+  main { width: min(81vw, 1060px) }
+  header, footer { display: flex; justify-content: space-between; align-items: center; gap: 14px }
+  header { margin-bottom: 14px }
+  header strong { font-size: 21px }
+  header span { color: #82e1d3 }
+  footer { margin-top: 15px; color: #c4cfec; font-size: 14px }
+  kbd { color: #fbf3d9; border: 1px solid #536387; border-radius: 6px; padding: 3px 7px }
+  video { display: block; width: 100%; max-height: 66vh; aspect-ratio: 16/9;
+          border-radius: 12px; background: #080e22; object-fit: contain }
+  :fullscreen body { background: #000 }
+  :fullscreen header, :fullscreen footer { display: none }
+  :fullscreen main, :fullscreen video { width: 100vw; height: 100vh; max-height: none; border-radius: 0 }
+</style>
+<main>
+<header><strong>Маяк NekoOS</strong><span>H.264 High　·　720p　·　30 кадров/с</span></header>
+<video preload="auto" src="Маяк NekoOS.mp4" playsinline></video>
+<footer>
+<span><kbd>Пробел</kbd> Пуск и пауза</span>
+<span><kbd>→</kbd> Вперёд на 2 с</span>
+<span><kbd>R</kbd> С начала</span>
+<span><kbd>F</kbd> Во весь экран</span>
+</footer>
+</main>
+<script>
+"use strict";
+const movie = document.querySelector("video");
+const events = { play: 0, pause: 0, seek: 0, reset: 0, full: 0 };
+let error = 0, reset = false, first = null, last = null, presented = 0, previous = -1;
+let initial = { totalVideoFrames: 0, droppedVideoFrames: 0 };
+function note() {
+  const q = movie.getVideoPlaybackQuality();
+  const data = {
+    ...events, playing: !movie.paused, ready: movie.readyState, ended: movie.ended,
+    fullscreen: !!document.fullscreenElement, time: Math.round(movie.currentTime * 1000),
+    first, last, presented, width: movie.videoWidth, height: movie.videoHeight, error,
+    total: q.totalVideoFrames - initial.totalVideoFrames,
+    dropped: q.droppedVideoFrames - initial.droppedVideoFrames
+  };
+  // Keep the entire observation below the X11 title length limit.
+  const state = data.ended ? "Конец" : data.playing ? "Воспроизведение" : "Пауза";
+  document.title = "Маяк NekoOS · H.264 High · " + state + " | " + JSON.stringify(Object.values(data));
+}
+function frame(now, m) {
+  if (!reset && m.mediaTime > previous) {
+    previous = m.mediaTime;
+    last = Math.round(m.mediaTime * 1000);
+    if (first === null) first = last;
+    ++presented;
+  }
+  movie.requestVideoFrameCallback(frame);
+}
+function fail() { error = movie.error?.code || -1; note(); }
+movie.addEventListener("error", fail);
+movie.addEventListener("play", () => { ++events.play; note(); });
+movie.addEventListener("pause", () => { ++events.pause; note(); });
+for (const name of ["loadeddata", "canplay", "timeupdate", "ended"]) movie.addEventListener(name, note);
+movie.addEventListener("seeked", () => {
+  if (reset) {
+    reset = false;
+    previous = -1;
+    first = last = null;
+    presented = 0;
+    initial = movie.getVideoPlaybackQuality();
+    ++events.reset;
+  } else ++events.seek;
+  note();
+});
+document.addEventListener("fullscreenchange", () => { ++events.full; note(); });
+function toggle() { if (movie.paused) movie.play().catch(fail); else movie.pause(); }
+movie.addEventListener("click", toggle);
+document.addEventListener("keydown", e => {
+  if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.code === "Space") toggle();
+  else if (e.code === "ArrowRight") movie.currentTime = Math.min(movie.duration, movie.currentTime + 2);
+  else if (e.code === "KeyR") { movie.pause(); reset = true; movie.currentTime = 0; }
+  else if (e.code === "KeyF") {
+    const operation = document.fullscreenElement ? document.exitFullscreen() :
+      document.documentElement.requestFullscreen();
+    operation.catch(fail);
+  } else return;
+  e.preventDefault();
+});
+movie.requestVideoFrameCallback(frame);
+if (movie.error) fail();
+else note();
+</script>
+</html>
