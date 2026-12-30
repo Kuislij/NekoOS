@@ -30,11 +30,16 @@ if ($Json) {
 }
 Write-Output "Модели из Windows и варианты для NekoOS ($($report.template_kernel))"
 foreach ($card in $report.cards) {
-    Write-Output "  $($card.pci)  $($card.model)  [$($card.family)]"
+    $branch = if ($card.branch -cin @('470','580','615')) { "  ·  ветка $($card.branch)" } else { '' }
+    Write-Output "  $($card.pci)  $($card.model)  [$($card.family)]$branch"
 }
 foreach ($plan in $report.plans) {
     Write-Output ('  {0} → {1} пак., загрузить {2:N1} МиБ, файлы {3:N1} МиБ' -f
         $plan.key, $plan.count, ($plan.download / 1MB), ($plan.installed / 1MB))
 }
-if (!$report.plans.Count) { Write-Output 'Для этой комбинации автоматический подбор отключён.' }
+if ($report.reasons -ccontains 'branch-conflict') {
+    Write-Output 'В проверенном выпуске нет общего драйвера для всех карт NVIDIA. Сохраните текущую версию.'
+} elseif (!$report.plans.Count) {
+    Write-Output 'Для этой комбинации автоматический подбор отключён.'
+}
 Write-Output 'Установка отключена. Для проверки реальных драйверов и ускорения загрузите NekoOS на этом компьютере.'

@@ -23,6 +23,51 @@
 Программа работает с правами пользователя без установки пакетов,
 переключения модулей, записи конфигурации Xorg или изменения загрузки.
 
+## Две карты NVIDIA
+
+Если проверенный выпуск не покрывает обе карты, нажмите **Ctrl+2**.
+Вкладка «Драйверы» покажет модели, PCI-коды и ветки по каталогу.
+Сохраните работающую конфигурацию. При подключении внешней видеокарты
+снова откройте окно или нажмите **F5**.
+
+![Проверка двух поколений NVIDIA](validation/driver-branches-2026-12-30.png)
+
+На этом снимке программа из собранного корня NekoOS открыта на отдельном
+экране Xvfb 800×600. Использованы **модели тестовых устройств**.
+До правки для GTX 1080 и RTX 3050 Mobile выводилось только предупреждение
+о старой ветке. Теперь [результат двух чтений](validation/driver-branches-2026-12-30.json)
+содержит `branch-conflict`. В этом снимке Arch нет единого проверенного
+набора для веток 580 и 615. Запрос плана установки прекращается до запуска
+pacman. Возможности произвольных других версий здесь не оценивались.
+
+Для [проверки обновления](driver-update.md) применили идею общего профиля
+из [CachyOS chwd](https://github.com/CachyOS/chwd/blob/5ef1c2a6f11b5055dac84dab40a71de91e8c1c86/src/data.rs#L505-L535)
+([GPL-3.0-only](https://github.com/CachyOS/chwd/blob/5ef1c2a6f11b5055dac84dab40a71de91e8c1c86/Cargo.toml)).
+В NekoOS обязательны все обнаруженные устройства, включая две карты
+одной модели. При отсутствии общего профиля нельзя удалить из проверки
+карту с меньшим приоритетом. Правило реализовано в существующих
+[диагностике](../arch/airootfs/usr/local/lib/nekoos/graphics/diagnostics.py)
+и [проверке копии](../tools/arch_driver_guard.py). Код, профили пакетов
+и установочные скрипты chwd не переносились.
+
+Для повтора нужны собранный шаблон и обычный пользователь Linux.
+
+```bash
+python3 -B tools/arch_graphics_compare.py --pci 10de:1b80 10de:25a2
+python3 -B tools/arch_graphics_compare.py --pci 8086:9a68 10de:25a2
+NEKO_TEST_GRAPHICS_ROOT="$PWD/build/arch/rootfs" python3 -B -m unittest discover -s tests -p test_arch_graphics_compare.py
+```
+
+В [повторной проверке](validation/graphics-group-2026-12-30.json)
+основного шаблона прошли BIOS с virtio и UEFI с QEMU VGA. В каждом случае
+программа показала текущий адаптер и открыла «Драйверы» в том же окне.
+Пакеты и настройки остались прежними. Из Windows проверены текст и JSON
+`tools/Test-NekoGraphics.ps1` для Intel UHD и RTX 3050 Mobile.
+
+```bash
+bash os arch test-graphics --verify docs/validation/graphics-group-2026-12-30.json --commit 3b03aea9732a5033537715aba4aad4ffea91f504
+```
+
 ## Как читать результат
 
 | Показание | Что удалось проверить |

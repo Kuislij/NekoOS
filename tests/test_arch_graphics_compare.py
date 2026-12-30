@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -74,6 +75,26 @@ class PCIReplay(unittest.TestCase):
         self.assertEqual(report['reasons'], ['firmware', 'offline'])
         self.assertEqual([(p['key'], p['count'], p['download'], p['installed']) for p in report['plans']],
                          [('nvidia', 13, 485696413, 1196073587), ('nouveau', 7, 251802305, 316047348)])
+
+    @unittest.skipUnless(TEMPLATE, 'Requires a complete Arch template with the graphics command')
+    def test_driver_preflight_uses_the_installed_probe_and_keeps_multiplicity(self):
+        for ids, expected in (
+                ('8086:9a68 10de:25a2', '10de:25a2=615,8086:9a68=intel'),
+                ('10de:25a2 10de:25a2', '10de:25a2=615,10de:25a2=615'),
+                ('10de:1b80 10de:25a2', 'NEKO_DRIVER_REFUSED branch-conflict'),
+                ('8086:9a68 10de:1180 10de:1b80', 'NEKO_DRIVER_REFUSED branch-conflict'),
+                ('10de:1b80', 'NEKO_DRIVER_REFUSED uncovered-card'),
+                ('10de:ffff', 'NEKO_DRIVER_REFUSED uncovered-card'),
+                ('1af4:1050', '1af4:1050=virtual')):
+            with self.subTest(ids=ids), tempfile.TemporaryDirectory() as work:
+                check.fixture(Path(work), ids.split(), KERNEL)
+                cmd = check.sandbox(Path(TEMPLATE), Path(work)) + [
+                    '/usr/bin/python3', '-IB', '/usr/local/lib/nekoos/graphics/diagnostics.py', '--driver-group']
+                result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
+                failure = expected.startswith('NEKO_')
+                self.assertEqual(result.returncode, 1 if failure else 0, result.stderr)
+                self.assertEqual(result.stderr.strip(), expected if failure else '')
+                self.assertEqual(result.stdout.strip(), '' if failure else expected)
 
     @unittest.skipUnless(TEMPLATE, 'Requires a complete Arch template with the graphics command')
     def test_installed_command_and_real_pacman_plans(self):

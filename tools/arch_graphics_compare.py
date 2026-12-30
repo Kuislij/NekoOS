@@ -39,12 +39,16 @@ def fixture(folder, pairs, kernel):
     (folder / 'proc/sys/kernel/osrelease').write_text(kernel + '\n', encoding='ascii')
 
 
+def sandbox(root, folder):
+    """Both the driver tab and the preflight see only the synthetic devices."""
+    return ['bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--cap-drop', 'ALL',
+            '--ro-bind', root, '/', '--ro-bind', folder / 'sys', '/sys', '--ro-bind', folder / 'proc', '/proc',
+            '--dev', '/dev', '--tmpfs', '/tmp', '--tmpfs', '/run', '--chdir', '/', '--clearenv',
+            '--setenv', 'PATH', '/usr/bin', '--setenv', 'LC_ALL', 'C', '--']
+
+
 def observe(root, folder):
-    cmd = ['bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--cap-drop', 'ALL',
-           '--ro-bind', root, '/', '--ro-bind', folder / 'sys', '/sys', '--ro-bind', folder / 'proc', '/proc',
-           '--dev', '/dev', '--tmpfs', '/tmp', '--tmpfs', '/run', '--chdir', '/', '--clearenv',
-           '--setenv', 'PATH', '/usr/bin', '--setenv', 'LC_ALL', 'C', '--',
-           '/usr/local/bin/neko-graphics', '--json']
+    cmd = sandbox(root, folder) + ['/usr/local/bin/neko-graphics', '--json']
     return json.loads(subprocess.run(cmd, check=True, capture_output=True, timeout=60,
                                      stdin=subprocess.DEVNULL).stdout)
 

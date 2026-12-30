@@ -122,6 +122,10 @@ export PATH="$tools_dir/bin:$PATH"
 bash os arch iso build --gpu --toolchain32 "$tools_dir/sysroot"
 ```
 
+В Windows [NekoOS GPU Report](live-gpu.md#как-прочитать-файл-в-windows)
+открывает пример и файл с USB даже без подключения его файловой системы
+в WSL. Проверка — `.\tests\Test-NekoGpuReport.ps1`.
+
 Отчёт через **Сохранить…** из сборки `8597425` можно проверить командой
 `bash os arch iso gpu-report ПУТЬ_К_JSON`. Для новой сборки передайте
 `--reference build/logs/arch-iso-gpu-test-summary.json` от её полной проверки.
@@ -190,10 +194,13 @@ WinForms. [Проект CuePad](windows-cues.md) сохранён перед п�
 проверяется отдельно. Полная проверка физического ускорения остаётся
 открытой до прогона на стенде.
 
-В [№68](driver-update.md) проверены 40 загрузок на двух шаблонах.
-На каждом было пять отказов до переключения и два автоматических возврата с одним HOME.
+В [№68](driver-update.md) проверены 60 загрузок в трёх сериях.
+В последней было шесть отказов до переключения, включая потерю
+видеокарты, и два автоматических возврата с одним HOME. Не убирайте
+устройство из плана, чтобы обойти конфликт веток. Сравнение двух
+моделей из разных поколений — в [№67](graphics.md#две-карты-nvidia).
 Для сверки без скачивания пакетов выполните
-`bash os arch test-drivers --verify docs/validation/driver-update-2026-12-30.json --commit 218ccf3fc3957b9282d3e19d90bb77ab0387c5f2`.
+`bash os arch test-drivers --verify docs/validation/driver-group-2026-12-30.json --commit 3b03aea9732a5033537715aba4aad4ffea91f504`.
 Повтор на отдельном шаблоне — `bash os arch test-drivers --download --timeout 720`.
 Требования к компилятору те же, что в №69. Сохраняйте профиль графики
 при обновлении. На основной машине сбои не воспроизводить.

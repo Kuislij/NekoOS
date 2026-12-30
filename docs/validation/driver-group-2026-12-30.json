@@ -1,0 +1,2637 @@
+{
+  "acceleration": {
+    "desktop": "ready",
+    "refused": "acceleration",
+    "renderer": "software,software,software,software",
+    "required": "nvidia"
+  },
+  "adapters": {
+    "after": [
+      "1af4:1050=virtual"
+    ],
+    "before": [
+      "1af4:1050=virtual"
+    ],
+    "incomplete": [
+      "1af4:1050=virtual"
+    ],
+    "probe": "ae869377d38d65d69b3ed6a95c5990a0663b0d31cef49eb870b6d48619a77b30",
+    "seed": [
+      "1af4:1050=virtual"
+    ]
+  },
+  "after": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "6aabd86b1ae54a2bc86ba0f80156c00648d40f2c6d02effa7b24051e3559da7d",
+    "system-template.img": "aa489afcc2d089acc96060bb8266ace602a076d4ae4fc8a253c4cfcff1c84441",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "boots": [
+    {
+      "boot": "1dbcc193-c688-4773-8268-e3348eae48f2",
+      "firmware": "bios",
+      "kernel": "7.2.7-arch1-1",
+      "shutdown": true,
+      "tag": "init"
+    },
+    {
+      "boot": "d84f314e-e47e-417b-8faa-494e99135092",
+      "firmware": "bios",
+      "kernel": "7.2.7-arch1-1",
+      "shutdown": true,
+      "tag": "init-verify"
+    },
+    {
+      "boot": "8dbb8452-ea0b-40cd-ba8a-c30752a827f8",
+      "firmware": "bios",
+      "kernel": "7.2.7-arch1-1",
+      "shutdown": true,
+      "tag": "seed"
+    },
+    {
+      "boot": "0d665bb6-ebc1-41d0-aeee-c1f35c843416",
+      "firmware": "bios",
+      "kernel": "7.2.7-arch1-1",
+      "shutdown": true,
+      "tag": "stage-before"
+    },
+    {
+      "boot": "17dafa1e-2ddd-494c-b92a-91fb5d11e6f5",
+      "checked": "7.2.7-arch1-1",
+      "firmware": "bios",
+      "kernel": "7.2.7-arch1-1",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "before-bios"
+    },
+    {
+      "boot": "9bb3670d-b8e2-4cbe-9371-a35f75474104",
+      "checked": "7.2.7-arch1-1",
+      "firmware": "uefi",
+      "kernel": "7.2.7-arch1-1",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "before-uefi"
+    },
+    {
+      "boot": "b9d3e7e5-d7ad-4288-a00d-dfb9698f0ac3",
+      "checked": "7.2.7-arch1-1",
+      "firmware": "bios",
+      "kernel": "7.2.7-arch1-1",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "first-base"
+    },
+    {
+      "boot": "8f6d97a7-c328-4b60-923d-092184f8475e",
+      "firmware": "bios",
+      "kernel": "7.2.7-arch1-1",
+      "shutdown": true,
+      "tag": "stage-incomplete"
+    },
+    {
+      "boot": "0d183d62-a499-43b7-aebb-720a0d0bb14b",
+      "firmware": "bios",
+      "kernel": "7.2.7-arch1-1",
+      "shutdown": true,
+      "tag": "stage-after"
+    },
+    {
+      "boot": "168c7396-479f-4e61-8692-26dd4a23ddc1",
+      "checked": "7.2.8-arch1-2",
+      "firmware": "bios",
+      "kernel": "7.2.8-arch1-2",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "after-bios"
+    },
+    {
+      "boot": "59cd0fcc-d361-4bb7-b4ab-ff13008cf799",
+      "checked": "7.2.8-arch1-2",
+      "firmware": "uefi",
+      "kernel": "7.2.8-arch1-2",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "after-uefi"
+    },
+    {
+      "boot": "d434841a-b765-43e7-bbd5-33c36110d082",
+      "checked": "7.2.8-arch1-2",
+      "firmware": "uefi",
+      "kernel": "7.2.8-arch1-2",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "first-update"
+    },
+    {
+      "boot": "18bb07c9-05c5-4445-9c1c-18e8bfa7d32d",
+      "checked": "7.2.7-arch1-1",
+      "firmware": "bios",
+      "kernel": "7.2.7-arch1-1",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "manual"
+    },
+    {
+      "boot": "e046c8ee-82ea-4434-9bcf-6938b7cdcaac",
+      "firmware": "bios",
+      "kernel": "7.2.8-arch1-2",
+      "shutdown": false,
+      "tag": "acceleration"
+    },
+    {
+      "boot": "c9a098a9-f91e-4ad9-a3f8-0c44f1ddc65a",
+      "checked": "7.2.7-arch1-1",
+      "firmware": "bios",
+      "kernel": "7.2.7-arch1-1",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "acceleration-recovered"
+    },
+    {
+      "boot": "44b19b8d-4f55-4f7b-ae3c-a18949c444bb",
+      "checked": "7.2.8-arch1-2",
+      "firmware": "uefi",
+      "kernel": "7.2.8-arch1-2",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "restored-update"
+    },
+    {
+      "boot": "dff5dba3-0345-42a2-9d7f-b99ad0770488",
+      "checked": "7.2.7-arch1-1",
+      "firmware": "uefi",
+      "kernel": "7.2.7-arch1-1",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "before-xorg"
+    },
+    {
+      "boot": "8134843f-2b76-47e9-84d0-2e616a780902",
+      "firmware": "uefi",
+      "kernel": "7.2.8-arch1-2",
+      "shutdown": false,
+      "tag": "xorg"
+    },
+    {
+      "boot": "2c126714-2e05-489d-aad7-f3c1b623ba8e",
+      "checked": "7.2.7-arch1-1",
+      "firmware": "uefi",
+      "kernel": "7.2.7-arch1-1",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "xorg-recovered"
+    },
+    {
+      "boot": "65b612e0-1c30-4b02-9200-c62f2c22da10",
+      "checked": "7.2.7-arch1-1",
+      "firmware": "bios",
+      "kernel": "7.2.7-arch1-1",
+      "renderer": "software,software,software,software",
+      "shutdown": true,
+      "tag": "repeat"
+    }
+  ],
+  "catalogs": {
+    "after": {
+      "approval": "0b021fa5e7b025b5fab4dbc524aaf9879c93ec9e862018ca72eddde6aa3439c2",
+      "expires": "2026-12-31T10:50:52Z",
+      "plan": "8f7cbe19d214d0d4f4eecca4ed3f63bfc1f212d642644a978ddce24a8dd7b2e5",
+      "sequence": 2,
+      "snapshot": "2026/10/02"
+    },
+    "before": {
+      "approval": "cdc5532143ab1497bf897aef18f69b501f23d0d1a8b03056a3ccd88aa9330c36",
+      "expires": "2026-12-31T10:45:57Z",
+      "plan": "0b294b097cd8ab38d21fd3679ff686162955e66e78c0404954e3e7bee77ebe33",
+      "sequence": 1,
+      "snapshot": "2026/09/29"
+    }
+  },
+  "documents": {
+    "acceleration-recovered": {
+      "home": "e1ce49ad-d7fc-4881-99b9-1369f8990ed8",
+      "sha256": [
+        "9c1247489cb1e1a20de5b3834eaf8f2c77187f9e3f7c2c89a9501f07cf0a9d39",
+        "397baba3e8034ff651bbbd03a5f308ee13d7db7bd5b9cd48126f1ba907835b89",
+        "8f157e00547b6c5b0455790d3b01bb1dce2ce2982e773a50d8c50b4097e364e9"
+      ]
+    },
+    "before-xorg": {
+      "home": "e1ce49ad-d7fc-4881-99b9-1369f8990ed8",
+      "sha256": [
+        "9c1247489cb1e1a20de5b3834eaf8f2c77187f9e3f7c2c89a9501f07cf0a9d39",
+        "397baba3e8034ff651bbbd03a5f308ee13d7db7bd5b9cd48126f1ba907835b89",
+        "8f157e00547b6c5b0455790d3b01bb1dce2ce2982e773a50d8c50b4097e364e9"
+      ]
+    },
+    "first-base": {
+      "home": "e1ce49ad-d7fc-4881-99b9-1369f8990ed8",
+      "sha256": [
+        "9c1247489cb1e1a20de5b3834eaf8f2c77187f9e3f7c2c89a9501f07cf0a9d39"
+      ]
+    },
+    "first-update": {
+      "home": "e1ce49ad-d7fc-4881-99b9-1369f8990ed8",
+      "sha256": [
+        "9c1247489cb1e1a20de5b3834eaf8f2c77187f9e3f7c2c89a9501f07cf0a9d39",
+        "397baba3e8034ff651bbbd03a5f308ee13d7db7bd5b9cd48126f1ba907835b89"
+      ]
+    },
+    "manual": {
+      "home": "e1ce49ad-d7fc-4881-99b9-1369f8990ed8",
+      "sha256": [
+        "9c1247489cb1e1a20de5b3834eaf8f2c77187f9e3f7c2c89a9501f07cf0a9d39",
+        "397baba3e8034ff651bbbd03a5f308ee13d7db7bd5b9cd48126f1ba907835b89",
+        "8f157e00547b6c5b0455790d3b01bb1dce2ce2982e773a50d8c50b4097e364e9"
+      ]
+    },
+    "repeat": {
+      "home": "e1ce49ad-d7fc-4881-99b9-1369f8990ed8",
+      "sha256": [
+        "9c1247489cb1e1a20de5b3834eaf8f2c77187f9e3f7c2c89a9501f07cf0a9d39",
+        "397baba3e8034ff651bbbd03a5f308ee13d7db7bd5b9cd48126f1ba907835b89",
+        "8f157e00547b6c5b0455790d3b01bb1dce2ce2982e773a50d8c50b4097e364e9"
+      ]
+    },
+    "restored-update": {
+      "home": "e1ce49ad-d7fc-4881-99b9-1369f8990ed8",
+      "sha256": [
+        "9c1247489cb1e1a20de5b3834eaf8f2c77187f9e3f7c2c89a9501f07cf0a9d39",
+        "397baba3e8034ff651bbbd03a5f308ee13d7db7bd5b9cd48126f1ba907835b89",
+        "8f157e00547b6c5b0455790d3b01bb1dce2ce2982e773a50d8c50b4097e364e9"
+      ]
+    },
+    "seed": {
+      "home": "e1ce49ad-d7fc-4881-99b9-1369f8990ed8",
+      "sha256": [
+        "9c1247489cb1e1a20de5b3834eaf8f2c77187f9e3f7c2c89a9501f07cf0a9d39"
+      ]
+    },
+    "xorg-recovered": {
+      "home": "e1ce49ad-d7fc-4881-99b9-1369f8990ed8",
+      "sha256": [
+        "9c1247489cb1e1a20de5b3834eaf8f2c77187f9e3f7c2c89a9501f07cf0a9d39",
+        "397baba3e8034ff651bbbd03a5f308ee13d7db7bd5b9cd48126f1ba907835b89",
+        "8f157e00547b6c5b0455790d3b01bb1dce2ce2982e773a50d8c50b4097e364e9"
+      ]
+    }
+  },
+  "history": {
+    "architecture": "x86_64",
+    "channel": "testing",
+    "format": 1,
+    "sequence": 2,
+    "sha256": "0b021fa5e7b025b5fab4dbc524aaf9879c93ec9e862018ca72eddde6aa3439c2"
+  },
+  "images": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "6aabd86b1ae54a2bc86ba0f80156c00648d40f2c6d02effa7b24051e3559da7d",
+    "system-template.img": "aa489afcc2d089acc96060bb8266ace602a076d4ae4fc8a253c4cfcff1c84441",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "incomplete": {
+    "activation": "refused",
+    "after": {
+      "active": "54b993ed1170c33c3076c25010401fd38cb83a1e5db4a980805628acd9194c7a",
+      "home": "e120149900b84ec6ebd9cdffb532233015de6558cfd46e64ad614e01318ebb70",
+      "previous": "6cba3f3d07a11c7e2fc8b1223d00a4d4df21abb6bb28102b5ab8e7bd689de0a1"
+    },
+    "before": {
+      "active": "54b993ed1170c33c3076c25010401fd38cb83a1e5db4a980805628acd9194c7a",
+      "home": "e120149900b84ec6ebd9cdffb532233015de6558cfd46e64ad614e01318ebb70",
+      "previous": "6cba3f3d07a11c7e2fc8b1223d00a4d4df21abb6bb28102b5ab8e7bd689de0a1"
+    },
+    "discarded": true
+  },
+  "kit": {
+    "plans": {
+      "2026/09/29": {
+        "packages": {
+          "egl-gbm": {
+            "download": 13738,
+            "filename": "egl-gbm-1.1.4-1-x86_64.pkg.tar.zst",
+            "installed": 28126,
+            "repo": "extra",
+            "sha256": "a05b572db0397e79e757d8177fd015016e78c7afc7f9c2e3631bc61ca38479e9",
+            "signature_sha256": "90f5f2663c56e987b5ab0081368ae4557ca16ae12d82d143dce6cdc8738cc685",
+            "signer": "8FC15A064950A99DD1BD14DD39E4B877E62EB915",
+            "version": "1.1.4-1"
+          },
+          "egl-wayland": {
+            "download": 39249,
+            "filename": "egl-wayland-4:1.1.22-1-x86_64.pkg.tar.zst",
+            "installed": 103983,
+            "repo": "extra",
+            "sha256": "2941e4a0290c16c3d831a45a77baf7eea8bf87ee3a86114104dfbed2973de08a",
+            "signature_sha256": "e24b3ce350b0910f9f7aa75f6fdc6cd3af8e9808dcd6a1ff88262c375c2b1b17",
+            "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+            "version": "4:1.1.22-1"
+          },
+          "egl-wayland2": {
+            "download": 40264,
+            "filename": "egl-wayland2-1.0.2-1-x86_64.pkg.tar.zst",
+            "installed": 92018,
+            "repo": "extra",
+            "sha256": "a891ac3f6c459185a54d463b87fc8924600893fd78d08b6e8bcd4a6b778c8d01",
+            "signature_sha256": "d822fc5ac90366aa09c6cc34035b598cd7704710a4c99315b46343e0fed8ba92",
+            "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+            "version": "1.0.2-1"
+          },
+          "egl-x11": {
+            "download": 42079,
+            "filename": "egl-x11-1.0.6-1-x86_64.pkg.tar.zst",
+            "installed": 159967,
+            "repo": "extra",
+            "sha256": "6baee009ba368501f52cdc48fbf9c45f9c8239d967cd41c2b225f2a7243f4efd",
+            "signature_sha256": "4c457d4173dfe18fd1fe99d73dd3937ae65492b3b55b760ca49659a99d3635c7",
+            "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+            "version": "1.0.6-1"
+          },
+          "eglexternalplatform": {
+            "download": 7665,
+            "filename": "eglexternalplatform-1.2.1-1-any.pkg.tar.zst",
+            "installed": 18303,
+            "repo": "extra",
+            "sha256": "70dc6d52f6941b37b859eda84bbf3664dde531803a97a5c84c739283aeb64b8f",
+            "signature_sha256": "dfe6115cadadddb51f96274866aa74932a44f941b31624e8edd3dcdfb07fddb5",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1.2.1-1"
+          },
+          "lib32-brotli": {
+            "download": 348002,
+            "filename": "lib32-brotli-1.2.0-2-x86_64.pkg.tar.zst",
+            "installed": 898295,
+            "repo": "multilib",
+            "sha256": "4bbf84d708d5767d6064bc04f54924ecba513c114709f4275f34149afd7d9459",
+            "signature_sha256": "9fac605e146ffb9b60f04ba7bcd9ec248f190afbdd73df231873c3c987c461f4",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.2.0-2"
+          },
+          "lib32-bzip2": {
+            "download": 33182,
+            "filename": "lib32-bzip2-1.0.8-4-x86_64.pkg.tar.zst",
+            "installed": 75988,
+            "repo": "multilib",
+            "sha256": "27c19ebb610892343f891e162fbc688e0a1f964060e1a8d0da9366072aad3775",
+            "signature_sha256": "4d5ed90c807104980da05942637f4cab0a673fbeed64fa4b3aa987ffdf6c681f",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.0.8-4"
+          },
+          "lib32-curl": {
+            "download": 459875,
+            "filename": "lib32-curl-8.22.0-1-x86_64.pkg.tar.zst",
+            "installed": 1054128,
+            "repo": "multilib",
+            "sha256": "061569027d0ae5b4820c610cf1c7b7898c5c1fc75293c589b16fe4558617e125",
+            "signature_sha256": "ebb6f7d890928eeb01bd0e3854055e9150e69d15ac75773570f2dacc01d26db2",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "8.22.0-1"
+          },
+          "lib32-e2fsprogs": {
+            "download": 229665,
+            "filename": "lib32-e2fsprogs-1.47.4-1-x86_64.pkg.tar.zst",
+            "installed": 545296,
+            "repo": "multilib",
+            "sha256": "58dc4c8591dc59c83e4a3def23da6f235d0a6f37b2241753bced3b9c2cf6824b",
+            "signature_sha256": "9f2ab0b39288cc0dc3ba59fe33c713e12a5571b05d9bac06991205b4167fe3ba",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.47.4-1"
+          },
+          "lib32-expat": {
+            "download": 77184,
+            "filename": "lib32-expat-2.8.5-1-x86_64.pkg.tar.zst",
+            "installed": 198468,
+            "repo": "multilib",
+            "sha256": "33ff0f16363984051054519f090dccbaa386d09a01f5fe09d731e62d91af6716",
+            "signature_sha256": "c645f89da8f7590dbd67a064d05b765f1aa2a87a96af4f0324fc21079b651869",
+            "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+            "version": "2.8.5-1"
+          },
+          "lib32-gcc-libs": {
+            "download": 11341393,
+            "filename": "lib32-gcc-libs-16.2.1+r23+gd564253eb6c8-1-x86_64.pkg.tar.zst",
+            "installed": 47168904,
+            "repo": "core",
+            "sha256": "21fde8d5c5fda174b0277515fb6e49a450763a9c8a05f1956f719779e459465a",
+            "signature_sha256": "701f874cbfaf61d6647b0209983a5e8b90016ecd3288b5ff0938c5d42419abb0",
+            "signer": "05C7775A9E8B977407FE08E69D4C5AA15426DA0A",
+            "version": "16.2.1+r23+gd564253eb6c8-1"
+          },
+          "lib32-glibc": {
+            "download": 3794395,
+            "filename": "lib32-glibc-2.44+r50+g1848099f063e-1-x86_64.pkg.tar.zst",
+            "installed": 19928234,
+            "repo": "core",
+            "sha256": "a977f9a6a405ab85e594aa9f1230a0b7dddfc33e3de5f2cb66931c92a48931d8",
+            "signature_sha256": "7bf969562d987290893a0751b0a6c4e5683bc96ccf19859b754d4c72ba348990",
+            "signer": "05C7775A9E8B977407FE08E69D4C5AA15426DA0A",
+            "version": "2.44+r50+g1848099f063e-1"
+          },
+          "lib32-gmp": {
+            "download": 283522,
+            "filename": "lib32-gmp-6.3.0-2-x86_64.pkg.tar.zst",
+            "installed": 795291,
+            "repo": "multilib",
+            "sha256": "84702af8700358c42232e8e499c71a4c19a06f25a182e3dd8c514e9852ca40db",
+            "signature_sha256": "237fc30a6ecbbef58a9eb20613884683057b646fa432f9fa15dc29950de19068",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "6.3.0-2"
+          },
+          "lib32-gnutls": {
+            "download": 861088,
+            "filename": "lib32-gnutls-3.8.13-3-x86_64.pkg.tar.zst",
+            "installed": 2309141,
+            "repo": "multilib",
+            "sha256": "551f78f088f2605bba38c6a85fe7d2b047dea8a099f27249dec64fa5d4e3242f",
+            "signature_sha256": "7889036471adcdf9684fb3c2b31f387722f075b76d76e4917a23d61effae0a2c",
+            "signer": "38100C24376CD5F6ED4FF4B46918400C2703040C",
+            "version": "3.8.13-3"
+          },
+          "lib32-icu": {
+            "download": 11389120,
+            "filename": "lib32-icu-78.3-1-x86_64.pkg.tar.zst",
+            "installed": 39465657,
+            "repo": "multilib",
+            "sha256": "810db30f47576a5a01ebcb9d0964ba95104760067906a09b5f2b464059ddede2",
+            "signature_sha256": "44f49ee3015cc7dcf79b33dfec1a1fe510ab40728bcd35ba61fd8bc3d535a655",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "78.3-1"
+          },
+          "lib32-json-c": {
+            "download": 39785,
+            "filename": "lib32-json-c-0.19-1-x86_64.pkg.tar.zst",
+            "installed": 87565,
+            "repo": "multilib",
+            "sha256": "dba23278ba7bf382f551857f0f9ba7b97dfce7771362f2ac7e05303561d61cb7",
+            "signature_sha256": "a1139eb6ca8b09aa33c9906a2f810d2365416031f4ca9c5ce3261fa37e2f6dd4",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "0.19-1"
+          },
+          "lib32-keyutils": {
+            "download": 8528,
+            "filename": "lib32-keyutils-1.6.3-4-x86_64.pkg.tar.zst",
+            "installed": 22003,
+            "repo": "multilib",
+            "sha256": "486dc55c72ef7579446d64d4debc2a4b465deae61d5ce4844c381964f87b737d",
+            "signature_sha256": "98a8bd523562b8a37f0654a39f17e2d9b408e1d18f796c0b75a909889b663dc9",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.6.3-4"
+          },
+          "lib32-krb5": {
+            "download": 820252,
+            "filename": "lib32-krb5-1.22.2-1-x86_64.pkg.tar.zst",
+            "installed": 2269751,
+            "repo": "multilib",
+            "sha256": "ab47fb4f67a71e750b8cc2e9331eb8e791dde799e7c95012f940d73c606bd23a",
+            "signature_sha256": "757a7ccbe255390867d4c4c30774b86c40332b59d3981fbeaf3149197eaa63eb",
+            "signer": "E240B57E2C4630BA768E2F26FC1B547C8D8172C8",
+            "version": "1.22.2-1"
+          },
+          "lib32-libdisplay-info": {
+            "download": 80659,
+            "filename": "lib32-libdisplay-info-0.3.0-1-x86_64.pkg.tar.zst",
+            "installed": 219771,
+            "repo": "multilib",
+            "sha256": "5ffcb2f1e599529014beaadff257ee805ecdf3991948e33ebf398e202ce135f0",
+            "signature_sha256": "c99c6df0592765e3db900c4f076da79ac6e31c163917e6a7c663a25beaa6ff52",
+            "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+            "version": "0.3.0-1"
+          },
+          "lib32-libdrm": {
+            "download": 146496,
+            "filename": "lib32-libdrm-2.4.134-1-x86_64.pkg.tar.zst",
+            "installed": 381690,
+            "repo": "multilib",
+            "sha256": "02ac6a37bc9806ef90551401bd0b00214ded0339e9046e27d972d3df13ea7887",
+            "signature_sha256": "79bdf4c0e1c5853a23c7885e65848672227fafdab2db78f05aae867905eaed72",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "2.4.134-1"
+          },
+          "lib32-libelf": {
+            "download": 331958,
+            "filename": "lib32-libelf-0.196-2-x86_64.pkg.tar.zst",
+            "installed": 867718,
+            "repo": "multilib",
+            "sha256": "7d515a6e903f2b012c8279bf97a6282a3dc4eff21ead51f838e57a3c738dd629",
+            "signature_sha256": "26707e423bfbc9b4e12fe448217c99b58ce10862416ee1f00fc522c0455b869f",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "0.196-2"
+          },
+          "lib32-libffi": {
+            "download": 21320,
+            "filename": "lib32-libffi-3.8.0-1-x86_64.pkg.tar.zst",
+            "installed": 43795,
+            "repo": "multilib",
+            "sha256": "8c9852aec3d3ac4e0cba2bd15ab161e64fe0c538a36cb76eac5d7bbfb30fa087",
+            "signature_sha256": "f7abe7d5d26a16e75fdbeeff38b07021cd4b62cbe35c0a23eed69f4717a1b47f",
+            "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+            "version": "3.8.0-1"
+          },
+          "lib32-libgcrypt": {
+            "download": 521574,
+            "filename": "lib32-libgcrypt-1.12.4-1-x86_64.pkg.tar.zst",
+            "installed": 1192386,
+            "repo": "multilib",
+            "sha256": "0dd59383007e5fe8325766f48f73ca7ce773408661f588b608c7772e44bcd51b",
+            "signature_sha256": "1ce5c4a48f46d0af734de380055910ac7859128f23a732d7e9c3948172ffaf6b",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "1.12.4-1"
+          },
+          "lib32-libglvnd": {
+            "download": 207516,
+            "filename": "lib32-libglvnd-1.7.0-1-x86_64.pkg.tar.zst",
+            "installed": 1389632,
+            "repo": "multilib",
+            "sha256": "37d25893487a797acd711c8f401a946f055a482a5666ccf4fb29230277cd184d",
+            "signature_sha256": "c252ce707b636fe4c1a670d84fcf3f0ec8482deccfd2f993ae7c96e5ac1854b9",
+            "signer": "B5971F2C5C10A9A08C60030F786C63F330D7CB92",
+            "version": "1.7.0-1"
+          },
+          "lib32-libgpg-error": {
+            "download": 77270,
+            "filename": "lib32-libgpg-error-1.61-1-x86_64.pkg.tar.zst",
+            "installed": 169693,
+            "repo": "multilib",
+            "sha256": "3897c33504c26add53869eae867f316be28298272ffe4c0cba2ab1296941e7ab",
+            "signature_sha256": "3dc8cfa21d984f826a416297936d3e8b5b054653d5b077f5f049176c3f677b5e",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "1.61-1"
+          },
+          "lib32-libidn2": {
+            "download": 55103,
+            "filename": "lib32-libidn2-2.3.8-1-x86_64.pkg.tar.zst",
+            "installed": 128588,
+            "repo": "multilib",
+            "sha256": "3936ad10e88f252a787c93be815aa3a2b6f2d05e170b00114091cf8d79febc3d",
+            "signature_sha256": "4e4aad864a3f35b2e3cc8e9c802d6c1f778ffc54f0901fbe1039548f8354cedd",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "2.3.8-1"
+          },
+          "lib32-libldap": {
+            "download": 171119,
+            "filename": "lib32-libldap-2.7.1-1-x86_64.pkg.tar.zst",
+            "installed": 438215,
+            "repo": "multilib",
+            "sha256": "f9765cde5006bcbc902eeae08c7bbe6f3feff59485d7058f1a0c134db9d17896",
+            "signature_sha256": "e24d966f72467ddcd3ac606860eeca84241b0572fbc3414a5012cbdbb342d6fa",
+            "signer": "38100C24376CD5F6ED4FF4B46918400C2703040C",
+            "version": "2.7.1-1"
+          },
+          "lib32-libnghttp2": {
+            "download": 69825,
+            "filename": "lib32-libnghttp2-1.70.0-1-x86_64.pkg.tar.zst",
+            "installed": 167770,
+            "repo": "multilib",
+            "sha256": "cde3f4a0e86109d777a7d61be9f9ffc731f6f989e482c133f1c462ed69fb1bc5",
+            "signature_sha256": "98e47203c50059a5ed273f128a75c5284f2a9de5c5df824d803e16c7507549b9",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.70.0-1"
+          },
+          "lib32-libnghttp3": {
+            "download": 71253,
+            "filename": "lib32-libnghttp3-1.18.0-1-x86_64.pkg.tar.zst",
+            "installed": 167202,
+            "repo": "multilib",
+            "sha256": "e28f63680e645e2c1eecff9696bfd7bfb31a80733d4cecb480e642d107dbd231",
+            "signature_sha256": "8fe7e0ee3ed10417461c5a3cf4ebc30834140637cad1a49443fc707aa149f543",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.18.0-1"
+          },
+          "lib32-libngtcp2": {
+            "download": 201806,
+            "filename": "lib32-libngtcp2-1.25.0-1-x86_64.pkg.tar.zst",
+            "installed": 509045,
+            "repo": "multilib",
+            "sha256": "38c7489271b1f0936e9db3349cbb3d4d8bb4dfe0a4f4affee3b0e5793a72191e",
+            "signature_sha256": "d0c5e5cfa07178214820bf77334ec5dd48239de7fcc2dfc3a3c5c19e65b270bc",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.25.0-1"
+          },
+          "lib32-libpciaccess": {
+            "download": 18323,
+            "filename": "lib32-libpciaccess-0.19-1-x86_64.pkg.tar.zst",
+            "installed": 42573,
+            "repo": "multilib",
+            "sha256": "96b2734f4487dd915b6e4741e74b530a69790f9d790ca3f846128366419e0847",
+            "signature_sha256": "9aec913b029c97bc947b4a48dbec6934463fa851c541649e0be1cf2f487d4133",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "0.19-1"
+          },
+          "lib32-libpsl": {
+            "download": 56865,
+            "filename": "lib32-libpsl-0.21.5-1-x86_64.pkg.tar.zst",
+            "installed": 71176,
+            "repo": "multilib",
+            "sha256": "5b243a0224eb502a13d367e75174adeab6a9c91fdcd7e0f692d63c7ffdb68707",
+            "signature_sha256": "6a43586b5069aac044ed44ad06a4c6138c3d2f2b119610fe4409419f7b8203ce",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "0.21.5-1"
+          },
+          "lib32-libssh2": {
+            "download": 123119,
+            "filename": "lib32-libssh2-1.11.1-5-x86_64.pkg.tar.zst",
+            "installed": 303297,
+            "repo": "multilib",
+            "sha256": "622313e575f2ba7926ed12b7b20e486e856e5dde15bea4c336e8fcaee3b6ac85",
+            "signature_sha256": "41e9ad5ba41d0e730700122ece24b2844858db627e875d638ec3fe0993d98d9b",
+            "signer": "B5971F2C5C10A9A08C60030F786C63F330D7CB92",
+            "version": "1.11.1-5"
+          },
+          "lib32-libtasn1": {
+            "download": 38324,
+            "filename": "lib32-libtasn1-4.21.0-1-x86_64.pkg.tar.zst",
+            "installed": 88453,
+            "repo": "multilib",
+            "sha256": "51579b4e0daace85d96d4dd7178be3c5566cc7d98bd2c2a8c46adad814ffbfcb",
+            "signature_sha256": "4848a4291540d789a78d6a4fa589cec9f2fea1d8619d3b3ebb0491e7fe2509e4",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "4.21.0-1"
+          },
+          "lib32-libunistring": {
+            "download": 577540,
+            "filename": "lib32-libunistring-1.4.2-1-x86_64.pkg.tar.zst",
+            "installed": 1955224,
+            "repo": "multilib",
+            "sha256": "ee26b7d3dc63070bf1142bf99cfa1aa969f20d24f9e50fc9370d02cc5be4ee37",
+            "signature_sha256": "db9c44979852786e9712798e04fd2fdb5ef90932348afc34c25753255c8da419",
+            "signer": "B5971F2C5C10A9A08C60030F786C63F330D7CB92",
+            "version": "1.4.2-1"
+          },
+          "lib32-libusb": {
+            "download": 62155,
+            "filename": "lib32-libusb-1.0.30-1-x86_64.pkg.tar.zst",
+            "installed": 142230,
+            "repo": "multilib",
+            "sha256": "c65621bff636002fa60d135f32e9d253d9d01db51569c2267cb55e9fc57b4e38",
+            "signature_sha256": "ea35448c7b9cefa25f15cc89de309121bb0c1eb57e98264790789e6dc3e4e679",
+            "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+            "version": "1.0.30-1"
+          },
+          "lib32-libx11": {
+            "download": 634902,
+            "filename": "lib32-libx11-1.8.13-1-x86_64.pkg.tar.zst",
+            "installed": 1341328,
+            "repo": "multilib",
+            "sha256": "681199d67c2c6c5838e9f8db1d651ec0250345cd1c77ed648a59e7870b3fe978",
+            "signature_sha256": "443039c54861eb6ccad48a62095f8b343e786b9c122f97ab086d8c37f6ba4f22",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "1.8.13-1"
+          },
+          "lib32-libxau": {
+            "download": 6956,
+            "filename": "lib32-libxau-1.0.12-1-x86_64.pkg.tar.zst",
+            "installed": 13822,
+            "repo": "multilib",
+            "sha256": "00b53639b5a586863df8eadaf5801150ab07c80264be9b1ccb320f710e9b4c05",
+            "signature_sha256": "a9f4bb874cae6d3fba685a4938d111d8c9b4dad67fc224e2007600605ed662b9",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.0.12-1"
+          },
+          "lib32-libxcb": {
+            "download": 200803,
+            "filename": "lib32-libxcb-1.17.0-1-x86_64.pkg.tar.zst",
+            "installed": 1076462,
+            "repo": "multilib",
+            "sha256": "8f9cef88f33bac2f383ec96da50c3461f8bc5b58e79686a4334d76e2e0aa5b6e",
+            "signature_sha256": "53fb9ea06b19ee5c73531a6942d8276a94854c8137ea8364489acb2c9b6ca9c8",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.17.0-1"
+          },
+          "lib32-libxcrypt": {
+            "download": 75470,
+            "filename": "lib32-libxcrypt-4.5.2-1-x86_64.pkg.tar.zst",
+            "installed": 177917,
+            "repo": "multilib",
+            "sha256": "3bae1d5f5a274fcec8e78dbc7edeef6bfebb1e2a4458e3cb7178e1ec7f034729",
+            "signature_sha256": "b415dbc71548fd1473ba7901e1ae2f0644fcf76dd0243c0dd5d95c701ca3aa20",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "4.5.2-1"
+          },
+          "lib32-libxcursor": {
+            "download": 21575,
+            "filename": "lib32-libxcursor-1.2.3-1-x86_64.pkg.tar.zst",
+            "installed": 42604,
+            "repo": "multilib",
+            "sha256": "098f97c077c70deb90e24e03a2d01d841f055bab1f813983a759868ebdb5acb7",
+            "signature_sha256": "3c9e9a38e3575a7c6f757e40d95094dd4e34e4b7d77c92c8bc5b44ebbc9c06bc",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.2.3-1"
+          },
+          "lib32-libxdmcp": {
+            "download": 10542,
+            "filename": "lib32-libxdmcp-1.1.5-1-x86_64.pkg.tar.zst",
+            "installed": 22020,
+            "repo": "multilib",
+            "sha256": "047b50d4ba112eef01b3e2eecc6d934093c2202d8981067c01dac811f8862285",
+            "signature_sha256": "e03019dc405184ebd6a28eb479ef8a0a18937407bcc382d6a9b2edf4a1d6b58b",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.1.5-1"
+          },
+          "lib32-libxext": {
+            "download": 27254,
+            "filename": "lib32-libxext-1.3.7-1-x86_64.pkg.tar.zst",
+            "installed": 72009,
+            "repo": "multilib",
+            "sha256": "732b539ee274f429a8fee699b136617c22cc7603d5997d002fa8161a79489483",
+            "signature_sha256": "e8d5d47b4e290eee221347665464c62401dcae63e2676970a553bbc6565ecc5f",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "1.3.7-1"
+          },
+          "lib32-libxfixes": {
+            "download": 10218,
+            "filename": "lib32-libxfixes-6.0.2-1-x86_64.pkg.tar.zst",
+            "installed": 22103,
+            "repo": "multilib",
+            "sha256": "e3e29d1fadb0fe59f00cace8a5ba4df95e06033f9094841c0e56bc7fdb3e21ff",
+            "signature_sha256": "3f2950d98efc03c014ee79ebc626424f3a7d56433d2115703e69217c38b743c8",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "6.0.2-1"
+          },
+          "lib32-libxml2": {
+            "download": 524192,
+            "filename": "lib32-libxml2-2.15.4-1-x86_64.pkg.tar.zst",
+            "installed": 1250058,
+            "repo": "multilib",
+            "sha256": "abefa74ff8e1501b8db68f395c70d75cedb7b01198813607cb08991ef2f83e23",
+            "signature_sha256": "a2ac617714b8be08e3f7bacdbcbdc3e5ecc77b3c2058902d6d3e44fc4bf5a5c0",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "2.15.4-1"
+          },
+          "lib32-libxrender": {
+            "download": 19157,
+            "filename": "lib32-libxrender-0.9.12-1-x86_64.pkg.tar.zst",
+            "installed": 46840,
+            "repo": "multilib",
+            "sha256": "db8706a60b15e2ec72fbb78ca5680f23e37cf22d0a398e72e42b741c5798718a",
+            "signature_sha256": "c94aeba2c935e8f99b9cd63b0c7022e04a940232ac6660e1926603193170e04b",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "0.9.12-1"
+          },
+          "lib32-libxshmfence": {
+            "download": 5271,
+            "filename": "lib32-libxshmfence-1.3.3-1-x86_64.pkg.tar.zst",
+            "installed": 13834,
+            "repo": "multilib",
+            "sha256": "988dc4d5fdf31b1feb3c21eb9d92b73fb20d683b8a4af583f52d3cc4b294a033",
+            "signature_sha256": "b72ed111ab8f35e9448546b1c16822b63c46927c8cc9e638b61c3847922987e8",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.3.3-1"
+          },
+          "lib32-libxxf86vm": {
+            "download": 9783,
+            "filename": "lib32-libxxf86vm-1.1.7-1-x86_64.pkg.tar.zst",
+            "installed": 22201,
+            "repo": "multilib",
+            "sha256": "0f568950f143352cc7c930185f6acef1c43fd301e52adf345ac7c1e3349db8ad",
+            "signature_sha256": "7e58040c046b0f3c3712c1badd778c208d64c20ca38ac4804f9d613dd0da6540",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.1.7-1"
+          },
+          "lib32-llvm-libs": {
+            "download": 44333543,
+            "filename": "lib32-llvm-libs-1:22.1.8-1-x86_64.pkg.tar.zst",
+            "installed": 176603193,
+            "repo": "multilib",
+            "sha256": "51d0c042294d892166b0bb0518a7c66dd6106b3b57ab11a8e9861f359cd5d011",
+            "signature_sha256": "6238177ff884cef117a12c3fcb329b3632233167ce307d02ebc498601ba17f55",
+            "signer": "2191B89431BAC0A8B96DE93D244740D17C7FD0EC",
+            "version": "1:22.1.8-1"
+          },
+          "lib32-lm_sensors": {
+            "download": 23343,
+            "filename": "lib32-lm_sensors-1:3.6.2-2-x86_64.pkg.tar.zst",
+            "installed": 54636,
+            "repo": "multilib",
+            "sha256": "0d2e75d99503602b0b339a32ada558d969eb9647d29be5464d7a037c49308394",
+            "signature_sha256": "7f8fc89ca98b93a33c7ab9866660685a80da33b68b7936d26282ea10a6008461",
+            "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+            "version": "1:3.6.2-2"
+          },
+          "lib32-mesa": {
+            "download": 14021859,
+            "filename": "lib32-mesa-1:26.2.3-1-x86_64.pkg.tar.zst",
+            "installed": 56913616,
+            "repo": "multilib",
+            "sha256": "3976222e6046e139e113bf3098a017c105766eab06f1ea67a4bcc0d5505b16c5",
+            "signature_sha256": "5a1adae52907b05a016fe5911393450776c5e98e52d3508d5b740ce9577ad512",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-1"
+          },
+          "lib32-ncurses": {
+            "download": 226234,
+            "filename": "lib32-ncurses-6.6-2-x86_64.pkg.tar.zst",
+            "installed": 593965,
+            "repo": "multilib",
+            "sha256": "fb0d062ed50c6607f2c90fbff4a432251ce00b1ceb5621e5277d1ada6d1828b7",
+            "signature_sha256": "1fe98a4397c37a661e2e3efbf730dd61d5d30bf52b44c249352ad31061008c1f",
+            "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+            "version": "6.6-2"
+          },
+          "lib32-nettle": {
+            "download": 341444,
+            "filename": "lib32-nettle-4.0-2-x86_64.pkg.tar.zst",
+            "installed": 613940,
+            "repo": "multilib",
+            "sha256": "3f596e6686a6b294d4b445bb575689ecc26ca06616d649497d5e5d6674898544",
+            "signature_sha256": "03d4b5a9330530942a3cd5c246b3acb59a1dd19bf82f37715e595407589e2cd8",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "4.0-2"
+          },
+          "lib32-nvidia-utils": {
+            "download": 121239377,
+            "filename": "lib32-nvidia-utils-615.71.09-1-x86_64.pkg.tar.zst",
+            "installed": 590210688,
+            "repo": "multilib",
+            "sha256": "a5a64b6b4a3064ba980cfe9ff17cda0370ed530001abc35b299964e75fd2c1de",
+            "signature_sha256": "95fd40469cab9ff3c24ade8cba6ce7a8cdadc697a81e3fafe41c8c04f483f4c3",
+            "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+            "version": "615.71.09-1"
+          },
+          "lib32-openssl": {
+            "download": 2171493,
+            "filename": "lib32-openssl-1:3.6.4-1-x86_64.pkg.tar.zst",
+            "installed": 5742285,
+            "repo": "multilib",
+            "sha256": "eb9f8a9c158b57a3a48d785983b4cbdc78ca0a8f7939e7765fca7ffab494b3f0",
+            "signature_sha256": "ab5a3204bf6161fc3c2492dd4fe1be7c7235b4d5ee804458e210fbcbdd3f2272",
+            "signer": "3E80CA1A8B89F69CBA57D98A76A5EF9054449A5C",
+            "version": "1:3.6.4-1"
+          },
+          "lib32-p11-kit": {
+            "download": 457856,
+            "filename": "lib32-p11-kit-0.26.5-1-x86_64.pkg.tar.zst",
+            "installed": 3296261,
+            "repo": "multilib",
+            "sha256": "e5f19d29f0f47c2b2e9072e9f1638120dabad59b8cadee8c2297d50c32eaf7f6",
+            "signature_sha256": "19fb63f9301786cf12beca7cf8da88e1daf931ff2e206b856592ce90676c41d3",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "0.26.5-1"
+          },
+          "lib32-sdl3": {
+            "download": 1245228,
+            "filename": "lib32-sdl3-3.4.16-1-x86_64.pkg.tar.zst",
+            "installed": 3567945,
+            "repo": "multilib",
+            "sha256": "3f4cb22fe2d2693de83fd496069c51aad9baa30cab7b2f487d814d93994c59df",
+            "signature_sha256": "9b8572845abb1bca3b456e7da1e2b31aa59efbe80e0ca050e090243e3b4fe80d",
+            "signer": "8FC15A064950A99DD1BD14DD39E4B877E62EB915",
+            "version": "3.4.16-1"
+          },
+          "lib32-spirv-tools": {
+            "download": 1805904,
+            "filename": "lib32-spirv-tools-1:1.4.357.0-1-x86_64.pkg.tar.zst",
+            "installed": 6861076,
+            "repo": "multilib",
+            "sha256": "b4d8bf66991caa2a2de8e7216c683665a8d3959353a783d697af494a38e136f3",
+            "signature_sha256": "015063a136b0770c025da2f634f4a7e5d0e3bff50face61c19dd2f6dbd28415f",
+            "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+            "version": "1:1.4.357.0-1"
+          },
+          "lib32-systemd": {
+            "download": 978930,
+            "filename": "lib32-systemd-262-1-x86_64.pkg.tar.zst",
+            "installed": 3057736,
+            "repo": "multilib",
+            "sha256": "75123d92715700f15b044f6d295aece6ae4c46f59c0425aadf11fad2ad9969de",
+            "signature_sha256": "15d4c64a92be6643bb04c08a2e5f5459e0aedd23c8f3e1cff23dbce2e0560c77",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "262-1"
+          },
+          "lib32-vulkan-icd-loader": {
+            "download": 162275,
+            "filename": "lib32-vulkan-icd-loader-1.4.357.0-1-x86_64.pkg.tar.zst",
+            "installed": 652330,
+            "repo": "multilib",
+            "sha256": "741aa42332b707d0aa7b944f7ce07a6cb4ccc0f7f513d0edb9a432608cda4d5b",
+            "signature_sha256": "167546d2fc5a6784b6929787341ab11bfaba4a97def34862ee15083ac072b749",
+            "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+            "version": "1.4.357.0-1"
+          },
+          "lib32-vulkan-intel": {
+            "download": 5197237,
+            "filename": "lib32-vulkan-intel-1:26.2.3-1-x86_64.pkg.tar.zst",
+            "installed": 45648560,
+            "repo": "multilib",
+            "sha256": "1106a90b121ba606c972d30ac16e267c3d45ac0781aeed9b0eb875aa9e3e9f93",
+            "signature_sha256": "20675d2a282da6d8673d1e4261164335699e61281683556ee7edbb86a8d21e80",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-1"
+          },
+          "lib32-vulkan-mesa-implicit-layers": {
+            "download": 55311,
+            "filename": "lib32-vulkan-mesa-implicit-layers-1:26.2.3-1-x86_64.pkg.tar.zst",
+            "installed": 127580,
+            "repo": "multilib",
+            "sha256": "4d30a19e26e722ff49aa1a0bc0d67f86cb4ba335bc1976d4ebd7c47e24194ec7",
+            "signature_sha256": "3887ccf034e452347e30507ab09856875328073a779edb3093dbc4755295b66b",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-1"
+          },
+          "lib32-vulkan-swrast": {
+            "download": 2446681,
+            "filename": "lib32-vulkan-swrast-1:26.2.3-1-x86_64.pkg.tar.zst",
+            "installed": 14957864,
+            "repo": "multilib",
+            "sha256": "3263168d173487c7c7c7e45d5c093a596f98a90400a9de47f432f33287049e00",
+            "signature_sha256": "aa5007774a63042040d841ed968fa995e76e9226b8196fa7ff5ca4c66b1cb2ed",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-1"
+          },
+          "lib32-wayland": {
+            "download": 59230,
+            "filename": "lib32-wayland-1.26.0-1-x86_64.pkg.tar.zst",
+            "installed": 180211,
+            "repo": "multilib",
+            "sha256": "edffef2d66b7365425e055b72af4e73857e1e67ccbd718166f72127ab80c9393",
+            "signature_sha256": "4e12479b5e331bd2980a0e47dd2773e7979fcc18d2803ec0851a3b994d223309",
+            "signer": "2E36D8620221482FC45CB7F2A91764759326B440",
+            "version": "1.26.0-1"
+          },
+          "lib32-xcb-util-keysyms": {
+            "download": 6167,
+            "filename": "lib32-xcb-util-keysyms-0.4.1-2-x86_64.pkg.tar.zst",
+            "installed": 13823,
+            "repo": "multilib",
+            "sha256": "62940da026cc3ca714d6989a542edfe3aaf7ec8b5c148fc9007e2e3b9ec3f5a6",
+            "signature_sha256": "559ea8510cd7217efc8d44548636973183ed2d1f00edbb170769dceca03b737c",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "0.4.1-2"
+          },
+          "lib32-xz": {
+            "download": 111295,
+            "filename": "lib32-xz-5.8.4-1-x86_64.pkg.tar.zst",
+            "installed": 227255,
+            "repo": "multilib",
+            "sha256": "c29aea78d888f816f45c0876ae41ee29afb07f56f20e383fd66782849791760a",
+            "signature_sha256": "8e15fdde56e2d1ff8c21ab38bd76ffdfd95bf7444fe6a58fd95c686aa8693a42",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "5.8.4-1"
+          },
+          "lib32-zlib": {
+            "download": 49917,
+            "filename": "lib32-zlib-1.3.2-1-x86_64.pkg.tar.zst",
+            "installed": 92784,
+            "repo": "multilib",
+            "sha256": "3828fa9c9e6ca274159562b6511df117a131577ac87b4bd09d71a43ac7105ba8",
+            "signature_sha256": "0fae90d6934ca0f29ad28dc402c0ec1e4f8eaec0aa59d349eac5af5ea4452468",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.3.2-1"
+          },
+          "lib32-zstd": {
+            "download": 332140,
+            "filename": "lib32-zstd-1.5.7-2-x86_64.pkg.tar.zst",
+            "installed": 917653,
+            "repo": "multilib",
+            "sha256": "5854c3d9e475b431f13e9e813001e47a478ac9d941ea1acf072fe7d9f3d3c358",
+            "signature_sha256": "ecf9a0322047a3a14fc309702a227ce3f7dd83182d4781267d706556650deef9",
+            "signer": "5B7E3FB71B7F10329A1C03AB771DF6627EDF681F",
+            "version": "1.5.7-2"
+          },
+          "libglvnd": {
+            "download": 333994,
+            "filename": "libglvnd-1.7.0-3-x86_64.pkg.tar.zst",
+            "installed": 3506849,
+            "repo": "extra",
+            "sha256": "633c2e95d7798d0ce7ee1b7fe970a22325f7f6d35b9f923bb61b223a80934437",
+            "signature_sha256": "aa4495b8b48b71433b7d2c2c5d228beb74c126872416cd827d52db9d8ac66488",
+            "signer": "8FC15A064950A99DD1BD14DD39E4B877E62EB915",
+            "version": "1.7.0-3"
+          },
+          "linux": {
+            "download": 168888609,
+            "filename": "linux-7.2.7.arch1-1-x86_64.pkg.tar.zst",
+            "installed": 169379062,
+            "repo": "core",
+            "sha256": "4c922b4be698a85e13647928992d4d099dc5a530915bf82a631c2624784802a4",
+            "signature_sha256": "d617aff66bee034a1edf8b96c61153ac82d6ef366d993852555917ce5f60beba",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "7.2.7.arch1-1"
+          },
+          "linux-firmware-intel": {
+            "download": 139959864,
+            "filename": "linux-firmware-intel-20260916-1-any.pkg.tar.zst",
+            "installed": 144674427,
+            "repo": "core",
+            "sha256": "23d158e5b1a906e06a1d9a26e636a556d32de5a22185eddf5746dfbdad49fc13",
+            "signature_sha256": "ef95984f51ed03122a9f8e23e80a1d010333b886344f845aba461c2c72c1a967",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "20260916-1"
+          },
+          "linux-firmware-whence": {
+            "download": 46416,
+            "filename": "linux-firmware-whence-20260916-1-any.pkg.tar.zst",
+            "installed": 474322,
+            "repo": "core",
+            "sha256": "02f3d8273e1b98a4e9f629fbaa5a703657846ad32b90d39a7c70b1f0e25df5db",
+            "signature_sha256": "e37115722b29d7f700db106d9c820108725df32d28e53fe1b43e2cd8a233f8fc",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "20260916-1"
+          },
+          "mesa": {
+            "download": 14151290,
+            "filename": "mesa-1:26.2.3-1-x86_64.pkg.tar.zst",
+            "installed": 56463907,
+            "repo": "extra",
+            "sha256": "8365cf2f7f8b55619b3deb52112f402e1db6204a48b60447795631955d832e6c",
+            "signature_sha256": "bbe4215fc4a97781d8c4ac3d105f43b4cc632dc7e9e1c7ddea7e707b2c72fb12",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-1"
+          },
+          "mkinitcpio": {
+            "download": 70844,
+            "filename": "mkinitcpio-42.1-1-any.pkg.tar.zst",
+            "installed": 224126,
+            "repo": "core",
+            "sha256": "f8a733ef33d3f72c17970ce772aca85613b3f0ad2c88463b673e54ff85672780",
+            "signature_sha256": "750e1d697974be544d43bf790f16b2cf1783460dd06e8015135b88c61ec49d02",
+            "signer": "2E36D8620221482FC45CB7F2A91764759326B440",
+            "version": "42.1-1"
+          },
+          "nvidia-open": {
+            "download": 10159499,
+            "filename": "nvidia-open-615.71.09-4-x86_64.pkg.tar.zst",
+            "installed": 10180426,
+            "repo": "extra",
+            "sha256": "3e6cac6bb7c24cea068d1a987e7c40b68a094529c19720b3eb2db6008d281c97",
+            "signature_sha256": "968d099cdbfa14b737964bcfc1e8616d715f030fb0a8d2d7dc511afbfeb3f96b",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "615.71.09-4"
+          },
+          "nvidia-prime": {
+            "download": 3406,
+            "filename": "nvidia-prime-1.0-6-any.pkg.tar.zst",
+            "installed": 758,
+            "repo": "extra",
+            "sha256": "6ebe2fc37854b7fe202edd2d362515116d7969b0ea9f6f6bcdfa301f24eba932",
+            "signature_sha256": "ed9a1f153de23517354acc8ee75e8eaed5efd0c4166fb4bfc922a50757d43306",
+            "signer": "ECCAC84C1BA08A6CC8E63FBBF22FB1D78A77AEAB",
+            "version": "1.0-6"
+          },
+          "nvidia-utils": {
+            "download": 329970574,
+            "filename": "nvidia-utils-615.71.09-1-x86_64.pkg.tar.zst",
+            "installed": 994062216,
+            "repo": "extra",
+            "sha256": "0e32f81f52ac7b9516faa5eeef79c277212f6c65df545eeb54d64257963352a5",
+            "signature_sha256": "d073884389972a7579a034375d3317eee3baa85bc053ed89e44f7db30f5a4833",
+            "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+            "version": "615.71.09-1"
+          },
+          "sdl3": {
+            "download": 1792949,
+            "filename": "sdl3-3.4.16-1-x86_64.pkg.tar.zst",
+            "installed": 7305885,
+            "repo": "extra",
+            "sha256": "a532e514a558b49893fb88eb7a4f41b85d374c0f71bf772b650173a9ed18db0f",
+            "signature_sha256": "a280087040e54da147ec8d4cdc6c17fea5799e7817a827ce0602892b9836dfd3",
+            "signer": "8FC15A064950A99DD1BD14DD39E4B877E62EB915",
+            "version": "3.4.16-1"
+          },
+          "vulkan-icd-loader": {
+            "download": 167064,
+            "filename": "vulkan-icd-loader-1.4.357.0-1-x86_64.pkg.tar.zst",
+            "installed": 649230,
+            "repo": "extra",
+            "sha256": "9ed4c22afb7ec3204dc13e8714d8144d43926b8c6d0d8299e6b95215569cd499",
+            "signature_sha256": "8eee97e316062a3c254e23f5e07f07f4e0a90e0d6ff8a9cbe0856d57fbef947e",
+            "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+            "version": "1.4.357.0-1"
+          },
+          "vulkan-intel": {
+            "download": 5348752,
+            "filename": "vulkan-intel-1:26.2.3-1-x86_64.pkg.tar.zst",
+            "installed": 46126520,
+            "repo": "extra",
+            "sha256": "a6be0d713fcc44a8ecbf10cf7da1879bd42d6c1c84d95e62325c4496bd07bbbe",
+            "signature_sha256": "b1d387e10c90901b1ac08c807df789bc21da02dc51563cae2a34b2653604e008",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-1"
+          },
+          "vulkan-mesa-implicit-layers": {
+            "download": 57178,
+            "filename": "vulkan-mesa-implicit-layers-1:26.2.3-1-x86_64.pkg.tar.zst",
+            "installed": 134548,
+            "repo": "extra",
+            "sha256": "0e0e40cd25353f2b2edbd09c6abc7f4044d11863c892125047b53aa25fb8a8c4",
+            "signature_sha256": "44de017031fadbfada2a126ccccb0896d6ec07da1caffd7232e1c3f2ed444a65",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-1"
+          },
+          "vulkan-swrast": {
+            "download": 2437754,
+            "filename": "vulkan-swrast-1:26.2.3-1-x86_64.pkg.tar.zst",
+            "installed": 14847215,
+            "repo": "extra",
+            "sha256": "c099e085f778b3183b22a3ab81b7200dd013855c4bcbc7bb5c5189ed045311bf",
+            "signature_sha256": "1fed17d18d984bdd8cebd9d6ea311da87dd375ad3ef402032d73f09680694151",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-1"
+          },
+          "xcb-util-keysyms": {
+            "download": 7729,
+            "filename": "xcb-util-keysyms-0.4.1-5-x86_64.pkg.tar.zst",
+            "installed": 17973,
+            "repo": "extra",
+            "sha256": "312213911881c0742e2a825432feac761e863945b74bb3a6daca97a99778d35e",
+            "signature_sha256": "5654b6055090b6bca7b8d581e9cf387c5fb509dfb253d9a4943c4cc9705e59e1",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "0.4.1-5"
+          }
+        },
+        "repos": {
+          "core": "bb477fc11a9f3c19f3da2eced7869ab98c84c7d33dece62807458fdca43d018a",
+          "extra": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1",
+          "multilib": "8aeee8552386b405ce39cf163472085f1035662f7b98c883037480fb88c7b3d3"
+        },
+        "snapshot": "2026/09/29"
+      },
+      "2026/10/02": {
+        "packages": {
+          "egl-gbm": {
+            "download": 13738,
+            "filename": "egl-gbm-1.1.4-1-x86_64.pkg.tar.zst",
+            "installed": 28126,
+            "repo": "extra",
+            "sha256": "a05b572db0397e79e757d8177fd015016e78c7afc7f9c2e3631bc61ca38479e9",
+            "signature_sha256": "90f5f2663c56e987b5ab0081368ae4557ca16ae12d82d143dce6cdc8738cc685",
+            "signer": "8FC15A064950A99DD1BD14DD39E4B877E62EB915",
+            "version": "1.1.4-1"
+          },
+          "egl-wayland": {
+            "download": 40250,
+            "filename": "egl-wayland-4:1.1.23-1-x86_64.pkg.tar.zst",
+            "installed": 103983,
+            "repo": "extra",
+            "sha256": "687d3608a0121739b265e99b2cf77af328fb170070d24bbf37130b5b4e4de959",
+            "signature_sha256": "a38e868ba9771eada939bda8449f382a72c0d86c139981a42b17617c5f44c408",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "4:1.1.23-1"
+          },
+          "egl-wayland2": {
+            "download": 40264,
+            "filename": "egl-wayland2-1.0.2-1-x86_64.pkg.tar.zst",
+            "installed": 92018,
+            "repo": "extra",
+            "sha256": "a891ac3f6c459185a54d463b87fc8924600893fd78d08b6e8bcd4a6b778c8d01",
+            "signature_sha256": "d822fc5ac90366aa09c6cc34035b598cd7704710a4c99315b46343e0fed8ba92",
+            "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+            "version": "1.0.2-1"
+          },
+          "egl-x11": {
+            "download": 42079,
+            "filename": "egl-x11-1.0.6-1-x86_64.pkg.tar.zst",
+            "installed": 159967,
+            "repo": "extra",
+            "sha256": "6baee009ba368501f52cdc48fbf9c45f9c8239d967cd41c2b225f2a7243f4efd",
+            "signature_sha256": "4c457d4173dfe18fd1fe99d73dd3937ae65492b3b55b760ca49659a99d3635c7",
+            "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+            "version": "1.0.6-1"
+          },
+          "eglexternalplatform": {
+            "download": 7665,
+            "filename": "eglexternalplatform-1.2.1-1-any.pkg.tar.zst",
+            "installed": 18303,
+            "repo": "extra",
+            "sha256": "70dc6d52f6941b37b859eda84bbf3664dde531803a97a5c84c739283aeb64b8f",
+            "signature_sha256": "dfe6115cadadddb51f96274866aa74932a44f941b31624e8edd3dcdfb07fddb5",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1.2.1-1"
+          },
+          "firefox": {
+            "download": 89392330,
+            "filename": "firefox-157.0-1-x86_64.pkg.tar.zst",
+            "installed": 313520438,
+            "repo": "extra",
+            "sha256": "ce4e525c2069b4ee9e5d3f292a0e5ddff486f8c50c79c4da509ee3fe3ea240b1",
+            "signature_sha256": "a4cb79346e3bd360c196797751ae13a698a1c50a655ac301c5be9b2439edaa3e",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "157.0-1"
+          },
+          "firefox-i18n-ru": {
+            "download": 556452,
+            "filename": "firefox-i18n-ru-157.0-1-any.pkg.tar.zst",
+            "installed": 621682,
+            "repo": "extra",
+            "sha256": "ad9b019c9cac14ffaf5fa536efc5a1993fb3be7481800f2c56fd0034b4ce2675",
+            "signature_sha256": "ed37571c77e93519644059460cfaf487bb67a072cd11ac1def7a81c4cf44fdf6",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "157.0-1"
+          },
+          "gdb": {
+            "download": 8577127,
+            "filename": "gdb-18.1-1-x86_64.pkg.tar.zst",
+            "installed": 33751421,
+            "repo": "extra",
+            "sha256": "df58d8324b737daa8d300c0669af45a9cbcff5b4a0f6bffe4bfbbfa10aac5ff8",
+            "signature_sha256": "1a07c66ecc80c3a5c30342a15f3c149e8a046e78dacabf00e108353ca8b1d3f7",
+            "signer": "F00B96D15228013FFC9C9D0393B11DAA4C197E3D",
+            "version": "18.1-1"
+          },
+          "gdb-common": {
+            "download": 125689,
+            "filename": "gdb-common-18.1-1-x86_64.pkg.tar.zst",
+            "installed": 1218329,
+            "repo": "extra",
+            "sha256": "e30b01d5b5515ec40bfda4a83c11d7eb59c7f4a5abbf1ff140580710da83d5a1",
+            "signature_sha256": "0ae90f1ae365657566e641b916bc1c4a2f579634621b10257f8f414e379d7970",
+            "signer": "F00B96D15228013FFC9C9D0393B11DAA4C197E3D",
+            "version": "18.1-1"
+          },
+          "harfbuzz": {
+            "download": 1404076,
+            "filename": "harfbuzz-14.5.1-1-x86_64.pkg.tar.zst",
+            "installed": 5273513,
+            "repo": "extra",
+            "sha256": "be500f4d6f4faa48ef518b18d75507c1939be1f76307583ebf986a4371f6dbf5",
+            "signature_sha256": "3fa4813393e0e0630b0867ff2cad118e59b34f9f3a38fcce16e3094938d4a41c",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "14.5.1-1"
+          },
+          "lib32-brotli": {
+            "download": 348002,
+            "filename": "lib32-brotli-1.2.0-2-x86_64.pkg.tar.zst",
+            "installed": 898295,
+            "repo": "multilib",
+            "sha256": "4bbf84d708d5767d6064bc04f54924ecba513c114709f4275f34149afd7d9459",
+            "signature_sha256": "9fac605e146ffb9b60f04ba7bcd9ec248f190afbdd73df231873c3c987c461f4",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.2.0-2"
+          },
+          "lib32-bzip2": {
+            "download": 33182,
+            "filename": "lib32-bzip2-1.0.8-4-x86_64.pkg.tar.zst",
+            "installed": 75988,
+            "repo": "multilib",
+            "sha256": "27c19ebb610892343f891e162fbc688e0a1f964060e1a8d0da9366072aad3775",
+            "signature_sha256": "4d5ed90c807104980da05942637f4cab0a673fbeed64fa4b3aa987ffdf6c681f",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.0.8-4"
+          },
+          "lib32-curl": {
+            "download": 459875,
+            "filename": "lib32-curl-8.22.0-1-x86_64.pkg.tar.zst",
+            "installed": 1054128,
+            "repo": "multilib",
+            "sha256": "061569027d0ae5b4820c610cf1c7b7898c5c1fc75293c589b16fe4558617e125",
+            "signature_sha256": "ebb6f7d890928eeb01bd0e3854055e9150e69d15ac75773570f2dacc01d26db2",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "8.22.0-1"
+          },
+          "lib32-e2fsprogs": {
+            "download": 229665,
+            "filename": "lib32-e2fsprogs-1.47.4-1-x86_64.pkg.tar.zst",
+            "installed": 545296,
+            "repo": "multilib",
+            "sha256": "58dc4c8591dc59c83e4a3def23da6f235d0a6f37b2241753bced3b9c2cf6824b",
+            "signature_sha256": "9f2ab0b39288cc0dc3ba59fe33c713e12a5571b05d9bac06991205b4167fe3ba",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.47.4-1"
+          },
+          "lib32-expat": {
+            "download": 77184,
+            "filename": "lib32-expat-2.8.5-1-x86_64.pkg.tar.zst",
+            "installed": 198468,
+            "repo": "multilib",
+            "sha256": "33ff0f16363984051054519f090dccbaa386d09a01f5fe09d731e62d91af6716",
+            "signature_sha256": "c645f89da8f7590dbd67a064d05b765f1aa2a87a96af4f0324fc21079b651869",
+            "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+            "version": "2.8.5-1"
+          },
+          "lib32-gcc-libs": {
+            "download": 11341393,
+            "filename": "lib32-gcc-libs-16.2.1+r23+gd564253eb6c8-1-x86_64.pkg.tar.zst",
+            "installed": 47168904,
+            "repo": "core",
+            "sha256": "21fde8d5c5fda174b0277515fb6e49a450763a9c8a05f1956f719779e459465a",
+            "signature_sha256": "701f874cbfaf61d6647b0209983a5e8b90016ecd3288b5ff0938c5d42419abb0",
+            "signer": "05C7775A9E8B977407FE08E69D4C5AA15426DA0A",
+            "version": "16.2.1+r23+gd564253eb6c8-1"
+          },
+          "lib32-glibc": {
+            "download": 3794395,
+            "filename": "lib32-glibc-2.44+r50+g1848099f063e-1-x86_64.pkg.tar.zst",
+            "installed": 19928234,
+            "repo": "core",
+            "sha256": "a977f9a6a405ab85e594aa9f1230a0b7dddfc33e3de5f2cb66931c92a48931d8",
+            "signature_sha256": "7bf969562d987290893a0751b0a6c4e5683bc96ccf19859b754d4c72ba348990",
+            "signer": "05C7775A9E8B977407FE08E69D4C5AA15426DA0A",
+            "version": "2.44+r50+g1848099f063e-1"
+          },
+          "lib32-gmp": {
+            "download": 283522,
+            "filename": "lib32-gmp-6.3.0-2-x86_64.pkg.tar.zst",
+            "installed": 795291,
+            "repo": "multilib",
+            "sha256": "84702af8700358c42232e8e499c71a4c19a06f25a182e3dd8c514e9852ca40db",
+            "signature_sha256": "237fc30a6ecbbef58a9eb20613884683057b646fa432f9fa15dc29950de19068",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "6.3.0-2"
+          },
+          "lib32-gnutls": {
+            "download": 861088,
+            "filename": "lib32-gnutls-3.8.13-3-x86_64.pkg.tar.zst",
+            "installed": 2309141,
+            "repo": "multilib",
+            "sha256": "551f78f088f2605bba38c6a85fe7d2b047dea8a099f27249dec64fa5d4e3242f",
+            "signature_sha256": "7889036471adcdf9684fb3c2b31f387722f075b76d76e4917a23d61effae0a2c",
+            "signer": "38100C24376CD5F6ED4FF4B46918400C2703040C",
+            "version": "3.8.13-3"
+          },
+          "lib32-icu": {
+            "download": 11389120,
+            "filename": "lib32-icu-78.3-1-x86_64.pkg.tar.zst",
+            "installed": 39465657,
+            "repo": "multilib",
+            "sha256": "810db30f47576a5a01ebcb9d0964ba95104760067906a09b5f2b464059ddede2",
+            "signature_sha256": "44f49ee3015cc7dcf79b33dfec1a1fe510ab40728bcd35ba61fd8bc3d535a655",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "78.3-1"
+          },
+          "lib32-json-c": {
+            "download": 39785,
+            "filename": "lib32-json-c-0.19-1-x86_64.pkg.tar.zst",
+            "installed": 87565,
+            "repo": "multilib",
+            "sha256": "dba23278ba7bf382f551857f0f9ba7b97dfce7771362f2ac7e05303561d61cb7",
+            "signature_sha256": "a1139eb6ca8b09aa33c9906a2f810d2365416031f4ca9c5ce3261fa37e2f6dd4",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "0.19-1"
+          },
+          "lib32-keyutils": {
+            "download": 8528,
+            "filename": "lib32-keyutils-1.6.3-4-x86_64.pkg.tar.zst",
+            "installed": 22003,
+            "repo": "multilib",
+            "sha256": "486dc55c72ef7579446d64d4debc2a4b465deae61d5ce4844c381964f87b737d",
+            "signature_sha256": "98a8bd523562b8a37f0654a39f17e2d9b408e1d18f796c0b75a909889b663dc9",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.6.3-4"
+          },
+          "lib32-krb5": {
+            "download": 820252,
+            "filename": "lib32-krb5-1.22.2-1-x86_64.pkg.tar.zst",
+            "installed": 2269751,
+            "repo": "multilib",
+            "sha256": "ab47fb4f67a71e750b8cc2e9331eb8e791dde799e7c95012f940d73c606bd23a",
+            "signature_sha256": "757a7ccbe255390867d4c4c30774b86c40332b59d3981fbeaf3149197eaa63eb",
+            "signer": "E240B57E2C4630BA768E2F26FC1B547C8D8172C8",
+            "version": "1.22.2-1"
+          },
+          "lib32-libdisplay-info": {
+            "download": 80659,
+            "filename": "lib32-libdisplay-info-0.3.0-1-x86_64.pkg.tar.zst",
+            "installed": 219771,
+            "repo": "multilib",
+            "sha256": "5ffcb2f1e599529014beaadff257ee805ecdf3991948e33ebf398e202ce135f0",
+            "signature_sha256": "c99c6df0592765e3db900c4f076da79ac6e31c163917e6a7c663a25beaa6ff52",
+            "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+            "version": "0.3.0-1"
+          },
+          "lib32-libdrm": {
+            "download": 146496,
+            "filename": "lib32-libdrm-2.4.134-1-x86_64.pkg.tar.zst",
+            "installed": 381690,
+            "repo": "multilib",
+            "sha256": "02ac6a37bc9806ef90551401bd0b00214ded0339e9046e27d972d3df13ea7887",
+            "signature_sha256": "79bdf4c0e1c5853a23c7885e65848672227fafdab2db78f05aae867905eaed72",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "2.4.134-1"
+          },
+          "lib32-libelf": {
+            "download": 331958,
+            "filename": "lib32-libelf-0.196-2-x86_64.pkg.tar.zst",
+            "installed": 867718,
+            "repo": "multilib",
+            "sha256": "7d515a6e903f2b012c8279bf97a6282a3dc4eff21ead51f838e57a3c738dd629",
+            "signature_sha256": "26707e423bfbc9b4e12fe448217c99b58ce10862416ee1f00fc522c0455b869f",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "0.196-2"
+          },
+          "lib32-libffi": {
+            "download": 21320,
+            "filename": "lib32-libffi-3.8.0-1-x86_64.pkg.tar.zst",
+            "installed": 43795,
+            "repo": "multilib",
+            "sha256": "8c9852aec3d3ac4e0cba2bd15ab161e64fe0c538a36cb76eac5d7bbfb30fa087",
+            "signature_sha256": "f7abe7d5d26a16e75fdbeeff38b07021cd4b62cbe35c0a23eed69f4717a1b47f",
+            "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+            "version": "3.8.0-1"
+          },
+          "lib32-libgcrypt": {
+            "download": 521574,
+            "filename": "lib32-libgcrypt-1.12.4-1-x86_64.pkg.tar.zst",
+            "installed": 1192386,
+            "repo": "multilib",
+            "sha256": "0dd59383007e5fe8325766f48f73ca7ce773408661f588b608c7772e44bcd51b",
+            "signature_sha256": "1ce5c4a48f46d0af734de380055910ac7859128f23a732d7e9c3948172ffaf6b",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "1.12.4-1"
+          },
+          "lib32-libglvnd": {
+            "download": 207516,
+            "filename": "lib32-libglvnd-1.7.0-1-x86_64.pkg.tar.zst",
+            "installed": 1389632,
+            "repo": "multilib",
+            "sha256": "37d25893487a797acd711c8f401a946f055a482a5666ccf4fb29230277cd184d",
+            "signature_sha256": "c252ce707b636fe4c1a670d84fcf3f0ec8482deccfd2f993ae7c96e5ac1854b9",
+            "signer": "B5971F2C5C10A9A08C60030F786C63F330D7CB92",
+            "version": "1.7.0-1"
+          },
+          "lib32-libgpg-error": {
+            "download": 77270,
+            "filename": "lib32-libgpg-error-1.61-1-x86_64.pkg.tar.zst",
+            "installed": 169693,
+            "repo": "multilib",
+            "sha256": "3897c33504c26add53869eae867f316be28298272ffe4c0cba2ab1296941e7ab",
+            "signature_sha256": "3dc8cfa21d984f826a416297936d3e8b5b054653d5b077f5f049176c3f677b5e",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "1.61-1"
+          },
+          "lib32-libidn2": {
+            "download": 55103,
+            "filename": "lib32-libidn2-2.3.8-1-x86_64.pkg.tar.zst",
+            "installed": 128588,
+            "repo": "multilib",
+            "sha256": "3936ad10e88f252a787c93be815aa3a2b6f2d05e170b00114091cf8d79febc3d",
+            "signature_sha256": "4e4aad864a3f35b2e3cc8e9c802d6c1f778ffc54f0901fbe1039548f8354cedd",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "2.3.8-1"
+          },
+          "lib32-libldap": {
+            "download": 171119,
+            "filename": "lib32-libldap-2.7.1-1-x86_64.pkg.tar.zst",
+            "installed": 438215,
+            "repo": "multilib",
+            "sha256": "f9765cde5006bcbc902eeae08c7bbe6f3feff59485d7058f1a0c134db9d17896",
+            "signature_sha256": "e24d966f72467ddcd3ac606860eeca84241b0572fbc3414a5012cbdbb342d6fa",
+            "signer": "38100C24376CD5F6ED4FF4B46918400C2703040C",
+            "version": "2.7.1-1"
+          },
+          "lib32-libnghttp2": {
+            "download": 69825,
+            "filename": "lib32-libnghttp2-1.70.0-1-x86_64.pkg.tar.zst",
+            "installed": 167770,
+            "repo": "multilib",
+            "sha256": "cde3f4a0e86109d777a7d61be9f9ffc731f6f989e482c133f1c462ed69fb1bc5",
+            "signature_sha256": "98e47203c50059a5ed273f128a75c5284f2a9de5c5df824d803e16c7507549b9",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.70.0-1"
+          },
+          "lib32-libnghttp3": {
+            "download": 71253,
+            "filename": "lib32-libnghttp3-1.18.0-1-x86_64.pkg.tar.zst",
+            "installed": 167202,
+            "repo": "multilib",
+            "sha256": "e28f63680e645e2c1eecff9696bfd7bfb31a80733d4cecb480e642d107dbd231",
+            "signature_sha256": "8fe7e0ee3ed10417461c5a3cf4ebc30834140637cad1a49443fc707aa149f543",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.18.0-1"
+          },
+          "lib32-libngtcp2": {
+            "download": 201806,
+            "filename": "lib32-libngtcp2-1.25.0-1-x86_64.pkg.tar.zst",
+            "installed": 509045,
+            "repo": "multilib",
+            "sha256": "38c7489271b1f0936e9db3349cbb3d4d8bb4dfe0a4f4affee3b0e5793a72191e",
+            "signature_sha256": "d0c5e5cfa07178214820bf77334ec5dd48239de7fcc2dfc3a3c5c19e65b270bc",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.25.0-1"
+          },
+          "lib32-libpciaccess": {
+            "download": 18323,
+            "filename": "lib32-libpciaccess-0.19-1-x86_64.pkg.tar.zst",
+            "installed": 42573,
+            "repo": "multilib",
+            "sha256": "96b2734f4487dd915b6e4741e74b530a69790f9d790ca3f846128366419e0847",
+            "signature_sha256": "9aec913b029c97bc947b4a48dbec6934463fa851c541649e0be1cf2f487d4133",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "0.19-1"
+          },
+          "lib32-libpsl": {
+            "download": 56865,
+            "filename": "lib32-libpsl-0.21.5-1-x86_64.pkg.tar.zst",
+            "installed": 71176,
+            "repo": "multilib",
+            "sha256": "5b243a0224eb502a13d367e75174adeab6a9c91fdcd7e0f692d63c7ffdb68707",
+            "signature_sha256": "6a43586b5069aac044ed44ad06a4c6138c3d2f2b119610fe4409419f7b8203ce",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "0.21.5-1"
+          },
+          "lib32-libssh2": {
+            "download": 123119,
+            "filename": "lib32-libssh2-1.11.1-5-x86_64.pkg.tar.zst",
+            "installed": 303297,
+            "repo": "multilib",
+            "sha256": "622313e575f2ba7926ed12b7b20e486e856e5dde15bea4c336e8fcaee3b6ac85",
+            "signature_sha256": "41e9ad5ba41d0e730700122ece24b2844858db627e875d638ec3fe0993d98d9b",
+            "signer": "B5971F2C5C10A9A08C60030F786C63F330D7CB92",
+            "version": "1.11.1-5"
+          },
+          "lib32-libtasn1": {
+            "download": 38324,
+            "filename": "lib32-libtasn1-4.21.0-1-x86_64.pkg.tar.zst",
+            "installed": 88453,
+            "repo": "multilib",
+            "sha256": "51579b4e0daace85d96d4dd7178be3c5566cc7d98bd2c2a8c46adad814ffbfcb",
+            "signature_sha256": "4848a4291540d789a78d6a4fa589cec9f2fea1d8619d3b3ebb0491e7fe2509e4",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "4.21.0-1"
+          },
+          "lib32-libunistring": {
+            "download": 577540,
+            "filename": "lib32-libunistring-1.4.2-1-x86_64.pkg.tar.zst",
+            "installed": 1955224,
+            "repo": "multilib",
+            "sha256": "ee26b7d3dc63070bf1142bf99cfa1aa969f20d24f9e50fc9370d02cc5be4ee37",
+            "signature_sha256": "db9c44979852786e9712798e04fd2fdb5ef90932348afc34c25753255c8da419",
+            "signer": "B5971F2C5C10A9A08C60030F786C63F330D7CB92",
+            "version": "1.4.2-1"
+          },
+          "lib32-libusb": {
+            "download": 62155,
+            "filename": "lib32-libusb-1.0.30-1-x86_64.pkg.tar.zst",
+            "installed": 142230,
+            "repo": "multilib",
+            "sha256": "c65621bff636002fa60d135f32e9d253d9d01db51569c2267cb55e9fc57b4e38",
+            "signature_sha256": "ea35448c7b9cefa25f15cc89de309121bb0c1eb57e98264790789e6dc3e4e679",
+            "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+            "version": "1.0.30-1"
+          },
+          "lib32-libx11": {
+            "download": 634902,
+            "filename": "lib32-libx11-1.8.13-1-x86_64.pkg.tar.zst",
+            "installed": 1341328,
+            "repo": "multilib",
+            "sha256": "681199d67c2c6c5838e9f8db1d651ec0250345cd1c77ed648a59e7870b3fe978",
+            "signature_sha256": "443039c54861eb6ccad48a62095f8b343e786b9c122f97ab086d8c37f6ba4f22",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "1.8.13-1"
+          },
+          "lib32-libxau": {
+            "download": 6956,
+            "filename": "lib32-libxau-1.0.12-1-x86_64.pkg.tar.zst",
+            "installed": 13822,
+            "repo": "multilib",
+            "sha256": "00b53639b5a586863df8eadaf5801150ab07c80264be9b1ccb320f710e9b4c05",
+            "signature_sha256": "a9f4bb874cae6d3fba685a4938d111d8c9b4dad67fc224e2007600605ed662b9",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.0.12-1"
+          },
+          "lib32-libxcb": {
+            "download": 200803,
+            "filename": "lib32-libxcb-1.17.0-1-x86_64.pkg.tar.zst",
+            "installed": 1076462,
+            "repo": "multilib",
+            "sha256": "8f9cef88f33bac2f383ec96da50c3461f8bc5b58e79686a4334d76e2e0aa5b6e",
+            "signature_sha256": "53fb9ea06b19ee5c73531a6942d8276a94854c8137ea8364489acb2c9b6ca9c8",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.17.0-1"
+          },
+          "lib32-libxcrypt": {
+            "download": 75470,
+            "filename": "lib32-libxcrypt-4.5.2-1-x86_64.pkg.tar.zst",
+            "installed": 177917,
+            "repo": "multilib",
+            "sha256": "3bae1d5f5a274fcec8e78dbc7edeef6bfebb1e2a4458e3cb7178e1ec7f034729",
+            "signature_sha256": "b415dbc71548fd1473ba7901e1ae2f0644fcf76dd0243c0dd5d95c701ca3aa20",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "4.5.2-1"
+          },
+          "lib32-libxcursor": {
+            "download": 21575,
+            "filename": "lib32-libxcursor-1.2.3-1-x86_64.pkg.tar.zst",
+            "installed": 42604,
+            "repo": "multilib",
+            "sha256": "098f97c077c70deb90e24e03a2d01d841f055bab1f813983a759868ebdb5acb7",
+            "signature_sha256": "3c9e9a38e3575a7c6f757e40d95094dd4e34e4b7d77c92c8bc5b44ebbc9c06bc",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.2.3-1"
+          },
+          "lib32-libxdmcp": {
+            "download": 10542,
+            "filename": "lib32-libxdmcp-1.1.5-1-x86_64.pkg.tar.zst",
+            "installed": 22020,
+            "repo": "multilib",
+            "sha256": "047b50d4ba112eef01b3e2eecc6d934093c2202d8981067c01dac811f8862285",
+            "signature_sha256": "e03019dc405184ebd6a28eb479ef8a0a18937407bcc382d6a9b2edf4a1d6b58b",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.1.5-1"
+          },
+          "lib32-libxext": {
+            "download": 27254,
+            "filename": "lib32-libxext-1.3.7-1-x86_64.pkg.tar.zst",
+            "installed": 72009,
+            "repo": "multilib",
+            "sha256": "732b539ee274f429a8fee699b136617c22cc7603d5997d002fa8161a79489483",
+            "signature_sha256": "e8d5d47b4e290eee221347665464c62401dcae63e2676970a553bbc6565ecc5f",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "1.3.7-1"
+          },
+          "lib32-libxfixes": {
+            "download": 10218,
+            "filename": "lib32-libxfixes-6.0.2-1-x86_64.pkg.tar.zst",
+            "installed": 22103,
+            "repo": "multilib",
+            "sha256": "e3e29d1fadb0fe59f00cace8a5ba4df95e06033f9094841c0e56bc7fdb3e21ff",
+            "signature_sha256": "3f2950d98efc03c014ee79ebc626424f3a7d56433d2115703e69217c38b743c8",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "6.0.2-1"
+          },
+          "lib32-libxml2": {
+            "download": 524192,
+            "filename": "lib32-libxml2-2.15.4-1-x86_64.pkg.tar.zst",
+            "installed": 1250058,
+            "repo": "multilib",
+            "sha256": "abefa74ff8e1501b8db68f395c70d75cedb7b01198813607cb08991ef2f83e23",
+            "signature_sha256": "a2ac617714b8be08e3f7bacdbcbdc3e5ecc77b3c2058902d6d3e44fc4bf5a5c0",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "2.15.4-1"
+          },
+          "lib32-libxrender": {
+            "download": 19157,
+            "filename": "lib32-libxrender-0.9.12-1-x86_64.pkg.tar.zst",
+            "installed": 46840,
+            "repo": "multilib",
+            "sha256": "db8706a60b15e2ec72fbb78ca5680f23e37cf22d0a398e72e42b741c5798718a",
+            "signature_sha256": "c94aeba2c935e8f99b9cd63b0c7022e04a940232ac6660e1926603193170e04b",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "0.9.12-1"
+          },
+          "lib32-libxshmfence": {
+            "download": 5271,
+            "filename": "lib32-libxshmfence-1.3.3-1-x86_64.pkg.tar.zst",
+            "installed": 13834,
+            "repo": "multilib",
+            "sha256": "988dc4d5fdf31b1feb3c21eb9d92b73fb20d683b8a4af583f52d3cc4b294a033",
+            "signature_sha256": "b72ed111ab8f35e9448546b1c16822b63c46927c8cc9e638b61c3847922987e8",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.3.3-1"
+          },
+          "lib32-libxxf86vm": {
+            "download": 9783,
+            "filename": "lib32-libxxf86vm-1.1.7-1-x86_64.pkg.tar.zst",
+            "installed": 22201,
+            "repo": "multilib",
+            "sha256": "0f568950f143352cc7c930185f6acef1c43fd301e52adf345ac7c1e3349db8ad",
+            "signature_sha256": "7e58040c046b0f3c3712c1badd778c208d64c20ca38ac4804f9d613dd0da6540",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "1.1.7-1"
+          },
+          "lib32-llvm-libs": {
+            "download": 44718870,
+            "filename": "lib32-llvm-libs-1:23.1.1-1-x86_64.pkg.tar.zst",
+            "installed": 177903449,
+            "repo": "multilib",
+            "sha256": "0ca49659ecfc773c1ff13073e2d17bdddef7c33a99f636c945129acecb960cef",
+            "signature_sha256": "5a9c27a0d03623ee61383ccfb2f24b1b07d480fbcf5cfedf6aa551eed3b8f81c",
+            "signer": "2191B89431BAC0A8B96DE93D244740D17C7FD0EC",
+            "version": "1:23.1.1-1"
+          },
+          "lib32-lm_sensors": {
+            "download": 23343,
+            "filename": "lib32-lm_sensors-1:3.6.2-2-x86_64.pkg.tar.zst",
+            "installed": 54636,
+            "repo": "multilib",
+            "sha256": "0d2e75d99503602b0b339a32ada558d969eb9647d29be5464d7a037c49308394",
+            "signature_sha256": "7f8fc89ca98b93a33c7ab9866660685a80da33b68b7936d26282ea10a6008461",
+            "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+            "version": "1:3.6.2-2"
+          },
+          "lib32-mesa": {
+            "download": 14022024,
+            "filename": "lib32-mesa-1:26.2.3-2-x86_64.pkg.tar.zst",
+            "installed": 56913616,
+            "repo": "multilib",
+            "sha256": "48b33d037460493db27d8a1bde162718f21a484ec7006eeaa537785cf2bde10c",
+            "signature_sha256": "edd1641831461dd9e96d5bc03b28fe6fda5f6626bdb0185515b6b4df213eb76c",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-2"
+          },
+          "lib32-ncurses": {
+            "download": 226234,
+            "filename": "lib32-ncurses-6.6-2-x86_64.pkg.tar.zst",
+            "installed": 593965,
+            "repo": "multilib",
+            "sha256": "fb0d062ed50c6607f2c90fbff4a432251ce00b1ceb5621e5277d1ada6d1828b7",
+            "signature_sha256": "1fe98a4397c37a661e2e3efbf730dd61d5d30bf52b44c249352ad31061008c1f",
+            "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+            "version": "6.6-2"
+          },
+          "lib32-nettle": {
+            "download": 341444,
+            "filename": "lib32-nettle-4.0-2-x86_64.pkg.tar.zst",
+            "installed": 613940,
+            "repo": "multilib",
+            "sha256": "3f596e6686a6b294d4b445bb575689ecc26ca06616d649497d5e5d6674898544",
+            "signature_sha256": "03d4b5a9330530942a3cd5c246b3acb59a1dd19bf82f37715e595407589e2cd8",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "4.0-2"
+          },
+          "lib32-nvidia-utils": {
+            "download": 121239377,
+            "filename": "lib32-nvidia-utils-615.71.09-1-x86_64.pkg.tar.zst",
+            "installed": 590210688,
+            "repo": "multilib",
+            "sha256": "a5a64b6b4a3064ba980cfe9ff17cda0370ed530001abc35b299964e75fd2c1de",
+            "signature_sha256": "95fd40469cab9ff3c24ade8cba6ce7a8cdadc697a81e3fafe41c8c04f483f4c3",
+            "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+            "version": "615.71.09-1"
+          },
+          "lib32-openssl": {
+            "download": 2178147,
+            "filename": "lib32-openssl-1:3.6.5-1-x86_64.pkg.tar.zst",
+            "installed": 5754609,
+            "repo": "multilib",
+            "sha256": "adc104ffd87e2b16c16a5ddd4a26661c84f4824f2bbd359f4d81677e504cea51",
+            "signature_sha256": "147427989d57a07eb476ed13f38850c53af757d91400f8e1423111e2e5f39635",
+            "signer": "3E80CA1A8B89F69CBA57D98A76A5EF9054449A5C",
+            "version": "1:3.6.5-1"
+          },
+          "lib32-p11-kit": {
+            "download": 457856,
+            "filename": "lib32-p11-kit-0.26.5-1-x86_64.pkg.tar.zst",
+            "installed": 3296261,
+            "repo": "multilib",
+            "sha256": "e5f19d29f0f47c2b2e9072e9f1638120dabad59b8cadee8c2297d50c32eaf7f6",
+            "signature_sha256": "19fb63f9301786cf12beca7cf8da88e1daf931ff2e206b856592ce90676c41d3",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "0.26.5-1"
+          },
+          "lib32-sdl3": {
+            "download": 1245228,
+            "filename": "lib32-sdl3-3.4.16-1-x86_64.pkg.tar.zst",
+            "installed": 3567945,
+            "repo": "multilib",
+            "sha256": "3f4cb22fe2d2693de83fd496069c51aad9baa30cab7b2f487d814d93994c59df",
+            "signature_sha256": "9b8572845abb1bca3b456e7da1e2b31aa59efbe80e0ca050e090243e3b4fe80d",
+            "signer": "8FC15A064950A99DD1BD14DD39E4B877E62EB915",
+            "version": "3.4.16-1"
+          },
+          "lib32-spirv-tools": {
+            "download": 1805904,
+            "filename": "lib32-spirv-tools-1:1.4.357.0-1-x86_64.pkg.tar.zst",
+            "installed": 6861076,
+            "repo": "multilib",
+            "sha256": "b4d8bf66991caa2a2de8e7216c683665a8d3959353a783d697af494a38e136f3",
+            "signature_sha256": "015063a136b0770c025da2f634f4a7e5d0e3bff50face61c19dd2f6dbd28415f",
+            "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+            "version": "1:1.4.357.0-1"
+          },
+          "lib32-systemd": {
+            "download": 978930,
+            "filename": "lib32-systemd-262-1-x86_64.pkg.tar.zst",
+            "installed": 3057736,
+            "repo": "multilib",
+            "sha256": "75123d92715700f15b044f6d295aece6ae4c46f59c0425aadf11fad2ad9969de",
+            "signature_sha256": "15d4c64a92be6643bb04c08a2e5f5459e0aedd23c8f3e1cff23dbce2e0560c77",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "262-1"
+          },
+          "lib32-vulkan-icd-loader": {
+            "download": 162275,
+            "filename": "lib32-vulkan-icd-loader-1.4.357.0-1-x86_64.pkg.tar.zst",
+            "installed": 652330,
+            "repo": "multilib",
+            "sha256": "741aa42332b707d0aa7b944f7ce07a6cb4ccc0f7f513d0edb9a432608cda4d5b",
+            "signature_sha256": "167546d2fc5a6784b6929787341ab11bfaba4a97def34862ee15083ac072b749",
+            "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+            "version": "1.4.357.0-1"
+          },
+          "lib32-vulkan-intel": {
+            "download": 5192114,
+            "filename": "lib32-vulkan-intel-1:26.2.3-2-x86_64.pkg.tar.zst",
+            "installed": 45644464,
+            "repo": "multilib",
+            "sha256": "1c989e353baf9677dc092efd7d469775625a5848679be100c30260d3bcdf11f9",
+            "signature_sha256": "d24af2860fb289baac5cda908e7ffdeefc12357903104f94fdc7c5d8f25dd762",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-2"
+          },
+          "lib32-vulkan-mesa-implicit-layers": {
+            "download": 55321,
+            "filename": "lib32-vulkan-mesa-implicit-layers-1:26.2.3-2-x86_64.pkg.tar.zst",
+            "installed": 127580,
+            "repo": "multilib",
+            "sha256": "6a218ff12f770280ff5b228cdcf49d5421700f4a88ab24bd62ce9c4a1536e653",
+            "signature_sha256": "ac00eef6943dd53c4d792d9cd31474297f390bd2f010f248131809c7658038dd",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-2"
+          },
+          "lib32-vulkan-swrast": {
+            "download": 2447135,
+            "filename": "lib32-vulkan-swrast-1:26.2.3-2-x86_64.pkg.tar.zst",
+            "installed": 14957864,
+            "repo": "multilib",
+            "sha256": "7678306c07f5939f163d747106c15bb0402aac08a4109dcf34642d2a1ddc5369",
+            "signature_sha256": "919b0f91f7bd535d63570debaf23acc7e299a30d18c243af3b3db1b307bd7bd4",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-2"
+          },
+          "lib32-wayland": {
+            "download": 59230,
+            "filename": "lib32-wayland-1.26.0-1-x86_64.pkg.tar.zst",
+            "installed": 180211,
+            "repo": "multilib",
+            "sha256": "edffef2d66b7365425e055b72af4e73857e1e67ccbd718166f72127ab80c9393",
+            "signature_sha256": "4e12479b5e331bd2980a0e47dd2773e7979fcc18d2803ec0851a3b994d223309",
+            "signer": "2E36D8620221482FC45CB7F2A91764759326B440",
+            "version": "1.26.0-1"
+          },
+          "lib32-xcb-util-keysyms": {
+            "download": 6167,
+            "filename": "lib32-xcb-util-keysyms-0.4.1-2-x86_64.pkg.tar.zst",
+            "installed": 13823,
+            "repo": "multilib",
+            "sha256": "62940da026cc3ca714d6989a542edfe3aaf7ec8b5c148fc9007e2e3b9ec3f5a6",
+            "signature_sha256": "559ea8510cd7217efc8d44548636973183ed2d1f00edbb170769dceca03b737c",
+            "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+            "version": "0.4.1-2"
+          },
+          "lib32-xz": {
+            "download": 111295,
+            "filename": "lib32-xz-5.8.4-1-x86_64.pkg.tar.zst",
+            "installed": 227255,
+            "repo": "multilib",
+            "sha256": "c29aea78d888f816f45c0876ae41ee29afb07f56f20e383fd66782849791760a",
+            "signature_sha256": "8e15fdde56e2d1ff8c21ab38bd76ffdfd95bf7444fe6a58fd95c686aa8693a42",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "5.8.4-1"
+          },
+          "lib32-zlib": {
+            "download": 49917,
+            "filename": "lib32-zlib-1.3.2-1-x86_64.pkg.tar.zst",
+            "installed": 92784,
+            "repo": "multilib",
+            "sha256": "3828fa9c9e6ca274159562b6511df117a131577ac87b4bd09d71a43ac7105ba8",
+            "signature_sha256": "0fae90d6934ca0f29ad28dc402c0ec1e4f8eaec0aa59d349eac5af5ea4452468",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.3.2-1"
+          },
+          "lib32-zstd": {
+            "download": 332140,
+            "filename": "lib32-zstd-1.5.7-2-x86_64.pkg.tar.zst",
+            "installed": 917653,
+            "repo": "multilib",
+            "sha256": "5854c3d9e475b431f13e9e813001e47a478ac9d941ea1acf072fe7d9f3d3c358",
+            "signature_sha256": "ecf9a0322047a3a14fc309702a227ce3f7dd83182d4781267d706556650deef9",
+            "signer": "5B7E3FB71B7F10329A1C03AB771DF6627EDF681F",
+            "version": "1.5.7-2"
+          },
+          "libglvnd": {
+            "download": 333994,
+            "filename": "libglvnd-1.7.0-3-x86_64.pkg.tar.zst",
+            "installed": 3506849,
+            "repo": "extra",
+            "sha256": "633c2e95d7798d0ce7ee1b7fe970a22325f7f6d35b9f923bb61b223a80934437",
+            "signature_sha256": "aa4495b8b48b71433b7d2c2c5d228beb74c126872416cd827d52db9d8ac66488",
+            "signer": "8FC15A064950A99DD1BD14DD39E4B877E62EB915",
+            "version": "1.7.0-3"
+          },
+          "libnm": {
+            "download": 953387,
+            "filename": "libnm-1.58.1-2-x86_64.pkg.tar.zst",
+            "installed": 6717612,
+            "repo": "extra",
+            "sha256": "21b2f67ed6fbd9cd0904cddd661b071145ae85425ceedcba9b39afa5188af8ac",
+            "signature_sha256": "fdeed8d5f5a13a2801df37ef1cd297a8c8c6815dd8946fcf74c2e6978df41edd",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1.58.1-2"
+          },
+          "libpng": {
+            "download": 265171,
+            "filename": "libpng-1.6.59-1-x86_64.pkg.tar.zst",
+            "installed": 611925,
+            "repo": "extra",
+            "sha256": "c25e3f039aa598e65d01ee4404cb4a83b383b53b483a7b8627e391cc2c036de1",
+            "signature_sha256": "979d4041cc01d77f1f73b016052fb9dc7e8a4c443367237a4eb4c9a51df5ad7d",
+            "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+            "version": "1.6.59-1"
+          },
+          "libwireplumber": {
+            "download": 318388,
+            "filename": "libwireplumber-0.5.18-1-x86_64.pkg.tar.zst",
+            "installed": 1804796,
+            "repo": "extra",
+            "sha256": "0475d9fb44a8b7fd34e38ef7c6ff46334163c2739ddb147e48d53f5cabc08b60",
+            "signature_sha256": "f050b5f336f201e327f81fa4fd8303ab4c734fcfad9556dedae3895cb7c6e1b2",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "0.5.18-1"
+          },
+          "linux": {
+            "download": 169075320,
+            "filename": "linux-7.2.8.arch1-2-x86_64.pkg.tar.zst",
+            "installed": 169559414,
+            "repo": "core",
+            "sha256": "99745cb20f82292d5285d9cb4307970f80844ba94d816ce6d708689d1a1895b4",
+            "signature_sha256": "a03e8b721d017b8bce8924bcbaed8ea9191023ad92cf30b8d66d8e5f02588176",
+            "signer": "05C7775A9E8B977407FE08E69D4C5AA15426DA0A",
+            "version": "7.2.8.arch1-2"
+          },
+          "linux-firmware-intel": {
+            "download": 139959864,
+            "filename": "linux-firmware-intel-20260916-1-any.pkg.tar.zst",
+            "installed": 144674427,
+            "repo": "core",
+            "sha256": "23d158e5b1a906e06a1d9a26e636a556d32de5a22185eddf5746dfbdad49fc13",
+            "signature_sha256": "ef95984f51ed03122a9f8e23e80a1d010333b886344f845aba461c2c72c1a967",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "20260916-1"
+          },
+          "linux-firmware-whence": {
+            "download": 46416,
+            "filename": "linux-firmware-whence-20260916-1-any.pkg.tar.zst",
+            "installed": 474322,
+            "repo": "core",
+            "sha256": "02f3d8273e1b98a4e9f629fbaa5a703657846ad32b90d39a7c70b1f0e25df5db",
+            "signature_sha256": "e37115722b29d7f700db106d9c820108725df32d28e53fe1b43e2cd8a233f8fc",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "20260916-1"
+          },
+          "llvm-libs": {
+            "download": 43453001,
+            "filename": "llvm-libs-23.1.1-1-x86_64.pkg.tar.zst",
+            "installed": 172818069,
+            "repo": "extra",
+            "sha256": "4f7b545ae89f54492f401bf6faf09375ea97868a6c169c489cc60abc97e5be8f",
+            "signature_sha256": "f910fdde04e7513b5296554dacb9f109ec56ba1420b77f7646bd4f2165eba7f1",
+            "signer": "2191B89431BAC0A8B96DE93D244740D17C7FD0EC",
+            "version": "23.1.1-1"
+          },
+          "mesa": {
+            "download": 14151861,
+            "filename": "mesa-1:26.2.3-2-x86_64.pkg.tar.zst",
+            "installed": 56463907,
+            "repo": "extra",
+            "sha256": "30612ba3f88cc002566b687bc95c9a5b98aee499f5cbae708d4de519d578d296",
+            "signature_sha256": "c038ebb0888a16aed3775efd09644ba3ab7e953313b182a197880980835802e6",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-2"
+          },
+          "mkinitcpio": {
+            "download": 70844,
+            "filename": "mkinitcpio-42.1-1-any.pkg.tar.zst",
+            "installed": 224126,
+            "repo": "core",
+            "sha256": "f8a733ef33d3f72c17970ce772aca85613b3f0ad2c88463b673e54ff85672780",
+            "signature_sha256": "750e1d697974be544d43bf790f16b2cf1783460dd06e8015135b88c61ec49d02",
+            "signer": "2E36D8620221482FC45CB7F2A91764759326B440",
+            "version": "42.1-1"
+          },
+          "networkmanager": {
+            "download": 4229139,
+            "filename": "networkmanager-1.58.1-2-x86_64.pkg.tar.zst",
+            "installed": 18977670,
+            "repo": "extra",
+            "sha256": "691287ef230bdb50d72e42e6b0cf54ffc79cdb816b5c16a8c120ce39756d4cd1",
+            "signature_sha256": "99908946544c373eddb486bbaa47068a6760da982b1457e78a6c1e037b8fc1b1",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1.58.1-2"
+          },
+          "nvidia-open": {
+            "download": 10164670,
+            "filename": "nvidia-open-615.71.09-6-x86_64.pkg.tar.zst",
+            "installed": 10187793,
+            "repo": "extra",
+            "sha256": "ccc8bcafc07a9ad05d5241bb84ed0355a16e154c6603ba92e3dd5ed4ba42205f",
+            "signature_sha256": "7af88e15b66f4eb705da8b135aafcbb217bf072493b8552c28b28b8e4ad40c08",
+            "signer": "05C7775A9E8B977407FE08E69D4C5AA15426DA0A",
+            "version": "615.71.09-6"
+          },
+          "nvidia-prime": {
+            "download": 3406,
+            "filename": "nvidia-prime-1.0-6-any.pkg.tar.zst",
+            "installed": 758,
+            "repo": "extra",
+            "sha256": "6ebe2fc37854b7fe202edd2d362515116d7969b0ea9f6f6bcdfa301f24eba932",
+            "signature_sha256": "ed9a1f153de23517354acc8ee75e8eaed5efd0c4166fb4bfc922a50757d43306",
+            "signer": "ECCAC84C1BA08A6CC8E63FBBF22FB1D78A77AEAB",
+            "version": "1.0-6"
+          },
+          "nvidia-utils": {
+            "download": 329970574,
+            "filename": "nvidia-utils-615.71.09-1-x86_64.pkg.tar.zst",
+            "installed": 994062216,
+            "repo": "extra",
+            "sha256": "0e32f81f52ac7b9516faa5eeef79c277212f6c65df545eeb54d64257963352a5",
+            "signature_sha256": "d073884389972a7579a034375d3317eee3baa85bc053ed89e44f7db30f5a4833",
+            "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+            "version": "615.71.09-1"
+          },
+          "openssl": {
+            "download": 5783344,
+            "filename": "openssl-3.6.5-1-x86_64.pkg.tar.zst",
+            "installed": 12858874,
+            "repo": "core",
+            "sha256": "be0a07ef3d8ffa878732b138e98dee26559527212cb941fc5f6c282545c787cc",
+            "signature_sha256": "787059e6ec5ad33b6d730c8bb5d7c578adebac71ddd9cf7183d062155a649d8e",
+            "signer": "3E80CA1A8B89F69CBA57D98A76A5EF9054449A5C",
+            "version": "3.6.5-1"
+          },
+          "pam": {
+            "download": 621467,
+            "filename": "pam-1.7.3-1-x86_64.pkg.tar.zst",
+            "installed": 3081792,
+            "repo": "core",
+            "sha256": "78edd987656671b1995412b60ac1a1ae92f7110a14ea3722c2ef3a81e928d7fb",
+            "signature_sha256": "c60b54a47099d102a7d1db7f08cb7adef6d12e538086dc826f36a76c445aa606",
+            "signer": "5B7E3FB71B7F10329A1C03AB771DF6627EDF681F",
+            "version": "1.7.3-1"
+          },
+          "pangomm-2.48": {
+            "download": 121271,
+            "filename": "pangomm-2.48-2.58.0-1-x86_64.pkg.tar.zst",
+            "installed": 610285,
+            "repo": "extra",
+            "sha256": "eb88786a273c8ddf364276c5042af7c88fe427dbb9080f8aa886937668280081",
+            "signature_sha256": "0cccccc6ff9d893327e2ff82596fb5e8f5a9337f44e4522bf43d8e847c3604bf",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "2.58.0-1"
+          },
+          "pcre2": {
+            "download": 1781740,
+            "filename": "pcre2-10.49-1-x86_64.pkg.tar.zst",
+            "installed": 7457904,
+            "repo": "core",
+            "sha256": "e37f4152ff869a6ba050ad08307d7b6b474f4d48cbe0c6ccc01ce9118a774dbf",
+            "signature_sha256": "f152c58ade2f4188e0cb128891df655924091aa9aa69d9a8743c1c15239d259e",
+            "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+            "version": "10.49-1"
+          },
+          "sdl3": {
+            "download": 1792949,
+            "filename": "sdl3-3.4.16-1-x86_64.pkg.tar.zst",
+            "installed": 7305885,
+            "repo": "extra",
+            "sha256": "a532e514a558b49893fb88eb7a4f41b85d374c0f71bf772b650173a9ed18db0f",
+            "signature_sha256": "a280087040e54da147ec8d4cdc6c17fea5799e7817a827ce0602892b9836dfd3",
+            "signer": "8FC15A064950A99DD1BD14DD39E4B877E62EB915",
+            "version": "3.4.16-1"
+          },
+          "tzdata": {
+            "download": 312965,
+            "filename": "tzdata-2026e-1-x86_64.pkg.tar.zst",
+            "installed": 1742570,
+            "repo": "core",
+            "sha256": "921d75b3bdb810be4a917013fd2569912d0cc23dc718c591764f64ed83de26ea",
+            "signature_sha256": "030b81b910bef2f9fbbd534e0c5066ab475aafcddb6319c3e0a2491d4d07bae4",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "2026e-1"
+          },
+          "vapoursynth": {
+            "download": 3351674,
+            "filename": "vapoursynth-80-1-x86_64.pkg.tar.zst",
+            "installed": 12359817,
+            "repo": "extra",
+            "sha256": "89e4ca537aed378abbeddc794a0b2693cceeb0d9d99bdda7658616e1db0ba5d7",
+            "signature_sha256": "31f55dbe881282006e929e8c11d1cd302e7a014756f699a25f6c0c926ad61afa",
+            "signer": "95220BE99CE6FF778AE0DC670F65C7D881506130",
+            "version": "80-1"
+          },
+          "vulkan-icd-loader": {
+            "download": 167064,
+            "filename": "vulkan-icd-loader-1.4.357.0-1-x86_64.pkg.tar.zst",
+            "installed": 649230,
+            "repo": "extra",
+            "sha256": "9ed4c22afb7ec3204dc13e8714d8144d43926b8c6d0d8299e6b95215569cd499",
+            "signature_sha256": "8eee97e316062a3c254e23f5e07f07f4e0a90e0d6ff8a9cbe0856d57fbef947e",
+            "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+            "version": "1.4.357.0-1"
+          },
+          "vulkan-intel": {
+            "download": 5348207,
+            "filename": "vulkan-intel-1:26.2.3-2-x86_64.pkg.tar.zst",
+            "installed": 46122424,
+            "repo": "extra",
+            "sha256": "08466b28cfe6bfb8fbff0717b5cfadfc08f77f3a613b45e9a50570d96eb4ea16",
+            "signature_sha256": "3414342088171a31ced0c0ff9767010aa171348187099f07e3de16dac94708d1",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-2"
+          },
+          "vulkan-mesa-implicit-layers": {
+            "download": 57181,
+            "filename": "vulkan-mesa-implicit-layers-1:26.2.3-2-x86_64.pkg.tar.zst",
+            "installed": 134548,
+            "repo": "extra",
+            "sha256": "9473450559e7ade9b0adaacf9a96ca6458663b1cc7932bf6a673894342f4e716",
+            "signature_sha256": "d24ea00e152052ae0ee333f684bbc15e3a7a9b5173bd1ac8205d46f6bcfe2cf2",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-2"
+          },
+          "vulkan-swrast": {
+            "download": 2437968,
+            "filename": "vulkan-swrast-1:26.2.3-2-x86_64.pkg.tar.zst",
+            "installed": 14847215,
+            "repo": "extra",
+            "sha256": "8799b990c326318626ca6c7a6cccb505178b045b38db1e29af8a8c8110490e1d",
+            "signature_sha256": "0cbff07184c3eebf8e60fcde490c62b1a5807a4fc2f2863eb5a826fe741b7cca",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "1:26.2.3-2"
+          },
+          "wireplumber": {
+            "download": 314986,
+            "filename": "wireplumber-0.5.18-1-x86_64.pkg.tar.zst",
+            "installed": 1351017,
+            "repo": "extra",
+            "sha256": "821be7b062cbab5455dd9b315d4823cceba27ba76120e2991e68e6583a09041b",
+            "signature_sha256": "dbfad1110e0d538e75288aa3d50e7be3652c5a6a4869056a9eddb7005699d34a",
+            "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+            "version": "0.5.18-1"
+          },
+          "xcb-util-keysyms": {
+            "download": 7729,
+            "filename": "xcb-util-keysyms-0.4.1-5-x86_64.pkg.tar.zst",
+            "installed": 17973,
+            "repo": "extra",
+            "sha256": "312213911881c0742e2a825432feac761e863945b74bb3a6daca97a99778d35e",
+            "signature_sha256": "5654b6055090b6bca7b8d581e9cf387c5fb509dfb253d9a4943c4cc9705e59e1",
+            "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+            "version": "0.4.1-5"
+          }
+        },
+        "repos": {
+          "core": "357a152f9886ec73f18af7449d1ed8d73d54181fd45d239585feb4f9cbc5d0fb",
+          "extra": "434c2ff7a7fe3d264d43e3261f0f97950c284674b380b4a6a582788d4fdd0974",
+          "multilib": "8595b5088c9ac1c3177cb2acd5fa3c7e68717952ea2f3f0e3e5e99f1dc79c3fc"
+        },
+        "snapshot": "2026/10/02"
+      }
+    },
+    "profiles": {
+      "2026/09/29": {
+        "files": {
+          "usr/bin/prime-run": "c2441e74c19779c8e0cf0d212e9a9e5ef50a00c403caef78266e2ebb2e360e3c",
+          "usr/lib/firmware/i915/tgl_dmc_ver2_12.bin.zst": "cf8d44b8b879ffd62bf618074fb861c2306699827f4a7f25816f9b8cb7848c4c",
+          "usr/lib/firmware/nvidia/615.71.09/gsp_ga10x.bin": "c420726d2c76c55f028a59f67ebd7a906563ef807c945bb3baa9e88c36bf334b",
+          "usr/lib/firmware/nvidia/615.71.09/gsp_tu10x.bin": "78e0a2c8e4bd8a2faa1ff36137209669cdf60bd698b8f723dcf52869df82b909",
+          "usr/lib/firmware/nvidia/615.71.09/ucodes_ga10x.bin": "6d56802aaf58513a69b47a1dc123aeb078e486f245ea721381c43ad197782e10",
+          "usr/lib/firmware/nvidia/615.71.09/ucodes_tu10x.bin": "36aa927eda920fe2648503ae73797d5239dd8b31583f484e22c5869c642d68b1",
+          "usr/lib/libEGL_nvidia.so.615.71.09": "55bc036537d02dd4e45d1aa117f29355d8b4f992067a8eacad18702bef18f52d",
+          "usr/lib/libGLX.so.0.0.0": "4eca76728c640b67b1ed656a22b53d3734c100ba4f992aecd705d2e70bfe743a",
+          "usr/lib/libGLX_mesa.so.0.0.0": "3beaa9ffac67d6ee78ce614e311b74eed4e20bb41f6d1d5e6501a39f2bbc1536",
+          "usr/lib/libGLX_nvidia.so.615.71.09": "d48eb3be2b08a4b51b8b9d6f4996509b36764cc90d479aea3642f98749b632d7",
+          "usr/lib/libGLdispatch.so.0.0.0": "b6d068112d4fd36750b6fedcddea0df7719b707495611cbe6fd92f6887eda467",
+          "usr/lib/libnvidia-eglcore.so.615.71.09": "d314812db5967416334e578e0e557310b9b9aaadfcb130526e29ea9f701e12c0",
+          "usr/lib/libnvidia-glcore.so.615.71.09": "6cbc5efe0d29d4fc7d182643ccf321aad49af798e5143e4f7a7fe828a7f60ad0",
+          "usr/lib/libnvidia-gpucomp.so.615.71.09": "f796d6f3e11390c934aeadc90ea7f346350394faa40ce7f07f4ef651dfd5687e",
+          "usr/lib/libvulkan.so.1.4.357": "7d9f8ced1fae1d02ee7953a5a22e4efae74545e83333eedc41c53a50f51ebab6",
+          "usr/lib/libvulkan_intel.so": "bcdec35221a775f04ad96316c18a3c5f2cc1732a45a0d290e45e1f32f10c8107",
+          "usr/lib/modules/7.2.7-arch1-1/extramodules/nvidia-drm.ko.zst": "fe3749a55c138f208365ec3214e104ed54a4744fbb8795501ed64e117f3b22be",
+          "usr/lib/modules/7.2.7-arch1-1/extramodules/nvidia-modeset.ko.zst": "2be3a59ad029d08f132ca2e14abc01a414c45176e6c074a7fb75b0ed20af0019",
+          "usr/lib/modules/7.2.7-arch1-1/extramodules/nvidia-uvm.ko.zst": "96dceb8440d0df5eb5c5be62871a2ad84daa9cc69f9e02c6609ad7bf968f9ed6",
+          "usr/lib/modules/7.2.7-arch1-1/extramodules/nvidia.ko.zst": "88af2da4e4f2c385df7f179254cfbf1caf44acae031b805e7dbf8ac104b4537d",
+          "usr/lib/modules/7.2.7-arch1-1/kernel/drivers/gpu/drm/i915/i915.ko.zst": "25f974b8f1555029ce6523dd1fc293c618a2d872f5f6c320045e947df3fd5715",
+          "usr/lib/modules/7.2.7-arch1-1/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko.zst": "0ffa5071f88f87deacf943c0be1c607fe61aba35ef8aa52417907a8dcfc348fe",
+          "usr/lib/modules/7.2.7-arch1-1/vmlinuz": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901",
+          "usr/lib32/libEGL_nvidia.so.615.71.09": "92e89805ff96db323ffbdca870b1f72a1dfc64167a82191b2c22e2b289f89a36",
+          "usr/lib32/libGLX.so.0.0.0": "7d19e1272911e13d69a8dfd2d954caa9efa5881220f53c86b7e006b87a80e471",
+          "usr/lib32/libGLX_mesa.so.0.0.0": "63133819ca91d4a18c2e1df1794280e21d33856d524c2846cdc4f5b534052a72",
+          "usr/lib32/libGLX_nvidia.so.615.71.09": "a3e61ff93597217fd192e7593e72a76fdde9d9368dc771c61585f17516916ad8",
+          "usr/lib32/libGLdispatch.so.0.0.0": "ec5c4626e9fd3d5d11b5b92d9d27832e43513f62b62be6847abd9c60b1caccc5",
+          "usr/lib32/libnvidia-eglcore.so.615.71.09": "aa1b03c091c7411b0c4203e9d30e7152a25b6fff41729d68ef308d865990eb7e",
+          "usr/lib32/libnvidia-glcore.so.615.71.09": "d1a7e845e090c051f9ec336f8af8d294c868364363ae5a6673e188327b8592e5",
+          "usr/lib32/libnvidia-gpucomp.so.615.71.09": "81d8cf3e47eae05d014fb02accf23706dd885f4b37f79f8ce459002c9bfa11f4",
+          "usr/lib32/libvulkan.so.1.4.357": "de6884b20f52cf670a7b314cf3c043c2e6dea952c0bb8352d14a19c44b327521",
+          "usr/lib32/libvulkan_intel.so": "9a5e9ed4bcbd36a7575e3d430fa967921073938ca299dc4c60b71b22520d6930",
+          "usr/share/X11/xorg.conf.d/10-nvidia-drm-outputclass.conf": "be99ff3def641bb900c2486cce96530394c5dc60548fc4642f19d3a4c784134d",
+          "usr/share/vulkan/icd.d/intel_icd.json": "9b4eb13de4990a7123419af1a8303e7cb3c0d541e75af6a787eac83beca06cce",
+          "usr/share/vulkan/icd.d/nvidia_icd.json": "0034b439a49d500db3d6e7f2d945667e1f3b5f46d19a0b8ac58fced1d555b6e2"
+        },
+        "kernel": "7.2.7-arch1-1",
+        "packages": {
+          "egl-gbm": "1.1.4-1",
+          "egl-wayland": "4:1.1.22-1",
+          "egl-wayland2": "1.0.2-1",
+          "egl-x11": "1.0.6-1",
+          "eglexternalplatform": "1.2.1-1",
+          "lib32-brotli": "1.2.0-2",
+          "lib32-bzip2": "1.0.8-4",
+          "lib32-curl": "8.22.0-1",
+          "lib32-e2fsprogs": "1.47.4-1",
+          "lib32-expat": "2.8.5-1",
+          "lib32-gcc-libs": "16.2.1+r23+gd564253eb6c8-1",
+          "lib32-glibc": "2.44+r50+g1848099f063e-1",
+          "lib32-gmp": "6.3.0-2",
+          "lib32-gnutls": "3.8.13-3",
+          "lib32-icu": "78.3-1",
+          "lib32-json-c": "0.19-1",
+          "lib32-keyutils": "1.6.3-4",
+          "lib32-krb5": "1.22.2-1",
+          "lib32-libdisplay-info": "0.3.0-1",
+          "lib32-libdrm": "2.4.134-1",
+          "lib32-libelf": "0.196-2",
+          "lib32-libffi": "3.8.0-1",
+          "lib32-libgcrypt": "1.12.4-1",
+          "lib32-libglvnd": "1.7.0-1",
+          "lib32-libgpg-error": "1.61-1",
+          "lib32-libidn2": "2.3.8-1",
+          "lib32-libldap": "2.7.1-1",
+          "lib32-libnghttp2": "1.70.0-1",
+          "lib32-libnghttp3": "1.18.0-1",
+          "lib32-libngtcp2": "1.25.0-1",
+          "lib32-libpciaccess": "0.19-1",
+          "lib32-libpsl": "0.21.5-1",
+          "lib32-libssh2": "1.11.1-5",
+          "lib32-libtasn1": "4.21.0-1",
+          "lib32-libunistring": "1.4.2-1",
+          "lib32-libusb": "1.0.30-1",
+          "lib32-libx11": "1.8.13-1",
+          "lib32-libxau": "1.0.12-1",
+          "lib32-libxcb": "1.17.0-1",
+          "lib32-libxcrypt": "4.5.2-1",
+          "lib32-libxcursor": "1.2.3-1",
+          "lib32-libxdmcp": "1.1.5-1",
+          "lib32-libxext": "1.3.7-1",
+          "lib32-libxfixes": "6.0.2-1",
+          "lib32-libxml2": "2.15.4-1",
+          "lib32-libxrender": "0.9.12-1",
+          "lib32-libxshmfence": "1.3.3-1",
+          "lib32-libxxf86vm": "1.1.7-1",
+          "lib32-llvm-libs": "1:22.1.8-1",
+          "lib32-lm_sensors": "1:3.6.2-2",
+          "lib32-mesa": "1:26.2.3-1",
+          "lib32-ncurses": "6.6-2",
+          "lib32-nettle": "4.0-2",
+          "lib32-nvidia-utils": "615.71.09-1",
+          "lib32-openssl": "1:3.6.4-1",
+          "lib32-p11-kit": "0.26.5-1",
+          "lib32-sdl3": "3.4.16-1",
+          "lib32-spirv-tools": "1:1.4.357.0-1",
+          "lib32-systemd": "262-1",
+          "lib32-vulkan-icd-loader": "1.4.357.0-1",
+          "lib32-vulkan-intel": "1:26.2.3-1",
+          "lib32-vulkan-mesa-implicit-layers": "1:26.2.3-1",
+          "lib32-vulkan-swrast": "1:26.2.3-1",
+          "lib32-wayland": "1.26.0-1",
+          "lib32-xcb-util-keysyms": "0.4.1-2",
+          "lib32-xz": "5.8.4-1",
+          "lib32-zlib": "1.3.2-1",
+          "lib32-zstd": "1.5.7-2",
+          "libglvnd": "1.7.0-3",
+          "linux": "7.2.7.arch1-1",
+          "linux-firmware-intel": "20260916-1",
+          "linux-firmware-whence": "20260916-1",
+          "mesa": "1:26.2.3-1",
+          "mkinitcpio": "42.1-1",
+          "nvidia-open": "615.71.09-4",
+          "nvidia-prime": "1.0-6",
+          "nvidia-utils": "615.71.09-1",
+          "sdl3": "3.4.16-1",
+          "vulkan-icd-loader": "1.4.357.0-1",
+          "vulkan-intel": "1:26.2.3-1",
+          "vulkan-mesa-implicit-layers": "1:26.2.3-1",
+          "vulkan-swrast": "1:26.2.3-1",
+          "xcb-util-keysyms": "0.4.1-5"
+        },
+        "plan": "0b294b097cd8ab38d21fd3679ff686162955e66e78c0404954e3e7bee77ebe33",
+        "probe32": "d57aaf8dab17357b9c87e6f480891708912c368352021e41949f6341fa3ad966",
+        "repos": {
+          "core": "bb477fc11a9f3c19f3da2eced7869ab98c84c7d33dece62807458fdca43d018a",
+          "extra": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1",
+          "multilib": "8aeee8552386b405ce39cf163472085f1035662f7b98c883037480fb88c7b3d3"
+        },
+        "schema": 1,
+        "snapshot": "2026/09/29",
+        "version": "615.71.09"
+      },
+      "2026/10/02": {
+        "files": {
+          "usr/bin/prime-run": "c2441e74c19779c8e0cf0d212e9a9e5ef50a00c403caef78266e2ebb2e360e3c",
+          "usr/lib/firmware/i915/tgl_dmc_ver2_12.bin.zst": "cf8d44b8b879ffd62bf618074fb861c2306699827f4a7f25816f9b8cb7848c4c",
+          "usr/lib/firmware/nvidia/615.71.09/gsp_ga10x.bin": "c420726d2c76c55f028a59f67ebd7a906563ef807c945bb3baa9e88c36bf334b",
+          "usr/lib/firmware/nvidia/615.71.09/gsp_tu10x.bin": "78e0a2c8e4bd8a2faa1ff36137209669cdf60bd698b8f723dcf52869df82b909",
+          "usr/lib/firmware/nvidia/615.71.09/ucodes_ga10x.bin": "6d56802aaf58513a69b47a1dc123aeb078e486f245ea721381c43ad197782e10",
+          "usr/lib/firmware/nvidia/615.71.09/ucodes_tu10x.bin": "36aa927eda920fe2648503ae73797d5239dd8b31583f484e22c5869c642d68b1",
+          "usr/lib/libEGL_nvidia.so.615.71.09": "55bc036537d02dd4e45d1aa117f29355d8b4f992067a8eacad18702bef18f52d",
+          "usr/lib/libGLX.so.0.0.0": "4eca76728c640b67b1ed656a22b53d3734c100ba4f992aecd705d2e70bfe743a",
+          "usr/lib/libGLX_mesa.so.0.0.0": "1fb5dd4bb5b80e56ae1589284dda8cca676e29b874b6ccfcac96b4035ff64bdb",
+          "usr/lib/libGLX_nvidia.so.615.71.09": "d48eb3be2b08a4b51b8b9d6f4996509b36764cc90d479aea3642f98749b632d7",
+          "usr/lib/libGLdispatch.so.0.0.0": "b6d068112d4fd36750b6fedcddea0df7719b707495611cbe6fd92f6887eda467",
+          "usr/lib/libnvidia-eglcore.so.615.71.09": "d314812db5967416334e578e0e557310b9b9aaadfcb130526e29ea9f701e12c0",
+          "usr/lib/libnvidia-glcore.so.615.71.09": "6cbc5efe0d29d4fc7d182643ccf321aad49af798e5143e4f7a7fe828a7f60ad0",
+          "usr/lib/libnvidia-gpucomp.so.615.71.09": "f796d6f3e11390c934aeadc90ea7f346350394faa40ce7f07f4ef651dfd5687e",
+          "usr/lib/libvulkan.so.1.4.357": "7d9f8ced1fae1d02ee7953a5a22e4efae74545e83333eedc41c53a50f51ebab6",
+          "usr/lib/libvulkan_intel.so": "e105a45fc00e36c21c33c5635b975f636db6375e9fa1868638063efb7f2cb48b",
+          "usr/lib/modules/7.2.8-arch1-2/extramodules/nvidia-drm.ko.zst": "109034f9ccd9eaea60388222e3d25b6578d218f81f3efa8d8b41eaceab52febf",
+          "usr/lib/modules/7.2.8-arch1-2/extramodules/nvidia-modeset.ko.zst": "8e4b39a124e831bdb8c67453ab45e1421e9af543b0cc0530db1de8c727d8156c",
+          "usr/lib/modules/7.2.8-arch1-2/extramodules/nvidia-uvm.ko.zst": "b45722a305913c7131a3c33a8d350323a440d3a79ac46e762381f2d9d4773245",
+          "usr/lib/modules/7.2.8-arch1-2/extramodules/nvidia.ko.zst": "d61864915b2d7c424f492e761b72cbf2dc3fe1efb8ba12835ebed870e7adf7c9",
+          "usr/lib/modules/7.2.8-arch1-2/kernel/drivers/gpu/drm/i915/i915.ko.zst": "06bbdd6864db5dad25dfcb7738d9e878092fd63e004feb2c86334a11ac5b197d",
+          "usr/lib/modules/7.2.8-arch1-2/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko.zst": "a9d857739690b07abdfc07f78663e7b695ae853fcdf3bbb788efaa67f36ea543",
+          "usr/lib/modules/7.2.8-arch1-2/vmlinuz": "fb3e75cf32214fad38a22939f8bdafffa78bd7e0e5b2aa2afa89f0ebe02849ba",
+          "usr/lib32/libEGL_nvidia.so.615.71.09": "92e89805ff96db323ffbdca870b1f72a1dfc64167a82191b2c22e2b289f89a36",
+          "usr/lib32/libGLX.so.0.0.0": "7d19e1272911e13d69a8dfd2d954caa9efa5881220f53c86b7e006b87a80e471",
+          "usr/lib32/libGLX_mesa.so.0.0.0": "0a5606f8c93a8b820a5d9955fc03db05e69fe1aeeb7e0117898a34cd315fd4a4",
+          "usr/lib32/libGLX_nvidia.so.615.71.09": "a3e61ff93597217fd192e7593e72a76fdde9d9368dc771c61585f17516916ad8",
+          "usr/lib32/libGLdispatch.so.0.0.0": "ec5c4626e9fd3d5d11b5b92d9d27832e43513f62b62be6847abd9c60b1caccc5",
+          "usr/lib32/libnvidia-eglcore.so.615.71.09": "aa1b03c091c7411b0c4203e9d30e7152a25b6fff41729d68ef308d865990eb7e",
+          "usr/lib32/libnvidia-glcore.so.615.71.09": "d1a7e845e090c051f9ec336f8af8d294c868364363ae5a6673e188327b8592e5",
+          "usr/lib32/libnvidia-gpucomp.so.615.71.09": "81d8cf3e47eae05d014fb02accf23706dd885f4b37f79f8ce459002c9bfa11f4",
+          "usr/lib32/libvulkan.so.1.4.357": "de6884b20f52cf670a7b314cf3c043c2e6dea952c0bb8352d14a19c44b327521",
+          "usr/lib32/libvulkan_intel.so": "cfa661b532f9e666582c3a308e3a2da50c01cff0f98878a5856f2e4deadccfe6",
+          "usr/share/X11/xorg.conf.d/10-nvidia-drm-outputclass.conf": "be99ff3def641bb900c2486cce96530394c5dc60548fc4642f19d3a4c784134d",
+          "usr/share/vulkan/icd.d/intel_icd.json": "9b4eb13de4990a7123419af1a8303e7cb3c0d541e75af6a787eac83beca06cce",
+          "usr/share/vulkan/icd.d/nvidia_icd.json": "0034b439a49d500db3d6e7f2d945667e1f3b5f46d19a0b8ac58fced1d555b6e2"
+        },
+        "kernel": "7.2.8-arch1-2",
+        "packages": {
+          "egl-gbm": "1.1.4-1",
+          "egl-wayland": "4:1.1.23-1",
+          "egl-wayland2": "1.0.2-1",
+          "egl-x11": "1.0.6-1",
+          "eglexternalplatform": "1.2.1-1",
+          "firefox": "157.0-1",
+          "firefox-i18n-ru": "157.0-1",
+          "gdb": "18.1-1",
+          "gdb-common": "18.1-1",
+          "harfbuzz": "14.5.1-1",
+          "lib32-brotli": "1.2.0-2",
+          "lib32-bzip2": "1.0.8-4",
+          "lib32-curl": "8.22.0-1",
+          "lib32-e2fsprogs": "1.47.4-1",
+          "lib32-expat": "2.8.5-1",
+          "lib32-gcc-libs": "16.2.1+r23+gd564253eb6c8-1",
+          "lib32-glibc": "2.44+r50+g1848099f063e-1",
+          "lib32-gmp": "6.3.0-2",
+          "lib32-gnutls": "3.8.13-3",
+          "lib32-icu": "78.3-1",
+          "lib32-json-c": "0.19-1",
+          "lib32-keyutils": "1.6.3-4",
+          "lib32-krb5": "1.22.2-1",
+          "lib32-libdisplay-info": "0.3.0-1",
+          "lib32-libdrm": "2.4.134-1",
+          "lib32-libelf": "0.196-2",
+          "lib32-libffi": "3.8.0-1",
+          "lib32-libgcrypt": "1.12.4-1",
+          "lib32-libglvnd": "1.7.0-1",
+          "lib32-libgpg-error": "1.61-1",
+          "lib32-libidn2": "2.3.8-1",
+          "lib32-libldap": "2.7.1-1",
+          "lib32-libnghttp2": "1.70.0-1",
+          "lib32-libnghttp3": "1.18.0-1",
+          "lib32-libngtcp2": "1.25.0-1",
+          "lib32-libpciaccess": "0.19-1",
+          "lib32-libpsl": "0.21.5-1",
+          "lib32-libssh2": "1.11.1-5",
+          "lib32-libtasn1": "4.21.0-1",
+          "lib32-libunistring": "1.4.2-1",
+          "lib32-libusb": "1.0.30-1",
+          "lib32-libx11": "1.8.13-1",
+          "lib32-libxau": "1.0.12-1",
+          "lib32-libxcb": "1.17.0-1",
+          "lib32-libxcrypt": "4.5.2-1",
+          "lib32-libxcursor": "1.2.3-1",
+          "lib32-libxdmcp": "1.1.5-1",
+          "lib32-libxext": "1.3.7-1",
+          "lib32-libxfixes": "6.0.2-1",
+          "lib32-libxml2": "2.15.4-1",
+          "lib32-libxrender": "0.9.12-1",
+          "lib32-libxshmfence": "1.3.3-1",
+          "lib32-libxxf86vm": "1.1.7-1",
+          "lib32-llvm-libs": "1:23.1.1-1",
+          "lib32-lm_sensors": "1:3.6.2-2",
+          "lib32-mesa": "1:26.2.3-2",
+          "lib32-ncurses": "6.6-2",
+          "lib32-nettle": "4.0-2",
+          "lib32-nvidia-utils": "615.71.09-1",
+          "lib32-openssl": "1:3.6.5-1",
+          "lib32-p11-kit": "0.26.5-1",
+          "lib32-sdl3": "3.4.16-1",
+          "lib32-spirv-tools": "1:1.4.357.0-1",
+          "lib32-systemd": "262-1",
+          "lib32-vulkan-icd-loader": "1.4.357.0-1",
+          "lib32-vulkan-intel": "1:26.2.3-2",
+          "lib32-vulkan-mesa-implicit-layers": "1:26.2.3-2",
+          "lib32-vulkan-swrast": "1:26.2.3-2",
+          "lib32-wayland": "1.26.0-1",
+          "lib32-xcb-util-keysyms": "0.4.1-2",
+          "lib32-xz": "5.8.4-1",
+          "lib32-zlib": "1.3.2-1",
+          "lib32-zstd": "1.5.7-2",
+          "libglvnd": "1.7.0-3",
+          "libnm": "1.58.1-2",
+          "libpng": "1.6.59-1",
+          "libwireplumber": "0.5.18-1",
+          "linux": "7.2.8.arch1-2",
+          "linux-firmware-intel": "20260916-1",
+          "linux-firmware-whence": "20260916-1",
+          "llvm-libs": "23.1.1-1",
+          "mesa": "1:26.2.3-2",
+          "mkinitcpio": "42.1-1",
+          "networkmanager": "1.58.1-2",
+          "nvidia-open": "615.71.09-6",
+          "nvidia-prime": "1.0-6",
+          "nvidia-utils": "615.71.09-1",
+          "openssl": "3.6.5-1",
+          "pam": "1.7.3-1",
+          "pangomm-2.48": "2.58.0-1",
+          "pcre2": "10.49-1",
+          "sdl3": "3.4.16-1",
+          "tzdata": "2026e-1",
+          "vapoursynth": "80-1",
+          "vulkan-icd-loader": "1.4.357.0-1",
+          "vulkan-intel": "1:26.2.3-2",
+          "vulkan-mesa-implicit-layers": "1:26.2.3-2",
+          "vulkan-swrast": "1:26.2.3-2",
+          "wireplumber": "0.5.18-1",
+          "xcb-util-keysyms": "0.4.1-5"
+        },
+        "plan": "8f7cbe19d214d0d4f4eecca4ed3f63bfc1f212d642644a978ddce24a8dd7b2e5",
+        "probe32": "d57aaf8dab17357b9c87e6f480891708912c368352021e41949f6341fa3ad966",
+        "repos": {
+          "core": "357a152f9886ec73f18af7449d1ed8d73d54181fd45d239585feb4f9cbc5d0fb",
+          "extra": "434c2ff7a7fe3d264d43e3261f0f97950c284674b380b4a6a582788d4fdd0974",
+          "multilib": "8595b5088c9ac1c3177cb2acd5fa3c7e68717952ea2f3f0e3e5e99f1dc79c3fc"
+        },
+        "schema": 1,
+        "snapshot": "2026/10/02",
+        "version": "615.71.09"
+      }
+    },
+    "sha256": "cf4ac5e0b85bd44dd02c15bd65603f77914fa9fc9b2a4f052baf608898d10675",
+    "size": 1353824256
+  },
+  "kit_after": "cf4ac5e0b85bd44dd02c15bd65603f77914fa9fc9b2a4f052baf608898d10675",
+  "platform": {
+    "accelerator": "kvm",
+    "gpu": "virtio-vga",
+    "machine": "q35",
+    "memory_mb": 2048,
+    "network": "none",
+    "physical": false,
+    "qemu": "10.2.1",
+    "vcpus": 2
+  },
+  "refused": [
+    "module",
+    "firmware",
+    "library32",
+    "library64",
+    "initramfs-file",
+    "adapters"
+  ],
+  "result": "passed",
+  "schema": 2,
+  "screens": {
+    "acceleration-recovered": "bfec17dccf2ca66e18f5896bc04fdf2acb43311511ef9a95ebd1c85ecb34a07c",
+    "first-update": "cd538415d701f75fd6e41cd28b8e2749e8ed7d6c48dddfaca739f2b8c3868b11",
+    "xorg-recovered": "e85c73a2d5b5833a2c59783e303eb672d2b57e5a7b2c21660ece228a44067f1b"
+  },
+  "selections": {
+    "acceleration-recovered": {
+      "armed": true,
+      "generation": "gen-ebeeab06f12d43fc8263b1279546f94a",
+      "reason": "graphics_not_ready",
+      "snapshot": "2026/09/29"
+    },
+    "before-xorg": {
+      "armed": true,
+      "generation": "gen-ebeeab06f12d43fc8263b1279546f94a",
+      "reason": null,
+      "snapshot": "2026/09/29"
+    },
+    "first-base": {
+      "armed": true,
+      "generation": "gen-ebeeab06f12d43fc8263b1279546f94a",
+      "reason": null,
+      "snapshot": "2026/09/29"
+    },
+    "first-update": {
+      "armed": true,
+      "generation": "gen-fec1a182991448708d61c6aeb015f6e6",
+      "reason": null,
+      "snapshot": "2026/10/02"
+    },
+    "manual": {
+      "armed": true,
+      "generation": "gen-ebeeab06f12d43fc8263b1279546f94a",
+      "reason": null,
+      "snapshot": "2026/09/29"
+    },
+    "repeat": {
+      "armed": false,
+      "generation": "gen-ebeeab06f12d43fc8263b1279546f94a",
+      "reason": null,
+      "snapshot": "2026/09/29"
+    },
+    "restored-update": {
+      "armed": true,
+      "generation": "gen-fec1a182991448708d61c6aeb015f6e6",
+      "reason": null,
+      "snapshot": "2026/10/02"
+    },
+    "xorg-recovered": {
+      "armed": true,
+      "generation": "gen-ebeeab06f12d43fc8263b1279546f94a",
+      "reason": "desktop_not_ready",
+      "snapshot": "2026/09/29"
+    }
+  },
+  "sources": {
+    "arch/airootfs/etc/mpv/mpv.conf": "eeab9ed73bcfb9be8370c629944b9537cea1123f49c32e0dd36b33178fd26a9c",
+    "arch/airootfs/etc/skel/.config/autostart/neko-desktop-defaults.desktop": "e0ff38645e0b7e7d14269ca76f977210fcb10453b4dc2db901135a3a4d718753",
+    "arch/airootfs/etc/xdg/mimeapps.list": "bbd14cbe9368615d0e99e1abde174078afeca8dd9c977ea96f4233beb049424a",
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "arch/airootfs/usr/local/bin/neko-graphics": "7ab7d1de615fd3469ad837e6d404b0d0ad8b9d0dd7f88877d5bf0e1a08669131",
+    "arch/airootfs/usr/local/bin/neko-update": "a6a0e3322283eacfcaecf0bcc6a07422e2be28c459717b9405356604e0fe16fc",
+    "arch/airootfs/usr/local/lib/nekoos/apps/99-neko-update.rules": "ac5943f89da8b23aa903bdff48858c1ffda3a21fd719d9ccac9527596738de52",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "919bbbc6667dbf5ec575c5423c2a2d9b1448deac9c328a1435fda55289c75347",
+    "arch/airootfs/usr/local/lib/nekoos/apps/build.sh": "0bc753c829ecf1f837d3c340f77ed7312733277750a7f83f1e97af2ab7c503b7",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "894a561f599e2b05e068c0c9f19a18250e6402e2032fc894ffe15fee8c5b6fc4",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_store.py": "053d62ef5c3046d2c59513520e02dfa980375d9ffb2e5946c3d9e3c632bc9333",
+    "arch/airootfs/usr/local/lib/nekoos/apps/flatpak_window.py": "e1e7c2883336a1337c9ccb3509c716a940b58180ab5bf9701e5d7dda5f307a6d",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "8726494f8bcb5b659d322dd1d86cb049d09a6cfc71fa51d7458f5856f2055815",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "52e688437047affb9196b52a51d4ebced43fb355a551c1d46ea0ab1ffaa6a0b0",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_flatpak.py": "97b31050301785a6f3558e8e15fe6f0d4edab21ddd2345dd41f4d9b125367486",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_managed.py": "7d299fabf38d3b0f366abb11c1f2be84e72d8d64110646728333c49841f302a7",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_session.py": "5c10e5c288606e2d9de5bfe7e3f564635da94b4d0b20b894eec97eae72769ff5",
+    "arch/airootfs/usr/local/lib/nekoos/apps/session.desktop": "625e4543c552d4180385e22be242f29a5c886256684bec2c8d18287a36a3aa17",
+    "arch/airootfs/usr/local/lib/nekoos/desktop-first-login.sh": "2d08b3e85e7396fc3037600021383a22689ef493e6872e897e578b557df79749",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/catalog.json": "5dcda12387c57db0b656004886b95eb9d0a5f6dfb3c7bb8569baa9b16f514436",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/diagnostics.py": "87eb9559974c82029048118efd042893df34d753216c54318be9b0a56c9505aa",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/frames.py": "6312776ee2a2b457fc6dd9a471e453a64facb37e583ff449f675e83fcaf5db69",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/nvidia.ids": "7839ac9304558fc04bd16676662a907683cce5e9f71b67c8c57c5cfedcdfcc08",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/renderer.py": "e3a7e34f43c787e24ae20b0b25992afd3df18a79017d99cf3274ccc1babb0d3b",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/video.py": "135f1d30b3fe267254facf6381c68c228c4b55419664daa3ccfcdb212544b71d",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/window.py": "4f6418257a6d48ba7a38525ce959db10fdb253d15f9d7c6bc404818d75036acf",
+    "arch/airootfs/usr/local/lib/nekoos/packages.sh": "78bcfeeec42ffb5be4a0fe5a24d59a7db298855c2a8c645978e0847b46b6706d",
+    "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "b7375777d9c38233562fee1ef44eb476a8de8053e6a41d8c35d027eaa8d6e947",
+    "arch/airootfs/usr/share/applications/neko-apps.desktop": "10848210901caf54c03c0a78af1d82505d8936104a03f7447c9bece0dd94c7b8",
+    "arch/airootfs/usr/share/applications/neko-graphics.desktop": "50daa384c4b4117f26b821c257603f9cb189cc570851c6079b5972cfe77c20e8",
+    "arch/graphics/build.sh": "7a729a5a9edd44ded5efc678c260b375fb15fca3dacc55e7005d0c65df56b3f0",
+    "arch/graphics/probe.rs": "132b7c713c141c7246c0e50fece72626a3ee1bf55b0bf9f251d6470f7f952d28",
+    "arch/graphics/scene.rs": "6a0252ecc50120b8bd64a13417f02aa5fdc5f383016058f9e9c019fe38feb31b",
+    "arch/graphics/scene/draw.rs": "309f9a2bcda77d6f278a6f0cd45b4af4842a7d98e63b37cced127c08b9e725bd",
+    "arch/graphics/scene/gpu.rs": "57fda15e7f382ac1d1ee8aee3e8854ef5be0b03621e56b4117c3e56ae08899ab",
+    "arch/graphics/scene/nvidia.rs": "064e3328229748b335a338ec27874944958bf0a3145948281d2a51464c84530a",
+    "arch/graphics/scene/sdl.rs": "7088052f8776679d98de81de0947eff5441e24cd50c83a3c8ad0ae8c62bb0262",
+    "arch/graphics/scene/usage.rs": "6d9135f8b2f1c7f4d7f419e6513b213656c5c89c90d5bf6a9c5f3fe27f3e678f",
+    "arch/packages.x86_64": "990be242aa32f5128e775b9dba8f2299765731b5a4c7bc0193ef7e80b5f4ac0d",
+    "arch/releases/qa-kernel.json": "fc9eaac7c5d13b344c61224f7036351664adda2e6f54acd874e521bb6aef4a83",
+    "arch/sources.sh": "94e459f6ea0696c6cc0adecd140e0e52012aeb3d307b16b71323420c85fe97b7",
+    "arch/video/lighthouse.rs": "fed7e69cbc7949a2fe03b441c1caffc8025b4d47bfd4ab80f1e4580bb781891c",
+    "scripts/arch-build-root.sh": "d89f1c366f77179fef72edec72f5eb6e4bb256203b1789029148c432e1f9679f",
+    "scripts/arch-build.sh": "e5fc74090a93d8c83d5552900335a0a1118c45bc9e6d7042c0eee94b6aca73ae",
+    "scripts/arch.sh": "01ad8cc6ab9653895243ae4aacf76e2ee38f31df32a4f5dd66049854963f9d5c",
+    "tools/arch_cache.py": "51b12a89fd822b3c359e961453316ed27c1b49797b93983fda1595571798e236",
+    "tools/arch_driver_guard.py": "03839046899175f74af62a927273d4bd1ee2e7d9fccf1efbdbb0961c31ced6a6",
+    "tools/arch_driver_install.py": "025b2927e25d278e8c93f1b7635aaf16f939596727268f421f866482cf238adc",
+    "tools/arch_driver_kit.py": "eb4f6a4061c754df4a3d437276cf087c7932bc3a5e54b3f9bcac575de2d3a80d",
+    "tools/arch_driver_report.py": "62b1928ba8f7b20d319cf7c64e6ac37b20fb6b394ac876e862a174b5491bed85",
+    "tools/arch_driver_test.py": "daa5f014e55dcc987eac7afbc7fd049a83190609889899a8d5e279e1f03545dc",
+    "tools/arch_driver_trial.py": "97ac304aff5871831782341cde9a310e2b8853e875943037f1220d3f7b123057",
+    "tools/arch_graphics_audit.py": "55388a7f3c777a3edb53aff283776942e2856c70ffe26654a1855a2fd28f30ff",
+    "tools/arch_graphics_test.py": "9feff76475936665037bb9621e371239adc2aece5be98489aad707fe24424383",
+    "tools/arch_input.py": "376c1b9cf58e952788b89de35c4cfab5451bfa7396747dd0ac49a62bbdc5856a",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_release_qa.py": "73f1417ae02297fbdd2c86f4e067a5ea466934a155c4ff0e7e3bc43b8b000a09",
+    "tools/arch_render_kit.py": "e51719e8f8a481a6290ec3dc3a7fd4ec8e362baaf2a7ec9fc703237cb9c8d41b",
+    "tools/arch_report.py": "703a2b39c73361cc9f5eb18dafde94ee0ebe66bd2425ec09f775d34d7af5858d",
+    "tools/arch_snapshot.py": "530f079b61ab558337de80445a7782242f2d699978680fcc49c3923ede1ee9ab",
+    "tools/arch_storage.py": "6151dda96d77b7cca86842510bd46dd558f29fb8ddc4b83db9e5ca397afeddc4",
+    "tools/arch_update.py": "f5b3a73bc2c6cf11ebcf3fee68ac320298091493c27695419385de61a6d21e71",
+    "tools/arch_vm.py": "e6993b613d2828be8669d9ad9b08a6c6a0ec127c66f88266f171a04d0bda8751"
+  },
+  "verified": {
+    "after": {
+      "archive_count": 100,
+      "checked": 36,
+      "facts": {
+        "KERNEL": "7.2.8-arch1-2",
+        "PACKAGES": "3322a4e3f952cd1277ecd092aa58db00c5ceeb48f100845c29342acf17bd71c0"
+      },
+      "graphics": {
+        "guard": "03839046899175f74af62a927273d4bd1ee2e7d9fccf1efbdbb0961c31ced6a6",
+        "initrd": "d60a683303558e43ef1330da61b752bf0f44e4a60ca3a77636b772b854706e08",
+        "profile": "f0860b9013dbe79cfeec5d9d55f93d1e93d0a181d4f32ad32ec686c2555531d8",
+        "require": "frames"
+      },
+      "installed": 609
+    },
+    "before": {
+      "archive_count": 83,
+      "checked": 36,
+      "facts": {
+        "KERNEL": "7.2.7-arch1-1",
+        "PACKAGES": "9a2e365f4686353c75aa426f7526abcce2060c1f1c33e9368630717110e373d0"
+      },
+      "graphics": {
+        "guard": "03839046899175f74af62a927273d4bd1ee2e7d9fccf1efbdbb0961c31ced6a6",
+        "initrd": "511df69fd1a4c3e7dfcad9c00b8e23aac186921e98200b3d56ad40e68c0d8897",
+        "profile": "71694002beda3ba11a73e212ddec19385ce01bbc0e9d0c20e34189320606b4c6",
+        "require": "frames"
+      },
+      "installed": 609
+    }
+  },
+  "xorg": {
+    "file": "/etc/X11/xorg.conf.d/99-neko-driver-qa.conf",
+    "line": 1,
+    "rejected": "NekoInvalidDirective"
+  }
+}

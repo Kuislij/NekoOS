@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -44,6 +45,45 @@ class RecoveryEvidence(unittest.TestCase):
         for label, digest in trial['screens'].items():
             path = self.evidence.with_name(f'driver-video-{label}-2026-12-30.png')
             self.assertEqual(sha256(path.read_bytes()).hexdigest(), digest)
+
+    def test_device_group_is_bound_to_the_guard_through_both_recoveries(self):
+        path = self.evidence.with_name('driver-group-2026-12-30.json')
+        data = json.loads(path.read_bytes())
+        result = report.validate(data)
+        self.assertEqual((result['boots'], result['controls'], result['recoveries']), (20, 6, 2))
+        records = [json.loads(p.read_bytes()) for p in (self.evidence,
+                   self.evidence.with_name('driver-video-2026-12-30.json'))] + [data]
+        self.assertEqual(len({boot['boot'] for r in records for boot in r['boots']}), 60)
+        self.assertTrue(all(r['kit']['plans'] == data['kit']['plans'] for r in records))
+        self.assertEqual(data['adapters']['seed'], ['1af4:1050=virtual'])
+        self.assertEqual(data['refused'][-1], 'adapters')
+        self.assertFalse(result['physical'])
+        self.assertFalse(result['accelerated'])
+        for label, digest in data['screens'].items():
+            image = path.with_name(f'driver-group-{label}-2026-12-30.png')
+            self.assertEqual(sha256(image.read_bytes()).hexdigest(), digest)
+        medium = data['kit']['profiles'][kit.NEXT]
+        for field in ('before', 'after', 'seed', 'incomplete'):
+            changed = deepcopy(data)
+            changed['adapters'][field] = ['10de:25a2=615']
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                report.validate(changed)
+        for modify in (
+                lambda d: d['refused'].pop(),
+                lambda d: d['adapters'].update(probe='f' * 64),
+                lambda d: d['verified']['after']['graphics'].update(profile=sha256(kit.encode(medium)).hexdigest()),
+                lambda d: d['sources'].update({'arch/airootfs/usr/local/lib/nekoos/graphics/diagnostics.py': '0' * 64}),
+                lambda d: d.update(schema=True)):
+            changed = deepcopy(data)
+            modify(changed)
+            with self.assertRaises(ValueError):
+                report.validate(changed)
+        old = deepcopy(data)
+        old['schema'] = 1
+        del old['adapters']
+        old['refused'].pop()
+        with self.assertRaises(ValueError):
+            report.validate(old)
 
     def test_incomplete_or_exaggerated_results_fail_replay(self):
         trial = json.loads(self.evidence.read_bytes())
@@ -133,6 +173,27 @@ class GraphicsRequirements(unittest.TestCase):
                       ['10de:ffff=unknown'], ['10de:25a2=intel']):
             with self.subTest(group=group), self.assertRaisesRegex(guard.Rejected, '^adapters$'):
                 guard.require_group(dict(adapters=sorted(group)), group)
+
+    def test_inspection_requires_an_unprivileged_complete_read(self):
+        required = '1af4:1050=virtual'
+        profile = dict(adapters=[required])
+        with patch.object(guard.pwd, 'getpwnam') as user, patch.object(guard.sp, 'run') as command:
+            user.return_value.pw_uid, user.return_value.pw_gid = 1000, 1000
+            process = command.return_value
+            process.returncode, process.stderr, process.stdout = 0, '', required + '\n'
+            guard.inspect_group(profile)
+            kwargs = command.call_args.kwargs
+            self.assertEqual((kwargs['user'], kwargs['group'], kwargs['extra_groups']), (1000, 1000, []))
+            self.assertNotIn('DISPLAY', kwargs['env'])
+            self.assertEqual(command.call_args.args[0][-1], '--driver-group')
+            for code, error, output in [(1, '', required), (0, 'warning', required), (0, '', ''),
+                                        (0, '', required + ',' + required), (0, '', '10de:25a2=615')]:
+                process.returncode, process.stderr, process.stdout = code, error, output
+                with self.subTest(output=output), self.assertRaisesRegex(guard.Rejected, '^adapters$'):
+                    guard.inspect_group(profile)
+            user.return_value.pw_uid = 0
+            with self.assertRaisesRegex(guard.Rejected, '^privilege$'):
+                guard.inspect_group(profile)
 
     def test_mixed_and_missing_files_are_rejected_by_category(self):
         with tempfile.TemporaryDirectory() as name:
