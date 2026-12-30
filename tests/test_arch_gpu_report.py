@@ -1,6 +1,7 @@
 """Replay a Live GPU export as untrusted data and check the matching build and USB control."""
 import copy
 import hashlib
+import io
 import json
 from pathlib import Path
 import sys
@@ -105,6 +106,23 @@ class Export(unittest.TestCase):
         self.assertEqual(result['prime_observed'], 0)
         screen = VALIDATION / 'live-gpu-save-2026-12-30.png'
         self.assertEqual(gpu.vm.sha256_file(screen), trial['screens']['save-usb'])
+
+    def test_unmounted_usb_stream_reuses_all_file_checks(self):
+        path = VALIDATION / 'live-gpu-usb-2026-12-30.json'
+        raw = path.read_bytes()
+        ref = review.reference(review.REFERENCE)
+        self.assertEqual(review.stream_export(io.BytesIO(raw), ref),
+                         review.replay(path, lambda v: review.compare(v, ref), None, False))
+        changed = json.loads(raw)
+        changed['runs']['auto']['cases'][0]['p95_ns'] = 1
+        for bad in (b'', raw[:-4], b'{"a":1,"a":2}', raw + b' ' * 262144,
+                    b'\xff', raw + raw, json.dumps(changed).encode()):
+            with self.subTest(length=len(bad)), self.assertRaises((ValueError, RuntimeError)):
+                review.stream_export(io.BytesIO(bad), ref)
+        source = io.BytesIO(b'x' * 300000)
+        with self.assertRaises(ValueError):
+            review.stream_export(source, ref)
+        self.assertEqual(source.tell(), 256 * 1024 + 1)
 
     def test_report_reader_rejects_duplicate_fields(self):
         with tempfile.TemporaryDirectory() as work:

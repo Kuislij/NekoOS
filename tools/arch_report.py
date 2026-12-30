@@ -33,9 +33,14 @@ def verify_blob(commit, name, expected):
 
 
 def replay(path, validate, verify_sources, check_sources):
+    require(vm.safe_regular(path).st_size <= 16 * 1024**2, 'Слишком большой файл измерений')
+    return replay_bytes(vm.read_regular(path), validate, verify_sources, check_sources)
+
+
+def replay_bytes(raw, validate, verify_sources=None, check_sources=False):
+    """Use exactly the same validation for an in-memory export and a local file."""
     try:
-        require(vm.safe_regular(path).st_size <= 16 * 1024**2, 'Слишком большой файл измерений')
-        raw = vm.read_regular(path)
+        require(isinstance(raw, bytes) and len(raw) <= 16 * 1024**2, 'Неверный размер отчёта')
         data = json.loads(raw, object_pairs_hook=object_fields)
         result = validate(data)
         if check_sources:

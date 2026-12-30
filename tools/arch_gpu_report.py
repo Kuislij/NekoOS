@@ -11,7 +11,7 @@ if __name__ == '__main__':
 sys.path.insert(0, str(ROOT / 'arch/airootfs/usr/local/lib/nekoos/graphics'))
 import frames
 import arch_live_report
-from arch_report import replay, require, same
+from arch_report import replay, replay_bytes, require, same
 
 REFERENCE = ROOT / 'docs/validation/live-gpu-2026-12-30.json'
 MODES = {'observed': 'есть показания процесса', 'software': 'на процессоре',
@@ -110,14 +110,25 @@ def describe(value):
     return f"{text} · {value['p95_ns']/1e6:.2f} мс"
 
 
+def stream_export(stream, ref):
+    # The Windows picker owns the file handle. No host paths in the Linux command.
+    limit = 256 * 1024
+    raw = stream.read(limit + 1)
+    require(0 < len(raw) <= limit, 'Отчёт должен занимать от 1 байта до 256 КиБ')
+    return replay_bytes(raw, lambda data: compare(data, ref))
+
+
 def main():
     parser = argparse.ArgumentParser(description='Сравнение двух серий из окна Live GPU', allow_abbrev=False)
-    parser.add_argument('file', type=Path)
+    parser.add_argument('file', type=Path, help='JSON из Live GPU или - для чтения из стандартного ввода')
     parser.add_argument('--reference', type=Path, default=REFERENCE, help='Полный отчёт проверки ISO с --gpu и --disks')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args()
     ref = reference(args.reference)
-    result = replay(args.file, lambda d: compare(d, ref), None, False)
+    if args.file == Path('-'):
+        result = stream_export(sys.stdin.buffer, ref)
+    else:
+        result = replay(args.file, lambda d: compare(d, ref), None, False)
     if args.json:
         print(json.dumps(result, indent=2))
     else:
