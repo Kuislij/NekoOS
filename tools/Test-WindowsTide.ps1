@@ -64,7 +64,8 @@ try {
         if ($report.binaries[$arch] -ne (Get-TideHash $exe)) { throw 'Changed executable' }
         $report.observations[$arch] = $trials
     }
-    $report | ConvertTo-Json -Depth 9 -Compress | Set-Content -LiteralPath "$base\reference.json" -Encoding utf8NoBOM
+    $json = $report | ConvertTo-Json -Depth 9 -Compress
+    [IO.File]::WriteAllText("$base\reference.json", $json + "`n", [Text.UTF8Encoding]::new($false))
 } finally {
     foreach ($name in $old.Keys) { [Environment]::SetEnvironmentVariable($name, $old[$name], 'Process') }
 }
