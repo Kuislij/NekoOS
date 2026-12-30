@@ -6,6 +6,7 @@ param(
     [switch]$ReplacePrevious,
     [switch]$Json,
     [switch]$NoCache,
+    [switch]$Compact,
     [ValidateScript({$_ -cmatch '\A[0-9a-f]{64}\z'})]
     [string]$ConfirmCache,
     [ValidateRange(1, 86400)]
@@ -20,6 +21,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Compact -and $Action -notin @('plan', 'prepare', 'test', 'test-space')) {
+    throw '-Compact is valid only for plan, prepare, test or test-space.'
+}
 if ($PSBoundParameters.ContainsKey('ConfirmCache') -and $Action -ne 'clean-cache') {
     throw '-ConfirmCache is only valid for clean-cache.'
 }
@@ -47,6 +51,7 @@ if ($Action -eq 'apps') {
 }
 if ($AppAction -or $App -or $PrepareCandidate) { throw 'Application flags require -Action apps.' }
 $nekoArguments += @('update', $Action.ToLowerInvariant())
+if ($Compact) { $nekoArguments += '--compact' }
 if ($ConfirmCache) { $nekoArguments += @('--confirm-cache', $ConfirmCache) }
 if ($PSBoundParameters.ContainsKey('BootTimeout')) {
     if ($Action -ne 'verify') { throw '-BootTimeout is only valid for verify.' }

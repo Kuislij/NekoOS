@@ -1,7 +1,8 @@
 """Managed updates must preserve the selected root and user data on failure."""
 import copy
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout, redirect_stderr
 import errno
+from io import StringIO
 import importlib.util
 import json
 import os
@@ -155,6 +156,54 @@ class ManagedUpdateTests(unittest.TestCase):
                 command(self.manager, 'prepare', error=reason)
                 self.assertEqual(before, {path: update.vm.sha256_file(path) for path in self.manager.directory.iterdir()})
                 self.assertFalse(self.manager.plan()['can_prepare'])
+
+    def test_compact_cli_is_one_shot_and_only_affects_the_new_root(self):
+        source = self.manager.disk(self.old)
+        before = (update.vm.sha256_file(source), update.vm.sha256_file(self.manager.home))
+
+        def capture(*args):
+            output = StringIO()
+            with redirect_stdout(output):
+                update.main(list(args))
+            return output.getvalue()
+
+        with patch.object(update, 'ROOT', self.root), patch.object(update, 'Manager', return_value=self.manager):
+            plain = json.loads(capture('plan', '--no-cache'))
+            compact = json.loads(capture('plan', '--no-cache', '--compact'))
+            self.assertEqual(compact, {**plain, 'requested_system_copy': 'zstd'})
+            self.assertEqual(plain, json.loads(capture('plan', '--no-cache')))
+            self.assertIn('prepare --compact --no-cache', capture('plan', '--compact', '--no-cache', '--summary'))
+            self.assertNotIn('--compact', capture('plan', '--summary'))
+            self.assertEqual(self.manager.state_path.read_bytes(), self.initial)
+            for action in ('init', 'run', 'activate', 'discard', 'status', 'rollback', 'verify', 'clean-cache'):
+                with self.subTest(action=action), redirect_stderr(StringIO()), self.assertRaises(SystemExit) as exc:
+                    capture(action, '--compact')
+                self.assertEqual(exc.exception.code, 2)
+            self.windows.return_value = {'volume': 'F:', 'free_bytes': 1}
+            with patch.object(update, 'clone') as copying, self.assertRaisesRegex(RuntimeError, 'Windows F:'):
+                capture('prepare', '--compact')
+            copying.assert_not_called()
+            self.windows.return_value = None
+            with patch.object(self.manager, 'stage_guest', return_value=self.facts), \
+                 patch.object(update, 'clone', wraps=update.clone) as copying:
+                capture('prepare', '--compact', '--no-cache')
+            state = self.manager.load()
+            target = self.manager.disk(state['pending']['id'])
+            self.assertEqual(state['pending']['phase'], 'ready')
+            self.assertEqual(copying.call_count, 2)
+            self.assertEqual(copying.call_args_list[0].args, (source, target))
+            self.assertEqual(copying.call_args_list[0].kwargs, {'compact': True})
+            self.assertEqual(copying.call_args_list[1].args[0], self.manager.home)
+            self.assertFalse(copying.call_args_list[1].kwargs)
+            self.assertEqual(update.standalone(target)['format-specific']['data']['compression-type'], 'zstd')
+            self.manager.discard()
+            with patch.object(update, 'clone', side_effect=OSError('injected')) as copying, \
+                 self.assertRaisesRegex(OSError, 'injected'):
+                capture('prepare', '--no-cache')
+            self.assertEqual(copying.call_args.kwargs, {'compact': False})
+            self.assertEqual(self.manager.load()['pending']['phase'], 'failed')
+            self.manager.discard()
+            self.assertEqual(before, (update.vm.sha256_file(source), update.vm.sha256_file(self.manager.home)))
 
     def test_checkpoint_error_aborts_before_clone_and_retries_exact_release(self):
         history = self.manager.directory / update.catalog.CHECKPOINT

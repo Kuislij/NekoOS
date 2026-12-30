@@ -233,7 +233,9 @@ def clone(source, destination, source_format='qcow2', *, compact=False):
     subprocess.run(['qemu-img', 'convert', '-f', source_format, '-O', 'qcow2', *options,
                     str(source), str(destination)], check=True)
     destination.chmod(0o600)
-    standalone(destination)
+    info = standalone(destination)
+    if compact and info.get('format-specific', {}).get('data', {}).get('compression-type') != 'zstd':
+        raise InvalidImage('qemu-img did not create the requested Zstandard disk')
 
 
 MIGRATE = r'''
@@ -1282,7 +1284,8 @@ def main(argv=None):
                                         'test-packages', 'test-apps', 'test-center', 'test-window', 'test-flatpak',
                                         'cache-plan', 'clean-cache', 'test-cache', 'test-space', 'test-cache-window'))
     parser.add_argument('--no-cache', action='store_true', help='skip the separate download image for this preparation')
-    parser.add_argument('--compact', action='store_true', help='test a new zstd-compressed system copy')
+    parser.add_argument('--compact', action='store_true',
+                        help='compress only a new system copy with Zstandard, keeping the full space reserve')
     parser.add_argument('--confirm-cache', metavar='CONFIRMATION',
                         help='confirm exactly the download image shown by cache-plan')
     parser.add_argument('--replace-previous', action='store_true',
@@ -1300,8 +1303,8 @@ def main(argv=None):
         parser.error('--timeout must be positive')
     if args.no_cache and args.action not in ('prepare', 'plan'):
         parser.error('--no-cache is valid only with prepare or plan')
-    if args.compact and args.action not in ('test', 'test-space'):
-        parser.error('--compact is experimental and only available for test and test-space')
+    if args.compact and args.action not in ('plan', 'prepare', 'test', 'test-space'):
+        parser.error('--compact is valid only with plan, prepare, test or test-space')
     if args.confirm_cache is not None and (args.action != 'clean-cache' or
                                            not re.fullmatch('[a-f0-9]{64}', args.confirm_cache)):
         parser.error('pass the confirmation from cache-plan only with clean-cache')
@@ -1366,12 +1369,16 @@ def main(argv=None):
             print(json.dumps(manager.status(), indent=2, ensure_ascii=False))
         elif args.action == 'plan':
             plan = manager.plan(use_cache=not args.no_cache)
+            if args.compact:
+                # This describes a request for the next preparation. It changes no
+                # defaults and never claims the existing candidate is compressed.
+                plan['requested_system_copy'] = 'zstd'
             print(storage.describe(plan) if args.summary else json.dumps(plan, indent=2, ensure_ascii=False))
         elif args.action in ('cache-plan', 'clean-cache'):
             print(json.dumps(manager.cache_operation(clean=args.action == 'clean-cache',
                                                      reviewed=args.confirm_cache), indent=2))
         elif args.action == 'prepare':
-            manager.prepare(use_cache=not args.no_cache)
+            manager.prepare(use_cache=not args.no_cache, compact=args.compact)
         elif args.action == 'activate':
             manager.activate(replace_previous=args.replace_previous)
         elif args.action == 'run':

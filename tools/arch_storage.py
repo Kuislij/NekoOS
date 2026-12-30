@@ -77,6 +77,10 @@ def describe(plan):
               f"Дополнительные диски — до {size(space['temporary_capacity_bytes'])} без запаса",
               f"Требуется с запасом — {size(space['required_free_bytes'])}",
               f"Свободно в Linux — {size(space['linux_free_bytes'])}"]
+    compact = plan.get('requested_system_copy') == 'zstd'
+    if compact:
+        result.append('Для новой системной копии выбрано сжатие Zstandard. '
+                      'Копирование займёт больше времени. Запас места тот же, HOME не сжимается.')
     if plan.get('application'):
         request = plan['application']
         result.append(f"Приложение — {request['operation']} {request['id']}")
@@ -103,7 +107,10 @@ def describe(plan):
     if plan.get('release_error'):
         result.append(plan['release_error'])
     if plan['can_prepare']:
-        result.append('Можно запустить prepare. Резерв останется доступен.')
+        command = 'prepare' + (' --compact' if compact else '')
+        if not space.get('download_cache_capacity_bytes'):
+            command += ' --no-cache'
+        result.append(f'Можно запустить {command}. Резерв останется доступен.')
     if plan.get('can_activate'):
         result.append('Команда включения — ' + plan['activation'])
         if plan['previous']:
