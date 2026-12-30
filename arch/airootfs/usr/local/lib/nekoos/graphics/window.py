@@ -56,6 +56,7 @@ REASONS = {
     'wsl': 'WSL получает графику через Windows. Драйвер физической карты обслуживает Windows.',
     'unknown': 'Для этого сочетания устройств нет проверенного набора драйверов. Сохраните текущие настройки.',
     'legacy': 'Этой карте требуется прежняя ветка NVIDIA. В проверенном выпуске её нет.',
+    'branch-conflict': 'В этом выпуске нет общего драйвера для всех карт NVIDIA. Сохраните текущую версию. Обновление одной карты может оставить другую без изображения.',
     'kernel': 'Для запущенного ядра нет проверенного комплекта. Проверьте версию системы после перезагрузки.',
     'secure': 'Secure Boot включён. Загрузка новых модулей с доверенной подписью пока не проверена.',
     'firmware': 'Не удалось прочитать состояние защиты при загрузке. Сохраните текущие настройки.',
@@ -195,6 +196,16 @@ def plans(state):
     detail = f"Снимок Arch от {date}   ·   Свободно {amount(state['free'])}"
     add(page, label(detail, 'dim', 'small'))
     warn(page, ['wsl'] if 'wsl' in state['reasons'] else state['reasons'])
+    if 'branch-conflict' in state['reasons']:
+        group = add(page, box(pad=14, space=8, kind='card'))
+        add(group, label('Совместимость по каталогу NVIDIA', 'medium'))
+        for card in state['cards']:
+            if card['pci'].startswith('10de:'):
+                branch = card['branch']
+                text = 'ветка ' + branch if branch in ('470', '580', '615') else 'ветка неизвестна'
+                add(group, label(f"{model(card)}  ·  {card['pci']}  ·  {text}", width=62, selectable=True))
+        add(group, label('Для OpenGL и Vulkan нужны согласованные модуль ядра и библиотеки NVIDIA для 32 и 64 бит.',
+                         'small', 'dim', width=66))
     for plan in state['options']:
         panel = add(page, box(pad=14, space=7, kind='card'))
         key = plan['key']

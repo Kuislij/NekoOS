@@ -88,6 +88,35 @@ class Plans(unittest.TestCase):
         self.local['mesa'] = 'another'
         self.assertEqual(self.check(), (['base'], []))
 
+    def test_mixed_nvidia_blocks_every_plan_before_pacman(self):
+        for pci, family, branch in [('10de:1b80', 'Pascal', '580'), ('10de:1180', 'Kepler', '470')]:
+            older = f'card\t{pci}\t{family}\t{branch}\tOther\t-\t-\tno\n'
+            with self.subTest(pci=pci):
+                state, options = gpu.inventory(HYBRID + older)
+                self.assertEqual(gpu.compare(state, options, 10**10, False, self.fail, self.fail),
+                                 (['branch-conflict'], []))
+                with self.assertRaisesRegex(gpu.Blocked, '^branch-conflict$'):
+                    gpu.driver_group(state)
+
+    def test_bound_inventory_counts_duplicate_boards_and_fails_on_change(self):
+        state, _ = gpu.inventory(HYBRID)
+        expected = ['10de:25a2=615', '8086:9a68=intel']
+        self.assertEqual(gpu.driver_group(state), expected)
+        self.assertEqual(gpu.driver_group(dict(state, cards=state['cards'][::-1])), expected)
+        state['cards'].append(state['cards'][1])
+        self.assertEqual(gpu.driver_group(state), [expected[0], *expected])
+        for bad in (dict(state, complete=False), dict(state, cards=[]),
+                    dict(state, cards=[dict(pci='10de:ffff', branch='unknown')]),
+                    dict(state, cards=[dict(pci='10de:1b80', branch='580')]),
+                    dict(state, cards=state['cards'] + [dict(pci='1af4:1050', branch='virtual')])):
+            with self.subTest(bad=bad), self.assertRaises(gpu.Blocked):
+                gpu.driver_group(bad)
+        with patch.object(gpu, 'command', side_effect=[HYBRID, HYBRID]):
+            self.assertEqual(gpu.capture_group(), ','.join(expected))
+        with patch.object(gpu, 'command', side_effect=[HYBRID, HYBRID.replace('25a2', '2684')]):
+            with self.assertRaisesRegex(gpu.Blocked, '^changed$'):
+                gpu.capture_group()
+
     def test_missing_signature_dependency_hash_and_downgraded_policy(self):
         with patch.dict(self.signatures, {'nvidia-utils': ''}):
             self.assertEqual(self.check(), (['signature'], []))

@@ -62,7 +62,9 @@ def summary(row, pairs, catalog):
             'Unexpected PCI device or active Linux driver')
     expected = {'firmware', 'offline'}
     branches = {c['branch'] for c in cards}
-    if branches & {'470', '580'}:
+    if len(branches & {'470', '580', '615'}) > 1:
+        expected.add('branch-conflict')
+    elif branches & {'470', '580'}:
         expected.add('legacy')
     expected.update(branches & {'virtual', 'unknown'})
     require(set(row['reasons']) == expected, 'Check the base system or package metadata')

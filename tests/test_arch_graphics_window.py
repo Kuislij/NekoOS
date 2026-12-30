@@ -65,10 +65,27 @@ import sys
 import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
-from gi.repository import Gtk, Gdk, GLib
+from gi.repository import Gtk, Gdk, GLib, Pango
 sys.path.insert(0, '.')
 import window
-window.Gtk, window.Gdk = Gtk, Gdk
+window.Gtk, window.Gdk, window.Pango = Gtk, Gdk, Pango
+# A driver for just one card is not a plan for the whole machine.
+def labels(node):
+    if isinstance(node, Gtk.Label):
+        yield node.get_text()
+    if isinstance(node, Gtk.Container):
+        for child in node.get_children():
+            yield from labels(child)
+
+group = [dict(pci='10de:1b80', model='GTX 1080', branch='580'),
+         dict(pci='10de:25a2', model='RTX 3050', branch='615')]
+view = window.plans(dict(snapshot='2026/09/29', free=2**32, reasons=['branch-conflict'], cards=group, options=[]))
+rows = list(labels(view))
+assert any('нет общего драйвера' in row for row in rows), rows
+for card in group:
+    assert sum(card['pci'] in row and card['model'] in row and card['branch'] in row for row in rows) == 1, rows
+assert any('32 и 64' in row for row in rows)
+view.destroy()
 parent = Gtk.Window()
 parent.set_default_size(600, 400)
 parent.set_position(Gtk.WindowPosition.CENTER)

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 
 HERE = Path(__file__).resolve().parent
 CATALOG = json.loads((HERE / 'catalog.json').read_text(encoding='utf-8'))
@@ -145,6 +146,36 @@ def preview(text, targets, local):
                 installed=sum(p['installed'] for p in todo.values()))
 
 
+def mixed_nvidia(cards):
+    # Like chwd's common-profile check, consider every member of the group.
+    # Our pinned snapshot has no fallback that may silently skip a board.
+    return len({c['branch'] for c in cards if c['pci'].startswith('10de:')
+                and c['branch'] in ('470', '580', '615')}) > 1
+
+
+def driver_group(system):
+    """Public PCI model + branch, retaining multiplicity but never slot or serial.
+
+    The controlled update trial covers only the reviewed Intel and NVIDIA
+    families and the isolated virtio control. The general UI can compare more.
+    """
+    cards = system['cards']
+    require(system['complete'] is True and 0 < len(cards) <= 64, 'inventory')
+    require(not mixed_nvidia(cards), 'branch-conflict')
+    rows = sorted(f"{c['pci']}={c['branch']}" for c in cards)
+    if rows == ['1af4:1050=virtual']:
+        return rows
+    require(all(re.fullmatch(r'8086:(?:9a68|9a60)=intel|10de:[a-f0-9]{4}=615', row) for row in rows),
+            'uncovered-card')
+    return rows
+
+
+def capture_group():
+    first = driver_group(inventory(command(HERE / 'probe'))[0])
+    require(first == driver_group(inventory(command(HERE / 'probe'))[0]), 'changed')
+    return ','.join(first)
+
+
 def checks(system, live):
     reasons = []
     if not system['complete'] or not system['cards']:
@@ -158,7 +189,9 @@ def checks(system, live):
         reasons.append('virtual')
     if 'unknown' in branches:
         reasons.append('unknown')
-    if branches & {'470', '580'}:
+    if mixed_nvidia(system['cards']):
+        reasons.append('branch-conflict')
+    elif branches & {'470', '580'}:
         reasons.append('legacy')
     if system['kernel'] != CATALOG['module']['kernel']:
         reasons.append('kernel')
@@ -177,7 +210,7 @@ def checks(system, live):
 def compare(system, options, free, live, run=command, verify=snapshot):
     reasons = checks(system, live)
     plans = []
-    if not options or {'inventory', 'wsl', 'virtual', 'unknown', 'legacy', 'kernel', 'external'} & set(reasons):
+    if not options or {'inventory', 'wsl', 'virtual', 'unknown', 'legacy', 'branch-conflict', 'kernel', 'external'} & set(reasons):
         return reasons, plans
     try:
         verify()
@@ -225,4 +258,12 @@ def collect():
 
 
 if __name__ == '__main__':
-    print(json.dumps(collect(), ensure_ascii=False))
+    if sys.argv[1:] == ['--driver-group']:
+        try:
+            print(capture_group())
+        except Blocked as error:
+            sys.exit('NEKO_DRIVER_REFUSED ' + str(error))
+        except ERRORS:
+            sys.exit('NEKO_DRIVER_REFUSED inventory')
+    else:
+        print(json.dumps(collect(), ensure_ascii=False))

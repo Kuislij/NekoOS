@@ -88,6 +88,9 @@ class PCIReplay(unittest.TestCase):
                 ('10de:1340', ['Maxwell'], []),
                 ('10de:15f0', ['Pascal'], []),
                 ('10de:1d81', ['Volta'], []),
+                ('10de:1b80 10de:25a2', ['Pascal', 'Ampere'], []),
+                ('10de:1180 10de:1b80', ['Kepler', 'Pascal'], []),
+                ('10de:1180 10de:25a2 8086:9a68', ['Kepler', 'Ampere', 'Tiger Lake'], []),
                 ('15ad:0405', ['vmware'], []),
                 ('8086:9a68 10de:ffff', ['Tiger Lake', 'unknown'], [])):
             with self.subTest(ids=ids):
