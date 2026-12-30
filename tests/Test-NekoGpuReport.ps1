@@ -1,0 +1,52 @@
+﻿#Requires -Version 5.1
+# Run in Windows with Ubuntu WSL and the matching Linux checkout. No interactive dialogs.
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $root 'Open-NekoGPUReport.ps1')
+$sample = Join-Path $root 'docs\validation\live-gpu-usb-2026-12-30.json'
+$sha = (Get-FileHash -LiteralPath $sample).Hash
+$record = Read-NekoGpuExport $sample
+if ($record.report_sha256 -ne $sha -or $record.environment -cne 'kvm' -or
+    $record.prime_observed -ne 0 -or $record.physical_verified) { throw 'Incorrect reference measurement' }
+
+$view = New-NekoGpuWindow $record
+try {
+    $panel = $view.Content
+    $panel.Measure([Windows.Size]::new(720,1000))
+    $panel.Arrange([Windows.Rect]::new(0,0,720,[Math]::Ceiling($panel.DesiredSize.Height)))
+    $panel.UpdateLayout()
+    $rows = $view.FindName('Rows').Items
+    if ((($rows.Mode -join ',') -replace ' +',' ') -cne 'OpenGL 64,Vulkan 64,OpenGL 32,Vulkan 32' -or
+        $rows[0].Auto.Title -cne 'Процессор' -or $rows[0].Auto.Detail -notmatch '26[,.]57 мс' -or
+        $rows[3].Prime.Detail -cne 'Виртуальная среда' -or $view.FindName('Build').Text -notmatch 'Пример' -or
+        $view.FindName('Summary').Text -notmatch 'виртуальной' -or !$view.FindName('CloseReport').IsCancel -or
+        $view.FindName('Again').ActualWidth -lt 50 -or $panel.ActualHeight -gt 580) {
+        throw 'Missing or clipped report controls'
+    }
+} finally { $view.Close() }
+
+$mock = [PSCustomObject]@{ status='passed'; mode='observed'; pci='10de:25a2'; evidence='NVML'; p95_ns=16000000; cpu_percent=42 }
+if ((Format-NekoGpuCase $mock).Title -cne 'NVIDIA 10de:25a2  ·  NVML') { throw 'Unexpected label' }
+$mock.pci = '8086:9a68'
+$mock.evidence = 'DRM'
+if ((Format-NekoGpuCase $mock).Title -cne 'Intel 8086:9a68  ·  DRM') { throw 'Unexpected Intel label' }
+
+$folder = Get-Item -LiteralPath (Join-Path $root 'out')
+if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Expected local output directory' }
+$file = Join-Path $folder.FullName ('Графика [01] & ' + [Guid]::NewGuid().ToString('N') + '.json')
+[IO.File]::Copy($sample, $file, $false)
+try {
+    if ((Read-NekoGpuExport $file).report_sha256 -ne $sha) { throw 'Incorrect handling of Unicode paths' }
+    foreach ($bad in @('{"kind":"neko-gpu","kind":"other"}', ('z' * 262145))) {
+        [IO.File]::WriteAllText($file, $bad)
+        $refused = $false
+        try { $null = Read-NekoGpuExport $file }
+        catch {
+            if ($_.Exception.Message -notmatch 'Нужен целый отчёт|Размер отчёта') { throw }
+            $refused = $true
+        }
+        if (!$refused) { throw 'Invalid measurement accepted' }
+    }
+} finally { Remove-Item -LiteralPath $file }
+if ((Get-FileHash -LiteralPath $sample).Hash -cne $sha) { throw 'Changed reference' }
+Write-Output 'GPU Report verified. Four rows, two vendors, two invalid inputs, literal Unicode path.'
