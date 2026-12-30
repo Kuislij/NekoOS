@@ -13,7 +13,60 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import arch_driver_kit as kit
 import arch_driver_guard as guard
 import arch_driver_install as installer
+import arch_driver_report as report
 import arch_render_kit as render
+
+
+class RecoveryEvidence(unittest.TestCase):
+    evidence = ROOT / 'docs/validation/driver-update-2026-12-30.json'
+
+    def test_two_different_failures_keep_the_third_document(self):
+        trial = json.loads(self.evidence.read_bytes())
+        self.assertEqual(report.validate(trial), dict(boots=20, desktop_checks=12, recoveries=2,
+                                                     controls=5, documents=3, archives=113,
+                                                     physical=False, accelerated=False))
+        for label, digest in trial['screens'].items():
+            name = 'update' if label == 'first-update' else label
+            image = self.evidence.with_name(f'driver-{name}-2026-12-30.png')
+            self.assertEqual(sha256(image.read_bytes()).hexdigest(), digest)
+
+    def test_incomplete_or_exaggerated_results_fail_replay(self):
+        trial = json.loads(self.evidence.read_bytes())
+        fake = '0' * 64
+        mutations = (
+            ('catalogs', 'after', 'approval', fake),
+            ('kit', 'plans', kit.NEXT, 'packages', 'lib32-nvidia-utils', 'version', 'old'),
+            ('kit', 'profiles', kit.BASE, 'files', 'usr/lib/firmware/nvidia/615.71.09/gsp_ga10x.bin', fake),
+            ('kit_after', fake),
+            ('verified', 'before', 'checked', 35),
+            ('verified', 'after', 'graphics', 'initrd', trial['verified']['before']['graphics']['initrd']),
+            ('history', 'sequence', 1),
+            ('boots', 1, 'boot', trial['boots'][0]['boot']),
+            ('boots', 2, 'tag', 'init-verify'),
+            ('boots', 11, 'renderer', 'nvidia'),
+            ('boots', 18, 'kernel', trial['boots'][11]['kernel']),
+            ('refused', trial['refused'][:-1]),
+            ('incomplete', 'after', 'home', fake),
+            ('incomplete', 'activation', 'accepted'),
+            ('acceleration', 'required', 'frames'),
+            ('platform', 'physical', True),
+            ('xorg', 'rejected', 'timeout'),
+            ('selections', 'acceleration-recovered', 'reason', 'desktop_not_ready'),
+            ('selections', 'repeat', 'armed', True),
+            ('documents', 'xorg-recovered', 'home', trial['boots'][0]['boot']),
+            ('documents', 'repeat', 'sha256', 2, fake),
+        )
+        for *fields, value in mutations:
+            with self.subTest(path=fields):
+                copy = deepcopy(trial)
+                item = copy
+                for part in fields[:-1]:
+                    item = item[part]
+                if isinstance(item, dict):
+                    self.assertIn(fields[-1], item)
+                item[fields[-1]] = value
+                with self.assertRaises(ValueError):
+                    report.validate(copy)
 
 
 class GraphicsRequirements(unittest.TestCase):
