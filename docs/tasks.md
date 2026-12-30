@@ -2,18 +2,21 @@
 
 [Закреплённая очередь в GitHub](https://github.com/Kuislij/NekoOS/issues/73) · [Открытые P0](https://github.com/Kuislij/NekoOS/issues?q=is%3Aissue%20is%3Aopen%20label%3AP0) · [Порядок работы](continue.md) · [План дистрибутива](roadmap.md)
 
-**Продолжить сейчас** — [№33](https://github.com/Kuislij/NekoOS/issues/33).
-Для графики Windows заранее определены [сцена и допуски](windows-graphics.md).
-Снимите эталон Direct3D 9, 11 и 12, проверьте те же сборки в NekoOS,
-разделяя обычный Wine, DXVK и vkd3d-proton.
+**Продолжить сейчас** — [№87](https://github.com/Kuislij/NekoOS/issues/87).
+Для [видеозаставок Windows](windows-intro.md) есть эталон четырёх EXE на Windows.
+Проверьте исходные типы дорожек H.264 и AAC, выдачу кадров и звука,
+управление после ролика и повторный вход на том же сохранении.
+В [№33](windows-graphics.md) прошли 48 запусков Direct3D 9, 11 и 12 на CPU.
+В №80 остаются задержки кадров и звука, проверка физической видеокарты.
 В [сравнении видео](video.md) прошли 24 запуска mpv с отключёнными
 выходами. Через WSL подтверждены декодирование трёх профилей, запись
 двух и отказ NVENC для AV1 на RTX 3050 Laptop. В [№71](video.md#видео-с-рабочего-стола)
 прошли два запуска через Thunar, выбор профиля, звук и полный экран
 в mpv и Firefox после паузы. Проверить быстрый старт Firefox в QEMU,
 физическую загрузку Linux и повтор после обновления драйвера.
-В [№68](driver-update.md) прошли 20 загрузок на копиях. Пять неисправностей
-обнаружены до переключения. После потери обязательного ускорения и отказа
+В [№68](driver-update.md) прошли 40 загрузок на копиях двух шаблонов.
+На каждом обнаружены пять неисправностей до переключения.
+После потери обязательного ускорения и отказа
 Xorg восстановились Xfce и все три документа. Остаются встроенный дисплей,
 физическая NVIDIA и выбор ядра без хоста.
 В [№69](graphics-frames.md) прошли четыре загрузки и десять программных
@@ -168,7 +171,6 @@ DLL, подпись, запуск C# с Wine Mono и удаление. До вк
 
 | Задача | Приоритет | После |
 | --- | --- | --- |
-| [#33 · Проверить графику, звук и ввод Windows-программ с DXVK и vkd3d](https://github.com/Kuislij/NekoOS/issues/33) | P1 | 30 |
 | [#87 · Воспроизводить ролики и звук в Windows-играх через Media Foundation до перехода к управлению](https://github.com/Kuislij/NekoOS/issues/87) | P1 | 28, 30, 51 |
 | [#93 · Пройти Game.exe из архива и Setup.exe на собственной подсистеме NekoOS без Wine и Proton](https://github.com/Kuislij/NekoOS/issues/93) | P1 | 75, 83, 86, 91 |
 | [#59 · Проверить Windows-игры в NekoOS от установки до загрузки сохранения](https://github.com/Kuislij/NekoOS/issues/59) | P1 | 32, 33, 52 |
@@ -250,6 +252,7 @@ RPM, AppImage, Win16, физическая плата и гостевая Window
 | [#29 · Запускать консольное EXE из оболочки NekoOS с сохранением аргументов и потоков](https://github.com/Kuislij/NekoOS/issues/29) | P1 | 28 |
 | [#30 · Измерить совместимость Win32 и изолировать настройки программ Wine и Proton](https://github.com/Kuislij/NekoOS/issues/30) | P1 | 28 |
 | [#32 · Интегрировать EXE, MSI и установленные программы в Thunar и меню Xfce](https://github.com/Kuislij/NekoOS/issues/32) | P1 | 19, 20, 29, 30 |
+| [#33 · Проверить графику, звук и ввод Windows-программ с DXVK и vkd3d](https://github.com/Kuislij/NekoOS/issues/33) | P1 | 30 |
 | [#35 · Отделить готовность локального рабочего стола от доступности внешнего сайта](https://github.com/Kuislij/NekoOS/issues/35) | P1 | — |
 | [#36 · Измерить загрузку, отзывчивость, память и место на диске до оптимизаций](https://github.com/Kuislij/NekoOS/issues/36) | P1 | — |
 | [#37 · Расширить проверку Live ISO на разделы GPT, EFI, swap и несколько типов дисков](https://github.com/Kuislij/NekoOS/issues/37) | P1 | — |
