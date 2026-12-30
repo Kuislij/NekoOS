@@ -71,7 +71,7 @@ function Get-NekoPreviewImage {
 
 function Get-NekoLiveSettings {
     [CmdletBinding()]
-    param([switch]$Offline)
+    param([switch]$Offline, [ValidateSet('ac97','hda')][string]$AudioController = 'ac97')
     $cable = if ($Offline) { 'off' } else { 'on' }
     $settings = @(
         '--memory', '4096', '--cpus', '2', '--ioapic', 'on', '--vram', '128',
@@ -81,7 +81,7 @@ function Get-NekoLiveSettings {
         '--mouse', 'usbtablet', '--keyboard', 'ps2', '--nic1', 'nat',
         '--nic-type1', '82540EM', '--cable-connected1', $cable, '--nat-localhostreachable1', 'off',
         '--clipboard-mode', 'disabled', '--drag-and-drop', 'disabled',
-        '--audio-enabled', 'on', '--audio-in', 'off', '--audio-out', 'on', '--audio-controller', 'hda'
+        '--audio-enabled', 'on', '--audio-in', 'off', '--audio-out', 'on', '--audio-controller', $AudioController.ToLowerInvariant()
     )
     return $settings
 }

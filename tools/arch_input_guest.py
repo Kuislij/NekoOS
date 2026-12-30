@@ -214,7 +214,8 @@ def quiet_movie():
     command('pactl', 'set-sink-mute', name, '1')
     muted, = json.loads(command('pactl', '-f', 'json', 'list', 'sinks'))
     require(muted['mute'] is True and muted['name'] == name, 'Could not mute the test guest')
-    return dict(muted=True, sink=name)
+    driver = Path('/sys/class/sound/card0/device/driver').resolve(strict=True).name.replace('-', '_')
+    return dict(muted=True, sink=name, driver=driver)
 
 
 def movie_frame(color):

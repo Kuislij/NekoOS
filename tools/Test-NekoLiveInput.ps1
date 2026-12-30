@@ -9,7 +9,7 @@ param(
     [switch]$Graphics,
     [switch]$Frames,
     [switch]$Video,
-    [ValidateSet('hda','ac97')][string]$AudioController = 'hda',
+    [ValidateSet('ac97','hda')][string]$AudioController = 'ac97',
     [switch]$BuildInfo,
     [switch]$SerialDiagnostics
 )
@@ -245,6 +245,8 @@ function Test-InputVideo {
     $report.phase = 'video'
     $quiet = Read-InputGuest video-quiet
     if (!$quiet.muted) { throw 'Expected a muted guest output' }
+    $driver = if ($AudioController -eq 'ac97') { 'snd_intel8x0' } else { 'snd_hda_intel' }
+    if ($quiet.driver -ne $driver) { throw "Unexpected guest audio driver $($quiet.driver)" }
     Send-InputKeys '1d 05 85 9d'
     $page = Wait-InputGuest gpu-window {param($p) $p.page -eq 'video' -and ($p.screen -join 'x') -eq '800x600'}
     Save-InputScreen video
@@ -252,7 +254,15 @@ function Test-InputVideo {
     Send-InputKeys '1d 1c 9c 9d'
     $start = Wait-InputGuest video-playing {param($p) $p.colors -eq 5} 90
     Write-Host ('NEKO_VBOX_PLAYBACK ' + ($start | ConvertTo-Json -Compress -Depth 6))
-    $movie = Wait-InputGuest video-playing {param($p) $p.frame -ge 24 -and $p.frame -gt $start.frame} 20
+    $report.video_probe = [ordered]@{ quiet = $quiet; first = $start }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    try {
+        $movie = Wait-InputGuest video-playing {param($p) $p.frame -ge 24 -and $p.frame -gt $start.frame} 12
+    } catch {
+        $report.video_probe.elapsed_ms = $clock.ElapsedMilliseconds
+        $report.video_probe.last = Read-InputGuest video-playing
+        throw
+    }
     Write-Host "NEKO_VBOX_STARTED_VIDEO $($start.frame) $($movie.frame) $($movie.sinks)"
     Send-InputKeys '39 b9'
     $paused = Read-InputGuest video-playing
@@ -265,6 +275,8 @@ function Test-InputVideo {
     Send-InputKeys '39 b9'
     $resumed = Wait-InputGuest video-playing {param($p) $p.frame -gt $full.frame + 5} 14
     Write-Host "NEKO_VBOX_RESUMED $($resumed.frame) $($resumed.sinks)"
+    $active = @($resumed.pointers.PSObject.Properties | Where-Object { $_.Value.hw_ptr -gt 0 })
+    if ($active.Count -ne 1 -or $resumed.sinks -notcontains 'RUNNING') { throw 'No advancing ALSA playback' }
     $end = Wait-InputGuest gpu-window {param($p) $p.page -eq 'video-results' -and ($p.screen -join 'x') -eq '800x600'} 45
     Send-InputKeys '1d 2a 2e ae aa 9d'
     $data = Wait-InputGuest video-copied {param($p) $p.status -eq 'played'}
@@ -345,13 +357,7 @@ try {
     if ($row -notmatch '^UUID="([a-f0-9-]{36})"$') { throw 'Missing test VM identity' }
     $id = $Matches[1]
     [void](Get-InputMachine)
-    $options = Get-NekoLiveSettings -Offline
-    # Compare virtual controllers without muting or changing the host.
-    if ($Video) {
-        $index = [Array]::IndexOf($options, '--audio-controller')
-        if ($index -lt 0) { throw 'No VirtualBox audio controller' }
-        $options[$index + 1] = $AudioController
-    }
+    $options = Get-NekoLiveSettings -Offline -AudioController $AudioController
     Invoke-InputManager modifyvm $id @options | Out-Null
     # Optional serial output only for this new diskless test. Never enable
     # the UART, a named pipe or a host serial port on the user's own VM.

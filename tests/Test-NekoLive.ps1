@@ -36,7 +36,7 @@ function Assert-NekoPreviewRefused([string]$Expected) {
     }
     throw "Invalid Preview accepted ($Expected)"
 }
-function Assert-NekoOptions([string[]]$Values, [string]$Cable) {
+function Assert-NekoOptions([string[]]$Values, [string]$Cable, [string]$Audio = 'ac97') {
     if ($Values.Count % 2 -ne 0) { throw 'Broken option pairs' }
     $options = @{}
     for ($i = 0; $i -lt $Values.Count; $i += 2) {
@@ -47,6 +47,7 @@ function Assert-NekoOptions([string[]]$Values, [string]$Cable) {
         '--nic1' = 'nat'; '--cable-connected1' = $Cable; '--nat-localhostreachable1' = 'off'
         '--clipboard-mode' = 'disabled'; '--drag-and-drop' = 'disabled'
         '--audio-in' = 'off'; '--boot1' = 'dvd'; '--boot2' = 'none'
+        '--audio-enabled' = 'on'; '--audio-out' = 'on'; '--audio-controller' = $Audio
     }
     foreach ($key in $expected.Keys) {
         if ($options[$key] -cne $expected[$key]) { throw "Unexpected value of $key" }
@@ -57,6 +58,10 @@ $created = New-Item -ItemType Directory -Path $folder
 try {
     Assert-NekoOptions (Get-NekoLiveSettings) 'on'
     Assert-NekoOptions (Get-NekoLiveSettings -Offline) 'off'
+    Assert-NekoOptions (Get-NekoLiveSettings -AudioController hda) 'on' 'hda'
+    Assert-NekoOptions (Get-NekoLiveSettings -AudioController AC97 -Offline) 'off'
+    try { $null = Get-NekoLiveSettings -AudioController unknown; throw 'Unexpected controller accepted' }
+    catch [System.Management.Automation.ParameterBindingException] { }
     Write-NekoSample
     $bundle = Get-NekoLiveBundle $folder
     if ($bundle.Sha256 -ne (Get-FileHash -LiteralPath $bundle.Path).Hash) { throw 'Wrong ISO digest' }

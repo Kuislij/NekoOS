@@ -4,6 +4,7 @@ param(
     [string]$IsoDirectory = '\\wsl.localhost\Ubuntu\home\neko\src\NekoOS\out\arch\iso',
     [string]$Storage,
     [string]$ShortcutDirectory = [Environment]::GetFolderPath('DesktopDirectory'),
+    [ValidateSet('ac97','hda')][string]$AudioController = 'ac97',
     [switch]$Preview
 )
 $ErrorActionPreference = 'Stop'
@@ -99,7 +100,7 @@ if (!$registered.Count) {
     Invoke-NekoVBox setextradata $id $marker 1
 }
 if (!$registered.Count -or $config -notcontains 'storagecontrollername0="NekoLive"') {
-    $settings = Get-NekoLiveSettings
+    $settings = Get-NekoLiveSettings -AudioController $AudioController
     Invoke-NekoVBox modifyvm $id @settings
     Invoke-NekoVBox storagectl $id --name NekoLive --add sata --controller IntelAhci --portcount 1 --bootable on
 }
@@ -109,6 +110,15 @@ if (!$registered.Count -or $config -notcontains 'storagecontrollername0="NekoLiv
 $drive = $definition.SelectSingleNode("//*[local-name()='StorageController' and @name='NekoLive']/*[local-name()='AttachedDevice' and @port='0' and @device='0']")
 if ($drive -and $drive.GetAttribute('type') -ne 'DVD') { throw 'Expected an optical drive on port 0.' }
 $current = Get-NekoLiveConfig $id
+if ($registered.Count -and $PSBoundParameters.ContainsKey('AudioController')) {
+    # Preserve the user's audio settings on ordinary ISO refreshes.
+    # Never reset the machine, its host driver or its input/output permissions.
+    if ($definition.SelectNodes("//*[local-name()='AttachedDevice' and @type!='DVD']").Count) {
+        throw 'Only diskless NekoOS Live machines support an audio controller change.'
+    }
+    Invoke-NekoVBox modifyvm $id --audio-controller $AudioController.ToLowerInvariant()
+    $current = Get-NekoLiveConfig $id
+}
 if ($current -notcontains ('"NekoLive-0-0"="' + $iso.Replace('\', '\\') + '"')) {
     Invoke-NekoVBox storageattach $id --storagectl NekoLive --port 0 --device 0 --type dvddrive --medium $iso
 }
