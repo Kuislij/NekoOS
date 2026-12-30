@@ -17,6 +17,15 @@ profile_hash="$(
     { printf '%s\n%s\n' "$ARCH_BOOTSTRAP_SHA256" "$ARCH_REPOSITORY_SNAPSHOT";
       sha256sum scripts/arch-build-root.sh scripts/arch-profile.sh tools/arch_snapshot.py;
       overlay_inputs arch
+      probe=build/arch/graphics-probe
+      if [[ -L "$probe" || ( -e "$probe" && ! -f "$probe" ) ]]; then
+          echo 'Unsafe graphics probe.' >&2
+          exit 1
+      elif [[ -f "$probe" ]]; then
+          sha256sum "$probe"
+      else
+          printf 'graphics-probe=absent\n'
+      fi
       if [[ "$flavor" == personal ]]; then
           printf 'profile=personal\n'
           sha256sum build/arch/personal/seat personal/seat.rs

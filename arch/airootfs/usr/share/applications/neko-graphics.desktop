@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=NekoOS Graphics
+Name[ru]=Графика NekoOS
+GenericName=Graphics diagnostics
+GenericName[ru]=Диагностика видеокарт
+Comment=Check the active OpenGL renderer and compare driver packages
+Comment[ru]=Проверить ускорение OpenGL и сравнить варианты драйверов
+Exec=/usr/local/bin/neko-graphics
+Icon=video-display
+Terminal=false
+StartupNotify=true
+Categories=Settings;HardwareSettings;X-XFCE-SettingsDialog;X-XFCE-HardwareSettings;
+Keywords=GPU;graphics;OpenGL;NVIDIA;Intel;AMD;driver;
+Keywords[ru]=графика;видеокарта;ускорение;драйвер;

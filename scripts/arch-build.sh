@@ -63,6 +63,7 @@ if [[ "${1:-}" == --reuse ]]; then
         *) die 'Unexpected template check result.' ;;
     esac
 fi
+bash "$root/arch/graphics/build.sh"
 flavor=development
 images="$root/out/arch/images"
 if [[ "${1:-}" == --personal ]]; then

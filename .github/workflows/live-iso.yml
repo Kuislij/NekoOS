@@ -17,7 +17,7 @@ jobs:
       - name: Install build and VM tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl gnupg zstd rsync python3 util-linux e2fsprogs dosfstools fdisk qemu-system-x86 qemu-utils ovmf openssh-client
+          sudo apt-get install -y curl gnupg zstd rsync python3 rustc util-linux e2fsprogs dosfstools fdisk qemu-system-x86 qemu-utils ovmf openssh-client
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: cache/arch

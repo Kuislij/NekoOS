@@ -2,6 +2,7 @@
 import hashlib
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -73,6 +74,21 @@ class ReuseTests(unittest.TestCase):
         self.images.rename(self.images.with_name('saved'))
         self.assertEqual(reuse.inspect(self.root), 'missing')
         self.assertFalse(self.images.exists())
+
+    def test_graphics_probe_invalidation_and_dangling_link(self):
+        helper = self.root / 'build/arch/graphics-probe'
+        helper.parent.mkdir(parents=True, exist_ok=True)
+        helper.write_bytes(b'old probe')
+        self.assertEqual(reuse.inspect(self.root), 'stale')
+        (self.images / 'snapshot.txt').write_bytes(reuse.profile(self.root))
+        self.signatures()
+        self.assertEqual(reuse.inspect(self.root), 'verified')
+        helper.write_bytes(b'new probe')
+        self.assertEqual(reuse.inspect(self.root), 'stale')
+        helper.unlink()
+        helper.symlink_to('missing')
+        with self.assertRaises(subprocess.CalledProcessError):
+            reuse.inspect(self.root)
 
     def test_never_silently_rebuild_on_checksum_mismatch_or_busy_lock(self):
         with reuse.vm.file_lock(self.root / 'build/arch/.build.lock'):

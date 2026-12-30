@@ -264,7 +264,7 @@ bash os arch run --no-build
 `/home/neko/src/NekoOS`; `-Build` собирает образ, `-Test` проверяет его,
 `-Uefi` выбирает UEFI, `-Headless` скрывает окно обычного запуска.
 На Ubuntu/Debian нужны `curl`, `gnupg`, `tar`, `zstd`, `util-linux`, `fdisk`,
-`e2fsprogs`, `rsync`, `python3`, `qemu-system-x86`, `qemu-utils`;
+`e2fsprogs`, `rsync`, `python3`, `rustc` (1.70 или новее), `qemu-system-x86` и `qemu-utils`.
 `ovmf` нужен для UEFI. Файл диска разреженный, его виртуальная ёмкость
 12 ГиБ. Текущие rootfs и кэш пакетов занимают примерно 5 ГБ,
 дополнительно учитываются образы и сохраняемые изменения VM.

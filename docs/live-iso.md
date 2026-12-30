@@ -73,7 +73,7 @@ bash os arch iso run --no-build --uefi --usb
 Для образа без Xarchiver, включая `65df4ea`, опустите `--archives`.
 Этот параметр проверяет [просмотр и извлечение ZIP и 7z](archives.md)
 в Thunar при загрузке USB через UEFI.
-Хосту нужны curl, GnuPG, tar, zstd, rsync, Python, util-linux, e2fsprogs,
+Хосту нужны curl, GnuPG, tar, zstd, rsync, Python, rustc 1.70+, util-linux, e2fsprogs,
 QEMU и OVMF. Для `--disks` на Ubuntu дополнительно нужны пакеты
 `fdisk` и `dosfstools` с утилитами `sfdisk` и `mkfs.fat`.
 Сборщик получает Linux-root через WSL или sudo, создаёт

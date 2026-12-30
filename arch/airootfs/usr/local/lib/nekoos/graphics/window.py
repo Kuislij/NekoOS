@@ -1,0 +1,437 @@
+"""NekoOS graphics settings. The only actions are reading again and closing."""
+import argparse
+import json
+from pathlib import Path
+import sys
+import threading
+
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import diagnostics
+
+STYLE = b"""
+window.graphics, .page, .page viewport { background: #f3f6f9; color: #162e42; }
+.graphics label { color: #152f44; }
+.graphics .top { background: #112d40; }
+.graphics .top label { color: #fff; }
+.graphics .top label.dim { color: #bbd0dc; }
+.graphics .top image { color: #7ee4d4; }
+.graphics .top .tag { background: #22465b; border-radius: 12px; padding: 5px 11px; }
+.graphics .card { background: white; border-radius: 10px; border: 1px solid #dce5eb; }
+.graphics .note { background: #e2f2f0; border-radius: 10px; border: 1px solid #cce3e0; }
+.graphics .warning { background: #fff1d9; border-radius: 10px; border: 1px solid #f1dfbf; }
+.graphics .note label { color: #125755; }
+.graphics .warning label { color: #674318; }
+.graphics .title { font-weight: bold; font-size: 15pt; }
+.graphics .medium { font-weight: bold; font-size: 11pt; }
+.graphics .dim { color: #445e6f; }
+.graphics .small { font-size: 9pt; }
+.graphics .kicker { font-weight: bold; font-size: 9pt; color: #036e69; }
+.graphics .bar { background: #fff; border-top: 1px solid #dce5eb; }
+.graphics button { border-radius: 6px; padding: 5px 13px; }
+.graphics .go { background: #126766; color: white; border-color: #126766; text-shadow: none; }
+.graphics .go label { color: white; }
+.graphics .go:hover { background: #085352; }
+.graphics .go:disabled { background: #537877; }
+.graphics expander title { padding-top: 4px; padding-bottom: 4px; }
+"""
+MODES = {'software': 'Программная отрисовка', 'accelerated': 'Аппаратное ускорение',
+         'unknown': 'Ускорение не определено'}
+FIRMWARE = {'uefi': 'UEFI', 'bios': 'BIOS', 'wsl': 'WSL', 'unknown': 'Режим загрузки неизвестен'}
+SECURE = {'on': 'Secure Boot включён', 'off': 'Secure Boot выключен',
+          'unknown': 'Статус Secure Boot недоступен', 'na': ''}
+VIRTUAL = {'virtio': 'Virtio GPU', 'vmware': 'VMSVGA / VMware SVGA', 'qemu': 'QEMU VGA',
+           'vbox': 'VirtualBox VGA', 'qxl': 'QXL', 'hyperv': 'Hyper-V', 'dxg': 'Виртуальная графика WSL'}
+VENDORS = {'10de': 'NVIDIA', '8086': 'Intel', '1002': 'AMD'}
+TITLES = {'nvidia': 'NVIDIA 615', 'nouveau': 'Nouveau и Mesa', 'mesa': 'Mesa'}
+REASONS = {
+    'inventory': 'Не все видеоадаптеры удалось опознать. Повторите проверку после загрузки рабочего стола.',
+    'changed': 'Устройства или подключение изменились во время проверки. Обновите сведения.',
+    'live': 'Сеанс Live работает в памяти. После перезагрузки изменения исчезнут.',
+    'virtual': 'Физическая NVIDIA не проверена. Для проверки видеокарты компьютера загрузите NekoOS с флешки.',
+    'wsl': 'WSL получает графику через Windows. Драйвер физической карты обслуживает Windows.',
+    'unknown': 'Для этого сочетания устройств нет проверенного набора драйверов. Сохраните текущие настройки.',
+    'legacy': 'Этой карте требуется прежняя ветка NVIDIA. В проверенном выпуске её нет.',
+    'kernel': 'Для запущенного ядра нет проверенного комплекта. Проверьте версию системы после перезагрузки.',
+    'secure': 'Secure Boot включён. Загрузка новых модулей с доверенной подписью пока не проверена.',
+    'firmware': 'Не удалось прочитать состояние защиты при загрузке. Сохраните текущие настройки.',
+    'offline': 'Нет маршрута в сеть. Подключитесь к сети и обновите сведения.',
+    'external': 'Текущий модуль или пакет отличается от проверенного. Смена драйвера требует отдельной проверки.',
+    'busy': 'Менеджер пакетов занят или состояние системы изменилось. Повторите проверку позже.',
+    'space': 'Недостаточно места даже для загрузки и распаковки файлов.',
+    'switch': 'Для смены драйвера нужна отдельная загрузка с возможностью возврата.',
+    'base': 'Версии системных библиотек отличаются от проверенных. Нужен обновлённый каталог.',
+    'policy': 'Проверка доверенных подписей не подтверждена. Проверьте настройки pacman.',
+    'snapshot': 'Каталог пакетов не совпадает с проверенным выпуском. Нужна повторная сверка.',
+    'signature': 'Подпись в каталоге отсутствует или изменилась. Пакеты использовать нельзя.',
+    'package': 'Сведения о пакете отличаются от проверенных. Обновите каталог вместе с системой.',
+    'missing': 'Список зависимостей неполный или отличается от проверенного набора.',
+    'unavailable': 'Не удалось проверить локальный каталог. Сохраните текущие настройки.',
+}
+
+
+def amount(size):
+    scale, label = (1024**3, 'ГиБ') if size >= 1024**3 else (1024**2, 'МиБ')
+    return f'{size / scale:.1f} {label}'.replace('.', ',')
+
+
+def model(card):
+    if card['branch'] == 'virtual':
+        return VIRTUAL.get(card['family'], 'Виртуальный видеоадаптер')
+    vendor = VENDORS.get(card['pci'][:4], '')
+    device = card['model']
+    if device == '-':
+        return (vendor or 'Видеоадаптер') + ' ' + card['pci']
+    return device if device.startswith(vendor) else f'{vendor} {device}'
+
+
+def driver(card):
+    name, module = card['driver'], card['module']
+    if name == '-':
+        return 'Драйвер не назначен'
+    return 'Драйвер ' + name + (f'   ·   Модуль {module}' if module not in ('-', name) else '')
+
+
+def style(widget, *classes):
+    for name in classes:
+        widget.get_style_context().add_class(name)
+    return widget
+
+
+def box(vertical=True, space=8, pad=0, kind=''):
+    item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL, spacing=space)
+    item.set_border_width(pad)
+    if kind:
+        # GtkBox border_width is outside the painted background in GTK 3.
+        surface = style(Gtk.Box(), kind)
+        surface.pack_start(item, True, True, 0)
+        surface.inset = item
+        return surface
+    return item
+
+
+def add(parent, child, expand=False):
+    getattr(parent, 'inset', parent).pack_start(child, expand, expand, 0)
+    return child
+
+
+def label(text, *classes, width=48, selectable=False):
+    node = Gtk.Label(label=text, xalign=0, use_markup=False, selectable=selectable)
+    if width:
+        node.set_line_wrap(True)
+        node.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        node.set_max_width_chars(width)
+    return style(node, *classes)
+
+
+def button(title, action, primary=False):
+    item = Gtk.Button.new_with_mnemonic(title)
+    item.connect('clicked', lambda _: action())
+    if primary:
+        style(item, 'go')
+    return item
+
+
+def warn(parent, messages):
+    if not messages:
+        return
+    row = add(parent, box(space=5, pad=13, kind='warning'))
+    for code in dict.fromkeys(messages):
+        add(row, label(REASONS[code], width=68))
+
+
+def header(system):
+    row = box(False, 16, 16, 'top')
+    icon = Gtk.Image.new_from_icon_name('video-display-symbolic', Gtk.IconSize.DIALOG)
+    icon.set_pixel_size(36)
+    add(row, icon)
+    center = add(row, box(space=3), True)
+    add(center, label('Графика', 'title', width=0))
+    details = ['Linux ' + system['kernel'], FIRMWARE[system['firmware']], SECURE[system['secure_boot']]]
+    add(center, label('   ·   '.join(x for x in details if x), 'dim', 'small'))
+    add(row, label('Только просмотр', 'small', 'tag', width=0)).set_valign(Gtk.Align.CENTER)
+    return row
+
+
+def overview(state):
+    page = box(pad=15, space=10)
+    gl = state['gl']
+    summary = add(page, box(pad=14, space=4, kind='note'))
+    add(summary, label('OPENGL   /   ТЕКУЩЕЕ ОКНО', 'small'))
+    add(summary, label(MODES[gl['mode']], 'medium'))
+    add(summary, label(gl['renderer'] or 'Не удалось создать контекст OpenGL.', selectable=True))
+    for index, card in enumerate(state['cards'], start=1):
+        panel = add(page, box(pad=13, space=5, kind='card'))
+        title = 'ВИРТУАЛЬНЫЙ АДАПТЕР' if card['branch'] == 'virtual' else 'ВИДЕОАДАПТЕР'
+        if len(state['cards']) > 1:
+            title += ' ' + str(index)
+        if gl['matched'] and gl['pci'] == card['pci']:
+            title += '   ·   OPENGL'
+        add(panel, label(title + '   /   ' + card['pci'], 'kicker', width=0))
+        add(panel, label(model(card), 'medium', selectable=True))
+        details = [driver(card)]
+        if card['branch'] not in ('unknown', 'virtual'):
+            details.append(card['family'])
+        if card['branch'] in ('470', '580', '615'):
+            details.append('Ветка ' + card['branch'])
+        if card['driver'] == 'nvidia' and state['nvidia_module'] != '-':
+            details.append(state['nvidia_module'])
+        add(panel, label('   ·   '.join(details), 'dim', selectable=True))
+    reasons = state['reasons']
+    if 'virtual' in reasons:
+        reasons = ['wsl' if 'wsl' in reasons else 'virtual']
+    elif gl['mode'] == 'software' and not reasons:
+        add(page, label('OpenGL работает на процессоре. Откройте раздел «Драйверы» для проверки вариантов.', 'dim'))
+    warn(page, reasons)
+    return page
+
+def plans(state):
+    page = box(pad=15, space=10)
+    date = '.'.join(reversed(state['snapshot'].split('/')))
+    detail = f"Снимок Arch от {date}   ·   Свободно {amount(state['free'])}"
+    add(page, label(detail, 'dim', 'small'))
+    warn(page, ['wsl'] if 'wsl' in state['reasons'] else state['reasons'])
+    for plan in state['options']:
+        panel = add(page, box(pad=14, space=7, kind='card'))
+        key = plan['key']
+        add(panel, label(TITLES[key], 'medium'))
+        if key == 'nvidia':
+            description = 'Открытый модуль ядра, библиотеки NVIDIA и прошивка GSP.'
+            if 'nvidia-prime' in plan['targets']:
+                description += ' PRIME позволяет выбрать видеокарту для отдельной программы.'
+        elif key == 'nouveau':
+            description = 'Модуль nouveau из ядра, прошивка NVIDIA и Vulkan через NVK.'
+        else:
+            description = 'Модуль ядра, прошивка и библиотеки Mesa с Vulkan для этой конфигурации.'
+        add(panel, label(description, 'dim', width=66))
+        if plan['packages']:
+            cost = f"Загрузка до {amount(plan['download'])}    ·    Файлы {amount(plan['installed'])}"
+            add(panel, label(cost, 'kicker'))
+        else:
+            add(panel, label('Нужные пакеты уже есть в системе.', 'kicker'))
+        warn(panel, plan['restrictions'])
+        details = add(panel, Gtk.Expander(label='Пакеты и версии'))
+        listing = box(space=4, pad=6)
+        for p in plan['packages']:
+            add(listing, label(p['name'] + '   ' + p['version'], 'small', selectable=True))
+        for name in plan['already']:
+            version = diagnostics.CATALOG['packages'][name]['version']
+            add(listing, label(f'{name}   {version}   ·   установлен', 'small', 'dim', selectable=True))
+        details.add(listing)
+    if state['options']:
+        add(page, label('Размеры указаны без резерва для новой системы и отката. Сверены метаданные подписей. '
+                        'Перед установкой нужно проверить сами архивы. Загрузки и установки здесь нет.', 'dim',
+                        'small', width=76))
+    elif 'wsl' in state['reasons']:
+        add(page, label('Физическая видеокарта не проверена. Запустите NekoOS с флешки для диагностики на компьютере.', 'dim', width=68))
+    elif 'virtual' in state['reasons']:
+        add(page, label('Виртуальной машине не нужен драйвер NVIDIA с хоста. '
+                        'В этом окне можно проверить, как работает OpenGL в гостевой системе.', 'dim', width=68))
+    return page
+
+
+def scroll(page):
+    view = style(Gtk.ScrolledWindow(), 'page')
+    view.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    view.add(page)
+    return view
+
+
+def read_state():
+    # Bound total wait, including a locked or unresponsive package manager.
+    try:
+        raw = diagnostics.command('/usr/bin/python3', '-IB', diagnostics.HERE / 'diagnostics.py', deadline=20)
+        return json.loads(raw)
+    except diagnostics.ERRORS:
+        return None
+
+
+def geometry():
+    display = Gdk.Display.get_default()
+    monitor = display.get_primary_monitor() or display.get_monitor(0)
+    return monitor.get_workarea()
+
+
+class Settings:
+    def __init__(self):
+        self.window = style(Gtk.Window(title='Графика NekoOS'), 'graphics')
+        self.window.set_icon_name('video-display')
+        self.window.set_position(Gtk.WindowPosition.CENTER)
+        area = geometry()
+        self.window.set_default_size(min(area.width - 44, 690), min(area.height - 70, 574))
+        self.window.connect('destroy', self.closed)
+        self.window.connect('key-press-event', self.key)
+        page = box(space=0)
+        self.window.add(page)
+        self.content = add(page, box(space=0), True)
+        footer = add(page, box(False, 10, 10, 'bar'))
+        self.status = add(footer, label('', 'small', 'dim', width=26), True)
+        self.refresh = add(footer, button('_Обновить', self.request))
+        self.refresh.set_tooltip_text('Повторить проверку (Ctrl+R или F5)')
+        add(footer, button('_Закрыть', self.window.close, True))
+        self.page = 'overview'
+        self.stack = None
+        self.busy = False
+        self.alive = True
+        self.window.show_all()
+        self.request()
+
+    def closed(self, *_):
+        self.alive = False
+        Gtk.main_quit()
+
+    def key(self, widget, event):
+        ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+        if event.keyval == Gdk.KEY_Escape:
+            self.window.close()
+        elif event.keyval == Gdk.KEY_F5 or (ctrl and event.keyval in (Gdk.KEY_r, Gdk.KEY_R, Gdk.KEY_Cyrillic_ka)):
+            self.request()
+        elif ctrl and self.stack and event.keyval in (Gdk.KEY_1, Gdk.KEY_2):
+            self.stack.set_visible_child_name('overview' if event.keyval == Gdk.KEY_1 else 'plans')
+        else:
+            return False
+        return True
+
+    def request(self, *_):
+        if self.busy:
+            return
+        self.busy = True
+        self.refresh.set_sensitive(False)
+        self.window.set_title('Проверяем графику')
+        self.status.set_text('Получаем сведения…')
+        if self.stack:
+            self.page = self.stack.get_visible_child_name()
+        self.stack = None
+        for child in self.content.get_children():
+            child.destroy()
+        spinner = add(self.content, Gtk.Spinner(), True)
+        spinner.set_halign(Gtk.Align.CENTER)
+        spinner.set_valign(Gtk.Align.CENTER)
+        spinner.set_size_request(32, 32)
+        spinner.start()
+        self.content.show_all()
+
+        def run():
+            GLib.idle_add(self.show, read_state())
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def show(self, data):
+        if not self.alive:
+            return False
+        for child in self.content.get_children():
+            child.destroy()
+        if data is None:
+            warn(self.content, ['inventory'])
+            self.status.set_text('Нет данных')
+        else:
+            add(self.content, header(data))
+            self.stack = Gtk.Stack()
+            self.stack.set_transition_type(Gtk.StackTransitionType.NONE)
+            switch = Gtk.StackSwitcher(stack=self.stack, halign=Gtk.Align.CENTER)
+            switch.set_margin_top(12)
+            add(self.content, switch)
+            add(self.content, self.stack, True)
+            self.stack.add_titled(scroll(overview(data)), 'overview', 'Обзор')
+            self.stack.add_titled(scroll(plans(data)), 'plans', 'Драйверы')
+            self.status.set_text('Без изменений в системе')
+        self.content.show_all()
+        if self.stack:
+            self.stack.set_visible_child_name(self.page)
+        self.busy = False
+        self.refresh.set_sensitive(True)
+        self.window.set_title('Графика NekoOS' if data else 'Графика недоступна')
+        return False
+
+
+def welcome():
+    """A first-login card in the corner, without grabbing keyboard focus."""
+    state = read_state()
+    if not state or not state['cards']:
+        return
+    window = style(Gtk.Window(title='Видеоадаптеры NekoOS'), 'graphics')
+    window.set_decorated(False)
+    window.set_resizable(False)
+    window.set_default_size(326, -1)
+    window.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION)
+    window.set_accept_focus(False)
+    window.set_focus_on_map(False)
+    window.set_skip_taskbar_hint(True)
+    window.set_skip_pager_hint(True)
+    window.set_keep_above(True)
+    page = box(space=6, pad=15, kind='card')
+    window.add(page)
+    add(page, label('ГРАФИКА   /   NEKOOS', 'kicker', width=0))
+    for card in list(dict.fromkeys((model(c), driver(c)) for c in state['cards']))[:2]:
+        count = sum((model(c), driver(c)) == card for c in state['cards'])
+        title = card[0] + (f' × {count}' if count > 1 else '')
+        add(page, label(title, 'medium', width=34))
+        add(page, label(card[1], 'small', 'dim', width=40))
+    add(page, label(MODES[state['gl']['mode']], width=38))
+    actions = box(False, space=7)
+    page.inset.pack_end(actions, False, False, 0)
+    opened = False
+
+    def open_settings(*_):
+        nonlocal opened
+        opened = True
+        window.destroy()
+
+    def closed(*_):
+        Gtk.main_quit()
+
+    add(actions, button('Подробнее', open_settings, True))
+    add(actions, button('Скрыть', window.close))
+    window.connect('destroy', closed)
+    area = geometry()
+
+    def place(_, rect):
+        window.move(area.x + area.width - rect.width - 14, area.y + 14)
+
+    window.connect('size-allocate', place)
+    window.show_all()
+
+    def hide():
+        window.destroy()
+        return False
+
+    timer = GLib.timeout_add_seconds(10, hide)
+    Gtk.main()
+    if opened:
+        GLib.source_remove(timer)
+        Settings()
+        Gtk.main()
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Графика NekoOS', allow_abbrev=False)
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument('--json', action='store_true', help='Вывести сведения в JSON')
+    options.add_argument('--welcome', action='store_true', help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.json:
+        try:
+            print(json.dumps(diagnostics.collect(), ensure_ascii=False))
+        except diagnostics.ERRORS:
+            raise SystemExit('Не удалось получить сведения о видеокарте.')
+        return
+    global Gtk, Gdk, GLib, Pango
+    import gi
+    gi.require_version('Gtk', '3.0')
+    gi.require_version('Gdk', '3.0')
+    from gi.repository import Gdk, GLib, Gtk, Pango
+    GLib.set_prgname('neko-graphics')
+    if not Gtk.init_check()[0]:
+        raise SystemExit('Откройте настройки из графического сеанса.')
+    provider = Gtk.CssProvider()
+    provider.load_from_data(STYLE)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    if args.welcome:
+        welcome()
+    else:
+        Settings()
+        Gtk.main()
+
+
+if __name__ == '__main__':
+    main()

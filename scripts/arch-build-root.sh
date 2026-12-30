@@ -43,6 +43,8 @@ safe_path "$lock"
 [[ ! -e "$lock" || -f "$lock" ]] || die 'Build lock is not a regular file.'
 exec 9>>"$lock"
 flock -n 9 || die 'An Arch build or running VM is already using these images.'
+probe="$build/graphics-probe"
+[[ -f "$probe" && ! -L "$probe" ]] || die 'Missing or unsafe graphics probe.'
 if [[ "$flavor" == personal ]]; then
     safe_path "$build/personal"
     safe_path "$outputs/personal-base"
@@ -197,6 +199,7 @@ EOF
         rsync "${overlay[@]}" --checksum -- "$root/personal/airootfs/" "$stage/"
         install -m 0755 "$build/seat" "$stage/usr/local/lib/nekoos/neko-seat"
     fi
+    install -m 0755 "$probe" "$stage/usr/local/lib/nekoos/graphics/probe"
     chmod 755 "$stage/usr/local/lib/nekoos/setup-desktop.sh"
     chroot "$stage" /usr/bin/bash /usr/local/lib/nekoos/setup-desktop.sh "--$flavor"
     if [[ "$flavor" == personal ]]; then

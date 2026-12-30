@@ -60,7 +60,7 @@ if [[ ! -e "$panel_config" && ! -L "$panel_config" ]]; then
     rm -f -- "$panel_template"
 fi
 chmod 0755 /usr/local/lib/nekoos/setup-desktop.sh /usr/local/lib/nekoos/desktop-first-login.sh
-chmod 0755 /usr/local/bin/neko-update
+chmod 0755 /usr/local/bin/neko-update /usr/local/bin/neko-graphics /usr/local/lib/nekoos/graphics/probe
 bash /usr/local/lib/nekoos/apps/build.sh
 (
     cd /usr/local/lib/nekoos

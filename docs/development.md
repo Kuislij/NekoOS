@@ -31,7 +31,8 @@ musl-прототипа. Точные шаги и статус — в [стра�
 Arch frontend тоже запускается от обычного пользователя, но сам вызывает
 root-помощник через WSL либо sudo. На Ubuntu/Debian нужны `curl`, `gnupg`,
 `tar`, `zstd`, `util-linux`, `fdisk`, `e2fsprogs`, `rsync`, `python3`,
-`qemu-system-x86`, `qemu-utils`; для UEFI дополнительно `ovmf`.
+`rustc` версии 1.70 или новее, `qemu-system-x86` и `qemu-utils`.
+Для UEFI нужен `ovmf`, для проверки дисков Live нужен `dosfstools`.
 Сборка выполняется в Linux-копии `/home/neko/src/NekoOS`.
 12 ГиБ — виртуальная ёмкость разреженного GPT-образа; rootfs и кэш пакетов
 текущей сборки занимают примерно 5 ГБ плюс образы и изменения гостя.

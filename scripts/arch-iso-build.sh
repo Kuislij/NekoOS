@@ -3,6 +3,7 @@ set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 [[ $# == 0 ]] || { echo 'Usage: bash os arch iso build' >&2; exit 2; }
 bash "$root/scripts/arch-build.sh" --bootstrap-only
+bash "$root/arch/graphics/build.sh"
 echo 'Собираю NekoOS Live ISO; подробности: build/logs/arch-iso-build.log'
 python3 - "$root" "$(id -u)" "$(id -g)" "${WSL_DISTRO_NAME:-}" <<'PY'
 from pathlib import Path

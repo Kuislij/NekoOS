@@ -31,6 +31,7 @@ jobs:
         run: bash os arch update check-release
       - name: Check the GPU inventory and software rendering on a separate display
         run: |
+          desktop-file-validate arch/airootfs/usr/share/applications/neko-graphics.desktop
           rustc --edition 2021 -D warnings --test arch/graphics/probe.rs -o "$RUNNER_TEMP/graphics-tests"
           "$RUNNER_TEMP/graphics-tests"
           xvfb-run -a -e /dev/stderr -s '-screen 0 1024x768x24 +extension GLX -nolisten tcp' \

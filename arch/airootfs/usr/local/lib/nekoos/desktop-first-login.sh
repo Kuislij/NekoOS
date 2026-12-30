@@ -31,3 +31,6 @@ for property in "${properties[@]}"; do
 done
 mkdir -p "$state_dir"
 touch "$state_dir/desktop-initialized"
+if [[ -x /usr/local/bin/neko-graphics ]]; then
+    exec /usr/local/bin/neko-graphics --welcome
+fi
