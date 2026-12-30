@@ -89,7 +89,7 @@ def run(args):
     with vm.file_lock(folder / '.test.lock'), vm.file_lock(folder / '.build.lock', shared=True):
         if args.mode == 'desktop':
             import arch_video_desktop
-            return arch_video_desktop.exercise(args.timeout)
+            return arch_video_desktop.exercise(args.timeout, quick=args.quick_replay, cpus=args.cpus or 2)
         require(shutil.which('bwrap'), 'Install bubblewrap on the Linux build host')
         return execute(folder, args.mode, args.timeout)
 
@@ -110,10 +110,16 @@ def main():
                       help='Explicitly expose WSL GPU libraries and /dev/dxg for the RTX 3050 Laptop trial')
     mode.add_argument('--desktop', dest='mode', action='store_const', const='desktop',
                       help='Check Thunar, mpv, Firefox and virtual stereo output over two offline boots')
+    parser.add_argument('--quick-replay', action='store_true',
+                        help='With --desktop, resume Firefox within 600 ms of seeking to zero')
+    parser.add_argument('--cpus', type=int, choices=(2, 4),
+                        help='Virtual CPUs for both --desktop boots (default: 2)')
     mode.add_argument('--verify', type=Path, help='Recheck a saved report without running a codec or VM')
     parser.add_argument('--timeout', type=int, help='Timeout in seconds for the codec test or each VM boot')
     parser.add_argument('--commit', help='Verify the sources of a saved report against this full commit')
     args = parser.parse_args()
+    if (args.quick_replay or args.cpus is not None) and args.mode != 'desktop':
+        parser.error('--quick-replay and --cpus require --desktop')
     if args.verify:
         if args.timeout is not None:
             parser.error('--timeout requires a new run')

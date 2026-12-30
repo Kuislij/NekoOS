@@ -11,6 +11,7 @@ FILES = {'guest.py': 'tools/arch_video_desktop_guest.py', 'firefox.html': 'tools
 SOURCES = (*ui.SOURCES, *FILES.values(), 'tools/arch_video_desktop.py', 'tools/arch_video_desktop_report.py',
            'tools/arch_video_test.py', 'tools/arch_video_report.py', 'tools/arch_render_test.py', 'tools/arch_update.py')
 SCREEN = (1280, 800)
+LEGACY_PAGE = '08cd5351f1d5aa7a9ef0cfec2cbe36561b13893bcb9062f10fb8688ac8b3721d'
 IMAGES = {'system-template.img', 'initramfs-linux.img', 'vmlinuz-linux', 'packages.lock', 'boot-mode.txt', 'snapshot.txt'}
 MEDIA = ('mp4', 'webm', 'x-matroska', 'quicktime', 'x-msvideo', 'mpeg')
 MONITOR = 'alsa_output.pci-0000_00_1b.0.analog-stereo.monitor'
@@ -34,7 +35,7 @@ def geometry(area, full):
             'Wrong video geometry')
 
 
-def boot(item, fw):
+def boot(item, fw, cpus=None):
     base = {'firmware', 'system', 'before', 'after', 'shots', 'thunar', 'shutdown'}
     shots = {'folder', 'file', 'fullscreen'}
     if fw == 'bios':
@@ -45,7 +46,11 @@ def boot(item, fw):
             and digests(item['shots'], shots) and len(set(item['shots'].values())) == len(shots),
             'Missing screens, boot or settings changed')
     system = item['system']
-    require(set(system) == {'clip', 'size', 'boot', 'versions', 'audio', 'handlers'}
+    keys = {'clip', 'size', 'boot', 'versions', 'audio', 'handlers'}
+    if cpus is not None:
+        keys.add('cpus')
+        require(same(system.get('cpus'), cpus), 'Unexpected CPU allocation in ' + fw)
+    require(set(system) == keys
             and str(uuid.UUID(system['boot'], version=4)) == system['boot']
             and system['versions'] == SYSTEM and vm.valid_digest(system['clip'])
             and integer(system['size'], 1001, 16 * 1024**2 - 1)
@@ -139,15 +144,26 @@ STATES = {
 }
 
 
-def firefox(item):
-    require(set(item) == {'states', 'decoder', 'monitor', 'idle_ms'} and integer(item['idle_ms'], 8000, 15000)
-            and same(item['decoder'], DECODER)
-            and set(item['states']) == set(STATES), 'Incomplete Firefox decoder trace or test')
+def firefox(item, restart=None):
+    quick = restart == 'quick'
+    expected = set(STATES) - ({'settled'} if quick else set())
+    require(set(item) == {'states', 'decoder', 'monitor', 'idle_ms'}
+            and (item['idle_ms'] is None if quick else integer(item['idle_ms'], 8000, 15000))
+            and same(item['decoder'], DECODER) and set(item['states']) == expected,
+            'Incomplete Firefox decoder trace or test')
     stages = item['states']
     for name, state in stages.items():
         events = 'play pause seek reset full playing ended fullscreen'.split()
         fixed = dict(zip(events, STATES[name], strict=True), width=1280, height=720, error=0)
         metrics = {'time', 'ready', 'first', 'last', 'presented', 'total', 'dropped'}
+        if restart is not None:
+            metrics.update(('resume', 'motion'))
+            if name in ('end', 'exit'):
+                require(integer(state.get('resume'), 1 if quick else 8000, 600 if quick else 20000)
+                        and integer(state.get('motion'), 0, 8000),
+                        'Firefox restart time outside the requested window')
+            else:
+                require(state.get('resume') is state.get('motion') is None, 'Unexpected early playback')
         require(set(state) == set(fixed) | metrics and same({k: state[k] for k in fixed}, fixed)
                 and integer(state['time'], 0, 8000) and integer(state['ready'], 2, 4)
                 and integer(state['total'], 0, 240) and integer(state['dropped'], 0, state['total'])
@@ -158,13 +174,18 @@ def firefox(item):
         else:
             require(state['first'] is state['last'] is None, 'Unexpected frame at start')
     times = {stage: data['time'] for stage, data in stages.items()}
-    require(times['ready'] == times['reset'] == times['settled'] == 0 and 500 <= times['play'] <= times['pause'] < 6000
+    require(times['ready'] == times['reset'] == 0 and (quick or times['settled'] == 0)
+            and 500 <= times['play'] <= times['pause'] < 6000
             and abs(times['seek'] - times['pause'] - 2000) <= 5 and times['full'] == times['seek']
             and times['exit'] == times['end'] == 8000, 'Firefox did not pause, seek and restart')
-    require(stages['play']['presented'] > 0 and stages['settled']['ready'] >= 3
+    require(stages['play']['presented'] > 0 and stages['reset' if quick else 'settled']['ready'] >= 3
             and all(stages[name]['total'] <= 1 and stages[name]['presented'] <= 1
-                    for name in ('reset', 'settled')), 'Expected a separate complete playback after seeking')
+                    for name in ('reset', 'settled') if name in expected),
+            'Expected a separate complete playback after seeking')
     end = stages['end']
+    if restart is not None:
+        require(all(stages['exit'][k] == end[k] for k in ('resume', 'motion')),
+                'Firefox restart timestamps changed on fullscreen exit')
     require(239 <= end['total'] <= 240 and end['total'] - end['dropped'] >= 120
             and 100 <= end['presented'] <= 240 and end['first'] < 500 and end['last'] >= 7500
             and all(stages['exit'][k] == end[k] for k in ('total', 'dropped')), 'Incomplete Firefox playback')
@@ -172,25 +193,37 @@ def firefox(item):
 
 
 def validate(data):
-    require(set(data) == {'schema', 'suite', 'inputs', 'template', 'after', 'probe', 'boots', 'display', 'network',
-                          'physical_linux'} and same(data['schema'], 1) and data['suite'] == 'video-desktop'
+    fields = {'schema', 'suite', 'inputs', 'template', 'after', 'probe', 'boots', 'display', 'network', 'physical_linux'}
+    cpus = restart = None
+    if same(data['schema'], 2):
+        fields.update(('cpus', 'restart'))
+        cpus, restart = data.get('cpus'), data.get('restart')
+        require(type(cpus) is int and cpus in (2, 4) and restart in ('quick', 'paused')
+                and data['inputs'].get(FILES['firefox.html']) != LEGACY_PAGE,
+                'Unknown CPU or replay mode')
+    else:
+        require(same(data['schema'], 1) and data['inputs'].get(FILES['firefox.html']) == LEGACY_PAGE,
+                'Expected a historical page without restart timestamps')
+    require(set(data) == fields and data['suite'] == 'video-desktop'
             and data['network'] is data['physical_linux'] is False and same(data['display'], list(SCREEN))
             and digests(data['inputs'], ui.scene_sources(data['inputs'], SOURCES)) and vm.valid_digest(data['probe'])
             and digests(data['template'], IMAGES) and data['template']['packages.lock'] == BASE
             and data['template'] == data['after'], 'Invalid trial, sources or changed system template')
     bios, uefi = data['boots']
-    boot(bios, 'bios')
-    boot(uefi, 'uefi')
+    boot(bios, 'bios', cpus)
+    boot(uefi, 'uefi', cpus)
     system, repeated = bios['system'], uefi['system']
     require(system['boot'] != repeated['boot'] and bios['after'] == uefi['before']
             and same(dict(system, boot=repeated['boot']), repeated), 'Expected two boots of the same desktop')
     window = bios['graphics']
     require(set(window) == {'auto', 'cpu', 'high10', 'monitor'}, 'Incomplete desktop video comparison')
     drops = {mode: player(window[mode], system['clip'], mode) for mode in ('auto', 'cpu', 'high10')}
-    end = firefox(bios['firefox'])
+    end = firefox(bios['firefox'], restart)
+    timing = {} if restart is None else dict(cpus=cpus, restart=restart, resume_ms=end['resume'],
+                                             first_motion_callback_ms=end['motion'])
     return dict(mode='desktop', boots=2, thunar=2, physical_linux=False, display=data['display'],
                 mpv_drops=drops, firefox_total=end['total'], firefox_dropped=end['dropped'],
                 firefox_callbacks=end['presented'], audio_minus_screen_ms={
                     'mpv': monitor(window['monitor'], False),
                     'firefox': monitor(bios['firefox']['monitor'], True),
-                })
+                }, **timing)

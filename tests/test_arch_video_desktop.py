@@ -17,6 +17,63 @@ import arch_video_test as trial
 
 
 class VideoDesktop(unittest.TestCase):
+    def test_quick_replay_and_cpu_options_apply_only_to_desktop_boots(self):
+        for options in (['--cpu', '--quick-replay'], ['--wsl-rtx3050', '--cpus', '4'],
+                        ['--verify', 'saved.json', '--quick-replay'], ['--desktop', '--cpus', '1']):
+            with self.subTest(options=options), patch.object(sys, 'argv', ['test-video', *options]), \
+                    patch.object(sys, 'stderr'), patch.object(trial, 'run') as run, \
+                    patch.object(trial, 'replay') as replay, self.assertRaises(SystemExit) as result:
+                trial.main()
+            self.assertEqual(result.exception.code, 2)
+            run.assert_not_called()
+            replay.assert_not_called()
+
+    def test_quick_replay_arms_before_reset_and_never_uses_the_long_pause(self):
+        calls = []
+
+        def watch(_, action):
+            calls.append(action)
+            return {}
+
+        with patch.object(desktop, 'observe', side_effect=watch), patch.object(desktop, 'wait_closed'), \
+                patch.object(desktop, 'ui'), patch.object(desktop.controls, 'pointer'), \
+                patch.object(desktop.time, 'sleep') as sleep, patch.object(desktop, 'vm') as vm:
+            vm.qmp.key.side_effect = calls.append
+            result = desktop.firefox(vm, lambda name: None, quick=True)
+        i = calls.index('start-replay')
+        self.assertEqual(calls[i:i + 6], ['start-replay', 'r', 'browser-reset', 'spc', 'browser-end', 'stop-replay'])
+        self.assertNotIn('settled', result['states'])
+        self.assertIsNone(result['idle_ms'])
+        sleep.assert_called_once_with(.55)
+
+    def test_browser_clock_separates_resume_from_the_first_advancing_frame_callback(self):
+        # Exercise only the time boundaries here. Desktop captures use real page observations.
+        original = json.loads((EVIDENCE / 'video-desktop-2026-12-30.json').read_bytes())['boots'][0]['firefox']
+        for restart, low, high in [('quick', 1, 600), ('paused', 8000, 20000)]:
+            row = copy.deepcopy(original)
+            states = row['states']
+            if restart == 'quick':
+                row['idle_ms'] = None
+                del states['settled']
+            for point in states.values():
+                point.update(resume=None, motion=None)
+            for delay in (low, high):
+                for stage in ('end', 'exit'):
+                    states[stage].update(resume=delay, motion=55)
+                self.assertEqual(report.firefox(row, restart)['resume'], delay)
+            for key, value in (('resume', low - 1), ('resume', high + 1), ('resume', True),
+                               ('motion', None), ('motion', -1), ('motion', 8001)):
+                altered = copy.deepcopy(row)
+                for stage in ('end', 'exit'):
+                    altered['states'][stage][key] = value
+                with self.subTest(restart=restart, key=key, value=value), self.assertRaises(ValueError):
+                    report.firefox(altered, restart)
+            for stage, key in (('exit', 'motion'), ('exit', 'resume'), ('reset', 'motion')):
+                altered = copy.deepcopy(row)
+                altered['states'][stage][key] = high - 1 if key == 'resume' else 54
+                with self.subTest(restart=restart, stage=stage, key=key), self.assertRaises(ValueError):
+                    report.firefox(altered, restart)
+
     def test_quick_restart_missed_a_flash_despite_reaching_the_end(self):
         trial = json.loads((EVIDENCE / 'video-desktop-delay-2026-12-30.json').read_bytes())
         first = trial['boots'][0]

@@ -174,26 +174,31 @@ if compgen -G "/tmp/neko-video-*" >/dev/null; then exit 1; fi''')
     return dict(auto=automatic, cpu=software, high10=high10, monitor=audio)
 
 
-def firefox(guest, take):
+def firefox(guest, take, quick=False):
     print('NEKO_VIDEO_FIREFOX', flush=True)
     first = observe(guest, 'open')
     controls.pointer(guest.qmp, SCREEN, 5, 720)
     time.sleep(.55)
     take('browser')
     states = {'ready': first}
-    for key, name in (('spc', 'play'), ('spc', 'pause'), ('right', 'seek'), ('f', 'full'), ('r', 'reset')):
+    for key, name in (('spc', 'play'), ('spc', 'pause'), ('right', 'seek'), ('f', 'full')):
         guest.qmp.key(key)
         states[name] = observe(guest, 'browser-' + name)
-    # Separate the fast control sequence from a full, uninterrupted measurement.
-    # The cold transition is a different workload. Keep its failure as a fixture.
-    since_reset = time.monotonic()
-    time.sleep(8)
-    states['settled'] = observe(guest, 'browser-reset')
-    idle_ms = round(1000 * (time.monotonic() - since_reset))
-    observe(guest, 'start-firefox')
+    idle_ms = None
+    player = 'replay' if quick else 'firefox'
+    if quick:
+        observe(guest, 'start-replay')
+    guest.qmp.key('r')
+    states['reset'] = observe(guest, 'browser-reset')
+    if not quick:
+        since_reset = time.monotonic()
+        time.sleep(8)
+        states['settled'] = observe(guest, 'browser-reset')
+        idle_ms = round(1000 * (time.monotonic() - since_reset))
+        observe(guest, 'start-firefox')
     guest.qmp.key('spc')
     states['end'] = observe(guest, 'browser-end')
-    audio = observe(guest, 'stop-firefox')
+    audio = observe(guest, 'stop-' + player)
     take('web')
     guest.qmp.key('f')
     states['exit'] = observe(guest, 'browser-exit')
@@ -205,7 +210,7 @@ def firefox(guest, take):
     return dict(states=states, decoder=decoder, monitor=audio, idle_ms=idle_ms)
 
 
-def observe_boot(guest, stage, previews, token, manifest):
+def observe_boot(guest, stage, previews, token, manifest, *, quick=False):
     shots = {}
 
     def capture(name):
@@ -221,7 +226,7 @@ def observe_boot(guest, stage, previews, token, manifest):
                   thunar=launch_from_thunar(guest, capture, stage))
     if stage == 'bios':
         record['graphics'] = graphics(guest, capture)
-        record['firefox'] = firefox(guest, capture)
+        record['firefox'] = firefox(guest, capture, quick)
     record['after'] = ui.fingerprint(guest)
     require(vm.valid_digest(system['clip']), 'Invalid movie digest')
     ui.check(guest, 'echo ' + system['clip'] + '  "/home/neko/Videos/Маяк NekoOS.mp4" | sha256sum -c -')
@@ -230,13 +235,16 @@ def observe_boot(guest, stage, previews, token, manifest):
     return record
 
 
-def exercise(timeout):
+def exercise(timeout, *, quick=False, cpus=2):
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
-    summary = logs / 'arch-video-desktop.json'
+    tag = 'arch-video-desktop' + ('-quick' if quick else '') + ('-4cpu' if cpus == 4 else '')
+    summary = logs / (tag + '.json')
     update.atomic_json(summary, {'result': 'incomplete'})
     images, hashes, mode = vm.verify_images()
     require(mode == 'grub' and hashes['packages.lock'] == codecs.BASE, 'Run on the current reviewed desktop image')
     previews = vm.safe_directory(ROOT / 'out/previews', create=True)
+    if quick or cpus != 2:
+        previews = vm.safe_directory(previews / tag, create=True)
     sources = {n: vm.sha256_file(ROOT / n) for n in SOURCES}
     probe = vm.sha256_file(ROOT / 'build/arch/graphics-probe')
     manifest = '\n'.join([f'{sources[ui.OVERLAY + path]}  {path}' for path in ui.GUEST]
@@ -251,26 +259,27 @@ def exercise(timeout):
             socket = work / (fw + '.sock')
             firmware = vm.uefi_firmware(work) if fw == 'uefi' else None
             cmd = vm.qemu_command(disk, mode, headless=True, qmp_path=socket,
-                                  firmware=firmware, no_reboot=True, offline=True)
+                                  firmware=firmware, no_reboot=True, offline=True, cpus=cpus)
             cmd += vm.audio_device('none') + ['-smbios', 'type=1,product=NekoVideoQA,version=' + token]
             print('NEKO_VIDEO_BOOT', fw, flush=True)
-            with vm.Guest(cmd, logs / f'arch-video-{fw}.log', timeout=timeout) as guest:
+            with vm.Guest(cmd, logs / f'{tag}-{fw}.log', timeout=timeout) as guest:
                 guest.wait_for_shell()
                 guest.qmp = vm.QMP(socket)
                 try:
-                    boots.append(observe_boot(guest, fw, previews, token, manifest))
+                    boots.append(observe_boot(guest, fw, previews, token, manifest, quick=quick))
                 except Exception:
                     if guest.process.poll() is None:
                         guest.qmp.screenshot(previews / 'arch-video-failed.png')
                     raise
-    data = dict(schema=1, suite='video-desktop', inputs=sources, probe=probe, template=hashes, boots=boots,
+    data = dict(schema=2, suite='video-desktop', inputs=sources, probe=probe, template=hashes, boots=boots,
+                restart='quick' if quick else 'paused', cpus=cpus,
                 after=vm.verify_images()[1], display=list(SCREEN), network=False, physical_linux=False)
     require(sources == {n: vm.sha256_file(ROOT / n) for n in SOURCES}
             and probe == vm.sha256_file(ROOT / 'build/arch/graphics-probe'), 'Video test inputs changed')
     try:
         verified = validate(data)
     except (ValueError, KeyError, TypeError):
-        update.atomic_json(logs / 'arch-video-desktop-failed.json', data)
+        update.atomic_json(logs / (tag + '-failed.json'), data)
         raise
     update.atomic_json(summary, data)
     return dict(verified, path=str(summary.relative_to(ROOT)), report_sha256=vm.sha256_file(summary))

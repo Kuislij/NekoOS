@@ -17,7 +17,7 @@ MOVIES = Path('/home/neko/Videos')
 CLIP = MOVIES / 'Маяк NekoOS.mp4'
 PAGE = MOVIES / 'Маяк NekoOS.html'
 PROGRAM = '/usr/local/lib/nekoos/graphics'
-PROFILES = ('mpv', 'firefox')
+PROFILES = ('mpv', 'firefox', 'replay')
 MONITOR = 'alsa_output.pci-0000_00_1b.0.analog-stereo.monitor'
 MEDIA = ('video/mp4', 'video/webm', 'video/x-matroska', 'video/quicktime', 'video/x-msvideo', 'video/mpeg')
 
@@ -79,6 +79,7 @@ def prepare(create):
     defaults = {kind: Gio.AppInfo.get_default_for_type(kind, False).get_id() for kind in MEDIA}
     check(set(defaults.values()) == {'mpv.desktop'}, 'Missing Thunar associations ' + str(defaults))
     return dict(clip=digest(CLIP), size=CLIP.stat().st_size, handlers=defaults, audio=sounds(),
+                cpus=len(os.sched_getaffinity(0)),
                 boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
                 versions=dict(line.split() for line in command('pacman', '-Q', 'mpv', 'firefox', 'ffmpeg',
                                                                 'pipewire', 'wireplumber').splitlines()))
@@ -166,6 +167,7 @@ def observe(player):
     sounds()
     lamp = Lamp()
     rows, lights = [], []
+    first_block = 0
     start = time.monotonic_ns()
     proc = sp.Popen(['parec', '--device=' + MONITOR, '--raw', '--rate=48000', '--channels=2', '--format=s16le',
                      '--latency-msec=20', '--process-time-msec=10'], stdin=sp.DEVNULL, stdout=sp.PIPE)
@@ -174,10 +176,14 @@ def observe(player):
     try:
         time.sleep(.3)
         check(proc.poll() is None, 'Audio monitor unavailable')
-        if player == 'firefox':
+        if player != 'mpv':
             area = geometry(find('^Маяк NekoOS .*H[.]264'))
             check(area == [0, 0, 1280, 800], 'Firefox is not fullscreen')
         (WORK / (player + '.ready')).touch(exist_ok=False)
+        if player == 'replay':
+            # Start the monitor before rewind. Never count the frame at the previous seek position.
+            wait_for((WORK / 'replay.record').exists, 'replay start')
+            first_block = len(rows)
         if player == 'mpv':
             window = find('^Маяк.*H[.]264 High$', 75)
             area = geometry(window)
@@ -197,6 +203,7 @@ def observe(player):
         proc.wait(timeout=5)
         thread.join(timeout=3)
         proc.stdout.close()
+    rows = rows[first_block:]
     check(rows and lights, 'No playback samples')
     threshold = max(10, max(max(l, r) for _, l, r in rows) // 5)
     # A busy VM can deliver two parts of one 100 ms pulse in separate bursts.
@@ -236,7 +243,7 @@ def browser_state(stage):
         if not match:
             return
         names = ('play pause seek reset full playing ready ended fullscreen time first last presented '
-                 'width height error total dropped').split()
+                 'width height error total dropped resume motion').split()
         report = dict(zip(names, json.loads(match[1]), strict=True))
         check(report.get('error') == 0, 'Media or fullscreen error in Firefox ' + str(report.get('error')))
         seen = {
@@ -245,7 +252,7 @@ def browser_state(stage):
             'pause': not report['playing'] and report['pause'] and not report['ended'],
             'seek': report['seek'] >= 1 and not report['playing'],
             'full': report['fullscreen'] and report['full'] == 1,
-            'reset': report['reset'] and report['time'] < 50,
+            'reset': report['reset'] and report['time'] == 0 and report['ready'] >= 3 and not report['playing'],
             'end': report['ended'] and report['total'] > 0,
             'exit': not report['fullscreen'] and report['full'] == 2,
         }
@@ -300,7 +307,10 @@ def run(op):
     if op == 'open':
         return browser_open()
     if op.startswith('browser-'):
-        return browser_state(op.split('-')[1])
+        report = browser_state(op.split('-')[1])
+        if op == 'browser-reset' and (WORK / 'replay.ready').exists():
+            (WORK / 'replay.record').touch(exist_ok=False)
+        return report
     if op == 'decoder':
         return browser_decoder()
     if op == 'player':

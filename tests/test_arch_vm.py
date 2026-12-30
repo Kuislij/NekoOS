@@ -336,15 +336,16 @@ class ArchVMTests(unittest.TestCase):
         with patch.object(arch_vm, 'ROOT', self.root), \
                 patch.object(arch_vm.shutil, 'which', return_value='/fake/tool'), \
                 patch.object(arch_vm, 'run_vm') as launch:
-            arch_vm.main(['run', '--new-profile', 'a1', '--offline', '--headless'])
+            arch_vm.main(['run', '--new-profile', 'a1', '--offline', '--headless', '--cpus', '4'])
             with self.assertRaisesRegex(RuntimeError, 'already exists'):
                 arch_vm.main(['run', '--new-profile', 'a1', '--headless'])
             with self.assertRaises(RuntimeError):
                 arch_vm.main(['run', '--profile', 'a2', '--headless'])
             arch_vm.main(['run', '--profile', 'a1', '--offline', '--headless'])
             self.assertEqual(launch.call_count, 2)
-            for entry in launch.call_args_list:
+            for entry, cpus in zip(launch.call_args_list, ('4', '2'), strict=True):
                 cmd = entry.args[0]
+                self.assertEqual(cmd[cmd.index('-smp') + 1], cpus)
                 self.assertIn('profiles/a1/system.qcow2', cmd[cmd.index('-drive') + 1])
                 self.assertEqual(cmd[cmd.index('-nic') + 1], 'none')
         self.assertFalse((self.root / 'out/arch/disks').exists())
@@ -363,6 +364,25 @@ class ArchVMTests(unittest.TestCase):
 
 
 class ArchVMCommandTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('pwsh'), 'Requires PowerShell')
+    def test_windows_run_cpu_arguments_do_not_persist_or_reach_other_modes(self):
+        test = Path(__file__).with_name('Test-NekoRun.ps1')
+        result = subprocess.run(['pwsh', '-NoProfile', '-File', str(test)], check=True,
+                                capture_output=True, timeout=30, text=True)
+        self.assertIn('NEKO_RUN_CPUS_PASSED', result.stdout)
+
+    def test_video_cpu_choice_is_bounded_and_changes_only_smp(self):
+        opts = dict(disk=Path('/tmp/test.qcow2'), mode='grub', headless=True,
+                    firmware=(Path('code.fd'), Path('vars.fd')), offline=True)
+        default = arch_vm.qemu_command(**opts)
+        index = default.index('-smp') + 1
+        self.assertEqual(default[index], '2')
+        faster = arch_vm.qemu_command(**opts, cpus=4)
+        self.assertEqual(faster, [*default[:index], '4', *default[index + 1:]])
+        for invalid in (False, 4.0, 0, '4', '2,sockets=3', 256):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                arch_vm.qemu_command(**opts, cpus=invalid)
+
     def test_long_qa_socket_keeps_the_same_endpoint_without_truncating_it(self):
         project = Path('/home/neko/src/NekoOS/build/isolated-project')
         nested = project / 'build/ma-abcdefgh/out/arch/managed/managed-boot-abcdefgh/qmp.sock'

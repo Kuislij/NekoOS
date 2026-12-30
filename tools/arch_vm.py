@@ -515,9 +515,11 @@ def desktop_audio(headless):
 
 
 def qemu_command(disk, mode, kernel=None, initramfs=None, headless=False, qmp_path=None,
-                 firmware=None, no_reboot=False, offline=False):
+                 firmware=None, no_reboot=False, offline=False, cpus=2):
+    if type(cpus) is not int or cpus not in (2, 4):
+        raise ValueError('Expected two or four virtual CPUs')
     command = ['qemu-system-x86_64', '-machine', 'q35', *acceleration(),
-               '-m', '2048M', '-smp', '2', '-nodefaults',
+               '-m', '2048M', '-smp', str(cpus), '-nodefaults',
                '-display', 'none' if headless else 'gtk',
                '-monitor', 'none', '-serial', 'stdio',
                '-device', 'virtio-vga', '-device', 'qemu-xhci',
@@ -1148,6 +1150,7 @@ def test_desktop(root, verified, headless, uefi=False, timeout=480, *, offline=F
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('action', choices=('run', 'test'))
+    parser.add_argument('--cpus', type=int, choices=(2, 4), help='Virtual CPUs for this run only (default: 2)')
     parser.add_argument('--no-build', action='store_true', help='require existing verified images')
     parser.add_argument('--headless', action='store_true', help='hide the QEMU window')
     parser.add_argument('--offline', action='store_true', help='run or test with no network adapter, using existing images')
@@ -1166,6 +1169,8 @@ def main(argv=None):
         parser.error('--timeout must be positive')
     if (args.profile is not None or args.new_profile is not None) and args.action != 'run':
         parser.error('--profile and --new-profile require run')
+    if args.cpus is not None and args.action != 'run':
+        parser.error('--cpus requires run')
     if args.require_https and (args.offline or args.action != 'test'):
         parser.error('--require-https requires a network-enabled test')
     if args.network_cases and (args.action != 'test' or args.offline or args.uefi or args.require_https):
@@ -1217,10 +1222,11 @@ def main(argv=None):
                     with tempfile.TemporaryDirectory(prefix='arch-run-', dir=ROOT / 'build/arch') as directory:
                         firmware = uefi_firmware(Path(directory))
                         run_vm(qemu_command(disk, mode, kernel, initramfs,
-                                            args.headless, firmware=firmware, offline=args.offline), args.headless, ROOT)
+                                            args.headless, firmware=firmware, offline=args.offline,
+                                            cpus=args.cpus or 2), args.headless, ROOT)
                 else:
                     run_vm(qemu_command(disk, mode, kernel, initramfs, args.headless,
-                                        offline=args.offline), args.headless, ROOT)
+                                        offline=args.offline, cpus=args.cpus or 2), args.headless, ROOT)
 
 
 if __name__ == '__main__':

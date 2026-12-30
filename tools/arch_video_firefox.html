@@ -35,6 +35,8 @@ const movie = document.querySelector("video");
 const events = { play: 0, pause: 0, seek: 0, reset: 0, full: 0 };
 let error = 0, reset = false, first = null, last = null, presented = 0, previous = -1;
 let initial = { totalVideoFrames: 0, droppedVideoFrames: 0 };
+// Both timestamps live in this document. Host sleeps omit input and monitor setup.
+let resetAt = null, resumeAt = null, motion = null;
 function note() {
   const q = movie.getVideoPlaybackQuality();
   const data = {
@@ -42,7 +44,8 @@ function note() {
     fullscreen: !!document.fullscreenElement, time: Math.round(movie.currentTime * 1000),
     first, last, presented, width: movie.videoWidth, height: movie.videoHeight, error,
     total: q.totalVideoFrames - initial.totalVideoFrames,
-    dropped: q.droppedVideoFrames - initial.droppedVideoFrames
+    dropped: q.droppedVideoFrames - initial.droppedVideoFrames,
+    resume: resumeAt === null ? null : Math.round(resumeAt - resetAt), motion
   };
   // Keep the entire observation below the X11 title length limit.
   const state = data.ended ? "Конец" : data.playing ? "Воспроизведение" : "Пауза";
@@ -53,6 +56,9 @@ function frame(now, m) {
     previous = m.mediaTime;
     last = Math.round(m.mediaTime * 1000);
     if (first === null) first = last;
+    if (resumeAt !== null && motion === null && last > 0) {
+      motion = Math.round(performance.now() - resumeAt);
+    }
     ++presented;
   }
   movie.requestVideoFrameCallback(frame);
@@ -64,6 +70,8 @@ movie.addEventListener("pause", () => { ++events.pause; note(); });
 for (const name of ["loadeddata", "canplay", "timeupdate", "ended"]) movie.addEventListener(name, note);
 movie.addEventListener("seeked", () => {
   if (reset) {
+    resetAt = performance.now();
+    resumeAt = motion = null;
     reset = false;
     previous = -1;
     first = last = null;
@@ -74,7 +82,11 @@ movie.addEventListener("seeked", () => {
   note();
 });
 document.addEventListener("fullscreenchange", () => { ++events.full; note(); });
-function toggle() { if (movie.paused) movie.play().catch(fail); else movie.pause(); }
+function toggle() {
+  if (!movie.paused) return movie.pause();
+  if (resetAt !== null && !reset) resumeAt = performance.now();
+  movie.play().catch(fail);
+}
 movie.addEventListener("click", toggle);
 document.addEventListener("keydown", e => {
   if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;

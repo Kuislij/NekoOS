@@ -19,7 +19,9 @@ param(
     [string]$LinuxUser = 'neko',
     [string]$LinuxPath = '/home/neko/src/NekoOS',
     [switch]$RequireHttps,
-    [switch]$NetworkCases
+    [switch]$NetworkCases,
+    [ValidateSet('2', '4')]
+    [string]$Cpus
 )
 
 $ErrorActionPreference = 'Stop'
@@ -36,6 +38,10 @@ $nekoArguments = @('-d', $Distribution, '-u', $LinuxUser, '--cd', $LinuxPath,
 if ($Iso) { $nekoArguments += 'iso' }
 if ($Managed) { $nekoArguments += 'update' }
 $nekoArguments += $nekoAction
+if ($PSBoundParameters.ContainsKey('Cpus')) {
+    if ($Build -or $Test -or $Iso -or $Managed) { throw '-Cpus applies to ordinary VM runs only.' }
+    $nekoArguments += @('--cpus', $Cpus)
+}
 if ($PSBoundParameters.ContainsKey('BootTimeout')) {
     if (!$Managed -or $Test) { throw '-BootTimeout selects the first managed boot only.' }
     $nekoArguments += @('--timeout', "$BootTimeout")
