@@ -137,6 +137,32 @@ class Decision(unittest.TestCase):
         self.trials['proton']['checks']['save'] = 'fail'
         self.assertIsNone(game.recommend(self.note)[0])
 
+    def test_known_platform_cannot_revalidate_old_multiplayer_or_force_a_switch(self):
+        self.note['store'] = source.platforms('620', store())
+        self.note['online'] = True
+        self.record('linux', count=0)
+        game.remember(self.note, 'proton', 'Proton 10')
+        game.remember(self.note, 'auto', '')
+        original = json.dumps(self.note, sort_keys=True)
+        self.assertEqual(game.recommend(self.note, '13')[0], 'linux')
+        for online in (True, False):
+            self.note['online'] = online
+            mode, reason = game.recommend(self.note, '14')
+            self.assertIsNone(mode)
+            self.assertIn('BuildID', reason)
+        self.note['online'] = True
+        self.assertEqual(original, json.dumps(self.note, sort_keys=True))
+        self.record('proton', count=0)
+        self.trials['proton']['build'] = '14'
+        self.assertEqual(game.recommend(self.note, '14')[0], 'proton')
+        self.assertIsNone(game.recommend(self.note)[0])
+
+    def test_success_for_unlisted_build_does_not_authorize_another_installation(self):
+        self.note['store'] = source.platforms('620', store())
+        self.record('linux', count=0)
+        self.note['store']['linux'] = False
+        self.assertIsNone(game.recommend(self.note, '13')[0])
+
     def test_distinct_compatible_measurements_only(self):
         self.record('linux')
         self.record('proton', fps=75, ms=15)

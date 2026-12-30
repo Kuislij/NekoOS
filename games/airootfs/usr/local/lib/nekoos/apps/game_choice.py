@@ -259,7 +259,11 @@ def recommend(record, build=''):
     store = record['store']
     offered = {'linux': store and store['linux'], 'proton': store and store['windows']}
     good = [m for m in MODES if status[m] == 'ok']
+    if store and any(not offered[m] for m in good):
+        return None, 'Ваша проверка и список сборок в Steam расходятся. Уточните доступность версии в библиотеке.'
     if len(good) == 2:
+        if trials['linux']['build'] != trials['proton']['build']:
+            return None, 'У проверенных вариантов разные BuildID. Проверьте текущую сборку игры.'
         mode, explanation = performance(trials)
         return mode, explanation
     if good:
@@ -268,7 +272,11 @@ def recommend(record, build=''):
         return None, 'Проблемы у обоих вариантов. Проверьте ограничения и данные разработчика.'
     if not store:
         return None, 'Проверьте доступные сборки в Steam или отметьте, что работает у вас.'
-    options = [m for m in MODES if offered[m] and status[m] != 'fail']
+    # A store entry is not current evidence about the user's build. In
+    # particular never re-use an old online=ok after the manifest changes.
+    options = [m for m in MODES if offered[m] and status[m] not in ('fail', 'stale')]
+    if any(offered[m] and status[m] == 'stale' for m in MODES):
+        return None, 'Изменился BuildID. Проверьте выбранный вариант ещё раз, прежде чем сравнивать сборки.'
     if not options:
         return None, 'Пока нет подходящего варианта. Проверьте ограничения и поддержку издателя.'
     if record['online'] and not any(trials[m]['checks']['online'] == 'ok' for m in options):
