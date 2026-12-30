@@ -1,4 +1,4 @@
-"""NekoOS graphics settings. The only actions are reading again and closing."""
+"""Read-only graphics settings and opt-in frame measurements."""
 import argparse
 from collections import Counter
 import json
@@ -9,6 +9,7 @@ import threading
 if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import diagnostics
+import frames
 
 STYLE = b"""
 window.graphics, .page, .page viewport { background: #f3f6f9; color: #162e42; }
@@ -253,6 +254,151 @@ def geometry():
     return monitor.get_workarea()
 
 
+def ms(value):
+    return f'{value:.2f}'.replace('.', ',') + ' мс'
+
+
+def scene_status(case):
+    if case['status'] == 'passed':
+        return {'observed': 'GPU активен', 'software': 'На процессоре',
+                'virtual': 'Виртуальная среда', 'unknown': 'GPU не подтверждён'}[case['mode']]
+    code = case['reason']
+    if code == 'loader32':
+        return 'Нет среды 32 бит'
+    if code in ('probe32', 'probe64'):
+        return 'Нет модуля'
+    if code in ('timeout', 'input-timeout', 'resize-timeout'):
+        return 'Время истекло'
+    if code == 'cancelled':
+        return 'Отменено'
+    if code == 'changed':
+        return 'Система изменилась'
+    if code == 'pixels':
+        return 'Ошибка цвета'
+    return 'Недоступно' if case['status'] == 'unavailable' else 'Ошибка проверки'
+
+
+def guidance(data):
+    cases = data['cases']
+    if any(c['status'] == 'failed' for c in cases):
+        return 'Проверка прервалась. Закройте другие программы с 3D-графикой и повторите тест. Код ошибки есть в отчёте.'
+    if any(c['status'] == 'cancelled' for c in cases):
+        return 'Проверка отменена. Для продолжения запустите её ещё раз.'
+    if any(c.get('mode') == 'software' for c in cases):
+        if any(c['branch'] == 'virtual' for c in data['system']['cards']):
+            return 'В этой виртуальной машине кадры рисует процессор. Для проверки видеокарты запустите тест на самом компьютере.'
+        return 'Кадры рисует процессор. Проверьте драйверы и поддержку OpenGL и Vulkan для нужной разрядности.'
+    if any(c['status'] == 'unavailable' for c in cases):
+        return 'Откройте «Драйверы» и проверьте доступные варианты. Для игр 32 бит нужны отдельные библиотеки и модуль проверки.'
+    if any(c['mode'] != 'observed' for c in cases):
+        return 'Сцена работает. Проверьте выбранную карту в отчёте. Драйвер или виртуальная среда ограничивают проверку GPU.'
+    return 'Выбранная видеокарта и показания счётчиков отрисовки совпали во всех четырёх тестах.'
+
+
+def table(report):
+    grid = Gtk.Grid(column_spacing=12, row_spacing=9)
+    for x, text in enumerate(('Режим', 'Результат', 'Первый кадр', '95% кадров', 'CPU')):
+        title = label(text, 'kicker', width=0)
+        if x == 3:
+            title.set_tooltip_text('Время, в которое уложились 95% кадров после прогрева.')
+        if x == 4:
+            title.set_tooltip_text('Загрузка процессора относительно одного ядра. Может превышать 100%.')
+        grid.attach(title, x, 0, 1, 1)
+    for y, row in enumerate(report['cases'], 1):
+        values = [frames.APIS[row['api']] + '  ' + str(row['bits']), scene_status(row)]
+        if row['status'] == 'passed':
+            values += [ms(row['first_us'] / 1000), ms(row['p95_ns'] / 10**6), f"{row['cpu_percent']:.0f}%"]
+        else:
+            values += ['—'] * 3
+        for x, value in enumerate(values):
+            cell = label(value, 'small', width=0)
+            cell.set_hexpand(True)
+            cell.set_tooltip_text(row.get('renderer', row.get('reason', '')))
+            grid.attach(cell, x, y, 1, 1)
+    return grid
+
+
+class ScenePage:
+    def __init__(self, owner):
+        self.owner = owner
+        self.cancel = threading.Event()
+        self.report = None
+        self.page = box(pad=15, space=10)
+        self.draw()
+
+    def draw(self):
+        for child in self.page.get_children():
+            child.destroy()
+        data = self.report
+        card = add(self.page, box(space=8, pad=13, kind='card'))
+        if data:
+            add(card, table(data))
+            labels = list(dict.fromkeys(c['renderer'] for c in data['cases'] if 'renderer' in c))
+            if labels:
+                add(card, label('   ·   '.join(labels), 'small', 'dim', width=70, selectable=True))
+            add(card, label('120 кадров после прогрева. CPU указан относительно одного ядра.', 'small', 'dim', width=72))
+            note = add(self.page, box(pad=12, kind='note'))
+            add(note, label(guidance(data), width=72))
+        else:
+            add(card, label('Проверка отрисовки', 'medium'))
+            add(card, label('Одна и та же сцена откроется в OpenGL и Vulkan. Тест проверит 64-битные и 32-битные программы по отдельности.', width=65))
+            note = add(self.page, box(pad=13, space=5, kind='note'))
+            add(note, label('Нажмите пробел или щёлкните по коту', 'medium'))
+            add(note, label('Сделайте это в каждом открывшемся окне. Сцена изменит размер и покажет 120 кадров. Esc остановит проверку.', width=65))
+            add(self.page, label('Тест не устанавливает пакеты. Недоступные режимы будут отмечены в таблице.', 'dim', 'small', width=72))
+        buttons = add(self.page, box(False, 8))
+        self.start_button = add(buttons, button('П_овторить' if data else '_Начать проверку', self.start, True))
+        self.start_button.set_tooltip_text('Запустить тест (Ctrl+Enter)')
+        if data:
+            copy = add(buttons, button('_Копировать отчёт', self.copy))
+            copy.set_tooltip_text('Скопировать результаты в JSON (Ctrl+Shift+C)')
+        self.page.show_all()
+
+    def copy(self):
+        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        clipboard.set_text(json.dumps(self.report, ensure_ascii=False, indent=2), -1)
+        clipboard.store()
+        self.owner.status.set_text('Отчёт скопирован')
+
+    def progress(self, bits, api):
+        if self.owner.alive and not self.cancel.is_set():
+            self.owner.status.set_text(f'Проверяем {frames.APIS[api]}   ·   {bits} бит')
+        return False
+
+    def start(self):
+        owner = self.owner
+        if owner.busy:
+            return
+        owner.busy = True
+        owner.refresh.set_sensitive(False)
+        self.start_button.set_sensitive(False)
+        owner.status.set_text('Готовим сцену…')
+        owner.title()
+
+        def run():
+            try:
+                result = frames.measure(True, self.cancel,
+                                        lambda *args: GLib.idle_add(self.progress, *args))
+            except diagnostics.ERRORS:
+                result = None
+            GLib.idle_add(self.finish, result)
+
+        # Closing settings signals the child and waits for it to leave no test windows behind.
+        threading.Thread(target=run, daemon=False).start()
+
+    def finish(self, result):
+        owner = self.owner
+        if not owner.alive:
+            return False
+        owner.busy = False
+        owner.refresh.set_sensitive(True)
+        self.report = result
+        self.draw()
+        owner.status.set_text('Результаты проверки' if result else 'Нет данных. Обновите сведения.')
+        owner.title()
+        return False
+
+
 class Settings:
     def __init__(self):
         self.window = style(Gtk.Window(title='Графика NekoOS'), 'graphics')
@@ -271,6 +417,7 @@ class Settings:
         self.refresh.set_tooltip_text('Повторить проверку (Ctrl+R или F5)')
         add(footer, button('_Закрыть', self.window.close, True))
         self.page = 'overview'
+        self.scene = None
         self.stack = None
         self.busy = False
         self.alive = True
@@ -279,6 +426,8 @@ class Settings:
 
     def closed(self, *_):
         self.alive = False
+        if self.scene:
+            self.scene.cancel.set()
 
     def key(self, widget, event):
         ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
@@ -286,8 +435,16 @@ class Settings:
             self.window.close()
         elif event.keyval == Gdk.KEY_F5 or (ctrl and event.keyval in (Gdk.KEY_r, Gdk.KEY_R, Gdk.KEY_Cyrillic_ka)):
             self.request()
-        elif ctrl and self.stack and event.keyval in (Gdk.KEY_1, Gdk.KEY_2):
-            self.stack.set_visible_child_name('overview' if event.keyval == Gdk.KEY_1 else 'plans')
+        elif ctrl and self.stack and event.keyval in (Gdk.KEY_1, Gdk.KEY_2, Gdk.KEY_3):
+            self.stack.set_visible_child_name({Gdk.KEY_1: 'overview', Gdk.KEY_2: 'plans',
+                                               Gdk.KEY_3: 'scene'}[event.keyval])
+        elif (ctrl and self.stack and self.stack.get_visible_child_name() == 'scene'
+              and event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter)):
+            self.scene.start()
+        elif (ctrl and event.state & Gdk.ModifierType.SHIFT_MASK and self.stack
+              and self.stack.get_visible_child_name() == 'scene' and self.scene.report
+              and event.keyval in (Gdk.KEY_c, Gdk.KEY_C, Gdk.KEY_Cyrillic_es, Gdk.KEY_Cyrillic_ES)):
+            self.scene.copy()
         else:
             return False
         return True
@@ -334,6 +491,8 @@ class Settings:
             add(self.content, self.stack, True)
             self.stack.add_titled(scroll(overview(data)), 'overview', 'Обзор')
             self.stack.add_titled(scroll(plans(data)), 'plans', 'Драйверы')
+            self.scene = ScenePage(self)
+            self.stack.add_titled(scroll(self.scene.page), 'scene', 'Кадры')
             self.status.set_text('Без изменений в системе')
         self.content.show_all()
         if self.stack:
@@ -347,7 +506,13 @@ class Settings:
     def title(self, *_):
         if self.stack:
             page = self.stack.get_visible_child_name()
-            self.window.set_title('Графика NekoOS' + (' — Драйверы' if page == 'plans' else ''))
+            title = {'overview': '', 'plans': ' — Драйверы', 'scene': ' — Кадры'}[page]
+            if page == 'scene':
+                if self.busy:
+                    title = ' — Проверка кадров'
+                elif self.scene.report:
+                    title = ' — Результаты'
+            self.window.set_title('Графика NekoOS' + title)
         else:
             self.window.set_title('Графика недоступна')
 
@@ -451,8 +616,19 @@ def main():
     parser = argparse.ArgumentParser(description='Графика NekoOS', allow_abbrev=False)
     options = parser.add_mutually_exclusive_group()
     options.add_argument('--json', action='store_true', help='Вывести сведения в JSON')
+    options.add_argument('--render', action='store_true', help='Проверить OpenGL и Vulkan, вывести отчёт в JSON')
+    parser.add_argument('--interactive', action='store_true', help='Ждать ввода пользователя при --render')
     options.add_argument('--welcome', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.interactive and not args.render:
+        parser.error('--interactive требует --render')
+    if args.render:
+        try:
+            report = frames.measure(args.interactive)
+        except diagnostics.ERRORS:
+            raise SystemExit('Не удалось получить сведения для проверки кадров.')
+        print(json.dumps(report, ensure_ascii=False, separators=(',', ':')))
+        raise SystemExit(0 if all(case['status'] == 'passed' for case in report['cases']) else 1)
     if args.json:
         try:
             print(json.dumps(diagnostics.collect(), ensure_ascii=False))

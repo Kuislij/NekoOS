@@ -67,7 +67,10 @@ class GraphicsDesktop(unittest.TestCase):
                 lambda d: d['boots'][0].update(poweroff=1),
                 lambda d: d['boots'][1].update(inventory=d['boots'][0]['inventory']),
                 lambda d: d['after'].update({'system-template.img': 'f' * 64}),
-                lambda d: d['sources'].pop('arch/graphics/probe.rs')):
+                lambda d: d['sources'].pop('arch/graphics/probe.rs'),
+                lambda d: d['sources'].pop('arch/graphics/scene.rs'),
+                lambda d: d['sources'].pop(test.OVERLAY + test.PROGRAM + 'frames.py'),
+                lambda d: d.update(sources=dict.fromkeys(test.PRE_SCENE, 'a' * 64))):
             data = deepcopy(self.data)
             change(data)
             with self.assertRaises(ValueError):

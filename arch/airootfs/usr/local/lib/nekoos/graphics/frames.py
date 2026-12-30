@@ -1,0 +1,203 @@
+"""On-demand rendering checks. Always measure each ABI and renderer in its own child."""
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+
+import diagnostics
+from renderer import name as clean_label
+
+HERE = Path(__file__).resolve().parent
+CASES = ((64, 'opengl'), (64, 'vulkan'), (32, 'opengl'), (32, 'vulkan'))
+APIS = {'opengl': 'OpenGL', 'vulkan': 'Vulkan'}
+LIBS = ('sdl3 libglvnd mesa vulkan-icd-loader vulkan-swrast vulkan-intel vulkan-radeon vulkan-nouveau '
+        'vulkan-virtio nvidia-utils llvm-libs libdrm glibc').split()
+VERSIONS = set(LIBS) | {'lib32-' + k for k in LIBS} | {'linux', 'nvidia-open', 'nvidia-open-dkms'}
+UNAVAILABLE = {'loader32', 'probe32', 'probe64', 'sdl-library', 'sdl-symbols', 'sdl-version', 'display', 'window',
+               'renderer', 'gl-context', 'vk-device', 'vk-properties', 'not-executable'}
+FAILED = {'cpu-clock', 'core-limit', 'missing-name', 'invalid-name', 'vk-name', 'vsync', 'size', 'initial-size',
+          'resize', 'resize-timeout', 'size-changed', 'backend-changed', 'adapter-changed', 'window-title', 'inject',
+          'draw', 'readback', 'pixels', 'present', 'input-timeout', 'timeout', 'invalid-output', 'crash', 'changed'}
+SOFTWARE = re.compile('llvmpipe|softpipe|swrast|software rasterizer|swiftshader|lavapipe', re.I)
+PCI = re.compile('[a-f0-9]{4}:[a-f0-9]{4}')
+CLASSES = {'opengl': ('unknown', 'accelerated', 'cpu'), 'vulkan': ('unknown', 'integrated', 'discrete', 'virtual', 'cpu')}
+
+
+def require(ok):
+    if not ok:
+        raise ValueError('Malformed rendering result')
+
+
+def outcome(bits, api, reason):
+    require(reason in UNAVAILABLE | FAILED | {'cancelled'})
+    status = 'unavailable' if reason in UNAVAILABLE else 'cancelled' if reason == 'cancelled' else 'failed'
+    return dict(bits=bits, api=api, status=status, reason=reason)
+
+
+def number(text, minimum=0, maximum=2**63 - 1):
+    require(re.fullmatch(r'-?(0|[1-9][0-9]{0,18})', text))
+    value = int(text)
+    require(minimum <= value <= maximum)
+    return value
+
+
+def summarize(times, cpu):
+    require(len(times) == 120 and all(type(t) is int and 0 < t <= 90 * 10**9 for t in times))
+    require(type(cpu) is int and 0 < cpu <= 90 * 10**6 * 4096)
+    ordered = sorted(times)
+    return dict(p50_ns=ordered[59], p95_ns=ordered[113], max_ns=ordered[-1], wall_ns=sum(times),
+                cpu_us=cpu, cpu_percent=round(cpu * 100000 / sum(times), 2))
+
+
+def classify(system, row):
+    """Report observed counters, never certify a physical machine from a renderer string."""
+    if row['class'] == 'cpu' or SOFTWARE.search(row['renderer']):
+        return 'software'
+    if (row['class'] == 'virtual' or any(c['branch'] == 'virtual' for c in system['cards'])
+            or system['environment'] not in ('none', 'unknown')):
+        return 'virtual'
+    if system['environment'] == 'unknown':
+        return 'unknown'
+    match = [c for c in system['cards'] if c['pci'] == row['pci']]
+    if (not system['complete'] or len(match) != 1 or row['class'] not in ('accelerated', 'integrated', 'discrete')
+            or not row['engine_ns'] or row['driver'] not in ('amdgpu', 'nouveau', 'i915', 'xe', 'nvidia', 'nvidia-drm')):
+        return 'unknown'
+    card = match[0]
+    known = {'8086': ('i915', 'xe'), '1002': ('amdgpu',), '10de': ('nouveau', 'nvidia')}
+    if (card['driver'] not in known.get(card['pci'][:4], ())
+            or row['driver'].removesuffix('-drm') != card['driver']):
+        return 'unknown'
+    return 'observed'
+
+
+def parse(text, code, bits, api, interactive, system):
+    require((bits, api) in CASES and 0 < len(text) <= 8192 and text.endswith('\n') and text.count('\n') == 1)
+    tag, given_bits, given_api, *values = text[:-1].split('\t')
+    require((given_bits, given_api) == (str(bits), api))
+    if tag == 'error1':
+        require(code == 1 and len(values) == 1)
+        return outcome(bits, api, values[0])
+    require(tag == 'scene1' and code == 0)
+    sdl, video, renderer, version, kind, pci, driver, active, key, vsync, first, cpu, elapsed, samples = values
+    require(key in (('keyboard', 'pointer') if interactive else ('synthetic',)))
+    require(kind in CLASSES[api] and re.fullmatch('[a-z0-9_-]{1,24}', video))
+    require(pci == '-' or PCI.fullmatch(pci))
+    require(re.fullmatch('[a-zA-Z0-9_-]{1,48}', driver))
+    active = number(active)
+    require((active > 0) == (driver != '-') and (not active or pci != '-'))
+    require(renderer.isascii() and version.isascii() and renderer.isprintable() and version.isprintable())
+    clean, release = clean_label(renderer), clean_label(version)
+    require(clean and release)
+    timings = [number(t, 1) for t in samples.split(',')]
+    stats = summarize(timings, number(cpu, 1))
+    require(stats['wall_ns'] == number(elapsed, 1, 90 * 10**9))
+    result = dict(status='passed', api=api, bits=bits, sdl=number(sdl, 3002000, 3999999),
+                  video=video, renderer=clean, version=release, pci=None if pci == '-' else pci,
+                  driver=None if driver == '-' else driver, engine_ns=active, input=key,
+                  vsync=number(vsync, -1, 1000), first_us=number(first, 1, 90 * 10**6),
+                  before=[448, 252], after=[576, 324], points=27, warmup=30, frame_ns=timings, **stats)
+    result['class'] = kind
+    result['mode'] = classify(system, result)
+    return result
+
+
+def detect(system):
+    if system['firmware'] == 'wsl' or 'microsoft-standard-wsl' in system['kernel'].lower():
+        return 'wsl'
+    try:
+        proc = subprocess.run(['/usr/bin/systemd-detect-virt'], stdin=subprocess.DEVNULL,
+                              capture_output=True, timeout=4, text=True, env={'PATH': '/usr/bin', 'LC_ALL': 'C'})
+        value = proc.stdout.strip()
+        if proc.returncode == 1 and value == 'none':
+            return 'none'
+        if proc.returncode == 0 and value != 'none' and re.fullmatch('[a-z0-9_-]{1,32}', value):
+            return value
+    except diagnostics.ERRORS:
+        pass
+    return 'unknown'
+
+
+def packages():
+    result = {}
+    for line in diagnostics.command('/usr/bin/pacman', '-Q').splitlines():
+        package, version = line.split()
+        if package in VERSIONS:
+            require(package not in result and re.fullmatch('[a-zA-Z0-9_+:.~-]{1,99}', version))
+            result[package] = version
+    return dict(sorted(result.items()))
+
+
+def probe(bits):
+    require(bits in (32, 64))
+    return HERE / ('probe32' if bits == 32 else 'probe')
+
+
+def files():
+    result = {}
+    for bits in (32, 64):
+        binary = probe(bits)
+        if binary.is_file() and not binary.is_symlink() and binary.stat().st_size <= 16 * 1024**2:
+            with binary.open('rb') as f:
+                result[str(bits)] = hashlib.sha256(f.read()).hexdigest()
+    return result
+
+
+def context():
+    state, _ = diagnostics.inventory(diagnostics.command(probe(64)))
+    keys = ('pci', 'driver', 'module', 'branch')
+    return dict(kernel=state['kernel'], nvidia_module=state['nvidia_module'], complete=state['complete'],
+                environment=detect(state), cards=[{k: c[k] for k in keys} for c in state['cards']],
+                packages=packages(), helpers=files())
+
+
+def run_case(bits, api, interactive, system, cancel=None):
+    require((bits, api) in CASES)
+    if bits == 32 and not Path('/lib/ld-linux.so.2').is_file():
+        return outcome(bits, api, 'loader32')
+    if str(bits) not in system['helpers']:
+        return outcome(bits, api, 'probe' + str(bits))
+    cmd = [probe(bits), '--render', api, '--interactive' if interactive else '--auto']
+    deadline = time.monotonic() + (90 if interactive else 45)
+    try:
+        with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, env=dict(os.environ, PATH='/usr/bin')) as proc:
+            try:
+                while True:
+                    if cancel and cancel.is_set():
+                        return outcome(bits, api, 'cancelled')
+                    if time.monotonic() >= deadline:
+                        return outcome(bits, api, 'timeout')
+                    try:
+                        raw, _ = proc.communicate(timeout=.2)
+                        break
+                    except subprocess.TimeoutExpired:
+                        pass
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+        if proc.returncode < 0:
+            return outcome(bits, api, 'crash')
+        return parse(raw.decode('ascii'), proc.returncode, bits, api, interactive, system)
+    except OSError:
+        return outcome(bits, api, 'not-executable')
+    except (ValueError, KeyError, TypeError):
+        return outcome(bits, api, 'invalid-output')
+
+
+def measure(interactive=False, cancel=None, progress=None):
+    system = context()
+    cases = []
+    for bits, api in CASES:
+        if (cancel and cancel.is_set()) or (cases and cases[-1]['status'] == 'cancelled'):
+            cases.append(outcome(bits, api, 'cancelled'))
+            continue
+        if progress:
+            progress(bits, api)
+        cases.append(run_case(bits, api, interactive, system, cancel))
+    if system != context():
+        # A concurrent driver update makes even the successful timings ambiguous.
+        cases = [outcome(bits, api, 'changed') for bits, api in CASES]
+    return dict(schema=1, interactive=interactive, system=system, cases=cases, physical_verified=False)

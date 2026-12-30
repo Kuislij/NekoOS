@@ -30,6 +30,10 @@ SOURCES = ('tools/arch_graphics_test.py', 'tools/arch_vm.py', 'tools/arch_input.
            'tools/arch_report.py', 'arch/graphics/probe.rs', 'arch/graphics/build.sh',
            'scripts/arch.sh', 'scripts/arch-build.sh', 'scripts/arch-build-root.sh',
            'arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh', *(OVERLAY + path for path in GUEST))
+PRE_SCENE = SOURCES
+GUEST += (PROGRAM + 'frames.py',)
+SOURCES += (OVERLAY + PROGRAM + 'frames.py', 'arch/graphics/scene.rs',
+            *('arch/graphics/scene/' + part + '.rs' for part in ('sdl', 'gpu', 'draw', 'usage')))
 OVERVIEW = 'Графика NekoOS'
 DRIVERS = OVERVIEW + ' — Драйверы'
 DEVICES = {'bios': ('1af4:1050', 'virtio', 'virtio_gpu', 'virtio_gpu'),
@@ -75,10 +79,21 @@ def digests(mapping, names):
             'Неверный состав контрольных сумм')
 
 
+def sources(record):
+    # Keep the published pre-scene desktop and Live trials reproducible.
+    # A missing file in a newer report must not activate legacy handling.
+    if (record.get('arch/graphics/probe.rs') == 'b325baa76e82b09464c6a0d8ff3a0da72eee727d8081fe4375df2665676cbbfc'
+            and record.get(OVERLAY + PROGRAM + 'window.py') in (
+                '824ddb35577dd48f0672f427ec0ac8b2f51c4d696064d883c379bc7518ce2ce5',
+                'c2a94d3d4f9d031f62e42e742ad75fcca528e6efbf97c3326d32c8d77210b717')):
+        return PRE_SCENE
+    return SOURCES
+
+
 def validate(data):
     require(set(data) == {'schema', 'images', 'after', 'sources', 'probe', 'boots', 'result'}
             and same(data['schema'], 1) and data['result'] == 'passed', 'Незавершённый прогон')
-    digests(data['sources'], SOURCES)
+    digests(data['sources'], sources(data['sources']))
     digests(data['images'], vm.IMAGE_NAMES)
     require(vm.valid_digest(data['probe']) and same(data['images'], data['after']), 'Шаблон изменился')
     require(len(data['boots']) == 2, 'Нужны два входа')
@@ -275,7 +290,7 @@ def main():
             parser.error('--timeout requires a new run')
 
         def verify_sources(data):
-            for name in SOURCES:
+            for name in sources(data['sources']):
                 verify_blob(args.commit, name, data['sources'][name])
 
         result = replay(args.verify, validate, verify_sources, args.commit is not None)

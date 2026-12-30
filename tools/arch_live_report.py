@@ -102,7 +102,7 @@ def validate(data, *, require_graphics=False, require_build_info=False):
         require(isinstance(record, dict) and set(record) == {'sources', 'probe', 'overview_bios_usb', 'modes'}
                 and digest(record['probe']) and digest(record['overview_bios_usb'])
                 and set(record['modes']) == set(arch_iso.MODES), 'Нет полного отчёта о графике Live')
-        gpu.digests(record['sources'], gpu.SOURCES)
+        gpu.digests(record['sources'], gpu.sources(record['sources']))
         for mode, row in record['modes'].items():
             gpu.validate_inventory(row, mode.split('-')[0], live=True)
             graphics_checks += 1
@@ -121,7 +121,7 @@ def sources(data, commit):
         verify_blob(commit, name, data['internal_gpt']['inputs_sha256'][name])
     if 'graphics' in data:
         import arch_graphics_test as gpu
-        for name in gpu.SOURCES:
+        for name in gpu.sources(data['graphics']['sources']):
             verify_blob(commit, name, data['graphics']['sources'][name])
 
 

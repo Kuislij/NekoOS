@@ -1,0 +1,114 @@
+"""Rendering claims need a real scene, matching API, activity and inventory."""
+from copy import deepcopy
+from pathlib import Path
+import subprocess
+import sys
+import threading
+import unittest
+from unittest.mock import patch
+
+LIB = Path(__file__).resolve().parents[1] / 'arch/airootfs/usr/local/lib/nekoos/graphics'
+sys.path.insert(0, str(LIB))
+import frames
+
+SYSTEM = dict(environment='none', complete=True, helpers={'64': 'a' * 64, '32': 'b' * 64},
+              cards=[dict(driver='i915', pci='8086:9a68', branch='intel'),
+                     dict(driver='nvidia', pci='10de:25a2', branch='615')])
+TIMES = list(range(1, 121))
+
+
+def scene(**changes):
+    values = dict(tag='scene1', bits=64, api='opengl', sdl=3004016, video='x11', name='Test',
+                  version='4.6', kind='accelerated', pci='8086:9a68', driver='i915', active=209,
+                  key='keyboard', vsync=0, first=3000, cpu=4, elapsed=sum(TIMES),
+                  samples=','.join(map(str, TIMES)))
+    values.update(changes)
+    return '\t'.join(map(str, values.values())) + '\n'
+
+
+class Frames(unittest.TestCase):
+    def read(self, system=SYSTEM, **kw):
+        return frames.parse(scene(**kw), 0, 64, 'opengl', True, system)
+
+    def test_graphics_time_and_renderer_are_correlated(self):
+        row = self.read()
+        self.assertEqual(row['mode'], 'observed')
+        self.assertEqual([row[k] for k in ('p50_ns', 'p95_ns', 'max_ns')], [60, 114, 120])
+        self.assertEqual(row['cpu_percent'], 55.1)
+        self.assertEqual(self.read(pci='10de:25a2', driver='nvidia-drm')['mode'], 'observed')
+        vk = frames.parse(scene(api='vulkan', kind='discrete', driver='nvidia', key='pointer',
+                                pci='10de:25a2', bits=32), 0, 32, 'vulkan', True, SYSTEM)
+        self.assertEqual(vk['mode'], 'observed')
+        self.assertEqual(self.read(name='GPU-1234567890-abcd-ef1234 Sample 0000:01:00.0')['renderer'], 'Sample')
+
+    def test_no_physical_claim_for_virtual_software_or_missing_counters(self):
+        for env in ('kvm', 'oracle', 'wsl', 'docker', 'unknown'):
+            self.assertNotEqual(self.read(dict(SYSTEM, environment=env))['mode'], 'observed')
+        for change in (dict(driver='nvidia'), dict(pci='10de:25a2'), dict(pci='1234:1111'),
+                       dict(active=0, driver='-'), dict(kind='unknown')):
+            self.assertEqual(self.read(**change)['mode'], 'unknown')
+        for change in (dict(complete=False), dict(cards=SYSTEM['cards'] * 2), dict(cards=[])):
+            self.assertEqual(self.read(dict(SYSTEM, **change))['mode'], 'unknown')
+        for name in ('llvmpipe', 'SwiftShader', 'lavapipe', 'Software Rasterizer'):
+            self.assertEqual(self.read(name=name)['mode'], 'software')
+        self.assertEqual(self.read(kind='cpu')['mode'], 'software')
+        self.assertEqual(self.read(dict(SYSTEM, cards=[dict(SYSTEM['cards'][0], branch='virtual')]))['mode'],
+                         'virtual')
+
+    def test_corrupted_renderer_samples_cannot_count_as_success(self):
+        for change in (dict(key='synthetic'), dict(name=''), dict(name='test\nrow'), dict(tag='error1'),
+                       dict(api='vulkan'), dict(bits=32), dict(version='a\x00b'), dict(driver='-'),
+                       dict(pci='-'), dict(active=0), dict(active=-1), dict(first=0), dict(kind='discrete'),
+                       dict(checked=True), dict(elapsed=111), dict(samples='0,' * 119 + '1'),
+                       dict(samples='999999' * 4000), dict(samples='0,1'), dict(cpu='nan'), dict(cpu='1.5')):
+            with self.subTest(field=next(iter(change))), self.assertRaises(ValueError):
+                self.read(**change)
+        with self.assertRaises(ValueError):
+            frames.parse(scene(), 1, 64, 'opengl', True, SYSTEM)
+        with self.assertRaises(ValueError):
+            frames.parse(scene(), 0, 64, 'opengl', False, SYSTEM)
+        self.assertEqual(frames.parse(scene(key='synthetic'), 0, 64, 'opengl', False, SYSTEM)['input'], 'synthetic')
+
+    def test_missing_32bit_libraries_are_explicit_and_never_rerouted(self):
+        with patch.object(Path, 'is_file', return_value=False), patch.object(subprocess, 'Popen') as launch:
+            for api in ('opengl', 'vulkan'):
+                self.assertEqual(frames.run_case(32, api, False, SYSTEM)['reason'], 'loader32')
+            launch.assert_not_called()
+        with patch.object(Path, 'is_file', return_value=True), patch.object(subprocess, 'Popen') as launch:
+            self.assertEqual(frames.run_case(32, 'opengl', False, dict(SYSTEM, helpers={}))['reason'], 'probe32')
+            launch.assert_not_called()
+        for code in ('sdl-library', 'sdl-symbols', 'renderer', 'window'):
+            self.assertEqual(frames.parse('error1\t32\tvulkan\t' + code + '\n', 1, 32, 'vulkan', True,
+                                          SYSTEM)['status'], 'unavailable')
+        self.assertEqual(frames.parse('error1\t32\tvulkan\tpixels\n', 1, 32, 'vulkan', True,
+                                      SYSTEM)['status'], 'failed')
+
+    def test_cancel_stops_all_future_windows_and_reaps_the_active_child(self):
+        signal = threading.Event()
+        signal.set()
+        with patch.object(frames, 'context', return_value=SYSTEM), patch.object(frames, 'run_case') as action:
+            rows = frames.measure(True, signal)['cases']
+            self.assertEqual([r['status'] for r in rows], ['cancelled'] * 4)
+            action.assert_not_called()
+        with patch.object(subprocess, 'Popen') as launch:
+            child = launch.return_value.__enter__.return_value
+            child.poll.return_value = None
+            self.assertEqual(frames.run_case(64, 'vulkan', True, SYSTEM, signal)['status'], 'cancelled')
+            child.kill.assert_called_once()
+            child.wait.assert_called_once()
+            child.communicate.assert_not_called()
+        with patch.object(frames, 'context', return_value=SYSTEM), patch.object(frames, 'run_case') as action:
+            action.return_value = frames.outcome(64, 'opengl', 'cancelled')
+            rows = frames.measure(True)['cases']
+            self.assertEqual([r['status'] for r in rows], ['cancelled'] * 4)
+            action.assert_called_once()
+
+    def test_changed_driver_discards_previous_results(self):
+        changed = deepcopy(SYSTEM)
+        changed['cards'][0]['driver'] = 'xe'
+        with patch.object(frames, 'context', side_effect=[SYSTEM, changed]), patch.object(frames, 'run_case') as run:
+            run.return_value = self.read()
+            result = frames.measure()
+        self.assertEqual([r['reason'] for r in result['cases']], ['changed'] * 4)
+        self.assertIs(result['physical_verified'], False)
+        self.assertNotIn('frame_ns', str(result))
