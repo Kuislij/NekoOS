@@ -2,6 +2,8 @@
 use std::fs;
 use std::path::Path;
 
+mod scene;
+
 const NVIDIA: &str = include_str!("../airootfs/usr/local/lib/nekoos/graphics/nvidia.ids");
 const SECURE_BOOT: &str = "efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c";
 
@@ -289,7 +291,11 @@ fn probe(root: &Path) -> Vec<String> {
 }
 
 fn main() {
-    if std::env::args_os().count() != 1 {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args.first().is_some_and(|s| s == "--render") {
+        std::process::exit(scene::main(&args));
+    }
+    if !args.is_empty() {
         std::process::exit(2);
     }
     for line in probe(Path::new("/")) {
