@@ -138,13 +138,77 @@ def graphics_window():
     title = x('getwindowname', active)
     if title == 'Поиск приложений':
         return dict(page='finder')
-    pages = {'Графика NekoOS': 'overview', 'Графика NekoOS — Драйверы': 'drivers'}
+    pages = {'Графика NekoOS': 'overview', 'Графика NekoOS — Драйверы': 'drivers',
+             'Графика NekoOS — Кадры': 'frames', 'Графика NekoOS — Результаты': 'results'}
     require(title in pages, 'Graphics does not have focus')
     w, h = display()
     left, top, width, height = rectangle(active)
     require(left >= 0 and top >= 0 and width >= 480 and height >= 300
             and left + width <= w and top + height <= h, 'Clipped graphics window')
     return dict(page=pages[title], screen=[w, h], window=[left, top, width, height])
+
+
+def visible_frame():
+    import gi
+    gi.require_version('Gdk', '3.0')
+    gi.require_version('GdkX11', '3.0')
+    from gi.repository import Gdk, GdkX11
+    active = x('getactivewindow')
+    title = x('getwindowname', active)
+    require(title == 'NekoOS   ·   OpenGL   ·   64 бит   ·   Нажмите пробел или щёлкните в окне',
+            'Unexpected rendering window')
+    win = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), int(active))
+    left, top = win.get_origin()[-2:]
+    require(display() == [800, 600] and (win.get_width(), win.get_height()) == (448, 252)
+            and 0 <= left <= 352 and 0 <= top <= 348, 'Clipped rendering window')
+    # Capture the monitor. A foreign GLX window can have a different visual.
+    screen = Gdk.pixbuf_get_from_window(Gdk.get_default_root_window(), left, top, 448, 252)
+    pixels = screen.get_pixels()
+    checks = [(0, 0, (26, 29, 71)), (22, 234, (255, 150, 106)), (38, 234, (184, 165, 255)),
+              (54, 234, (100, 233, 200)), (138, 158, (250, 245, 217))]
+    for px, py, rgb in checks:
+        offset = py * screen.get_rowstride() + px * screen.get_n_channels()
+        require(bytes(pixels[offset:offset+3]) == bytes(rgb), 'Unexpected scene color')
+    return dict(screen=[800, 600], window=[left, top, 448, 252], colors=len(checks))
+
+
+def software_frames(data):
+    require(type(data['schema']) is int and data['schema'] == 1
+            and data['physical_verified'] is False and data['interactive'] is True,
+            'Expected an interactive software control')
+    card, = data['system']['cards']
+    require((card['pci'], card['driver'], card['branch']) == ('15ad:0405', 'vmwgfx', 'virtual'),
+            'Wrong virtual device')
+    good, vk, x86, vk86 = data['cases']
+    require((good['bits'], good['api'], good['status'], good['mode'], good['input']) ==
+            (64, 'opengl', 'passed', 'software', 'pointer') and good['pci'] is None
+            and good['engine_ns'] == 0 and good['class'] == 'cpu' and good['driver'] is None
+            and good['renderer'].startswith(('llvmpipe', 'softpipe'))
+            and good['before'] == [448, 252] and good['after'] == [576, 324] and good['points'] == 27
+            and good['warmup'] == 30, 'Invalid 64-bit OpenGL control')
+    times = good['frame_ns']
+    require(len(times) == 120 and all(type(t) is int and t > 0 for t in times)
+            and sum(times) == good['wall_ns'] and sorted(times)[113] == good['p95_ns']
+            and sorted(times)[59] == good['p50_ns'] and max(times) == good['max_ns']
+            and type(good['cpu_us']) is type(good['first_us']) is int
+            and good['cpu_us'] > 0 and good['first_us'] > 0
+            and good['cpu_percent'] == round(good['cpu_us'] * 100000 / sum(times), 2), 'Invalid frame times')
+    for row, bits, api, reason in ((vk, 64, 'vulkan', 'window'), (x86, 32, 'opengl', 'loader32'),
+                                   (vk86, 32, 'vulkan', 'loader32')):
+        require(row == dict(status='unavailable', reason=reason, bits=bits, api=api),
+                'Unexpected software fallback')
+    return data
+
+
+def copied_frames():
+    import gi
+    gi.require_version('Gtk', '3.0')
+    gi.require_version('Gdk', '3.0')
+    from gi.repository import Gdk, Gtk
+    require(graphics_window()['page'] == 'results', 'Expected frame results')
+    text = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
+    require(text and len(text) <= 30000, 'No copied frame report')
+    return software_frames(json.loads(text))
 
 
 def build_window(stamp, copied=False):
@@ -178,6 +242,10 @@ def observe(action):
         return virtual_graphics(json.loads(command('/usr/local/bin/neko-graphics', '--json')))
     if action == 'gpu-window':
         return graphics_window()
+    if action == 'gpu-frame':
+        return visible_frame()
+    if action == 'gpu-copied':
+        return copied_frames()
     if action == 'ready':
         require('thunar' in windows() and command('pgrep', '-u', '1000', '-x', 'xfce4-panel'), 'No desktop')
         return snapshot()

@@ -54,6 +54,30 @@ class InputEvidence(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 guest.virtual_graphics(dict(state, **change))
 
+    def test_frame_observer_refuses_a_substitute_device_keyboard_or_missing_samples(self):
+        from test_arch_render import example
+
+        card = dict(pci='15ad:0405', driver='vmwgfx', branch='virtual')
+        good = dict(example(), input='pointer')
+        rows = [good, dict(status='unavailable', bits=64, api='vulkan', reason='window')]
+        rows.extend(dict(status='unavailable', bits=32, api=api, reason='loader32')
+                    for api in ('opengl', 'vulkan'))
+        data = dict(schema=1, physical_verified=False, interactive=True, cases=rows, system=dict(cards=[card]))
+        self.assertIs(guest.software_frames(data), data)
+        for change in (dict(input='keyboard'), dict(input='synthetic'), dict(mode='observed'),
+                       dict(driver='nvidia'), dict(before=[576, 324]), dict(points=18),
+                       dict(p95_ns=1), dict(first_us=True), dict(wall_ns=1), dict(cpu_percent=10.0),
+                       dict(frame_ns=[True] * 120), dict(frame_ns=good['frame_ns'][:-1])):
+            wrong = deepcopy(data)
+            wrong['cases'][0].update(change)
+            with self.subTest(field=next(iter(change))), self.assertRaises(RuntimeError):
+                guest.software_frames(wrong)
+        for change in (dict(schema=True), dict(interactive=False), dict(physical_verified=True),
+                       dict(system=dict(cards=[dict(card, pci='10de:25a2')])),
+                       dict(cases=[good, *rows[1:3], rows[2]]), dict(cases=[good, good, *rows[2:]])):
+            with self.assertRaises(RuntimeError):
+                guest.software_frames(dict(data, **change))
+
     def test_virtualbox_live_graphics_with_saved_document_and_two_screen_sizes(self):
         data = json.loads((REPORTS / 'virtualbox-graphics-2026-12-30.json').read_bytes())
         self.assertEqual((data['result'], data['phase']), ('passed', 'done'))

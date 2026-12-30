@@ -7,6 +7,7 @@ param(
     [ValidateRange(60,1800)][int]$BootTimeout = 360,
     [switch]$Network,
     [switch]$Graphics,
+    [switch]$Frames,
     [switch]$BuildInfo,
     [switch]$SerialDiagnostics
 )
@@ -213,6 +214,31 @@ function Test-InputBuild {
     Write-Host "NEKO_VBOX_BUILD $($copy.commit)"
 }
 
+function Test-InputFrames {
+    $report.phase = 'frames'
+    Send-InputKeys '1d 04 84 9d'
+    [void](Wait-InputGuest gpu-window {param($p) $p.page -eq 'frames' -and ($p.screen -join 'x') -eq '800x600'})
+    Send-InputKeys '1d 1c 9c 9d'
+    $scene = Wait-InputGuest gpu-frame {param($p) $p.colors -eq 5} 32
+    Save-InputScreen frame
+    $x = [int]$scene.window[0] + 145
+    $y = [int]$scene.window[1] + 168
+    if ($x -lt 0 -or $x -ge 800 -or $y -lt 0 -or $y -ge 600) { throw 'Scene outside the guest display' }
+    Send-InputMouse $x $y
+    try { Send-InputMouse $x $y 1 } finally { Send-InputMouse $x $y }
+    $table = Wait-InputGuest gpu-window {param($p) $p.page -eq 'results' -and ($p.screen -join 'x') -eq '800x600'} 40
+    Send-InputMouse 8 80
+    Send-InputKeys '1d 2a 2e ae aa 9d'
+    $result = Wait-InputGuest gpu-copied {param($p) $p.cases.Count -eq 4}
+    Save-InputScreen frame-results
+    $report.frames = [ordered]@{
+        scene = $scene; table = $table; result = $result
+        screenshot = (Get-FileHash -LiteralPath (Join-Path $work 'frame.png')).Hash.ToLowerInvariant()
+        results = (Get-FileHash -LiteralPath (Join-Path $work 'frame-results.png')).Hash.ToLowerInvariant()
+    }
+    Write-Host "NEKO_VBOX_FRAME $($result.cases[0].input) $($result.cases[0].mode) $($result.cases[0].frame_ns.Count)"
+}
+
 function Test-InputGraphics {
     $report.phase = 'graphics'
     $gpu = Read-InputGuest gpu
@@ -226,6 +252,7 @@ function Test-InputGraphics {
     Send-InputKeys '1d 03 83 9d'
     $drivers = Wait-InputGuest gpu-window {param($p) $p.page -eq 'drivers'}
     Save-InputScreen graphics-drivers
+    if ($Frames) { Test-InputFrames }
     Send-InputKeys '01 81'
     [void](Wait-InputGuest view {param($p) $p.active -eq 'mousepad'})
     [void](Set-InputDisplay 1280 800)
@@ -342,7 +369,7 @@ try {
     try {
         if (!$session.Console.Mouse.AbsoluteSupported) { throw 'VirtualBox did not expose an absolute tablet' }
         Test-InputTrace
-        if ($Graphics) { Test-InputGraphics }
+        if ($Graphics -or $Frames) { Test-InputGraphics }
         if ($BuildInfo) { Test-InputBuild }
     } finally { $session.UnlockMachine() }
     if ($Network) {
