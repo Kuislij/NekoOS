@@ -13,7 +13,7 @@ struct Engine {
     name: String,
 }
 
-fn valid_bus(s: &str) -> bool {
+pub(super) fn valid_bus(s: &str) -> bool {
     s.len() == 12
         && s.bytes().enumerate().all(|(i, c)| match i {
             4 | 7 => c == b':',

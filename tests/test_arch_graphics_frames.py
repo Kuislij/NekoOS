@@ -1,6 +1,8 @@
 """Rendering claims need a real scene, matching API, activity and inventory."""
 from copy import deepcopy
 import os
+import json
+import tempfile
 from pathlib import Path
 import subprocess
 import sys
@@ -35,6 +37,30 @@ class Frames(unittest.TestCase):
         return dict(SYSTEM, nvidia_module='615.71.09',
                     packages={'nvidia-prime': '1.0-6', 'nvidia-utils': '615.71.09-1',
                               'lib32-nvidia-utils': '615.71.09-1'})
+
+    def test_save_is_explicit_private_and_does_not_replace_files_or_links(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'frames.json'
+            stamp = Path(temp) / 'stamp.json'
+            stamp.write_text(json.dumps({'git_commit': 'b'*40, 'ignored': str(temp)}))
+            frames.export_report(path, {'auto': SYSTEM}, stamp)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            result = json.loads(path.read_text())
+            self.assertEqual(result['runs']['auto'], SYSTEM)
+            self.assertEqual(result['build']['commit'], 'b'*40)
+            self.assertNotIn(str(temp), path.read_text())
+            self.assertIs(result['physical_verified'], False)
+            original = path.read_bytes()
+            link = path.with_name('link')
+            link.symlink_to(path)
+            for target in (path, link):
+                with self.assertRaises(FileExistsError):
+                    frames.export_report(target, {'auto': {}}, stamp)
+            self.assertEqual(path.read_bytes(), original)
+            partial = path.with_name('partial')
+            with patch.object(os, 'fsync', side_effect=OSError('full')), self.assertRaises(OSError):
+                frames.export_report(partial, {'auto': {}}, stamp)
+            self.assertFalse(partial.exists())
 
     def test_requests_cannot_fall_back_to_the_default_scene(self):
         system = self.prime_system()
@@ -104,6 +130,30 @@ class Frames(unittest.TestCase):
             self.assertFalse(frames.successful(dict(report, requested='nvidia-prime')))
         self.assertTrue(frames.successful(dict(cases=[nv]*4, requested='nvidia-prime')))
         self.assertFalse(frames.successful(dict(cases=[], requested='nvidia-prime')))
+
+    def test_nvml_is_separate_from_drm_time_and_requires_a_matching_stack(self):
+        def read(system, sm='7', bits=64, **changes):
+            fields = dict(tag='scene2', driver='nvidia', pci='10de:25a2', active=0, bits=bits)
+            raw = scene(**{**fields, **changes}).rstrip('\n') + '\t' + sm + '\n'
+            return frames.parse(raw, 0, bits, 'opengl', True, system)
+
+        system = self.prime_system()
+        for bits in (32, 64):
+            case = read(system, bits=bits)
+            self.assertEqual((case['mode'], case['nvml_sm_percent'], case['engine_ns']), ('observed', 7, 0))
+            self.assertEqual(read(dict(system, environment='wsl'), bits=bits)['mode'], 'virtual')
+            self.assertEqual(read(system, name='llvmpipe', bits=bits)['mode'], 'software')
+            self.assertEqual(read(dict(system, nvidia_module='-'), bits=bits)['mode'], 'unknown')
+            self.assertEqual(read(dict(system, cards=system['cards'] * 2), bits=bits)['mode'], 'unknown')
+        system['packages'].pop('lib32-nvidia-utils')
+        self.assertEqual(read(system, bits=32)['mode'], 'unknown')
+        self.assertEqual(read(system)['mode'], 'observed')
+        for change in (dict(sm='0'), dict(sm='-1'), dict(sm='101'), dict(sm='1\t2'),
+                       dict(active=9), dict(driver='i915'), dict(pci='8086:9a68'), dict(kind='unknown')):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                read(system, **change)
+        with self.assertRaises(ValueError):
+            frames.parse('scene2\t64\topengl\n', 0, 64, 'opengl', False, system)
 
     def test_graphics_time_and_renderer_are_correlated(self):
         row = self.read()

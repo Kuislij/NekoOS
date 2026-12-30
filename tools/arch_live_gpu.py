@@ -1,6 +1,6 @@
 """Exercise the optional Live GPU medium without attaching a user disk or claiming physical results."""
 import hashlib
-from pathlib import Path
+import json
 import tempfile
 import time
 
@@ -15,6 +15,13 @@ import arch_vm as vm
 PACKAGES = '273894777825ab51c9d28a4c87db6f183fb9b2689829402b2e4d23ca0518d9af'
 KERNEL = kit.PROFILES[kit.BASE]['kernel']
 FILES = sorted(path for paths in kit.tracked(KERNEL).values() for path in paths)
+# Additional MTREE entries from the same signed nvidia-utils and lib32-nvidia-utils.
+EXTRA = {
+    'usr/lib/libnvidia-ml.so.1': '283793c0c30dc32f87c0e9fc9b5326fe764bad156e61afa3e997684c47b29a95',
+    'usr/lib32/libnvidia-ml.so.1': '1d032a6516ab3b7f488aefe21138522c605dfc7b26dd860f7f8cc104261cc01e',
+    'usr/share/vulkan/implicit_layer.d/nvidia_layers.json':
+        '9ee88154bd4970863404e3ca9aa8665d454e283b128a06f2f9bea6cad4ea6bbb',
+}
 SOURCES = scenes.INPUTS + ('tools/arch_live_gpu.py', 'tools/arch_live_report.py', 'tools/arch_driver_kit.py',
                            'tools/arch_driver_report.py', 'scripts/arch-iso-build.sh', 'live/packages.x86_64',
                            'live/packages.gpu.x86_64')
@@ -49,6 +56,12 @@ test "$(id -u)" = 1000
 test "$(stat -c '%u:%a' /usr/local/lib/nekoos/graphics/probe32)" = '0:755'
 test -x /usr/local/lib/nekoos/graphics/probe32
 test -x /usr/bin/prime-run
+python3 -IB - <<'PY'
+import sys
+sys.path.insert(0, '/usr/local/lib/nekoos/graphics')
+import frames
+assert frames.prime_environment() == frames.OFFLOAD
+PY
 test "$(uname -r)" = '@KERNEL@'
 test "$(modinfo -F version nvidia)" = '@VERSION@'
 test "$(modinfo -F vermagic nvidia | cut -d' ' -f1)" = "$(uname -r)"
@@ -62,13 +75,15 @@ sha256sum @FILES@
 } | cut -d' ' -f1 | paste -sd, )
 '''
     raw = ui.line(guest, 'NEKO_GPU_LIBRARIES', script.replace('@KERNEL@', KERNEL)
-                  .replace('@VERSION@', kit.COMMON).replace('@FILES@', ' '.join(FILES)))
+                  .replace('@VERSION@', kit.COMMON).replace('@FILES@', ' '.join([*FILES, *EXTRA])))
     packages, binary, *values = raw.split(',')
-    files = dict(zip(FILES, values, strict=True))
+    files = dict(zip(FILES, values[:len(FILES)], strict=True))
+    extra = dict(zip(EXTRA, values[len(FILES):], strict=True))
+    require(extra == EXTRA, 'Live NVML or Optimus layer differs from the signed drivers')
     digest = hashlib.sha256(kit.encode(files)).hexdigest()
     require(digest == drivers.FILES[kit.BASE], 'Live graphics libraries do not match signed packages')
     require(binary == helper and packages == PACKAGES, 'Unexpected Live GPU probe or packages')
-    return dict(packages=packages, probe32=binary, files=digest)
+    return dict(packages=packages, probe32=binary, files=digest, extra=extra)
 
 
 def exercise(guest, mode, record, work, previews):
@@ -81,8 +96,15 @@ observed=$(set -o pipefail; /usr/local/bin/neko-graphics --render --prime | base
 test "$status" = 1''')
     if mode == 'uefi-usb':
         pair, screens, pixels = test.manual(guest, work, previews, also_prime=True)
-        record.update(interactive=pair, screens=screens, scanout=pixels)
-    print('NEKO_LIVE_GPU', mode, 'packages=633 signed-files=36', flush=True)
+        saved = ui.line(guest, 'NEKO_GPU_EXPORT', r'''shopt -s nullglob
+files=("$HOME"/NekoOS-GPU-*.json)
+test "${#files[@]}" = 1
+exported="${files[0]}"
+test -f "$exported" && test ! -L "$exported"
+test "$(stat -c '%u:%a' "$exported")" = 1000:600
+observed=$(sha256sum "$exported" | cut -d' ' -f1)''')
+        record.update(interactive=pair, screens=screens, scanout=pixels, export_sha256=saved)
+    print('NEKO_LIVE_GPU', mode, f'packages=633 signed-files={len(FILES)+len(EXTRA)}', flush=True)
 
 
 def choose_fallback(guest, firmware, image):
@@ -136,6 +158,12 @@ observed=$(grep -o 'module_blacklist=[^ ]*' /proc/cmdline)''')
     return result
 
 
+def export_digest(stamp, pair):
+    data = dict(schema=1, kind='neko-gpu', build=stamp, runs=pair, physical_verified=False)
+    return hashlib.sha256((json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2,
+                                      allow_nan=False) + '\n').encode()).hexdigest()
+
+
 def check_refusal(value, system, interactive):
     expected = dict(schema=1, interactive=interactive, system=system, requested='nvidia-prime',
                     physical_verified=False, cases=[dict(bits=b, api=a, status='unavailable', reason='prime-guest')
@@ -145,14 +173,14 @@ def check_refusal(value, system, interactive):
 
 def validate(record, graphics, stamp, modes):
     require(set(record) == {'sources', 'probe32', 'installations', 'accelerator', 'fallback', 'automatic',
-                            'refusal', 'interactive', 'screens', 'scanout'}
+                            'refusal', 'interactive', 'screens', 'scanout', 'export_sha256'}
             and record['accelerator'] in ('kvm', 'qemu') and vm.valid_digest(record['probe32'])
             and record['probe32'] != graphics['probe'], 'Incomplete Live GPU experiment')
     ui.digests(record['sources'], SOURCES)
     require(set(record['installations']) == set(modes) and set(record['fallback']) == set(FIRMWARES),
             'Missing GPU boot modes')
     for entry in record['installations'].values():
-        require(same(entry, dict(packages=PACKAGES, files=drivers.FILES[kit.BASE], probe32=record['probe32'])),
+        require(same(entry, dict(packages=PACKAGES, files=drivers.FILES[kit.BASE], probe32=record['probe32'], extra=EXTRA)),
                 'Changed kernel, module, firmware, libraries or executable')
     for entry in record['fallback'].values():
         require(set(entry) == {'menu', 'desktop', 'stamp', 'blacklist', 'poweroff'}
@@ -168,9 +196,10 @@ def validate(record, graphics, stamp, modes):
     count += scenes.check_measurement(pair['auto'], system, True, True)
     check_refusal(record['refusal'], system, False)
     check_refusal(pair['nvidia-prime'], system, True)
-    names = scenes.SCREENS + ('prime',)
+    require(record['export_sha256'] == export_digest(stamp, pair), 'Saved report differs from the compared runs')
+    names = scenes.SCREENS + ('prime', 'save')
     ui.digests(record['screens'], names)
     require(len(set(record['screens'].values())) == len(names)
             and same(record['scanout'], {k: 9 for k in scenes.SCREENS[1:-1]}), 'Missing GPU display or input')
     return dict(software_scenes=count, timed_frames=120*count, gpu_verified=False, recovery_boots=2,
-                prime_refusals=2, signed_files=len(FILES))
+                prime_refusals=2, signed_files=len(FILES)+len(EXTRA))

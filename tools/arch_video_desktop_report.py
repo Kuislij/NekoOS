@@ -19,7 +19,7 @@ SYSTEM = dict(firefox='156.0.1-1', wireplumber='0.5.17-2', pipewire='1:1.6.9-1',
 
 
 def sources(data, commit):
-    for name in SOURCES:
+    for name in ui.scene_sources(data['inputs'], SOURCES):
         verify_blob(commit, name, data['inputs'][name])
 
 
@@ -175,7 +175,7 @@ def validate(data):
     require(set(data) == {'schema', 'suite', 'inputs', 'template', 'after', 'probe', 'boots', 'display', 'network',
                           'physical_linux'} and same(data['schema'], 1) and data['suite'] == 'video-desktop'
             and data['network'] is data['physical_linux'] is False and same(data['display'], list(SCREEN))
-            and digests(data['inputs'], SOURCES) and vm.valid_digest(data['probe'])
+            and digests(data['inputs'], ui.scene_sources(data['inputs'], SOURCES)) and vm.valid_digest(data['probe'])
             and digests(data['template'], IMAGES) and data['template']['packages.lock'] == BASE
             and data['template'] == data['after'], 'Invalid trial, sources or changed system template')
     bios, uefi = data['boots']

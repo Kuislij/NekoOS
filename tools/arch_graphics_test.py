@@ -38,6 +38,8 @@ PRE_VIDEO = SOURCES
 VIDEO_FILES = (PROGRAM + 'video.py', '/etc/mpv/mpv.conf', '/etc/xdg/mimeapps.list')
 GUEST += VIDEO_FILES
 SOURCES += ('arch/video/lighthouse.rs', 'arch/packages.x86_64', *(OVERLAY + path for path in VIDEO_FILES))
+NVML = 'arch/graphics/scene/nvidia.rs'
+SOURCES += (NVML,)
 OVERVIEW = 'Графика NekoOS'
 DRIVERS = OVERVIEW + ' — Драйверы'
 DEVICES = {'bios': ('1af4:1050', 'virtio', 'virtio_gpu', 'virtio_gpu'),
@@ -83,6 +85,15 @@ def digests(mapping, names):
             'Неверный состав контрольных сумм')
 
 
+def scene_sources(record, names):
+    # The published desktop/video trials predate the optional NVML sampler.
+    # Only the exact earlier scene and GPU implementation used no sampler.
+    if (record.get('arch/graphics/scene.rs') == '82c3a86a379ab5b8c1853d5bd182d500552c8e20df648668508a2985f791e153'
+            and record.get('arch/graphics/scene/gpu.rs') == '9ec52b3125cf1548a1773b11ae4e5ce958387f8e4dc5952fc868037f47050468'):
+        return tuple(path for path in names if path != NVML)
+    return names
+
+
 def sources(record):
     # Keep the published pre-scene desktop and Live trials reproducible.
     # A missing file in a newer report must not activate legacy handling.
@@ -95,7 +106,7 @@ def sources(record):
             and record.get(OVERLAY + PROGRAM + 'window.py') ==
             '69fb903f54dbd10ae38085f39cbda46eb939553e043e95b5b753070d2b74c470'):
         return PRE_VIDEO
-    return SOURCES
+    return scene_sources(record, SOURCES)
 
 
 def validate(data):

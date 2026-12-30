@@ -1,6 +1,7 @@
 //! On-demand bounded rendering measurement. One process and one API per attempt.
 mod draw;
 mod gpu;
+mod nvidia;
 mod sdl;
 mod usage;
 
@@ -96,6 +97,39 @@ fn frame(window: &Window, api: Api, n: i32) -> Checked<()> {
     window.present()
 }
 
+// NVML can sample more slowly than this short benchmark. Continue drawing
+// only after the measured frames. Never use global load or another PID.
+fn observe(
+    window: &Window,
+    api: Api,
+    adapter: &gpu::Adapter,
+) -> Checked<Option<((u16, u16), u32)>> {
+    let Some(monitor) = nvidia::Monitor::open(adapter) else {
+        return Ok(None);
+    };
+    let start = Instant::now();
+    let mut next = Duration::from_millis(100);
+    let mut tick = 0;
+    while start.elapsed() < Duration::from_secs(2) {
+        frame(window, api, tick)?;
+        tick = (tick + 1) % FRAMES;
+        if start.elapsed() >= next {
+            match monitor.read() {
+                Ok(Some(percent)) => {
+                    if gpu::current(window, api)? != *adapter || window.size()? != AFTER {
+                        return Err("adapter-changed");
+                    }
+                    return Ok(Some((monitor.pci, percent)));
+                }
+                Ok(None) => next = start.elapsed() + Duration::from_millis(100),
+                Err(()) => break,
+            }
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    Ok(None)
+}
+
 // One tab-separated record. The collector strips identifiers before exporting diagnostics.
 fn field(raw: &str) -> String {
     raw.split_whitespace()
@@ -122,7 +156,7 @@ fn run(api: Api, auto: bool) -> Checked<()> {
     let first = launched.elapsed().as_micros();
     draw::paint(&window, api, BEFORE, 0, false, true)?;
     window.present()?;
-    let adapter = gpu::current(&window, api)?;
+    let mut adapter = gpu::current(&window, api)?;
     let video = window.video_driver()?;
     let vsync = window.vsync()?;
     let source = input(&window, auto)?;
@@ -155,9 +189,21 @@ fn run(api: Api, auto: bool) -> Checked<()> {
     {
         return Err("adapter-changed");
     }
-    let (driver, active) = counters
+    let (mut driver, active) = counters
         .matched(&after, adapter.pci)
         .unwrap_or(("-".into(), 0));
+    let mut extra = String::new();
+    if active == 0 {
+        if let Some((id, sm)) = observe(&window, api, &adapter)? {
+            if adapter.gl_device.is_some() {
+                adapter.class = "accelerated";
+                adapter.pci = Some(id);
+            }
+            driver = "nvidia".into();
+            extra = format!("\t{sm}");
+        }
+    }
+    let tag = if extra.is_empty() { "scene1" } else { "scene2" };
     let pci = adapter
         .pci
         .map(|(v, d)| format!("{v:04x}:{d:04x}"))
@@ -167,7 +213,7 @@ fn run(api: Api, auto: bool) -> Checked<()> {
         .map(|t| t.to_string())
         .collect::<Vec<_>>()
         .join(",");
-    println!("scene1\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{pci}\t{driver}\t{active}\t{source}\t{vsync}\t{first}\t{used}\t{elapsed}\t{samples}",usize::BITS,api.name(),window.version(),field(&video),field(&adapter.name),field(&adapter.version),adapter.class);
+    println!("{tag}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{pci}\t{driver}\t{active}\t{source}\t{vsync}\t{first}\t{used}\t{elapsed}\t{samples}{extra}",usize::BITS,api.name(),window.version(),field(&video),field(&adapter.name),field(&adapter.version),adapter.class);
     Ok(())
 }
 

@@ -1,6 +1,7 @@
 """Read-only graphics settings and opt-in frame measurements."""
 import argparse
 from collections import Counter
+from datetime import datetime
 import json
 from pathlib import Path
 import sys
@@ -329,8 +330,29 @@ def table(report):
         for x, value in enumerate(values):
             cell = label(value, 'small', width=0)
             cell.set_hexpand(True)
-            cell.set_tooltip_text(row.get('renderer', row.get('reason', '')))
+            detail = row.get('renderer', row.get('reason', ''))
+            if row.get('nvml_sm_percent'):
+                detail += f"\nNVML · активность процесса {row['nvml_sm_percent']}% в отдельной пробе"
+            elif row.get('engine_ns'):
+                detail += '\nDRM · работа графического движка ' + ms(row['engine_ns'] / 1e6)
+            cell.set_tooltip_text(detail)
             grid.attach(cell, x, y, 1, 1)
+    return grid
+
+
+def comparison(pair):
+    grid = Gtk.Grid(column_spacing=12, row_spacing=9)
+    for x, name in enumerate(('Режим', 'Автовыбор', '95% кадров', 'NVIDIA PRIME', '95% кадров')):
+        grid.attach(label(name, 'kicker', width=0), x, 0, 1, 1)
+    for y, (auto, prime) in enumerate(zip(pair['auto']['cases'], pair['nvidia-prime']['cases']), 1):
+        grid.attach(label(f"{frames.APIS[auto['api']]}  {auto['bits']}", 'small', width=0), 0, y, 1, 1)
+        for x, row in ((1, auto), (3, prime)):
+            value = ms(row['p95_ns'] / 1e6) if row['status'] == 'passed' else '—'
+            for col, text in enumerate((scene_status(row), value), x):
+                cell = label(text, 'small', width=17)
+                cell.set_hexpand(True)
+                cell.set_tooltip_text(row.get('renderer', row.get('reason', '')))
+                grid.attach(cell, col, y, 1, 1)
     return grid
 
 
@@ -339,6 +361,7 @@ class ScenePage:
         self.owner = owner
         self.cancel = threading.Event()
         self.report = None
+        self.view = None
         self.offer_prime = offer_prime
         self.pair = {}
         self.page = box(pad=15, space=10)
@@ -347,17 +370,31 @@ class ScenePage:
     def draw(self):
         for child in self.page.get_children():
             child.destroy()
-        data = self.report
+        data = self.pair.get(self.view, self.report)
         card = add(self.page, box(space=8, pad=13, kind='card'))
         if data:
-            if self.offer_prime:
+            if len(self.pair) == 2:
+                header = add(card, box(False, 8))
+                add(header, label('Результаты', 'medium', width=0), True)
+                choice = add(header, Gtk.ComboBoxText())
+                for key, title in (('both', 'Сравнить'), ('auto', 'Автовыбор'), ('nvidia-prime', 'NVIDIA PRIME')):
+                    choice.append(key, title)
+                choice.set_active_id(self.view)
+                choice.connect('changed', self.switch)
+            elif self.offer_prime:
                 title = 'Запрос NVIDIA PRIME' if data.get('requested') == 'nvidia-prime' else 'Автоматический выбор'
                 add(card, label(title, 'medium'))
-            add(card, table(data))
-            labels = list(dict.fromkeys(c['renderer'] for c in data['cases'] if 'renderer' in c))
-            if labels:
-                add(card, label('   ·   '.join(labels), 'small', 'dim', width=70, selectable=True))
-            add(card, label('120 кадров после прогрева. CPU указан относительно одного ядра.', 'small', 'dim', width=72))
+            if self.view == 'both':
+                add(card, comparison(self.pair))
+                data = self.pair['nvidia-prime']
+                add(card, label('Время, в которое уложились 95% кадров. Прочерк означает, что замера нет.',
+                                'small', 'dim', width=72))
+            else:
+                add(card, table(data))
+                labels = list(dict.fromkeys(c['renderer'] for c in data['cases'] if 'renderer' in c))
+                if labels:
+                    add(card, label('   ·   '.join(labels), 'small', 'dim', width=70, selectable=True))
+                    add(card, label('120 кадров после прогрева. CPU указан относительно одного ядра.', 'small', 'dim', width=72))
             note = add(self.page, box(pad=12, kind='note'))
             add(note, label(guidance(data), width=72))
         else:
@@ -366,7 +403,7 @@ class ScenePage:
             note = add(self.page, box(pad=13, space=5, kind='note'))
             add(note, label('Нажмите пробел или щёлкните по коту', 'medium'))
             add(note, label('Сделайте это в каждом открывшемся окне. Сцена изменит размер и покажет 120 кадров. Esc остановит проверку.', width=65))
-            hint = ('Сначала выберите «Автоматически», затем «NVIDIA PRIME». Настройки рабочего стола сохранятся.'
+            hint = ('Сначала выберите «Автоматически», затем «NVIDIA PRIME». Выбор действует только для теста.'
                     if self.offer_prime else 'Тест не устанавливает пакеты. Недоступные режимы будут отмечены в таблице.')
             add(self.page, label(hint, 'dim', 'small', width=72))
         buttons = add(self.page, box(False, 8))
@@ -379,7 +416,43 @@ class ScenePage:
         if data:
             copy = add(buttons, button('_Копировать оба' if len(self.pair) == 2 else '_Копировать отчёт', self.copy))
             copy.set_tooltip_text('Скопировать результаты в JSON (Ctrl+Shift+C)')
+            add(buttons, button('_Сохранить…', self.save)).set_tooltip_text('Сохранить отчёт в файл (Ctrl+S)')
         self.page.show_all()
+
+    def switch(self, choice):
+        self.view = choice.get_active_id()
+        self.draw()
+
+    def save(self):
+        if self.owner.busy or not self.report:
+            return
+        dialog = Gtk.FileChooserDialog(title='Сохранить отчёт о графике', transient_for=self.owner.window,
+                                       modal=True, action=Gtk.FileChooserAction.SAVE)
+        dialog.add_buttons('Отмена', Gtk.ResponseType.CANCEL, 'Сохранить', Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.ACCEPT)
+        dialog.set_local_only(True)
+        dialog.set_current_folder(str(Path.home()))
+        dialog.set_current_name(datetime.now().strftime('NekoOS-GPU-%Y%m%d-%H%M%S.json'))
+        if Path('/usr/share/nekoos/live-build.json').is_file():
+            hint = Gtk.Label(label='В Live файлы из домашней папки исчезнут после выключения.')
+            hint.show()
+            dialog.set_extra_widget(hint)
+        try:
+            if dialog.run() != Gtk.ResponseType.ACCEPT:
+                return
+            path = dialog.get_filename()
+            if not path:
+                self.owner.status.set_text('Выберите локальную папку.')
+                return
+            key = self.report.get('requested', 'auto')
+            frames.export_report(Path(path), self.pair or {key: self.report})
+            self.owner.status.set_text('Отчёт сохранён')
+        except FileExistsError:
+            self.owner.status.set_text('Файл уже есть. Укажите другое имя.')
+        except diagnostics.ERRORS:
+            self.owner.status.set_text('Не удалось сохранить. Проверьте папку и место.')
+        finally:
+            dialog.destroy()
 
     def copy(self):
         clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
@@ -430,6 +503,7 @@ class ScenePage:
                 if any(entry['system'] != result['system'] for entry in self.pair.values()):
                     self.pair.clear()
                 self.pair[result.get('requested', 'auto')] = result
+        self.view = 'both' if len(self.pair) == 2 else None
         self.draw()
         owner.status.set_text('Результаты проверки' if result else 'Нет данных. Обновите сведения.')
         owner.title()
@@ -602,6 +676,8 @@ class Settings:
                         self.status.set_text('NVIDIA PRIME недоступен')
                 else:
                     check.start()
+            elif check is self.scene and event.keyval in (Gdk.KEY_s, Gdk.KEY_S, Gdk.KEY_Cyrillic_yeru, Gdk.KEY_Cyrillic_YERU):
+                check.save()
             elif (event.state & Gdk.ModifierType.SHIFT_MASK and check.report and not self.busy
                   and event.keyval in (Gdk.KEY_c, Gdk.KEY_C, Gdk.KEY_Cyrillic_es, Gdk.KEY_Cyrillic_ES)):
                 check.copy()
@@ -681,7 +757,7 @@ class Settings:
                 if self.task == 'scene':
                     title = ' — Проверка кадров'
                 elif self.scene.report:
-                    title = ' — Результаты'
+                    title = ' — Сравнение' if len(self.scene.pair) == 2 else ' — Результаты'
             self.window.set_title('Графика NekoOS' + title)
         else:
             self.window.set_title('Графика недоступна')

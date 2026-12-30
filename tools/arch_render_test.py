@@ -126,7 +126,7 @@ printf 'NEKO_WINDOW %s\n' "$title"
     capture('results')
     if also_prime:
         guest.qmp.key('ctrl-shift-ret')
-        ui.focus(guest, 'Графика NekoOS — Результаты')
+        ui.focus(guest, 'Графика NekoOS — Сравнение')
         capture('prime')
     guest.qmp.key('ctrl-shift-c')
     result = serial_json(guest, r'''observed=$(timeout 10 /usr/bin/python3 -IB - <<'PY'
@@ -139,6 +139,12 @@ assert raw and len(raw) < 40000
 print(base64.b64encode(raw.encode()).decode())
 PY
 )''')
+    if also_prime:
+        guest.qmp.key('ctrl-s')
+        ui.focus(guest, 'Сохранить отчёт о графике')
+        capture('save')
+        guest.qmp.key('ret')
+        ui.focus(guest, 'Графика NekoOS — Сравнение')
     guest.qmp.key('esc')
     ui.check(guest, r'''desktop_environment
 for i in {1..60};do

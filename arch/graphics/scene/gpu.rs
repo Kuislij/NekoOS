@@ -6,12 +6,15 @@ use super::{
 use std::mem::transmute;
 use std::ptr;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub struct Adapter {
     pub name: String,
     pub version: String,
     pub class: &'static str,
     pub pci: Option<(u16, u16)>,
+    // Optional evidence for GLX drivers without GLX_MESA_query_renderer.
+    // Only compared inside this process. Never emit or format this field.
+    pub gl_device: Option<[u8; 16]>,
 }
 
 fn pci(vendor: u32, device: u32) -> Option<(u16, u16)> {
@@ -67,14 +70,45 @@ fn glx() -> Option<(u32, u32, u32)> {
     }
 }
 
+fn current_gl_device(w: &Window) -> Option<[u8; 16]> {
+    // EXT_memory_object (Khronos EXT_external_objects). Do not use a
+    // loader's stub for an extension the active context does not expose.
+    unsafe {
+        if !(w.s.GL_ExtensionSupported)(b"GL_EXT_memory_object\0".as_ptr().cast()) {
+            return None;
+        }
+        let proc = |name: &'static [u8]| {
+            let addr = (w.s.GL_GetProcAddress)(name.as_ptr().cast());
+            (!addr.is_null()).then_some(addr)
+        };
+        let get =
+            transmute::<Handle, unsafe extern "C" fn(u32, *mut i32)>(proc(b"glGetIntegerv\0")?);
+        let read = transmute::<Handle, unsafe extern "C" fn(u32, u32, *mut u8)>(proc(
+            b"glGetUnsignedBytei_vEXT\0",
+        )?);
+        let mut count = 0;
+        get(0x9596, &mut count); // GL_NUM_DEVICE_UUIDS_EXT
+        if count != 1 {
+            return None;
+        }
+        let mut id = [0; 16];
+        read(0x9597, 0, id.as_mut_ptr()); // GL_DEVICE_UUID_EXT
+        (id != [0; 16]).then_some(id)
+    }
+}
+
 fn opengl(w: &Window) -> Checked<Adapter> {
-    let (name, version) = unsafe {
+    let (name, version, vendor) = unsafe {
         let address = (w.s.GL_GetProcAddress)(b"glGetString\0".as_ptr().cast());
         if address.is_null() {
             return Err("gl-context");
         }
         let read = transmute::<Handle, unsafe extern "C" fn(u32) -> Text>(address);
-        (sdl::string(read(0x1f01))?, sdl::string(read(0x1f02))?)
+        (
+            sdl::string(read(0x1f01))?,
+            sdl::string(read(0x1f02))?,
+            sdl::string(read(0x1f00)).ok(),
+        )
     };
     let (class, pci) = match if w.video_driver()? == "x11" {
         glx()
@@ -90,6 +124,11 @@ fn opengl(w: &Window) -> Checked<Adapter> {
         version,
         class,
         pci,
+        gl_device: if class == "unknown" && vendor.as_deref() == Some("NVIDIA Corporation") {
+            current_gl_device(w)
+        } else {
+            None
+        },
     })
 }
 
@@ -159,6 +198,7 @@ fn vulkan(w: &Window) -> Checked<Adapter> {
             version,
             class,
             pci: pci(p.vendor, p.device),
+            gl_device: None,
         })
     }
 }
@@ -185,6 +225,7 @@ pub fn current(w: &Window, api: Api) -> Checked<Adapter> {
     {
         device.class = "cpu";
         device.pci = None;
+        device.gl_device = None;
     }
     Ok(device)
 }

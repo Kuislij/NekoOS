@@ -1,5 +1,6 @@
 """On-demand rendering checks. Always measure each ABI and renderer in its own child."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -55,6 +56,16 @@ def summarize(times, cpu):
                 cpu_us=cpu, cpu_percent=round(cpu * 100000 / sum(times), 2))
 
 
+def nvml_evidence(system, row):
+    sm = row.get('nvml_sm_percent')
+    version = system.get('nvidia_module', '-')
+    packages = system.get('packages', {})
+    library = packages.get('nvidia-utils', '')
+    return (type(sm) is int and 1 <= sm <= 100 and not row['engine_ns'] and row['driver'] == 'nvidia'
+            and (row['pci'] or '').startswith('10de:') and version != '-' and library.rsplit('-', 1)[0] == version
+            and (row['bits'] == 64 or packages.get('lib32-nvidia-utils') == library))
+
+
 def classify(system, row):
     """Report observed counters, never certify a physical machine from a renderer string."""
     if row['class'] == 'cpu' or SOFTWARE.search(row['renderer']):
@@ -66,7 +77,8 @@ def classify(system, row):
         return 'unknown'
     match = [c for c in system['cards'] if c['pci'] == row['pci']]
     if (not system['complete'] or len(match) != 1 or row['class'] not in ('accelerated', 'integrated', 'discrete')
-            or not row['engine_ns'] or row['driver'] not in ('amdgpu', 'nouveau', 'i915', 'xe', 'nvidia', 'nvidia-drm')):
+            or not (row['engine_ns'] or nvml_evidence(system, row))
+            or row['driver'] not in ('amdgpu', 'nouveau', 'i915', 'xe', 'nvidia', 'nvidia-drm')):
         return 'unknown'
     card = match[0]
     known = {'8086': ('i915', 'xe'), '1002': ('amdgpu',), '10de': ('nouveau', 'nvidia')}
@@ -83,14 +95,20 @@ def parse(text, code, bits, api, interactive, system):
     if tag == 'error1':
         require(code == 1 and len(values) == 1)
         return outcome(bits, api, values[0])
-    require(tag == 'scene1' and code == 0)
+    require(tag in ('scene1', 'scene2') and code == 0)
+    sm = number(values.pop(), 1, 100) if tag == 'scene2' and len(values) == 15 else None
+    require(len(values) == 14 and (tag == 'scene1' or sm is not None))
     sdl, video, renderer, version, kind, pci, driver, active, key, vsync, first, cpu, elapsed, samples = values
     require(key in (('keyboard', 'pointer') if interactive else ('synthetic',)))
     require(kind in CLASSES[api] and re.fullmatch('[a-z0-9_-]{1,24}', video))
     require(pci == '-' or PCI.fullmatch(pci))
     require(re.fullmatch('[a-zA-Z0-9_-]{1,48}', driver))
     active = number(active)
-    require((active > 0) == (driver != '-') and (not active or pci != '-'))
+    if sm is None:
+        require((active > 0) == (driver != '-') and (not active or pci != '-'))
+    else:
+        require(active == 0 and driver == 'nvidia' and pci.startswith('10de:')
+                and kind == ('accelerated' if api == 'opengl' else 'discrete'))
     require(renderer.isascii() and version.isascii() and renderer.isprintable() and version.isprintable())
     clean, release = clean_label(renderer), clean_label(version)
     require(clean and release)
@@ -102,6 +120,8 @@ def parse(text, code, bits, api, interactive, system):
                   driver=None if driver == '-' else driver, engine_ns=active, input=key,
                   vsync=number(vsync, -1, 1000), first_us=number(first, 1, 90 * 10**6),
                   before=[448, 252], after=[576, 324], points=27, warmup=30, frame_ns=timings, **stats)
+    if sm is not None:
+        result['nvml_sm_percent'] = sm
     result['class'] = kind
     result['mode'] = classify(system, result)
     return result
@@ -146,6 +166,30 @@ def files():
             with binary.open('rb') as f:
                 result[str(bits)] = hashlib.sha256(f.read()).hexdigest()
     return result
+
+
+def export_report(destination, runs, stamp=Path('/usr/share/nekoos/live-build.json')):
+    """Save only the selected measurements. Never overwrite another file or export host paths."""
+    build = None
+    if stamp.is_file():
+        raw = stamp.read_bytes()
+        meta = json.loads(raw)
+        commit = meta['git_commit']
+        require(re.fullmatch('[a-f0-9]{40}(?:[a-f0-9]{24})?', commit))
+        build = dict(commit=commit, sha256=hashlib.sha256(raw).hexdigest())
+    data = dict(schema=1, kind='neko-gpu', build=build, runs=runs, physical_verified=False)
+    payload = (json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + '\n').encode()
+    fd = os.open(destination, os.O_CREAT | os.O_WRONLY | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'wb') as stream:
+        try:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        except OSError:
+            # A full USB drive must not leave a partial report under the chosen name.
+            if os.path.samestat(destination.lstat(), os.fstat(fd)):
+                destination.unlink()
+            raise
 
 
 def context():

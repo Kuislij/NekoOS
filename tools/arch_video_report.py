@@ -10,7 +10,7 @@ BENCH = 'tools/arch_video_bench.py'
 INPUTS = (BENCH, 'tools/arch_video_test.py', 'tools/arch_video_report.py', 'tools/arch_report.py',
           'tools/arch_vm.py', 'tools/arch_update.py', 'tools/arch_graphics_test.py',
           'scripts/arch.sh', 'scripts/arch-build-root.sh', 'arch/packages.x86_64',
-          'arch/video/lighthouse.rs', 'arch/graphics/probe.rs', 'arch/graphics/build.sh',
+          'arch/video/lighthouse.rs', 'arch/graphics/probe.rs', 'arch/graphics/build.sh', ui.NVML,
           'arch/graphics/scene.rs', *('arch/graphics/scene/' + name + '.rs'
                                       for name in ('draw', 'gpu', 'sdl', 'usage')),
           *(ui.OVERLAY + path for path in ui.VIDEO_FILES))
@@ -30,7 +30,7 @@ REFUSED = 'Bit depth 10 with this chroma format is not supported.'
 
 
 def sources(data, commit):
-    for name in INPUTS:
+    for name in ui.scene_sources(data['inputs'], INPUTS):
         verify_blob(commit, name, data['inputs'][name])
 
 
@@ -158,7 +158,8 @@ def validate(data):
             and data['network'] is data['display'] is data['physical_linux'] is False,
             'Invalid video trial or exaggerated hardware claim')
     hardware = data['mode'] == 'wsl-rtx3050'
-    require(vm.valid_digest(data['probe']) and data['template'] == BASE and set(data['inputs']) == set(INPUTS)
+    require(vm.valid_digest(data['probe']) and data['template'] == BASE
+            and set(data['inputs']) == set(ui.scene_sources(data['inputs'], INPUTS))
             and all(vm.valid_digest(h) for h in data['inputs'].values()), 'Changed video trial inputs')
     record = data['measurements']
     require(set(record) == {'versions', 'sources', 'software', 'hardware', 'device', 'av1_nvenc'}

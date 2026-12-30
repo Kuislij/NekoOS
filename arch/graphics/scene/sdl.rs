@@ -118,6 +118,7 @@ api! {
     GetRendererProperties(Handle)->u32;
     GetPointerProperty(u32,Text,Handle)->Handle;
     GL_GetProcAddress(Text)->Handle;
+    GL_ExtensionSupported(Text)->bool;
     Vulkan_GetVkGetInstanceProcAddr()->Handle;
     SetRenderDrawColor(Handle,u8,u8,u8,u8)->bool;
     RenderClear(Handle)->bool;

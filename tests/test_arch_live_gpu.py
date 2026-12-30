@@ -34,21 +34,24 @@ class LiveGPU(unittest.TestCase):
                            interactive={'auto': manual, 'nvidia-prime': refused},
                            refusal=dict(refused, interactive=False),
                            installations={mode: dict(packages=gpu.PACKAGES, probe32=helper,
-                                                     files=gpu.drivers.FILES[gpu.kit.BASE])
+                                                     files=gpu.drivers.FILES[gpu.kit.BASE], extra=dict(gpu.EXTRA))
                                           for mode in arch_iso.MODES},
-                           screens={k: digest(k) for k in gpu.scenes.SCREENS + ('prime',)},
+                           screens={k: digest(k) for k in gpu.scenes.SCREENS + ('prime', 'save')},
                            scanout={k: 9 for k in gpu.scenes.SCREENS[1:-1]},
                            fallback={fw: dict(menu=digest(fw), desktop=digest('desktop'), poweroff=True,
                                               stamp=self.stamp, blacklist=gpu.BLACKLIST) for fw in gpu.FIRMWARES})
 
+        self.record['export_sha256'] = gpu.export_digest(self.stamp, self.record['interactive'])
+
     def test_virtual_scenes_do_not_certify_an_rtx(self):
         result = gpu.validate(self.record, self.graphics, self.stamp, arch_iso.MODES)
-        self.assertEqual((result['software_scenes'], result['timed_frames'], result['signed_files']), (8, 960, 36))
+        self.assertEqual((result['software_scenes'], result['timed_frames'], result['signed_files']), (8, 960, 39))
         self.assertFalse(result['gpu_verified'])
 
     def test_incomplete_or_mixed_runs_are_rejected(self):
         for keys, change in (
                 (('probe32',), self.graphics['probe']),
+                (('export_sha256',), digest('unrelated report')),
                 (('automatic', 'system', 'packages', 'lib32-nvidia-utils'), 'different'),
                 (('automatic', 'system', 'environment'), 'none'),
                 (('interactive', 'auto', 'cases', 3, 'mode'), 'observed'),
@@ -56,6 +59,7 @@ class LiveGPU(unittest.TestCase):
                 (('interactive', 'nvidia-prime', 'requested'), 'auto'),
                 (('refusal', 'cases', 1, 'reason'), 'window'),
                 (('installations', 'bios-usb', 'files'), digest('other firmware')),
+                (('installations', 'uefi-usb', 'extra', 'usr/lib32/libnvidia-ml.so.1'), digest('other NVML')),
                 (('fallback', 'uefi', 'blacklist'), 'nomodeset'),
                 (('fallback', 'bios', 'stamp'), dict(self.stamp, commit='a'*40)),
                 (('scanout', 'vulkan32'), 8), (('screens', 'prime'), digest('results'))):
