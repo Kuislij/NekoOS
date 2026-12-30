@@ -83,3 +83,75 @@ class CodecMeasurements(unittest.TestCase):
         for change in (dict(frame_numbers='00' * 240), dict(flashes=item['flashes'][:-1])):
             with self.assertRaises(ValueError):
                 report.markers(dict(item, **change))
+
+
+class VideoEvidence(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import json
+        cls.records = {mode: json.loads((ROOT / ('docs/validation/video-' + mode + '-2026-12-30.json')).read_bytes())
+                       for mode in ('cpu', 'wsl-rtx3050')}
+
+    def test_device_isolated_software_and_wsl_runs_decode_the_same_bytes(self):
+        cpu, gpu = (self.records[name] for name in ('cpu', 'wsl-rtx3050'))
+        self.assertEqual(report.validate(cpu)['checked_frames'], 960)
+        actual = report.validate(gpu)
+        self.assertEqual((actual['matched_frames'], actual['checked_frames'], actual['playbacks']),
+                         (1200, 1440, 20))
+        self.assertEqual(cpu['probe'], gpu['probe'])
+        self.assertEqual(cpu['inputs'], gpu['inputs'])
+        for key in report.FORMATS:
+            plain = cpu['measurements']['software'][key]
+            compared = gpu['measurements']['software'][key]
+            self.assertEqual(plain['sha256'], compared['sha256'])
+            self.assertEqual(plain['cpu']['hashes'], compared['cpu']['hashes'])
+            self.assertEqual(len(compared['pulses']), 8)
+            self.assertEqual(len(compared['flashes']), 24)
+
+    def test_reject_incomplete_or_unsubstantiated_hardware_results(self):
+        full = self.records['wsl-rtx3050']
+        for defect in ('auto', 'order', 'missing', 'corrupt', 'counter', 'profile', 'engine', 'pixel', 'audio',
+                       'power', 'gpu', 'fallback', 'high10', 'av1', 'display', 'physical', 'codec', 'cpu'):
+            data = copy.deepcopy(full)
+            trial = data['measurements']
+            avc = trial['software']['h264']
+            auto, sw1, nv1, nv2, sw2 = avc['playbacks']
+            if defect == 'auto':
+                auto['player']['decoders'] = ['no']
+            elif defect == 'order':
+                avc['playbacks'][1:3] = [nv1, sw1]
+            elif defect == 'missing':
+                trial['software']['hevc']['cuda']['hashes'].pop()
+            elif defect == 'corrupt':
+                avc['cuda']['hashes'][0] = 'a' * 64
+            elif defect == 'counter':
+                nv1['cost']['samples'] = []
+            elif defect == 'profile':
+                trial['software']['hevc']['streams'][0]['profile'] = 'Main'
+            elif defect == 'engine':
+                for sample in trial['hardware']['h264']['cost']['samples']:
+                    sample[1] = None
+            elif defect == 'pixel':
+                nv2['player']['pixel'] = 'yuv420p'
+            elif defect == 'audio':
+                avc['pulses'][0][1] = 1
+            elif defect == 'power':
+                nv2['cost']['samples'][0][3] = -1
+            elif defect == 'gpu':
+                trial['device']['pci'] = '0x000010de'
+            elif defect == 'fallback':
+                trial['software']['high10']['playbacks'][0]['player']['decoders'] = ['nvdec-copy']
+            elif defect == 'high10':
+                trial['software']['high10']['cuda'] = 'No capable devices found'
+            elif defect == 'av1':
+                trial['av1_nvenc'] = 'encoded'
+            elif defect == 'display':
+                data['display'] = True
+            elif defect == 'physical':
+                data['physical_linux'] = True
+            elif defect == 'codec':
+                sw2['player']['audio'] = None
+            else:
+                sw1['cost']['cpu_us'] = 0
+            with self.subTest(defect=defect), self.assertRaises(ValueError):
+                report.validate(data)
