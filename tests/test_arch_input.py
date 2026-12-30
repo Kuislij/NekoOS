@@ -130,6 +130,74 @@ class InputEvidence(unittest.TestCase):
             self.assertEqual(sha256(png).hexdigest(), digest)
             self.assertEqual([int.from_bytes(png[i:i + 4], 'big') for i in (16, 20)], [800, 600])
 
+    def test_virtualbox_plays_the_clip_and_switches_to_fullscreen_from_the_keyboard(self):
+        data = json.loads((REPORTS / 'virtualbox-video-2026-12-30.json').read_bytes())
+        direct = json.loads((REPORTS / 'live-video-2026-12-30.json').read_bytes())
+        cpu = json.loads((REPORTS / 'video-cpu-2026-12-30.json').read_bytes())
+        self.assertEqual((data['result'], data['phase']), ('passed', 'done'))
+        self.assertIs(data['physical'], False)
+        self.assertIs(data['unregistered'], True)
+        self.assertEqual(data['network'], 'offline-then-nat-https-200')
+        self.assertEqual(data['commit'], '898bfc34acf99fa04f11175f7b15d6fbb3dab986')
+        self.assertEqual(data['iso'], direct['iso_sha256'])
+        self.assertEqual(data['iso'], '22f2a90c7b4d0af0d9c36f4e5943388595183f6c13db6a2d7127b3d7d517b919')
+        probe.verify_points(data['points'], live=True)
+        for key in ('graphics', 'build'):
+            self.assertEqual(data[key]['note'], data['points']['saved']['sha256'])
+        stamp = data['build']['window']
+        self.assertIs(stamp['copied'], True)
+        self.assertEqual(len(direct['build_info']['modes']), 4)
+        for mode in direct['build_info']['modes'].values():
+            self.assertEqual((mode['commit'], mode['sha256']), (data['commit'], stamp['stamp']))
+        guest.software_frames(data['frames']['result'])
+        check = data['video']
+        playback = guest.software_video(check['playback'])
+        self.assertEqual(playback['sha256'], cpu['measurements']['software']['h264']['sha256'])
+        self.assertEqual(check['host_audio'], 'default')
+        self.assertEqual(check['guest_audio']['driver'], 'snd_intel8x0')
+        self.assertIs(check['guest_audio']['muted'], True)
+        self.assertEqual(data['profile'][-2:], ['--audio-controller', 'ac97'])
+        numbers = [check[key]['frame'] for key in ('start', 'window', 'paused', 'full', 'resumed')]
+        a, b, hold, full, c = numbers
+        self.assertTrue(0 <= a < b <= hold == full < c < 240)
+        self.assertEqual(check['resumed']['sinks'], ['RUNNING'])
+        start, end = [next(iter(check[key]['pointers'].values()))['hw_ptr'] for key in ('window', 'resumed')]
+        self.assertTrue(0 < start < end)
+        self.assertEqual(check['page']['page'], 'video')
+        self.assertEqual(check['summary']['page'], 'video-results')
+        self.assertEqual(data['video_probe'], {'first': check['start'], 'quiet': check['guest_audio']})
+        for view in (check['start'], check['window'], check['paused'], check['full'], check['resumed']):
+            self.assertEqual(view['colors'], 5)
+            self.assertEqual(view['screen'], [800, 600])
+            x, y, w, h = view['window']
+            self.assertTrue(0 <= x < x+w <= 800 and 0 <= y < y+h <= 600)
+        self.assertEqual(check['full']['window'], [0, 0, 800, 600])
+        self.assertNotEqual(check['window']['window'], check['full']['window'])
+        self.assertEqual(set(check['shots']), {'video', 'video-paused', 'video-fullscreen', 'video-result'})
+        for name, digest in check['shots'].items():
+            png = (REPORTS / f'virtualbox-{name}-2026-12-30.png').read_bytes()
+            self.assertEqual(sha256(png).hexdigest(), digest)
+            self.assertEqual([int.from_bytes(png[i:i + 4], 'big') for i in (16, 20)], [800, 600])
+
+    def test_virtualbox_hda_stall_is_retained_and_only_the_controller_changes(self):
+        failed = json.loads((REPORTS / 'virtualbox-video-hda-2026-12-30.json').read_bytes())
+        worked = json.loads((REPORTS / 'virtualbox-video-2026-12-30.json').read_bytes())
+        for key in ('commit', 'iso', 'driver', 'observer', 'windows', 'guest_additions', 'virtualbox', 'input'):
+            self.assertEqual(failed[key], worked[key])
+        self.assertEqual(failed['profile'][-2:], ['--audio-controller', 'hda'])
+        self.assertEqual(failed['profile'][:-1] + ['ac97'], worked['profile'])
+        self.assertEqual((failed['result'], failed['phase']), ('incomplete', 'video'))
+        self.assertIs(failed['unregistered'], True)
+        evidence = failed['video_probe']
+        self.assertEqual(evidence['quiet']['driver'], 'snd_hda_intel')
+        self.assertIs(evidence['quiet']['muted'], True)
+        self.assertGreaterEqual(evidence['elapsed_ms'], 12000)
+        self.assertEqual(evidence['first'], evidence['last'])
+        self.assertEqual(evidence['first']['sinks'], ['RUNNING'])
+        playback, = evidence['first']['pointers'].values()
+        self.assertEqual(playback['hw_ptr'], 0)
+        self.assertGreater(playback['appl_ptr'], 0)
+
     def test_virtualbox_live_graphics_with_saved_document_and_two_screen_sizes(self):
         data = json.loads((REPORTS / 'virtualbox-graphics-2026-12-30.json').read_bytes())
         self.assertEqual((data['result'], data['phase']), ('passed', 'done'))
