@@ -18,6 +18,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import arch_measure as measure
+from arch_report import object_fields, verify_blob
 import arch_update as update
 import arch_vm as vm
 
@@ -96,8 +97,9 @@ def trial(source, parent, index, mode, compact):
                     shutdown_clean=True, serial_sha256=vm.sha256_file(log))
 
 
-def verify(data):
-    require(data['schema'] == 1 and data['suite'] == 'generation-copies-1' and data['result'] == 'passed'
+def verify(data, *, check_sources=False):
+    require(type(data['schema']) is int and data['schema'] == 1
+            and data['suite'] == 'generation-copies-1' and data['result'] == 'passed'
             and data['network'] == 'none' and data['source_dirty'] is False
             and re.fullmatch('[a-f0-9]{40}', data['commit'])
             and data['before'] == data['after'] == data['template'] and data['seed'] == data['seed_after']
@@ -113,9 +115,13 @@ def verify(data):
                 and row['verified'] is row['writable'] is row['shutdown_clean'] is True
                 and re.fullmatch('[a-f0-9]{64}', row['serial_sha256'])
                 and all(type(row[key]) is int and row[key] > 0 for key in METRICS)
-                and row['virtual_bytes'] == data['virtual_bytes'] and row['allocated_bytes'] % 512 == 0
+                and type(row['virtual_bytes']) is int and row['virtual_bytes'] == data['virtual_bytes']
+                and row['allocated_bytes'] % 512 == 0
                 and row['after_boot_bytes'] % 512 == 0, 'Invalid copy or boot measurements')
     require(len({item['serial_sha256'] for item in trials}) == len(ORDER), 'Repeated boot log')
+    if check_sources:
+        for name in FILES:
+            verify_blob(data['commit'], name, data['sources'][name])
     return {method: {k: statistics.median(row[k] for row in trials if row['method'] == method)
                      for k in METRICS} for method in ('plain', 'zstd')}
 
@@ -167,6 +173,14 @@ if __name__ == '__main__':
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--verify', type=Path)
     action.add_argument('--run', action='store_true')
+    parser.add_argument('--check-sources', action='store_true')
     args = parser.parse_args()
-    result = measure_series() if args.run else verify(vm.parse_json(vm.read_regular(args.verify), 'copy report'))
+    if args.check_sources and not args.verify:
+        parser.error('--check-sources requires --verify')
+    if args.verify:
+        require(vm.safe_regular(args.verify).st_size <= 1024**2, 'Copy report too large')
+        result = verify(json.loads(vm.read_regular(args.verify), object_pairs_hook=object_fields),
+                        check_sources=args.check_sources)
+    else:
+        result = measure_series()
     print(json.dumps(result, indent=2))

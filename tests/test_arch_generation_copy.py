@@ -1,16 +1,33 @@
 from copy import deepcopy
+import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import measure_generation_copy as copy
 
 
 class Copies(unittest.TestCase):
+    def test_recorded_alternating_copies(self):
+        data = json.loads((copy.ROOT / 'docs/validation/generation-copy-2026-12-29.json').read_bytes())
+        medians = copy.verify(data)
+        self.assertEqual(medians['plain']['allocated_bytes'], 3308654592)
+        self.assertEqual(medians['zstd']['allocated_bytes'], 1223876608)
+        self.assertEqual(medians['zstd']['copy_ms'] - medians['plain']['copy_ms'], 25124)
+        self.assertEqual(data['windows_delta']['vhdx_allocated_bytes'], 0)
+        with patch.object(copy, 'verify_blob', side_effect=ValueError('bad input')) as check:
+            with self.assertRaisesRegex(ValueError, 'bad input'):
+                copy.verify(data, check_sources=True)
+            check.assert_called_once_with(data['commit'], copy.FILES[0], data['sources'][copy.FILES[0]])
+        data['schema'] = True
+        with self.assertRaises(RuntimeError):
+            copy.verify(data)
+
     @unittest.skipUnless(shutil.which('qemu-img'), 'qemu-img required')
     def test_compressed_copy_exposes_identical_bytes_and_has_no_parent(self):
         with tempfile.TemporaryDirectory() as name:
