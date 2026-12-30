@@ -230,12 +230,14 @@ MSI, дополнительная DLL, прерывания, ремонт и о�
 Для новой сборки проверяйте `bash os arch test-center`,
 `bash os arch test-apps --installed-client`, `bash os arch test-archives`,
 `bash os arch test-graphics` и
-`bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks --graphics`.
+`bash os arch iso test --no-build --headless --timeout 900 --apps --archives --disks --graphics --build-info`.
 В [№67](docs/graphics.md) окно работает только для просмотра.
 Виртуальные адаптеры и модель PCI не подтверждают физическое ускорение.
+Для [Preview](docs/virtualbox.md) оставляйте распакованный комплект на месте.
+Этот ярлык и его VM используют ISO без копирования, отдельно от NekoOS Live.
 В [№37](docs/live-iso.md) проверены три одновременных диска GPT и
 четыре способа загрузки. Перед выгрузкой сверяйте `iso report`
-с коммитом и `--check-artifact --require-graphics` на том же комплекте.
+с коммитом и `--check-artifact --require-graphics --require-build-info` на том же комплекте.
 Остальные источники моделируются в тестах. Не смешивайте доступы из
 карточки с доказанной изоляцией. В Live Ristretto предустановлен.
 

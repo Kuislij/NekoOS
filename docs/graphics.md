@@ -161,3 +161,23 @@ bash os arch test-graphics --verify docs/validation/graphics-2026-12-30.json \
 не проверены. Установка и возврат драйвера относятся к
 [№68](https://github.com/Kuislij/NekoOS/issues/68),
 аппаратная отрисовка — к [№69](https://github.com/Kuislij/NekoOS/issues/69).
+
+## Повторное открытие во время первого входа
+
+На Live `b3cfd02` при запуске настроек по Alt+F2 карточка первого входа
+могла закрывать угол окна до своего исчезновения. Начиная с
+[4f42561](https://github.com/Kuislij/NekoOS/commit/4f425612e8503067595e0aa34581f64e2629d1af)
+при открытии настроек она закрывается сразу. Повторный запуск показывает
+то же окно с выбранной страницей. Воспроизведение на Xvfb 800×600
+добавлено в [тест окна](../tests/test_arch_graphics_window.py).
+
+В [двух загрузках с заменой видеокарты](validation/graphics-reopen-2026-12-30.json)
+на [странице драйверов](validation/graphics-reopen-drivers-2026-12-30.png)
+повторно запускали настройки и уведомление. В обоих случаях остались
+один и тот же идентификатор окна, фокус и выбранная страница.
+На шаблоне прошла 21 проверка, включая все 12 наборов PCI.
+
+```bash
+bash os arch test-graphics --verify docs/validation/graphics-reopen-2026-12-30.json \
+  --commit 4f425612e8503067595e0aa34581f64e2629d1af
+```

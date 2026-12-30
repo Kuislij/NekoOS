@@ -26,7 +26,7 @@ git status --short --branch
 git log -5 --oneline
 gh issue list --repo Kuislij/NekoOS --state open --limit 100 --json number,title,labels,milestone
 gh issue view 73 --repo Kuislij/NekoOS
-gh issue view 67 --repo Kuislij/NekoOS --comments
+gh issue view 46 --repo Kuislij/NekoOS --comments
 wsl -d Ubuntu -u neko --cd /home/neko/src/NekoOS -- git status --short --branch
 ```
 
@@ -122,12 +122,17 @@ Linux выполняются внутри Ubuntu на F: от пользоват
 Смотрите на `NEKO_FLATPAK_PASSED_STEP` и итог `NEKO_MANAGED_FLATPAK_PASSED`.
 В [№37](live-iso.md) прошли четыре загрузки с `--disks`. Перед публикацией
 сверьте `bash os arch iso report build/logs/arch-iso-test-summary.json
---commit "$(git rev-parse HEAD)" --check-artifact --require-graphics`
-на чистой сборке. В [№67](graphics.md) для смены адаптера используйте
+--commit "$(git rev-parse HEAD)" --check-artifact --require-graphics --require-build-info`
+на чистой сборке с `--graphics --build-info`. Для №46 сравните
+файл описания с `neko-live-info --json` внутри гостя. Не подключайте
+физические устройства к тесту. В [№67](graphics.md) для смены адаптера используйте
 `bash os arch test-graphics`. На Windows есть отдельная проверка
 `tools\Test-NekoLiveInput.ps1 -IsoDirectory <каталог> -Graphics -Network`.
 Она не требует изменения рабочей VM. Сверьте [отчёт VirtualBox](virtualbox.md#графика-в-live-30-декабря)
 и запустите `python3 -B -m unittest discover -s tests -p test_arch_input.py`.
+Сопоставление кодов PCI ноутбука с шаблоном выполняется через
+`pwsh -NoProfile -File .\tools\Test-NekoGraphics.ps1`. Для проверки
+на физической видеокарте нужна загрузка по №41 и измерение по №69.
 Рабочие версии перенесены в main, архивные ветки WIP сохранены.
 
 Для оригинальных EXE сверяйте [порядок вызовов](windows-trace.md),

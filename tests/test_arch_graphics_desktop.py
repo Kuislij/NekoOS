@@ -50,6 +50,13 @@ class GraphicsDesktop(unittest.TestCase):
                 image = (root / f'graphics-{fw}-{label}-2026-12-30.png').read_bytes()
                 self.assertEqual(hashlib.sha256(image).hexdigest(), digest)
 
+    def test_driver_page_after_opening_the_window_again(self):
+        root = test.ROOT / 'docs/validation'
+        data = json.loads((root / 'graphics-reopen-2026-12-30.json').read_bytes())
+        self.assertEqual(test.validate(data)['cards'], ['1af4:1050', '1234:1111'])
+        image = (root / 'graphics-reopen-drivers-2026-12-30.png').read_bytes()
+        self.assertEqual(hashlib.sha256(image).hexdigest(), data['boots'][1]['screens']['drivers'])
+
     def test_no_physical_claims_or_profile_changes(self):
         for change in (
                 lambda d: d['boots'][0].update(entry='desktop-file'),
