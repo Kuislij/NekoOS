@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "system": "Windows 11",
+  "version": "10.0.26300.0",
+  "source": "1bce561e6abd2ba0d3b88a2e018df0e06c274161868cae98822cdecaafdba5f9",
+  "output": {
+    "x64": {
+      "sha256": "4bb40fb6071487f4a1b7800872d26f634a29097d494835756aadd2e5f75dad63",
+      "exit": 0,
+      "lines": [
+        "PE64 render=00000000 engine=00000000",
+        "try=1 master=00000000 assigned=1",
+        "stream=00000000 queued=0 frames=4800",
+        "try=2 master=00000000 assigned=1",
+        "stream=00000000 queued=0 frames=4800"
+      ]
+    },
+    "x86": {
+      "sha256": "8b81a9486731ba1ec7b915ca9a467e30f8d54e43aa393008b74c90a13c6af177",
+      "exit": 0,
+      "lines": [
+        "PE32 render=00000000 engine=00000000",
+        "try=1 master=00000000 assigned=1",
+        "stream=00000000 queued=0 frames=4800",
+        "try=2 master=00000000 assigned=1",
+        "stream=00000000 queued=0 frames=4800"
+      ]
+    }
+  }
+}

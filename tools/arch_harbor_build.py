@@ -1,4 +1,4 @@
-"""Build four PE modules and the Unix media component for isolated #87 trials."""
+"""Build pinned control and patched Wine modules for separate, offline QA trials."""
 import hashlib
 import json
 import os
@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess as sp
 import tempfile
+from typing import NamedTuple
 
 import arch_graphics_audit as audit
 from arch_render_kit import package_rows
@@ -46,6 +47,20 @@ MODULES = {
         'x86_64-unix/winegstreamer.so': 'd61859c03c3ce3738e74a28c0c5329d3cb082ecd84f20842fb708a83477b085e',
     },
 }
+
+
+class Pair(NamedTuple):
+    """Only recipes pinned in source may select files. Never trust a build.json for paths."""
+    name: str
+    parts: tuple
+    patches: dict
+    modules: dict
+
+    def hashes(self):
+        return {key: sha for key, (_, sha) in self.patches.items()}
+
+
+HARBOR = Pair('harbor', PARTS, {'patch': (PATCH, PATCH_SHA), 'clock': (CLOCK, CLOCK_SHA)}, MODULES)
 
 
 def digest(path):
@@ -171,7 +186,13 @@ def run_box(root, mounts, cwd, *argv, log):
            check=True, timeout=1800)
 
 
-def build(root, work, cache, download, log):
+def extract_compiler(root, cc, packages, log):
+    run_box(root, [(cc, '/cc', True), (packages, '/pkgs', False)], '/cc',
+            '/bin/sh', '-ec', 'for p do bsdtar -xf /pkgs/mingw-w64-$p --no-same-owner usr; done',
+            'sh', *COMPILERS, log=log)
+
+
+def build(root, work, cache, download, log, *, pair=HARBOR):
     """Build the stock and patched sources on identical inputs. Keep both out of the system."""
     for path in (root, work, cache):
         vm.safe_directory(path)
@@ -184,7 +205,7 @@ def build(root, work, cache, download, log):
     source = source_archive(root, cache, download)
     packages, plan = compiler(root, work, cache, download)
     patches = []
-    for path, digest in ((PATCH, PATCH_SHA), (CLOCK, CLOCK_SHA)):
+    for path, digest in pair.patches.values():
         patch = work / Path(path).name
         shutil.copyfile(vm.ROOT / path, patch, follow_symlinks=False)
         snapshot.verify_file(patch, digest, 65536)
@@ -192,15 +213,13 @@ def build(root, work, cache, download, log):
     cc, src, out = (work / s for s in ('cc', 'src', 'out'))
     for d in (cc, src, out):
         d.mkdir()
-    run_box(root, [(cc, '/cc', True), (packages, '/pkgs', False)], '/cc',
-            '/bin/sh', '-ec', 'for p do bsdtar -xf /pkgs/mingw-w64-$p --no-same-owner usr; done',
-            'sh', *COMPILERS, log=log)
+    extract_compiler(root, cc, packages, log)
     run_box(root, [(src, '/src', True), (source, '/archive', False)], '/src',
             'bsdtar', '--no-same-owner', '-xf', '/archive', log=log)
     inputs = [(cc, '/cc', False), (src, '/src', False), (out, '/out', True)]
     run_box(root, inputs, '/out', '/src/configure', '--prefix=/usr', '--libdir=/usr/lib', '--disable-tests',
             '--enable-archs=x86_64,i386', '--enable-build-id', '--with-gstreamer', log=log)
-    parts = {p: f'dlls/{Path(p).stem}/' + (Path(p).name if p.endswith('.so') else p) for p in PARTS}
+    parts = {p: f'dlls/{Path(p).stem}/' + (Path(p).name if p.endswith('.so') else p) for p in pair.parts}
     computed = {}
     for variant in ('control', 'neko'):
         if variant == 'neko':
@@ -212,37 +231,37 @@ def build(root, work, cache, download, log):
             dest = work / variant / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(out / path, dest, follow_symlinks=False)
-        computed[variant] = {p: vm.sha256_file(work / variant / p) for p in PARTS}
-    require(computed == MODULES, 'Unexpected control or patched modules, review the complete build')
+        computed[variant] = {p: vm.sha256_file(work / variant / p) for p in pair.parts}
+    require(computed == pair.modules, 'Unexpected control or patched modules, review the complete build')
     return dict(toolchain=plan, release=WINE, commit=COMMIT, archive=ARCHIVE, signer=FINGERPRINT,
-                recipe=RECIPE, tag=TAG, patch=PATCH_SHA, clock=CLOCK_SHA, modules=computed)
+                recipe=RECIPE, tag=TAG, modules=computed, **pair.hashes())
 
 
-def validate(info):
+def validate(info, *, pair=HARBOR):
     require(type(info) is dict, 'Invalid Wine build metadata')
     toolchain = info.get('toolchain')
     blob = json.dumps(toolchain, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
     require(hashlib.sha256(blob).hexdigest() == TOOLCHAIN and info == dict(
         toolchain=toolchain, release=WINE, commit=COMMIT, archive=ARCHIVE, signer=FINGERPRINT,
-        recipe=RECIPE, tag=TAG, patch=PATCH_SHA, clock=CLOCK_SHA, modules=MODULES),
+        recipe=RECIPE, tag=TAG, modules=pair.modules, **pair.hashes()),
         'Wrong source or module checksums')
 
 
-def published(base):
+def published(base, *, pair=HARBOR):
     from arch_report import object_fields
 
     path = vm.safe_directory(base)
     require(path.resolve() == path and not str(path).startswith('/mnt/'), 'Use private Linux storage')
     require(vm.safe_regular(path / 'build.json').st_size <= 16384, 'Invalid build manifest')
     info = json.loads((path / 'build.json').read_bytes(), object_pairs_hook=object_fields)
-    validate(info)
-    for variant, parts in MODULES.items():
+    validate(info, pair=pair)
+    for variant, parts in pair.modules.items():
         for name, digest in parts.items():
             snapshot.verify_file(path / variant / name, digest, 4 * 1024**2)
     return info
 
 
-def publish(dest, cache, download):
+def publish(dest, cache, download, *, pair=HARBOR):
     import sys
 
     root = vm.ROOT
@@ -261,11 +280,12 @@ def publish(dest, cache, download):
             stage_dir = Path(stage_dir)
             result = Path(output_dir) / 'modules'
             result.mkdir(mode=0o700)
-            with vm.open_guarded_log(logs / 'arch-harbor-build.log') as log:
-                info = build(vm.safe_directory(arch / 'rootfs'), stage_dir, vm.safe_directory(cache), download, log)
-            for variant in MODULES:
+            with vm.open_guarded_log(logs / f'arch-{pair.name}-build.log') as log:
+                info = build(vm.safe_directory(arch / 'rootfs'), stage_dir, vm.safe_directory(cache), download, log,
+                             pair=pair)
+            for variant in pair.modules:
                 shutil.copytree(stage_dir / variant, result / variant, symlinks=True)
             (result / 'build.json').write_text(json.dumps(info, indent=2, sort_keys=True) + '\n', encoding='ascii')
-            require(published(result) == info and not os.path.lexists(dest), 'Inconsistent output')
+            require(published(result, pair=pair) == info and not os.path.lexists(dest), 'Inconsistent output')
             result.rename(dest)
-    return dict(mode='modules', variants=sorted(MODULES), release=WINE, patch=PATCH_SHA, clock=CLOCK_SHA)
+    return dict(mode='modules', variants=sorted(pair.modules), release=WINE, **pair.hashes())

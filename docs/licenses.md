@@ -124,6 +124,26 @@ GPL-текст, `AUTHORS.rst` и [описание изменений](../live/U
 документации и наблюдаемому поведению Windows. Не используйте утечки
 исходников Windows.
 
+## XAudio2 в Wine 11.18
+
+[Локальные изменения NekoOS от 31 декабря 2026 года](../compat/windows/media/0003-xaudio-mastering-voice.patch)
+для [xaudio_dll.c](https://github.com/wine-mirror/wine/blob/7b3fff76fa5178f6ce0141b2c776afa2a822f101/dlls/xaudio2_7/xaudio_dll.c)
+сохраняют [LGPL-2.1-or-later](https://github.com/wine-mirror/wine/blob/7b3fff76fa5178f6ce0141b2c776afa2a822f101/LICENSE).
+В заголовке файла указаны Mark Harmstone (2015), Andrew Eikum for CodeWeavers
+(2015) и Ethan Lee for CodeWeavers (2018). Исходный заголовок сохраняется.
+Встроенная [FAudio](https://github.com/wine-mirror/wine/tree/7b3fff76fa5178f6ce0141b2c776afa2a822f101/libs/faudio)
+собирается статически из того же архива без правок. Сохраняются уведомления
+Ethan Lee, Luigi Auriemma и MonoGame Team по лицензии zlib в исходных файлах.
+У DLL x64 в таблице импорта указаны компоненты Wine `kernel32`, `mfplat`,
+`mfreadwrite`, `ntdll`, `ole32`, `propsys` и `ucrtbase`.
+
+[Рецепт эксперимента](../compat/windows/media/README.md#xaudio2-без-устройства-вывода)
+сохраняет раздельные сборки с изменением и без него. В Git только исходное
+изменение, собственные тесты, сведения о сборке и результаты. До поставки
+бинарных файлов отдельно подготовить соответствующие исходники всех
+связанных частей, инструкции повторной сборки и тексты лицензий. Эта
+проверка не включает публикацию бинарных модулей или сторонней игры.
+
 ## Компоненты диагностического musl-прототипа
 
 | Компонент | Версия | Источник сведений о лицензии |
