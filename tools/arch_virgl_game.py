@@ -87,7 +87,7 @@ STAGES = {
 }
 
 
-def crop(image, area):
+def crop(image, area, *, areas=AREAS):
     w, h, raw = ppm(image)
     require((w, h) == lab.display.SIZE, 'Unexpected game display')
     if area == 'ground':
@@ -98,7 +98,7 @@ def crop(image, area):
                 start = 3 * ((x//2 + dy) * w + x)
                 sample.extend(raw[start:start+3])
         return hashlib.sha256(sample).hexdigest()
-    x, y, width, height = AREAS[area]
+    x, y, width, height = areas[area]
     return hashlib.sha256(b''.join(raw[3*(row*w+x):3*(row*w+x+width)] for row in range(y, y+height))).hexdigest()
 
 

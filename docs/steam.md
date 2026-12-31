@@ -131,6 +131,14 @@ MANGOHUD_CONFIG=log_interval=0,log_duration=45,permit_upload=0,output_folder="$H
 
 ## Для разработки
 
+Для [проверки контейнера Sniper без аккаунта](validation-steam-runtime-2026-12-31.md)
+используйте `bash os arch test-render --wsl-runtime`. С `--download`
+команда загружает примерно 223 МиБ тестовых архивов. С `--packages ПАПКА`
+читает их локально. Нужны собранный игровой профиль и отдельный
+[стенд VirGL в WSL2](validation-virgl-2026-12-31.md). Запуск через
+`run` проверяет среду игры. Покупки, загрузка из библиотеки и вход в
+Steam здесь не выполняются.
+
 Из Linux-копии на файловой системе Ubuntu
 
 ```bash

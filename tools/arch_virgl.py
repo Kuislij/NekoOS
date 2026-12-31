@@ -86,6 +86,26 @@ def selection(gpu):
     return env
 
 
+def private_host(screen, gpu, mounts, cwd):
+    """Common isolated QEMU environment. Callers verify the precise temporary mounts."""
+    env = selection(gpu)
+    host_cmd = ['bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--cap-drop', 'ALL',
+                '--ro-bind', '/usr', '/usr', '--ro-bind', '/etc/fonts', '/etc/fonts',
+                '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/lib', '/lib',
+                '--symlink', 'usr/lib64', '/lib64', '--dev', '/dev', '--proc', '/proc',
+                '--tmpfs', '/tmp', '--tmpfs', '/run', '--dev-bind', '/dev/kvm', '/dev/kvm',
+                *mounts, '--chdir', cwd,
+                '--clearenv', '--setenv', 'PATH', '/usr/bin', '--setenv', 'HOME', '/tmp',
+                '--setenv', 'LC_ALL', 'C', '--setenv', 'SDL_VIDEODRIVER', 'x11',
+                '--setenv', 'SDL_AUDIODRIVER', 'dummy', '--setenv', 'SDL_VIDEO_WINDOW_POS', '0,0',
+                '--setenv', 'MESA_SHADER_CACHE_DISABLE', 'true', *screen.client()]
+    if gpu != 'cpu':
+        host_cmd += ['--dev-bind', '/dev/dxg', '/dev/dxg', '--setenv', 'LD_LIBRARY_PATH', '/usr/lib/wsl/lib']
+    for name, value in env.items():
+        host_cmd += ['--setenv', name, value]
+    return host_cmd
+
+
 def command(screen, gpu, disk, base, socket, token, medium=None):
     """Expose the current temporary overlay, immutable backing, and this trial's sockets only."""
     require(re.fullmatch(r'[a-f0-9]{32}', token), 'Invalid trial identifier')
@@ -96,21 +116,7 @@ def command(screen, gpu, disk, base, socket, token, medium=None):
             'Unexpected graphics VM paths')
     vm.safe_regular(disk, writable=True)
     vm.safe_regular(base)
-    env = selection(gpu)
-    host_cmd = ['bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--cap-drop', 'ALL',
-                '--ro-bind', '/usr', '/usr', '--ro-bind', '/etc/fonts', '/etc/fonts',
-                '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/lib', '/lib',
-                '--symlink', 'usr/lib64', '/lib64', '--dev', '/dev', '--proc', '/proc',
-                '--tmpfs', '/tmp', '--tmpfs', '/run', '--dev-bind', '/dev/kvm', '/dev/kvm',
-                '--bind', work, work, '--ro-bind', base, base, '--chdir', work,
-                '--clearenv', '--setenv', 'PATH', '/usr/bin', '--setenv', 'HOME', '/tmp',
-                '--setenv', 'LC_ALL', 'C', '--setenv', 'SDL_VIDEODRIVER', 'x11',
-                '--setenv', 'SDL_AUDIODRIVER', 'dummy', '--setenv', 'SDL_VIDEO_WINDOW_POS', '0,0',
-                '--setenv', 'MESA_SHADER_CACHE_DISABLE', 'true', *screen.client()]
-    if gpu != 'cpu':
-        host_cmd += ['--dev-bind', '/dev/dxg', '/dev/dxg', '--setenv', 'LD_LIBRARY_PATH', '/usr/lib/wsl/lib']
-    for name, value in env.items():
-        host_cmd += ['--setenv', name, value]
+    host_cmd = private_host(screen, gpu, ['--bind', work, work, '--ro-bind', base, base], work)
     qemu = vm.qemu_command(disk, 'grub', headless=True, qmp_path=socket, offline=True, no_reboot=True)
     for key, value in (('-accel', 'kvm'), ('-display', 'none'), ('-smp', '2'), ('-m', '2048M'),
                        ('-nic', 'none'), ('-machine', 'q35')):

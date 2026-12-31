@@ -36,7 +36,7 @@ def check_case(row, bits, api, external):
     check_presentation(row, bits, api, external, version, 'software', 'cpu', None)
 
 
-def check_presentation(row, bits, api, external, version, mode, kind, pci):
+def check_presentation(row, bits, api, external, version, mode, kind, pci, *, sdl=3004016):
     """Check all scene fields after the suite has identified its expected renderer."""
     values = row['frame_ns']
     require(isinstance(values, list) and len(values) == 120
@@ -47,7 +47,7 @@ def check_presentation(row, bits, api, external, version, mode, kind, pci):
             'Invalid process time or first frame')
     ordered = sorted(values)
     key = ('keyboard' if api == 'opengl' else 'pointer') if external else 'synthetic'
-    expected = dict(status='passed', api=api, bits=bits, sdl=3004016, video='x11', renderer=row['renderer'],
+    expected = dict(status='passed', api=api, bits=bits, sdl=sdl, video='x11', renderer=row['renderer'],
                     version=version, mode=mode, pci=pci, driver=None, engine_ns=0, input=key,
                     vsync=0, first_us=first, before=[448, 252], after=[576, 324], points=27,
                     warmup=30, frame_ns=values, wall_ns=sum(values), cpu_us=cpu,
