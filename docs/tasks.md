@@ -17,7 +17,9 @@
 
 Для №69 на [отдельном стенде WSL2](validation-wsl-opengl-2026-12-31.md)
 подтверждены кадровый вывод OpenGL 64 и отправка команд процесса через
-мост Windows на двух картах. В [трёх загрузках KVM](validation-virgl-2026-12-31.md)
+мост Windows на двух картах. [Vulkan 64 в WSL2](validation-wsl-vulkan-2026-12-31.md)
+проверен через экспериментальный Dozen на тех же двух картах.
+В [трёх загрузках KVM](validation-virgl-2026-12-31.md)
 проверены OpenGL 32 и 64 через VirGL на CPU, Intel и RTX 3050. Для Vulkan
 все шесть сцен программные. В [игре OpenTTD для Linux](validation-virgl-openttd-2026-12-31.md)
 восстановлена партия при смене Intel на RTX и записано новое сохранение

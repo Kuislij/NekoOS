@@ -36,8 +36,8 @@ def counters(raw):
     return dict(submit=hits.count(b'0xc180470f'), hardware_queue=hits.count(b'0xc0384734'))
 
 
-def snapshot(folder, root):
-    files = {path: vm.sha256_file(ROOT / path) for path in report.SOURCES}
+def snapshot(folder, root, *, suite='wsl-opengl', sources=report.SOURCES):
+    files = {path: vm.sha256_file(ROOT / path) for path in sources}
     lock = ROOT / 'out/arch/images/packages.lock'
     vm.safe_regular(lock)
     require(vm.sha256_file(lock) == report.video.BASE, 'Expected the reviewed Arch package set')
@@ -57,7 +57,7 @@ def snapshot(folder, root):
         tools[key] = vm.sha256_file(Path(path).resolve(strict=True))
     bridge = {key: vm.sha256_file(Path('/usr/lib/wsl/lib') / key) for key in report.BRIDGE}
     version = sp.check_output(['strace', '-V'], text=True, timeout=5).splitlines()[0]
-    return dict(schema=1, suite='wsl-opengl', packages=report.video.BASE, probe=helper, sources=files,
+    return dict(schema=1, suite=suite, packages=report.video.BASE, probe=helper, sources=files,
                 platform=dict(kernel=os.uname().release, tools=tools, bridge=bridge, trace_version=version),
                 network=False, physical_linux=False, host_display=False)
 
@@ -76,11 +76,9 @@ def visible(screen, process):
     raise TimeoutError('No unscaled WSL frame with the expected nine colors')
 
 
-def measure(screen, base, controls, index, previews):
-    name = report.RUNS[index]
-    traced = index < len(report.PROFILES)
-    key = 'keyboard' if index % 2 == 0 else 'pointer'
-    selectors = report.selection(name)
+def interactive(screen, base, controls, api, selectors, key, traced):
+    require(api in ('vulkan', 'opengl'), 'Unexpected scene API')
+    title = 'Vulkan' if api == 'vulkan' else 'OpenGL'
     cmd = []
     if traced:
         cmd.extend(['strace', '-qq', '-f', '-y', '-X', 'raw', '-e', 'trace=ioctl',
@@ -88,7 +86,7 @@ def measure(screen, base, controls, index, previews):
     cmd.extend(base)
     for k, v in selectors.items():
         cmd.extend(['--setenv', k, v])
-    cmd.extend(['--', PATH, '--render', 'opengl', '--interactive'])
+    cmd.extend(['--', PATH, '--render', api, '--interactive'])
     activity = None
     # Keep tracing output anonymous and short-lived. Persist only the two counts.
     with os.fdopen(os.memfd_create('wsl-frames', os.MFD_CLOEXEC), 'w+b') as trace:
@@ -98,7 +96,7 @@ def measure(screen, base, controls, index, previews):
                 offset = os.fstat(trace.fileno()).st_size
                 event = (['key', 'space'] if key == 'keyboard' else
                          ['mousemove', '--window', '%1', '80', '80', 'click', '1'])
-                sp.run([*controls, '--', 'xdotool', 'search', '--onlyvisible', '--name', 'OpenGL',
+                sp.run([*controls, '--', 'xdotool', 'search', '--onlyvisible', '--name', title,
                         'windowfocus', '--sync', *event], check=True, timeout=6, stdin=sp.DEVNULL)
                 raw, _ = proc.communicate(timeout=40)
                 require(proc.returncode == 0 and len(raw) <= 8192, 'Probe failed during rendering')
@@ -112,6 +110,15 @@ def measure(screen, base, controls, index, previews):
             require(len(fragment) <= 4*2**20, 'Too many ioctl records')
             activity = counters(fragment)
     output = raw.decode('ascii')
+    return output, activity, capture, frame
+
+
+def measure(screen, base, controls, index, previews):
+    name = report.RUNS[index]
+    traced = index < len(report.PROFILES)
+    key = 'keyboard' if index % 2 == 0 else 'pointer'
+    selectors = report.selection(name)
+    output, activity, capture, frame = interactive(screen, base, controls, 'opengl', selectors, key, traced)
     vendor, row = report.scene(output, key)
     if traced:
         report.activity(activity, vendor)
@@ -122,7 +129,7 @@ def measure(screen, base, controls, index, previews):
     return dict(request=name, selectors=selectors, display=capture, raw=output, post_input=activity)
 
 
-def run():
+def preflight():
     require(sys.platform == 'linux' and os.geteuid() and os.uname().machine == 'x86_64'
             and 'microsoft-standard-WSL2' in os.uname().release
             and not str(ROOT).startswith('/mnt/'), 'Run as a user on WSL2 Linux storage')
@@ -131,6 +138,11 @@ def run():
     require(root.stat().st_uid == 0 and not root.stat().st_mode & 0o022, 'Expected a private system template')
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
     previews = vm.safe_directory(ROOT / 'out/previews', create=True)
+    return folder, root, logs, previews
+
+
+def run():
+    folder, root, logs, previews = preflight()
     with vm.file_lock(folder / '.test.lock'), vm.file_lock(folder / '.build.lock', shared=True), \
             tempfile.TemporaryDirectory(prefix='wsl-gl-', dir=folder) as temp:
         data = snapshot(folder, root)

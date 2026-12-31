@@ -1,0 +1,246 @@
+{
+  "after": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "18aecd8b86ff6db68c234a7828213a6cf3352222f38f3a9b5db9dd927b7dad57",
+    "system-template.img": "bb8b4d6f1b2cb69630c1e4ff91625719002bc8742b1c5c72186be28873394f93",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "boots": [
+    {
+      "after": "1adaada5c92dcd8eaac394ab7536fe35d9fad6c44b763a412f53777549b63460",
+      "before": "1adaada5c92dcd8eaac394ab7536fe35d9fad6c44b763a412f53777549b63460",
+      "entry": "welcome-click",
+      "inventory": [
+        {
+          "can_install": false,
+          "cards": [
+            {
+              "boot_display": "yes",
+              "branch": "virtual",
+              "driver": "virtio_gpu",
+              "family": "virtio",
+              "model": "Virtio 1.0 GPU",
+              "module": "virtio_gpu",
+              "pci": "1af4:1050"
+            }
+          ],
+          "complete": true,
+          "default_route": false,
+          "firmware": "bios",
+          "free": 9068204032,
+          "gl": {
+            "matched": false,
+            "mode": "software",
+            "pci": null,
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)"
+          },
+          "kernel": "7.2.7-arch1-1",
+          "live": false,
+          "mode": "diagnostic",
+          "nvidia_module": "-",
+          "options": [],
+          "physical_nvidia_tested": false,
+          "reasons": [
+            "virtual",
+            "offline"
+          ],
+          "schema": 1,
+          "secure_boot": "na",
+          "snapshot": "2026/09/29"
+        },
+        {
+          "can_install": false,
+          "cards": [
+            {
+              "boot_display": "yes",
+              "branch": "virtual",
+              "driver": "virtio_gpu",
+              "family": "virtio",
+              "model": "Virtio 1.0 GPU",
+              "module": "virtio_gpu",
+              "pci": "1af4:1050"
+            }
+          ],
+          "complete": true,
+          "default_route": false,
+          "firmware": "bios",
+          "free": 9068191744,
+          "gl": {
+            "matched": false,
+            "mode": "software",
+            "pci": null,
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)"
+          },
+          "kernel": "7.2.7-arch1-1",
+          "live": false,
+          "mode": "diagnostic",
+          "nvidia_module": "-",
+          "options": [],
+          "physical_nvidia_tested": false,
+          "reasons": [
+            "virtual",
+            "offline"
+          ],
+          "schema": 1,
+          "secure_boot": "na",
+          "snapshot": "2026/09/29"
+        }
+      ],
+      "poweroff": true,
+      "screens": {
+        "drivers": "e2c79fad2d19ebdff263740c78eae60ecea44ec4fb6b1eeca2392e02185f4b3c",
+        "overview": "bc028dcf4eba6ac70f439c0c4d1806b48545b2a89fb06f7f7ccd3ab2634b3d63",
+        "welcome": "2f6ccd3fa8b80571ef7fb0956b4b4e4059b22de403fcc1abb5eabaa1c81b63e3"
+      },
+      "steps": [
+        "overview",
+        "drivers",
+        "refresh",
+        "back",
+        "close"
+      ]
+    },
+    {
+      "after": "1adaada5c92dcd8eaac394ab7536fe35d9fad6c44b763a412f53777549b63460",
+      "before": "1adaada5c92dcd8eaac394ab7536fe35d9fad6c44b763a412f53777549b63460",
+      "entry": "desktop-file",
+      "inventory": [
+        {
+          "can_install": false,
+          "cards": [
+            {
+              "boot_display": "yes",
+              "branch": "virtual",
+              "driver": "bochs-drm",
+              "family": "qemu",
+              "model": "-",
+              "module": "bochs",
+              "pci": "1234:1111"
+            }
+          ],
+          "complete": true,
+          "default_route": false,
+          "firmware": "uefi",
+          "free": 9066041344,
+          "gl": {
+            "matched": false,
+            "mode": "software",
+            "pci": null,
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)"
+          },
+          "kernel": "7.2.7-arch1-1",
+          "live": false,
+          "mode": "diagnostic",
+          "nvidia_module": "-",
+          "options": [],
+          "physical_nvidia_tested": false,
+          "reasons": [
+            "virtual",
+            "firmware",
+            "offline"
+          ],
+          "schema": 1,
+          "secure_boot": "unknown",
+          "snapshot": "2026/09/29"
+        },
+        {
+          "can_install": false,
+          "cards": [
+            {
+              "boot_display": "yes",
+              "branch": "virtual",
+              "driver": "bochs-drm",
+              "family": "qemu",
+              "model": "-",
+              "module": "bochs",
+              "pci": "1234:1111"
+            }
+          ],
+          "complete": true,
+          "default_route": false,
+          "firmware": "uefi",
+          "free": 9066041344,
+          "gl": {
+            "matched": false,
+            "mode": "software",
+            "pci": null,
+            "renderer": "llvmpipe (LLVM 22.1.8, 256 bits)"
+          },
+          "kernel": "7.2.7-arch1-1",
+          "live": false,
+          "mode": "diagnostic",
+          "nvidia_module": "-",
+          "options": [],
+          "physical_nvidia_tested": false,
+          "reasons": [
+            "virtual",
+            "firmware",
+            "offline"
+          ],
+          "schema": 1,
+          "secure_boot": "unknown",
+          "snapshot": "2026/09/29"
+        }
+      ],
+      "poweroff": true,
+      "screens": {
+        "drivers": "6101cacf2541e882d4262968002f1caebfcb61893f68a278dbfc286bd1f47915",
+        "overview": "dab41cdf38a3975cf5edff196ae1988f8b568d771f51fd982404c1b4d0ec0db8"
+      },
+      "steps": [
+        "overview",
+        "drivers",
+        "refresh",
+        "back",
+        "close"
+      ]
+    }
+  ],
+  "images": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "18aecd8b86ff6db68c234a7828213a6cf3352222f38f3a9b5db9dd927b7dad57",
+    "system-template.img": "bb8b4d6f1b2cb69630c1e4ff91625719002bc8742b1c5c72186be28873394f93",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "probe": "6a314358aa7112e5286be1eacaf88cef0d86af66c9409946fc499706219987a6",
+  "result": "passed",
+  "schema": 1,
+  "sources": {
+    "arch/airootfs/etc/mpv/mpv.conf": "eeab9ed73bcfb9be8370c629944b9537cea1123f49c32e0dd36b33178fd26a9c",
+    "arch/airootfs/etc/skel/.config/autostart/neko-desktop-defaults.desktop": "e0ff38645e0b7e7d14269ca76f977210fcb10453b4dc2db901135a3a4d718753",
+    "arch/airootfs/etc/xdg/mimeapps.list": "bbd14cbe9368615d0e99e1abde174078afeca8dd9c977ea96f4233beb049424a",
+    "arch/airootfs/usr/local/bin/neko-graphics": "7ab7d1de615fd3469ad837e6d404b0d0ad8b9d0dd7f88877d5bf0e1a08669131",
+    "arch/airootfs/usr/local/lib/nekoos/desktop-first-login.sh": "2d08b3e85e7396fc3037600021383a22689ef493e6872e897e578b557df79749",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/catalog.json": "5dcda12387c57db0b656004886b95eb9d0a5f6dfb3c7bb8569baa9b16f514436",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/diagnostics.py": "fc5389debb9463a43a871b271eeec211fe8699797734537061a98ab82f650cfd",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/frames.py": "34b0ca056c15cd66370b30b33c0b79a9f44d7d93b9696df5b95e67ce5d18a3d0",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/nvidia.ids": "7839ac9304558fc04bd16676662a907683cce5e9f71b67c8c57c5cfedcdfcc08",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/renderer.py": "e3a7e34f43c787e24ae20b0b25992afd3df18a79017d99cf3274ccc1babb0d3b",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/video.py": "135f1d30b3fe267254facf6381c68c228c4b55419664daa3ccfcdb212544b71d",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/window.py": "fa7eef7f42ce10738a2d9c3b6e3c2478cf3a3d81e8d871cb3c1d78e2f3905851",
+    "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "b7375777d9c38233562fee1ef44eb476a8de8053e6a41d8c35d027eaa8d6e947",
+    "arch/airootfs/usr/share/applications/neko-graphics.desktop": "50daa384c4b4117f26b821c257603f9cb189cc570851c6079b5972cfe77c20e8",
+    "arch/graphics/build.sh": "7a729a5a9edd44ded5efc678c260b375fb15fca3dacc55e7005d0c65df56b3f0",
+    "arch/graphics/outputs.rs": "b3e4ecfaa5cc84749333907244e1de93668fdfe10a5974bd9133de25b151c479",
+    "arch/graphics/probe.rs": "d724067039a905a19845f2855996952774082b20674275aa2e1e4d1b99ba5898",
+    "arch/graphics/scene.rs": "6a0252ecc50120b8bd64a13417f02aa5fdc5f383016058f9e9c019fe38feb31b",
+    "arch/graphics/scene/draw.rs": "309f9a2bcda77d6f278a6f0cd45b4af4842a7d98e63b37cced127c08b9e725bd",
+    "arch/graphics/scene/gpu.rs": "57fda15e7f382ac1d1ee8aee3e8854ef5be0b03621e56b4117c3e56ae08899ab",
+    "arch/graphics/scene/nvidia.rs": "064e3328229748b335a338ec27874944958bf0a3145948281d2a51464c84530a",
+    "arch/graphics/scene/sdl.rs": "7088052f8776679d98de81de0947eff5441e24cd50c83a3c8ad0ae8c62bb0262",
+    "arch/graphics/scene/usage.rs": "6d9135f8b2f1c7f4d7f419e6513b213656c5c89c90d5bf6a9c5f3fe27f3e678f",
+    "arch/packages.x86_64": "990be242aa32f5128e775b9dba8f2299765731b5a4c7bc0193ef7e80b5f4ac0d",
+    "arch/video/lighthouse.rs": "fed7e69cbc7949a2fe03b441c1caffc8025b4d47bfd4ab80f1e4580bb781891c",
+    "scripts/arch-build-root.sh": "8c2fb295b01e636034c5b8f711894c45e388c6b334ebbcaeab3a788825d8d754",
+    "scripts/arch-build.sh": "80abdc47ad442d5d69fb213255d593ea50522b3fb2b93c4851502b33905137ae",
+    "scripts/arch.sh": "6a90573c0a0de5c92400313cb726019b0edb8aa2a66d6af6d6550e011d1848f7",
+    "tools/arch_graphics_test.py": "9d0390e853ceb63a01bc2c9d7c5d67ac41e078ad414f55b86ef80823ad65cee8",
+    "tools/arch_input.py": "376c1b9cf58e952788b89de35c4cfab5451bfa7396747dd0ac49a62bbdc5856a",
+    "tools/arch_report.py": "19a2c88d6535b76d8f7693cfd74cc304526d06005abe34f1d4e1aac17b2ac1f6",
+    "tools/arch_vm.py": "e3ba1821dc79775288a669ae4dfd5103cd82b2586615d740a0098e8a03cba3f0"
+  }
+}

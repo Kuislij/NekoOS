@@ -64,18 +64,19 @@ def activity(counters, vendor):
     require((sum(counters.values()) > 0) == (vendor in GPU), 'Driver and process activity disagree')
 
 
-def experiment(data):
-    require(isinstance(data['runs'], list) and len(data['runs']) == len(RUNS), 'Incomplete trial')
+def experiment(data, *, api='opengl', profiles=PROFILES, order=RUNS, scanout=SCANOUT,
+               selectors=selection, parse=scene):
+    require(isinstance(data['runs'], list) and len(data['runs']) == len(order), 'Incomplete trial')
     labels, times, counts, chosen = {}, {k: [] for k in ('cpu', *GPU)}, {}, {}
     samples, first = set(), data['runs'][0]['display']
-    require(set(first) == {'origin', 'sha256', 'points'} and first['sha256'] == SCANOUT
+    require(set(first) == {'origin', 'sha256', 'points'} and first['sha256'] == scanout
             and same(first['origin'], [416, 274]) and same(first['points'], 9), 'Wrong visible scene')
-    for index, (name, case) in enumerate(zip(RUNS, data['runs'])):
-        traced = index < len(PROFILES)
+    for index, (name, case) in enumerate(zip(order, data['runs'])):
+        traced = index < len(profiles)
         require(set(case) == {'request', 'selectors', 'display', 'raw', 'post_input'}
-                and case['request'] == name and same(case['selectors'], selection(name))
+                and case['request'] == name and same(case['selectors'], selectors(name))
                 and same(case['display'], first), 'Wrong order, selection or scanout')
-        vendor, row = scene(case['raw'], 'keyboard' if index % 2 == 0 else 'pointer')
+        vendor, row = parse(case['raw'], 'keyboard' if index % 2 == 0 else 'pointer')
         identity = (row['renderer'], row['version'])
         require(identity == labels.setdefault(vendor, identity) and chosen.setdefault(name, vendor) == vendor,
                 'Renderer changed between runs')
@@ -86,8 +87,8 @@ def experiment(data):
         elif name == 'automatic':
             require(vendor in GPU, 'WSL driver did not select a GPU')
         elif name == 'missing':
-            # A non-existent substring can silently fall back to another D3D12 device.
-            require(SELECTORS[name] not in row['renderer'] and vendor in GPU,
+            # Both D3D12 and Dozen may silently use another GPU on a failed selection.
+            require(vendor in GPU and (api != 'opengl' or SELECTORS[name] not in row['renderer']),
                     'Unexpected result for an unavailable adapter')
         if traced:
             activity(case['post_input'], vendor)
@@ -101,24 +102,28 @@ def experiment(data):
         require(len(rows) == 3, 'Expected three samples')
         return {key: median(r[key] for r in rows) for key in ('first_us', 'p50_ns', 'p95_ns', 'cpu_percent')}
 
-    return dict(result='observed', environment='wsl', physical_linux=False, api='opengl', bits=64,
-                runs=len(RUNS), selected=chosen, submissions=counts, missing_matched=False,
+    return dict(result='observed', environment='wsl', physical_linux=False, api=api, bits=64,
+                runs=len(order), selected=chosen, submissions=counts, missing_matched=False,
                 median={k: metrics(v) for k, v in times.items()})
 
 
-def validate(data):
+def check_platform(data, *, suite='wsl-opengl', sources=SOURCES, extra=()):
     require(set(data) == {'schema', 'suite', 'sources', 'platform', 'network', 'physical_linux',
-                          'host_display', 'runs', 'probe', 'packages'} and same(data['schema'], 1)
-            and data['suite'] == 'wsl-opengl' and all(data[k] is False for k in
+                          'host_display', 'runs', 'probe', 'packages', *extra} and same(data['schema'], 1)
+            and data['suite'] == suite and all(data[k] is False for k in
                 ('network', 'physical_linux', 'host_display')) and data['packages'] == video.BASE
             and data['probe'] == PROBE, 'Wrong platform or template')
     platform = data['platform']
     require(set(platform) == {'kernel', 'tools', 'bridge', 'trace_version'}
             and re.fullmatch(r'[0-9.]+-microsoft-standard-WSL2', platform['kernel'])
             and re.fullmatch(r'strace -- version [0-9.]+', platform['trace_version']), 'Unknown kernel or tracer')
-    for paths, keys in ((data['sources'], SOURCES), (platform['tools'], TOOLS), (platform['bridge'], BRIDGE)):
+    for paths, keys in ((data['sources'], sources), (platform['tools'], TOOLS), (platform['bridge'], BRIDGE)):
         require(set(paths) == set(keys) and all(vm.valid_digest(value) for value in paths.values()),
                 'Missing build input or system library')
+
+
+def validate(data):
+    check_platform(data)
     return experiment(data)
 
 

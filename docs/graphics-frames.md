@@ -81,6 +81,11 @@ neko-graphics --render --interactive > frames-input.json
 
 ## Мост Windows и WSL2
 
+[15 запусков Vulkan 64](validation-wsl-vulkan-2026-12-31.md) в отдельном
+корне NekoOS показали Intel и RTX через экспериментальный Dozen. При
+несуществующем PCI ID драйвер выбрал доступную RTX. Сверяем ID фактической
+карты с запросом. Обычная система и настройки игр не менялись.
+
 [31 декабря](validation-wsl-opengl-2026-12-31.md) в 16 запусках OpenGL 64
 на отдельном экране сопоставили Intel UHD, RTX 3050 Laptop и llvmpipe.
 У обеих карт видны успешные отправки команд процесса через `/dev/dxg`.

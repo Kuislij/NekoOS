@@ -11,6 +11,10 @@ Xorg/Xfce, Thunar, Firefox, NetworkManager, Bash, GCC и firmware.
 
 ## Запуск и проверка
 
+[Обычный ISO 715bb39 от 31 декабря](validation-live-virgl-2026-12-31.md)
+прошёл четыре виртуальные загрузки с проверкой приложений, архивов,
+внутренних дисков, графики и версии сборки.
+
 В [сборке `dce7630`](https://github.com/Kuislij/NekoOS/commit/dce7630f8c289ca34eef5e2cedf1d9f1e63348a7)
 откройте **О сборке NekoOS** в настройках Xfce или нажмите **Alt+F2**
 и введите `neko-live-info`. В [окне](validation/live-build-info-2026-12-30.png)
