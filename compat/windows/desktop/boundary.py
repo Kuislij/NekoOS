@@ -64,6 +64,17 @@ def probe(env):
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, timeout=4)
 
 
+def canvas(reply, role):
+    parts = reply.split(' ')
+    count = 3 if role == 'local-app' else 1
+    require(role in ('local-app', 'local-setup', 'local-msi') and len(parts) == count
+            and all(s.isascii() and s.isdecimal() and len(s) <= 10 for s in parts)
+            and 0 < int(parts[0]) < 2**32, 'Неверный номер окна.')
+    width, height = (map(int, parts[1:]) if count == 3 else (800, 520))
+    require(800 <= width <= 1920 and 520 <= height <= 1200, 'Недопустимый размер экрана.')
+    return parts[0], f'{width}x{height}'
+
+
 @contextlib.contextmanager
 def display(folder, role):
     address, sock = choose_display()
@@ -75,10 +86,9 @@ def display(folder, role):
     require(auth.stat().st_size > 0, 'Нет ключа для отдельного экрана.')
     with process([OPEN, '--present', address, auth, role], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                  stderr=subprocess.DEVNULL, bufsize=0) as window:
-        handle = reply(window)
-        require(handle.isdecimal() and 0 < int(handle) < 2**32, 'Неверный номер окна.')
+        handle, geometry = canvas(reply(window), role)
         args = ['/usr/bin/Xephyr', address, '-nolisten', 'tcp', '-auth', auth, '-noreset', '-no-host-grab',
-                '-parent', handle, '-screen', '800x520', '-title', 'NekoOS', '-extension', 'MIT-SHM']
+                '-parent', handle, '-screen', geometry, '-title', 'NekoOS', '-extension', 'MIT-SHM']
         with process(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as server:
             env = dict(os.environ, DISPLAY=address, XAUTHORITY=str(auth))
             until = time.monotonic() + 15

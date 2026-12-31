@@ -58,7 +58,7 @@ class Plan:
         sizes = ('bytes', 'installed', 'needed', 'available')
         info = fields(raw, ['state', 'version', *sizes, 'release', 'ticket'])
         if (info['state'] not in ('enabled', 'disabled', 'upgrade')
-                or info['version'] not in ('0.1.0-1', '0.1.0-2', '0.1.0-3')
+                or info['version'] not in ('0.1.0-1', '0.1.0-2', '0.1.0-3', '0.1.0-4')
                 or (info['state'] == 'upgrade' and info['version'] != '0.1.0-2')
                 or any(not re.fullmatch('[a-f0-9]{64}', info[key]) for key in ('release', 'ticket'))
                 or any(not re.fullmatch('[0-9]{1,20}', info[key]) for key in sizes)

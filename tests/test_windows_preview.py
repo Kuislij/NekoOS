@@ -133,6 +133,94 @@ class Desktop(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 session.receipt(path, 199)
 
+    def test_presenter_bounds_for_application_and_installer(self):
+        canvas = desktop('boundary').canvas
+        self.assertEqual(canvas('13 1280 800', 'local-app'), ('13', '1280x800'))
+        self.assertEqual(canvas('13 1920 1200', 'local-app'), ('13', '1920x1200'))
+        for role in ('local-setup', 'local-msi'):
+            self.assertEqual(canvas('14', role), ('14', '800x520'))
+            with self.assertRaises(RuntimeError):
+                canvas('14 1280 800', role)
+        for text in ('0 1280 800', '12 640 480', '2 1921 800', '3 1280 1201', '1 8 8',
+                     'no', '1', '123 1280 800 -host-grab', '2  1280 800', '4294967296 800 520'):
+            with self.subTest(text=text), self.assertRaises(RuntimeError):
+                canvas(text, 'local-app')
+
+    @unittest.skipUnless(sys.platform == 'linux', 'Linux file descriptors')
+    def test_private_documents_roundtrip_and_removal(self):
+        session = desktop('session')
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            work = root / 'work'
+            work.mkdir(mode=0o700)
+            other = work / 'same.sav'
+            other.write_bytes(b'neighbour')
+            saved = work / session.DOCUMENTS
+            for index in range(3):
+                home = root / str(index) / 'home'
+                home.mkdir(parents=True, mode=0o700)
+                with contextlib.ExitStack() as stack:
+                    fd = session.open_documents(work, home, stack)
+                    self.assertFalse(saved.exists())
+                    self.assertFalse(os.get_inheritable(fd))
+                    self.assertEqual(other.read_bytes(), b'neighbour')
+                    save = home / 'Documents' / 'Игра' / 'same.sav'
+                    if index == 0:
+                        save.parent.mkdir()
+                        save.write_bytes(b'first')
+                    elif index == 1:
+                        self.assertEqual(save.read_bytes(), b'first')
+                        save.write_bytes(b'next')
+                    else:
+                        self.assertEqual(save.read_bytes(), b'next')
+                        save.unlink()
+                        save.parent.rmdir()
+                    session.collect_documents(work, home, fd)
+                self.assertEqual(saved.exists(), index != 2)
+            self.assertEqual(other.read_bytes(), b'neighbour')
+
+    @unittest.skipUnless(sys.platform == 'linux', 'Linux file descriptors')
+    def test_wrong_document_container_cannot_be_merged(self):
+        session = desktop('session')
+        for scenario in ('alias', 'replaced', 'reserved', 'before', 'marker', 'contents'):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temp, \
+                    contextlib.ExitStack() as stack:
+                root = Path(temp)
+                work, home, outside = root / 'work', root / 'home', root / 'outside'
+                for directory in work, home, outside:
+                    directory.mkdir(mode=0o700)
+                marker = outside / 'untouched'
+                marker.write_bytes(session.FORMAT)
+                saved = work / session.DOCUMENTS
+                if scenario in ('before', 'marker', 'contents'):
+                    if scenario == 'before':
+                        saved.symlink_to(outside)
+                    else:
+                        saved.mkdir()
+                        (saved / 'Documents').mkdir()
+                        if scenario == 'marker':
+                            (saved / 'format').symlink_to(marker)
+                        else:
+                            (saved / 'format').write_bytes(b'old')
+                    with self.assertRaises((RuntimeError, OSError)):
+                        session.open_documents(work, home, stack)
+                    self.assertFalse((home / 'Documents').exists())
+                else:
+                    fd = session.open_documents(work, home, stack)
+                    documents = home / 'Documents'
+                    if scenario == 'reserved':
+                        (work / session.DOCUMENTS.upper()).mkdir()
+                    else:
+                        documents.rename(home / 'old')
+                        if scenario == 'alias':
+                            documents.symlink_to(outside)
+                        else:
+                            documents.mkdir()
+                    with self.assertRaises((RuntimeError, OSError)):
+                        session.collect_documents(work, home, fd)
+                    self.assertFalse(saved.exists())
+                self.assertEqual(marker.read_bytes(), session.FORMAT)
+
     @unittest.skipUnless(sys.platform == 'linux', 'Linux display sockets')
     def test_busy_or_outer_display_is_never_reused(self):
         boundary = desktop('boundary')

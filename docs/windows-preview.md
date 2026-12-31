@@ -115,12 +115,12 @@ python3 -B -m unittest discover -s tests -p test_windows_defaults.py -v
 
 ## Отдельная сборка для Xfce
 
-У каждой из трёх редакций совпали архивы двух независимых сборок.
+У каждой из четырёх редакций совпали архивы двух независимых сборок.
 Текущая команда для обычного пользователя в Linux после подготовки
 дисковой сборки Arch и локального кэша Cargo
 
 ```bash
-python3 -IB tools/windows_desktop_build.py build/windows-preview-03
+python3 -IB tools/windows_desktop_build.py build/windows-preview-04
 ```
 
 Каталог назначения должен быть новым. Для сборки нужны rustc, Cargo,
@@ -134,13 +134,20 @@ Cargo. Для каждой сборки отдельные исходники, �
 | [0.1.0-1](validation/windows-package-2026-12-29.json) | 725 963 | 3 125 315 |
 | [0.1.0-2](validation/windows-package-2-2026-12-29.json) | 726 134 | 3 124 668 |
 | [0.1.0-3](validation/windows-package-3-2026-12-31.json) | 725 739 | 3 129 920 |
+| [0.1.0-4](validation/windows-package-4-2026-12-31.json) | 726 909 | 3 130 595 |
 
 Третья редакция нужна только для [проверки переносимых EXE](validation-portable-pe-2026-12-31.md)
 в №59. Предыдущий комплект `build/windows-preview-02` остаётся основным
 для описанных ниже проверок №88. Для его точного воспроизведения запустите
 сборщик из [04c1060](https://github.com/Kuislij/NekoOS/commit/04c1060952ae222f3049e8ea7d86a50ef6310f9e)
 в отдельной рабочей копии с теми же версиями инструментов и укажите
-`build/windows-preview-02`. Автоматического перехода на 0.1.0-3 нет.
+`build/windows-preview-02`. Автоматического перехода на новые версии нет.
+
+В четвёртой редакции проверены [личные документы переносимой программы](validation-openttd-documents-2026-12-31.md)
+и запуск в окне 960×600. Предыдущий комплект `build/windows-preview-03`
+воспроизводится из [838e984](https://github.com/Kuislij/NekoOS/commit/838e9847c8763a472ec172479059e765ee91af97).
+Профили для опытов держите на отдельных копиях. Обновление личной VM и
+переход в обратную сторону на одних и тех же документах не проверены.
 
 Первый комплект для проверки обновления сохраните в `build/windows-preview-01`.
 Его можно воспроизвести на [исходниках 7e01d2f](https://github.com/Kuislij/NekoOS/commit/7e01d2f4912e639ce245d5c604cc9a4b733f6f48)

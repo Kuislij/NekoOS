@@ -738,6 +738,23 @@ mod tests {
         Ok(())
     }
 
+    #[cfg(feature = "desktop")]
+    #[test]
+    fn original_cannot_supply_the_private_documents_area() -> Result<()> {
+        let Fixture(ref l) = Fixture::with_mode(true);
+        let dir = l.home.join("Downloads/Пример");
+        let file = sample(&dir)?;
+        let _ = l.plan("launch", &file, "")?;
+        for name in [".neko-private-v1", ".Neko-Private-v1"] {
+            let path = dir.join(name);
+            directory(&path)?;
+            assert!(l.plan("launch", &file, "").is_err());
+            fs::remove_dir(path)?;
+        }
+        let _ = l.plan("launch", &file, "")?;
+        Ok(())
+    }
+
     #[test]
     fn local_folder_review_binds_all_files_action_and_profile() -> Result<()> {
         let Fixture(ref l) = Fixture::with_mode(true);

@@ -103,8 +103,8 @@ def running():
         env = private()
         if not env:
             return None
-        titles = x('search', '--onlyvisible', '--name', '.+', 'getwindowname', '%@',
-                   env=env, optional=True).splitlines()
+        names = x('search', '--onlyvisible', '--name', '.+', 'getwindowname', '%@', env=env, optional=True)
+        titles = names.splitlines() if names else []
         require('Fatal Application Failure' not in titles, 'OpenTTD reported a failure')
         if titles == ['OpenTTD 16.0']:
             proc = game()

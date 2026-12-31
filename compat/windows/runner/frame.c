@@ -205,7 +205,12 @@ int neko_frame(const char *display, const char *auth, const char *role) {
         return 1;
 #endif
     struct frame f = {0};
+#ifdef NEKO_DESKTOP
+    /* Reuse the bounded game canvas for local EXEs. Installers keep the small desktop. */
+    f.game = !strcmp(role, "local-app");
+#else
     f.game = !strcmp(role, "game");
+#endif
     f.outer = XOpenDisplay(NULL);
     if (!f.outer) return 1;
     Display *d = f.outer;

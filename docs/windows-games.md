@@ -4,7 +4,8 @@
 [Эталон Windows 11](windows-lantern.md) · [Распаковка](archives.md) ·
 [Установка EXE и MSI](windows-installation.md) ·
 [OpenTTD 16.0 из «Загрузок»](validation-openttd-entry-2026-12-30.md) ·
-[Первый рейс и возврат к сохранению](validation-openttd-route-2026-12-31.md)
+[Первый рейс и возврат к сохранению](validation-openttd-route-2026-12-31.md) ·
+[Документы игры и повторный запуск](validation-openttd-documents-2026-12-31.md)
 
 **Где доступно.** Это проверка в одноразовой NekoOS с Xfce. В основной VM,
 VirtualBox и Live ISO нет игрового обработчика. Проверена наша «Долина

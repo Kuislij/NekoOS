@@ -105,6 +105,58 @@ def receipt(file, rc):
     return code
 
 
+# Only a checked copy under stage/work ever enters or leaves this session.
+# Keep the marker outside both the application directory and its Documents.
+DOCUMENTS = '.neko-private-v1'
+FORMAT = b'NekoOS private Documents 1\n'
+
+
+def open_documents(work, home, stack):
+    checked(home)
+    checked(work)
+    target = home / 'Documents'
+    saved = work / DOCUMENTS
+    if os.path.lexists(saved):
+        checked(saved)
+        checked(saved / 'Documents')
+        require({f.name for f in saved.iterdir()} == {'format', 'Documents'},
+                'Неизвестный формат личных данных программы.')
+        marker = saved / 'format'
+        with os.fdopen(os.open(marker, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as stream:
+            meta = os.fstat(stream.fileno())
+            require(stat.S_ISREG(meta.st_mode) and meta.st_nlink == 1 and meta.st_uid == os.getuid()
+                    and stream.read(len(FORMAT) + 1) == FORMAT, 'Неизвестная версия данных программы.')
+        saved.rename(home.parent / 'previous')
+        (home.parent / 'previous/Documents').rename(target)
+    else:
+        target.mkdir(mode=0o700)
+    descriptor = os.open(target, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    stack.callback(os.close, descriptor)
+    return descriptor
+
+
+def collect_documents(work, home, descriptor):
+    # The worker has exited. The Rust publisher will validate every new file,
+    # combined size, tree depth and original input again before committing.
+    checked(work)
+    checked(home)
+    source = home / 'Documents'
+    require(os.path.samestat(os.fstat(descriptor), source.lstat()),
+            'Подменена папка документов программы.')
+    checked(source)
+    with os.scandir(work) as files:
+        require(not any(f.name.casefold() == DOCUMENTS for f in files),
+                'Папка документов конфликтует с данными программы.')
+    with os.scandir(descriptor) as entries:
+        if next(entries, None) is None:
+            return
+    saved = work / DOCUMENTS
+    saved.mkdir(mode=0o700)
+    with (saved / 'format').open('xb') as f:
+        f.write(FORMAT)
+    source.rename(saved / 'Documents')
+
+
 def run(phase, app, version, supervisor, guard):
     require(os.getuid() == os.geteuid() != 0 and os.getgid() == os.getegid(), 'Нужен обычный профиль.')
     validate(phase, app, version)
@@ -128,9 +180,11 @@ def run(phase, app, version, supervisor, guard):
         private = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='.session-', dir=folder)))
         home = private / 'home'
         home.mkdir(mode=0o700)
+        work = folder / 'stage/work'
+        documents = open_documents(work, home, stack) if phase == 'local-app' else None
         display = stack.enter_context(boundary.display(private, phase))
         address, sock, auth, window, server = display
-        flags, fds = command(folder / 'stage/work', home, phase, app, address, sock, auth, stack)
+        flags, fds = command(work, home, phase, app, address, sock, auth, stack)
         with boundary.process(flags, pass_fds=fds, stdin=subprocess.DEVNULL,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as proc:
             limit = time.monotonic() + 245
@@ -140,6 +194,8 @@ def run(phase, app, version, supervisor, guard):
                 require(phase == 'local-app' or time.monotonic() < limit, 'Время установки истекло.')
             rc = proc.returncode
         code = receipt(home / 'status.json', rc)
+        if code == 0 and documents is not None:
+            collect_documents(work, home, documents)
     print(code, flush=True)
 
 

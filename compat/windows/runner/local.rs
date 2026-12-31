@@ -375,6 +375,12 @@ pub fn inspect(tree: &Tree, entry: &str) -> Result<Review> {
     let mut main = None;
     let mut files = Vec::with_capacity(tree.count());
     for (name, data) in tree.entries() {
+        // Reserved for checked profile data, never for content supplied with an application.
+        #[cfg(feature = "desktop")]
+        ensure(
+            !name.eq_ignore_ascii_case(".neko-private-v1"),
+            "В папке программы занято служебное имя .neko-private-v1.",
+        )?;
         if let Some(bytes) = data {
             let lower = name.to_ascii_lowercase();
             ensure(
