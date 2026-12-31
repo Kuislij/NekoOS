@@ -35,8 +35,9 @@ ctl.!default { type hw card @CARD@ }
 """
 
 
-def board():
-    check(Path('/sys/class/dmi/id/product_name').read_text().strip() == 'NekoWindQA'
+def board(*, product='NekoWindQA'):
+    check(product in ('NekoWindQA', 'NekoGameQA')
+          and Path('/sys/class/dmi/id/product_name').read_text().strip() == product
           and [p.name for p in Path('/sys/class/net').iterdir()] == ['lo']
           and os.getuid() == 1000 and Path.home() == BASE.parent and BASE.resolve() == BASE,
           'Private output is only for the offline QA machine')
@@ -55,8 +56,8 @@ def board():
     return index
 
 
-def reserve():
-    index = board()
+def reserve(*, product='NekoWindQA'):
+    index = board(product=product)
     command('pactl', 'set-card-profile', CARD, 'off')
     status = Path(f'/proc/asound/card{index}/pcm0p/sub0/status')
     wait_for(lambda: status.read_text().strip() == 'closed' and only_desktop(), 'dedicated audio device', 12)

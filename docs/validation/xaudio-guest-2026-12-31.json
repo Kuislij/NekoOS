@@ -1,0 +1,234 @@
+{
+  "build": {
+    "archive": "0e2ee824744f322bdf172190a516046c28eefad425ab38ab17138199fa5a144e625573e5b0bf021deb2976f28d861f0c07b5cc3b27f3ad0214cfc8b1368dbf11",
+    "commit": "7b3fff76fa5178f6ce0141b2c776afa2a822f101",
+    "modules": {
+      "control": {
+        "i386-windows/xaudio2_8.dll": "e293f4aed315407162d56267220430d797bbca17da17ef5b0b4791d3a1b1dce7",
+        "x86_64-windows/xaudio2_8.dll": "93a2cfa80088ccf9328dbb4dd217507d87dab1cd07396fcfde389f1465e9f5d3"
+      },
+      "neko": {
+        "i386-windows/xaudio2_8.dll": "4c11709e02949ffd7d5f7dc617231cc82ebbafc1bdea6ee372b0f624ab053d78",
+        "x86_64-windows/xaudio2_8.dll": "17b76bd705cb6f17f1345a77d4c21a672be1ce8c93277c1591e44ea094013579"
+      }
+    },
+    "patch": "64db40601a38f8e06b6854c108716ee2168ba0e1c0544bde3549e06fef40a5f0",
+    "recipe": "08d72ca02d0be6ac8d9e923f67b48871c335115f787817ba066c5e4503557fa7",
+    "release": "wine-11.18",
+    "signer": "DA23579A74D4AD9AF9D3F945CEFAC8EAAF17519D",
+    "tag": "13d8768d82317c04dc26fda506f6fd689a6ecf9257f9166654bc689ff7be79eb",
+    "toolchain": {
+      "packages": {
+        "mingw-w64-binutils": {
+          "download": 4774023,
+          "filename": "mingw-w64-binutils-2.47-1-x86_64.pkg.tar.zst",
+          "installed": 39899567,
+          "repo": "extra",
+          "sha256": "a174f1b5894674b039d356878198e146053fa9527b282d6fac3acb46309b117d",
+          "signature_sha256": "ab368b75a9d57536433c20ba52b16cc564d95eb6f08af54a579d2bcc82def0e0",
+          "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+          "version": "2.47-1"
+        },
+        "mingw-w64-crt": {
+          "download": 9015093,
+          "filename": "mingw-w64-crt-14.0.0-1-any.pkg.tar.zst",
+          "installed": 280104907,
+          "repo": "extra",
+          "sha256": "a809d9b6608235e5b693f1ebda97aa6c3539783c84509cb8db3306ef56ad0a4f",
+          "signature_sha256": "709e4e0d6aeaad51dbd7e01092b5e1ae91f11b52364fc0893e56480091830e5e",
+          "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+          "version": "14.0.0-1"
+        },
+        "mingw-w64-gcc": {
+          "download": 293381928,
+          "filename": "mingw-w64-gcc-16.2.0-2-x86_64.pkg.tar.zst",
+          "installed": 1252392321,
+          "repo": "extra",
+          "sha256": "9fde71b655105ed8704fb1494a39f3b94d0a138df9dface881588e6cef4886f1",
+          "signature_sha256": "da45c9ac9f019887d23ded41e15504d9f53a358dcb2c10ac26e1987a2431a391",
+          "signer": "B5971F2C5C10A9A08C60030F786C63F330D7CB92",
+          "version": "16.2.0-2"
+        },
+        "mingw-w64-headers": {
+          "download": 12539291,
+          "filename": "mingw-w64-headers-14.0.0-1-any.pkg.tar.zst",
+          "installed": 168788204,
+          "repo": "extra",
+          "sha256": "5b8d6e83aa5c3b456d96a12a4af51518ddd71600d66048ced4b34c0b40a3fb19",
+          "signature_sha256": "f0a3832f932193de5570f989d0576a1343f3fa8b756e8f85267b40573a54c176",
+          "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+          "version": "14.0.0-1"
+        },
+        "mingw-w64-winpthreads": {
+          "download": 230527,
+          "filename": "mingw-w64-winpthreads-14.0.0-1-any.pkg.tar.zst",
+          "installed": 1868494,
+          "repo": "extra",
+          "sha256": "21a4dd95e8a5f0b802d8585e59024f2cfbbd435cee31ed31b511159d9d10579b",
+          "signature_sha256": "95ebd3c4ad1a68b1562336f898371ed955dbc91baf2098b48c1e2fab7cd3fc7e",
+          "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+          "version": "14.0.0-1"
+        }
+      },
+      "repos": {
+        "core": "bb477fc11a9f3c19f3da2eced7869ab98c84c7d33dece62807458fdca43d018a",
+        "extra": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1"
+      },
+      "snapshot": "2026/09/29"
+    }
+  },
+  "capture": false,
+  "images": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "975a91a857af3884839936320fe998e2cba339c050dce1d747160373a59162c9",
+    "system-template.img": "784101ed0eaff54e5c6dca8b4f622f3f995700e75512b208abec6cddf3535bc4",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "network": false,
+  "package": {
+    "bytes": 725739,
+    "filename": "neko-windows-0.1.0-3-x86_64.pkg.tar.zst",
+    "sha256": "b99a73facc41677bc0a10e6f5a43174260c1cf08d1e3b7a44bc85a9498fd3941"
+  },
+  "physical_audio": false,
+  "result": "compared",
+  "runs": {
+    "control": {
+      "muted-x64": {
+        "exit": 12,
+        "lines": [
+          "PE64 render=80070490 engine=00000000",
+          "try=1 master=00000000 assigned=1"
+        ],
+        "sha256": "4bb40fb6071487f4a1b7800872d26f634a29097d494835756aadd2e5f75dad63"
+      },
+      "muted-x86": {
+        "exit": 12,
+        "lines": [
+          "PE32 render=80070490 engine=00000000",
+          "try=1 master=00000000 assigned=1"
+        ],
+        "sha256": "8b81a9486731ba1ec7b915ca9a467e30f8d54e43aa393008b74c90a13c6af177"
+      },
+      "output-x64": {
+        "exit": 0,
+        "lines": [
+          "PE64 render=00000000 engine=00000000",
+          "try=1 master=00000000 assigned=1",
+          "stream=00000000 queued=0 frames=4800",
+          "try=2 master=00000000 assigned=1",
+          "stream=00000000 queued=0 frames=4800"
+        ],
+        "sha256": "4bb40fb6071487f4a1b7800872d26f634a29097d494835756aadd2e5f75dad63"
+      },
+      "output-x86": {
+        "exit": 0,
+        "lines": [
+          "PE32 render=00000000 engine=00000000",
+          "try=1 master=00000000 assigned=1",
+          "stream=00000000 queued=0 frames=4800",
+          "try=2 master=00000000 assigned=1",
+          "stream=00000000 queued=0 frames=4800"
+        ],
+        "sha256": "8b81a9486731ba1ec7b915ca9a467e30f8d54e43aa393008b74c90a13c6af177"
+      },
+      "reserve": {
+        "card": "0",
+        "output": "alsa_output.pci-0000_00_1b.0.analog-stereo",
+        "sources": [
+          "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor"
+        ]
+      }
+    },
+    "neko": {
+      "muted-x64": {
+        "exit": 0,
+        "lines": [
+          "PE64 render=80070490 engine=00000000",
+          "try=1 master=80070490 assigned=0",
+          "try=2 master=80070490 assigned=0"
+        ],
+        "sha256": "4bb40fb6071487f4a1b7800872d26f634a29097d494835756aadd2e5f75dad63"
+      },
+      "muted-x86": {
+        "exit": 0,
+        "lines": [
+          "PE32 render=80070490 engine=00000000",
+          "try=1 master=80070490 assigned=0",
+          "try=2 master=80070490 assigned=0"
+        ],
+        "sha256": "8b81a9486731ba1ec7b915ca9a467e30f8d54e43aa393008b74c90a13c6af177"
+      },
+      "output-x64": {
+        "exit": 0,
+        "lines": [
+          "PE64 render=00000000 engine=00000000",
+          "try=1 master=00000000 assigned=1",
+          "stream=00000000 queued=0 frames=4800",
+          "try=2 master=00000000 assigned=1",
+          "stream=00000000 queued=0 frames=4800"
+        ],
+        "sha256": "4bb40fb6071487f4a1b7800872d26f634a29097d494835756aadd2e5f75dad63"
+      },
+      "output-x86": {
+        "exit": 0,
+        "lines": [
+          "PE32 render=00000000 engine=00000000",
+          "try=1 master=00000000 assigned=1",
+          "stream=00000000 queued=0 frames=4800",
+          "try=2 master=00000000 assigned=1",
+          "stream=00000000 queued=0 frames=4800"
+        ],
+        "sha256": "8b81a9486731ba1ec7b915ca9a467e30f8d54e43aa393008b74c90a13c6af177"
+      },
+      "reserve": {
+        "card": "0",
+        "output": "alsa_output.pci-0000_00_1b.0.analog-stereo",
+        "sources": [
+          "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor"
+        ]
+      }
+    }
+  },
+  "schema": 1,
+  "sources": {
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "c1be5f9f29a263e94b8bbc0eafcd1855725017809839ff808b690d11a26b3efa",
+    "compat/windows/desktop/control.rs": "c1672a2c16a9ffabcd6d5c851d16f4067341ff9ddcb67385c68b2b9530ad9221",
+    "compat/windows/desktop/org.nekoos.windows.policy": "05f5761c1f275cdd3f66b358ff09fc5f2034b914538c056bdb8bee09a8fe4790",
+    "compat/windows/desktop/panel.py": "ac0ee867ba9bfedb64a993a6075ba210189425ada50f2f7989cc7685a2cdb053",
+    "compat/windows/media/0003-xaudio-mastering-voice.patch": "64db40601a38f8e06b6854c108716ee2168ba0e1c0544bde3549e06fef40a5f0",
+    "compat/windows/probes/xaudio/output.c": "1bce561e6abd2ba0d3b88a2e018df0e06c274161868cae98822cdecaafdba5f9",
+    "docs/validation/windows-package-3-2026-12-31.json": "2ed278ec2d7a1e600d7967f12c693d3b4c0cb7c59f4dccb62bf9e6c2a3402029",
+    "docs/validation/xaudio-windows-2026-12-31.json": "6a50a9de9769c99ae6bdd48c2124295ab07ed5219007430cb1005392e3244ed1",
+    "scripts/arch.sh": "187c246c2476164ac6ffedb462143d0c952bf407937be16362bd4475661961cc",
+    "tools/arch_archive_guest.py": "f85bbed27a139031233fc652577dbcbd3b6b95123d4c2f1a49159ef143d2b6c3",
+    "tools/arch_center_test.py": "505bc73e39019a72c04a431165bd1b3d92065002c959f7be121be293a0cdbfbc",
+    "tools/arch_graphics_audit.py": "55388a7f3c777a3edb53aff283776942e2856c70ffe26654a1855a2fd28f30ff",
+    "tools/arch_graphics_test.py": "9d0390e853ceb63a01bc2c9d7c5d67ac41e078ad414f55b86ef80823ad65cee8",
+    "tools/arch_harbor_audio.py": "2e404bafb39cb0c56537ba0ded2aaf23afd584de87dfb3ba4c974455997394f0",
+    "tools/arch_harbor_build.py": "58424e6ef12add13f29d81447ab6b0a43cf7d5134422cd2906f86cffc36c4cae",
+    "tools/arch_integration_guest.py": "3246d840f792927132480f711512099c1d30ad7f644fb451684c01ad58528e1f",
+    "tools/arch_openttd.py": "48217d283c56128e1e2ff788c6bd2d0ff5a14d458853ecf414bd6917d41edd7b",
+    "tools/arch_packages_guest.py": "8bee5699a719824d4a9e741fc042e775e62e8679f2b5a5e2ca9060bcebeff9d2",
+    "tools/arch_preview_guest.py": "85df2c2eebb1f5ca4f4cb677e12b04d1e56eae506f43ca090af94d040d78905d",
+    "tools/arch_render_kit.py": "e51719e8f8a481a6290ec3dc3a7fd4ec8e362baaf2a7ec9fc703237cb9c8d41b",
+    "tools/arch_report.py": "19a2c88d6535b76d8f7693cfd74cc304526d06005abe34f1d4e1aac17b2ac1f6",
+    "tools/arch_snapshot.py": "499e3ca7232b6fcf52bf311344aa573b67031b306b3606de0cad353622a60fca",
+    "tools/arch_update.py": "f5b3a73bc2c6cf11ebcf3fee68ac320298091493c27695419385de61a6d21e71",
+    "tools/arch_video_desktop_guest.py": "e95221fde8c75b6d5079bc5eaba9ff7b76194592e41e5bcfb2d8544af4bb0761",
+    "tools/arch_vm.py": "e3ba1821dc79775288a669ae4dfd5103cd82b2586615d740a0098e8a03cba3f0",
+    "tools/arch_wind_kit.py": "c8318ebeed3e9c5c316c150ca71c9140a22d121254e58ca5e4648e330e814786",
+    "tools/arch_windows_kit.py": "d76586f3a987b46ef71adcec8453801626db7f40bf6299d6ca754f08f3e61da5",
+    "tools/arch_windows_lantern.py": "e98f3140e21600b1d3d5465d550027a2562d1573516cd34c4cd4a64f9a68943d",
+    "tools/arch_windows_preview.py": "526af2f297111c86346eae94e43df55388474f7b4953553aa7e8040797ff9de8",
+    "tools/arch_xaudio_build.py": "0424d9d12fb231eb0cad1f2219b2c8c7ba8cf8cb13c897d06c07d9f64dc55a76",
+    "tools/arch_xaudio_guest.py": "c6e2a7f9bd589738c20b4b3daa9dbe520d3e828b01243834af92f5213d595c0e",
+    "tools/arch_xaudio_test.py": "b559eeeb44d0bfc3ab1b0700fde43dda66e66c4f363d859d5473748a3aa10e69",
+    "tools/arch_xaudio_vm.py": "d9c20a95c8b73c7fc6399de620383099a8872483dce9f3895249c9df86d24269",
+    "tools/windows_preview_bundle.py": "226a1eb0244ca23d4f70a4195d734bd55fc7810bf752f3568f720c3c0d266eae"
+  },
+  "suite": "xaudio-output",
+  "windows_no_device": false
+}
