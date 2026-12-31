@@ -29,20 +29,25 @@ def sources():
     return {f: vm.sha256_file(vm.ROOT / f) for f in SOURCES}
 
 
-def assert_result(checks):
-    require(set(checks) == set(STAGES), 'Missing game test stage')
+def check_inputs(checks):
     setup, portable = (entry[2] for entry in kit.INPUTS[:2])
     require(same(checks['download'], dict(archive=portable, setup=setup))
             and same(checks['setup'], dict(refused=True, sha256=setup, session=False,
                                           reason='Найдена заявка повышенных прав'))
-            and same(checks['limit'], dict(refused=True, sha256=kit.EXE, session=False, reason='16 МиБ на файл'))
-            and all(same(checks[k], {'closed': True}) for k in ('close-setup', 'close-limit')),
+            and same(checks['close-setup'], {'closed': True}),
             'Unexpected input or refusal')
     content = checks['extract']
     require(same(content, dict(zip=portable, files=146, exe=kit.EXE, bytes=18909520,
                               execute_bit=content.get('execute_bit'),
                               basesets={name: row[1] for name, row in kit.BASESETS.items()}))
             and type(content['execute_bit']) is bool, 'Unexpected OpenTTD contents')
+
+
+def assert_result(checks):
+    require(set(checks) == set(STAGES), 'Missing game test stage')
+    check_inputs(checks)
+    require(same(checks['limit'], dict(refused=True, sha256=kit.EXE, session=False, reason='16 МиБ на файл'))
+            and same(checks['close-limit'], {'closed': True}), 'Changed portable refusal')
 
 
 def validate(row):
@@ -96,15 +101,17 @@ observed=$(python3 -IB /mnt/center/openttd/open.py {step})'''
     return json.loads(value, object_pairs_hook=object_fields)
 
 
-def prepare(work, args, data):
+def prepare(work, args, data, *, version=bundle.VERSION, helpers=HELPERS):
     stage = work / 'stage'
     stage.mkdir(mode=0o700)
-    details = bundle.stage(vm.ROOT, args.package.absolute(), stage)
+    details = bundle.stage(vm.ROOT, args.package.absolute(), stage, version=version)
     data['package'] = {k: details['packages'][bundle.COMPONENT][k] for k in ('filename', 'bytes', 'sha256')}
     target = stage / 'trust/openttd'
     target.mkdir(mode=0o755)
     data['inputs'] = kit.stage(args.cache, target, download=args.download)
-    for name, source in HELPERS.items():
+    for name, source in helpers.items():
+        require(name == Path(name).name and name.endswith('.py') and not os.path.lexists(target / name)
+                and source in data['sources'], 'Unexpected observer')
         shutil.copyfile(vm.ROOT / source, target / name)
         require(vm.sha256_file(target / name) == data['sources'][source], 'Observer changed')
     anchor, key = preview.media(work, stage, 'trust', '72M')
