@@ -62,11 +62,11 @@ def endpoints(fifo):
         # ALSA may close and re-open the output when changing formats. Keep a writer open
         # on the supervisor side so that the desktop player does not exit on a transient EOF.
         writer = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
-        stack.callback(os.close, writer)
+        keepalive = stack.enter_context(os.fdopen(writer, 'wb', buffering=0))
         require(os.path.samestat(os.fstat(reader), os.fstat(writer)), 'Changed playback pipe')
         os.set_blocking(reader, True)
         os.fchmod(writer, 0o200)
-        yield reader
+        yield reader, keepalive
 
 
 @contextmanager
@@ -79,9 +79,13 @@ def playback(command, private, process, *, meter=None):
     sandbox, fifo = attach(command, private)
     env = dict(PATH='/usr/bin', LC_ALL='C.UTF-8', XDG_RUNTIME_DIR=str(runtime),
                PULSE_SERVER='unix:' + str(local))
-    with endpoints(fifo) as reader, ExitStack() as stack:
+    with endpoints(fifo) as (reader, keepalive), ExitStack() as stack:
         stream = reader if meter is None else stack.enter_context(meter(reader))
         player = stack.enter_context(process(CLIENT, stdin=stream, stdout=subprocess.DEVNULL,
                                              stderr=subprocess.DEVNULL, env=env))
         yield sandbox, player
         require(player.poll() is None, 'Player unexpectedly exited')
+        # After the writer has exited let pacat drain buffered samples on EOF.
+        # On an error or stall the surrounding process context still stops it.
+        keepalive.close()
+        require(player.wait(timeout=5) == 0, 'Playback failed to drain')

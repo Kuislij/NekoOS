@@ -60,7 +60,7 @@ def meter(private, reader):
     args = ['/usr/bin/prlimit', f'--fsize={LIMIT}', '--', '/usr/bin/tee', str(path)]
     with boundary.process(args, stdin=reader, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
         yield child.stdout
-        require(child.poll() is None, 'Audio meter stopped early')
+        require(child.wait(timeout=2) == 0, 'Audio meter did not finish')
 
 
 def peaks(path):

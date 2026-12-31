@@ -35,7 +35,7 @@ class Playback(unittest.TestCase):
         self.assertNotIn('--record', output.CLIENT)
         self.assertIn(b'playback.pcm', output.ALSA)
         self.assertNotIn(b'capture', output.ALSA)
-        with output.endpoints(fifo) as reader:
+        with output.endpoints(fifo) as (reader, _):
             self.assertFalse(os.get_inheritable(reader))
             self.assertEqual(stat.S_IMODE(fifo.stat().st_mode), 0o200)
             for block in (b'a'*100, b'b'*100):
@@ -44,6 +44,75 @@ class Playback(unittest.TestCase):
                 self.assertEqual(os.read(reader, len(block)), block)
         with self.assertRaises(OSError):
             os.fstat(reader)
+
+    def test_player_receives_eof_after_the_last_frame(self):
+        # A local dummy succeeds only after reading all frames AND EOF. No desktop or sound service.
+        from contextlib import contextmanager
+        import socket
+        import subprocess
+
+        expected = bytes.fromhex('11223344') * 480
+        program = ('import sys; raw=sys.stdin.buffer.read(); '
+                   'sys.exit(0 if raw==bytes.fromhex("11223344")*480 else 3)')
+
+        @contextmanager
+        def player(args, **kw):
+            self.assertEqual(args, output.CLIENT)
+            with subprocess.Popen([sys.executable, '-IBc', program], **kw) as proc:
+                try:
+                    yield proc
+                finally:
+                    if proc.poll() is None:
+                        proc.terminate()
+
+        path = self.work / str(os.getuid()) / 'pulse'
+        path.mkdir(parents=True)
+        with socket.socket(socket.AF_UNIX) as sock, patch.object(output, 'Path', return_value=self.work):
+            sock.bind(str(path / 'native'))
+            with output.playback(self.base, self.work, player) as (_, child):
+                for block in (expected[:600], expected[600:]):
+                    with (self.work / 'playback').open('wb') as stream:
+                        stream.write(block)
+            self.assertEqual(child.returncode, 0)
+
+    def test_early_death_or_drain_timeout_releases_fds(self):
+        from contextlib import contextmanager
+        import socket
+        import subprocess
+        from unittest.mock import Mock
+
+        path = self.work / str(os.getuid()) / 'pulse'
+        path.mkdir(parents=True)
+        for scenario in ('early', 'failed', 'stalled'):
+            trial = self.work / scenario
+            trial.mkdir(mode=0o700)
+            child = Mock()
+            child.poll.return_value = 1 if scenario == 'early' else None
+            child.wait.return_value = 1
+            if scenario == 'stalled':
+                child.wait.side_effect = subprocess.TimeoutExpired('pacat', 5)
+            closed = []
+
+            @contextmanager
+            def player(args, **kw):
+                try:
+                    yield child
+                finally:
+                    closed.append(kw['stdin'])
+
+            with self.subTest(case=scenario), socket.socket(socket.AF_UNIX) as sock:
+                local = path / 'native'
+                sock.bind(str(local))
+                error = subprocess.TimeoutExpired if scenario == 'stalled' else ValueError
+                with patch.object(output, 'Path', return_value=self.work), self.assertRaises(error):
+                    with output.playback(self.base, trial, player):
+                        pass
+                self.assertEqual(len(closed), 1)
+                with self.assertRaises(OSError):
+                    os.fstat(closed[0])
+                if scenario != 'early':
+                    child.wait.assert_called_once_with(timeout=5)
+                local.unlink()
 
     def test_unknown_sandbox_or_reused_folder(self):
         for arg in ('--unshare-all', '--clearenv', '--dev', '--disable-userns', '--remount-ro'):
@@ -92,6 +161,18 @@ class Measurement(unittest.TestCase):
         self.assertFalse(result['input'])
         self.assertGreaterEqual(result['matched'], 12)
         self.assertEqual(self.data['play']['exit'], 0)
+
+    def test_compare_both_ends_after_clean_shutdown(self):
+        raw = (ROOT / 'docs/validation/openttd-drain-2026-12-31.json').read_bytes()
+        after = replay_bytes(raw, effects.validate)
+        before = replay_bytes(self.raw, effects.validate)
+        self.assertEqual((before['matched'], before['game_bursts'], before['output_bursts']), (27, 29, 28))
+        self.assertEqual((after['matched'], after['game_bursts'], after['output_bursts']), (26, 26, 26))
+        doc = json.loads(raw)
+        x, y = (effects.levels.onsets([max(p) for p in zip(*effects.levels.trace(record, period))])
+                for record, period in ((doc['play']['pcm'], 10), (doc['output'], 5)))
+        for i in (0, -1):
+            self.assertLessEqual(abs(10*(y[i]-x[i]) - after['alignment_ms']), 10)
 
     def test_output_must_follow_the_events(self):
         source = self.data['play']['pcm']
