@@ -1,5 +1,6 @@
 import base64
 import contextlib
+import gzip
 import io
 import json
 import os
@@ -19,6 +20,34 @@ import arch_harbor_kit as kit
 import arch_harbor_plan as plan
 import arch_harbor_signals as signals
 import arch_harbor_vm as guest
+
+
+class ArchivedSignals(unittest.TestCase):
+    def test_strict_single_member_and_bound(self):
+        body = b'Z' * 4096
+        blob = gzip.compress(body, mtime=0)
+        self.assertEqual(entry.unpack(blob, len(body)), body)
+        with self.assertRaises(ValueError):
+            entry.unpack(blob, len(body) - 1)
+        for invalid in (body, blob[:-1], blob + b'x', blob * 2, blob[:-8] + bytes(8)):
+            with self.subTest(length=len(invalid)), self.assertRaises(ValueError):
+                entry.unpack(invalid, len(body))
+
+    def test_archive_replays_the_same_data_and_retains_source_checks(self):
+        raw = ROOT / 'docs/validation/harbor-windows-2026-12-30.json'
+        original = entry.verify(raw, None)
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / 'trial.json.gz'
+            blob = gzip.compress(raw.read_bytes(), mtime=0)
+            path.write_bytes(blob)
+            with patch.object(entry.report, 'sources') as verify:
+                replay = entry.verify(path, 'a' * 40)
+            verify.assert_called_once()
+            self.assertEqual(verify.call_args.args[1], 'a' * 40)
+            self.assertEqual(replay, dict(original, checked_git=True, compressed_sha256=entry.report.sha(blob)))
+            path.write_bytes(gzip.compress(b'{"suite":1,"suite":2}'))
+            with self.assertRaisesRegex(ValueError, 'Повторяющееся поле'):
+                entry.verify(path, None)
 
 
 class RecorderStatus(unittest.TestCase):

@@ -7,11 +7,12 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import zlib
 
 if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arch_graphics_audit as audit
-from arch_report import replay, require
+from arch_report import replay_bytes, require
 from arch_update import atomic_json
 import arch_vm as vm
 import windows_harbor_report as report
@@ -72,6 +73,18 @@ def reference(base):
     return dict(result, report_sha256=vm.sha256_file(path))
 
 
+def unpack(raw, limit):
+    """Accept exactly one complete gzip member, including a valid trailer."""
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        body = decoder.decompress(raw, limit + 1)
+    except zlib.error as exc:
+        raise ValueError('Invalid compressed Harbor report') from exc
+    require(len(body) <= limit and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,
+            'Incomplete, oversized or concatenated Harbor report')
+    return body
+
+
 def verify(path, commit):
     def select(data):
         require(type(data) is dict, 'Invalid Harbor report')
@@ -80,8 +93,15 @@ def verify(path, commit):
             return arch_harbor_report
         return report
 
-    return replay(path, lambda data: select(data).validate(data),
-                  lambda data: select(data).sources(data, commit), commit is not None)
+    limit = 16 * 1024**2
+    stored = report.read(path, limit)
+    compressed = path.suffix == '.gz'
+    raw = unpack(stored, limit) if compressed else stored
+    result = replay_bytes(raw, lambda data: select(data).validate(data),
+                          lambda data: select(data).sources(data, commit), commit is not None)
+    if compressed:
+        result['compressed_sha256'] = report.sha(stored)
+    return result
 
 
 def main():
