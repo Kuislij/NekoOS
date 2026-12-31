@@ -23,7 +23,8 @@ COMPONENT = 'neko-windows'
 VERSION = '0.1.0-2'
 PREVIOUS = '0.1.0-1'
 PORTABLE = '0.1.0-3'
-CANDIDATE = '0.1.0-4'
+DOCUMENTS = '0.1.0-4'
+CANDIDATE = '0.1.0-5'
 ARCH = kit.PACKAGES | kit.DISPLAY_PACKAGES
 LIMIT = 8 * 2**20
 TRUST = '/usr/local/share/nekoos/windows-preview'
@@ -34,9 +35,11 @@ OLD_REVIEW = 'docs/validation/windows-package-2026-12-29.json'
 OLD_REVIEW_SHA = '0fbcd3d6ba2e1c1850fcce5a806d3762affd65a6c6675b28774419b638bcec47'
 REVIEW_SHA = 'a6eaa51082ed0e59e520df1c3a8d4195a22bb51de8c492f69b560b36b9d2cd7c'
 PORTABLE_REVIEW = 'docs/validation/windows-package-3-2026-12-31.json'
-CANDIDATE_REVIEW = 'docs/validation/windows-package-4-2026-12-31.json'
+CANDIDATE_REVIEW = 'docs/validation/windows-package-5-2026-12-31.json'
+DOCUMENTS_REVIEW = 'docs/validation/windows-package-4-2026-12-31.json'
 REVIEWS = {PREVIOUS: (OLD_REVIEW, OLD_REVIEW_SHA), VERSION: (REVIEW, REVIEW_SHA),
-           CANDIDATE: (CANDIDATE_REVIEW, '4102de5a02f2ba0f0dcddd5d8133805dc839122218435e6a62c435873a758def'),
+           CANDIDATE: (CANDIDATE_REVIEW, '152f4e4e9dd9707af62abf27090cbcd30c68503ace4d0db18d9e304785b62261'),
+           DOCUMENTS: (DOCUMENTS_REVIEW, '4102de5a02f2ba0f0dcddd5d8133805dc839122218435e6a62c435873a758def'),
            PORTABLE: (PORTABLE_REVIEW, '2ed278ec2d7a1e600d7967f12c693d3b4c0cb7c59f4dccb62bf9e6c2a3402029')}
 SOURCES = ['tools/windows_preview_bundle.py', 'tools/arch_windows_kit.py',
            REVIEW,

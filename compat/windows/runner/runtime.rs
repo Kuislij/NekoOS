@@ -344,6 +344,38 @@ pub fn run_image(mut cfg: Options, reviewed: Option<&[u8]>) -> Result<Outcome, S
         if let Err(outcome) = wait(&mut child, end) {
             return Ok(outcome);
         }
+        // A private software X11 session has no DRI devices. With Wine 11.18 +
+        // Mesa 26.2.3, the EGL surface can retain its previous height across
+        // DXGI fullscreen changes. Configure only this new, short-lived prefix.
+        #[cfg(feature = "desktop")]
+        if env::var_os("NEKO_PRIVATE_GLX").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            if !crate::local::in_session() || version != "wine-11.18-1" || ready.exists() {
+                return Ok(Outcome::RunnerError);
+            }
+            let mut reg = profile
+                .command(WINE, &profile.home)
+                .args([
+                    r"C:\windows\system32\reg.exe",
+                    "add",
+                    r"HKCU\Software\Wine\X11 Driver",
+                    "/v",
+                    "UseEGL",
+                    "/t",
+                    "REG_SZ",
+                    "/d",
+                    "N",
+                    "/f",
+                ])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .map_err(|e| e.to_string())?;
+            let limit = Instant::now() + Duration::from_secs(30);
+            if let Err(outcome) = wait(&mut reg, Some(end.map_or(limit, |t| t.min(limit)))) {
+                return Ok(outcome);
+            }
+        }
         if !ready.exists() {
             new_file(&ready).map_err(|e| e.to_string())?;
         }

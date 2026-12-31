@@ -97,6 +97,14 @@ class Desktop(unittest.TestCase):
                 cmd, fds = session.command(work, home, stage, 'приложение 1.exe', ':255',
                                            Path('/tmp/.X11-unix/X255'), root / 'authority', stack)
                 self.assertEqual(len(fds), 3)
+                x11 = 'NEKO_PRIVATE_GLX'
+                self.assertEqual(cmd.count(x11), int(stage == 'local-app'))
+                if x11 in cmd:
+                    i = cmd.index(x11)
+                    self.assertEqual(cmd[i - 1:i + 2], ['--setenv', x11, '1'])
+                    self.assertLess(cmd.index('--clearenv'), i)
+                    self.assertLess(i, cmd.index('--'))
+                self.assertNotIn('/dev/dri', cmd)
                 self.assertNotIn('/etc/pacman.d/mirrorlist', cmd)
                 self.assertEqual(cmd[cmd.index('/etc/pacman.conf') - 2], '--ro-bind-data')
                 self.assertNotIn('/var/lib/pacman/local', cmd)

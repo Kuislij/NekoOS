@@ -72,7 +72,9 @@ def command(work, home, phase, app, address, sock, auth, stack):
     program = '/work/' + app
     args = []
     if phase == 'local-app':
-        flags += ['--bind', checked(work), '/work']
+        # This private X11 display has no GPU device. Use Wine's GLX path for
+        # resizable Direct3D surfaces only in this ephemeral prefix.
+        flags += ['--setenv', 'NEKO_PRIVATE_GLX', '1', '--bind', checked(work), '/work']
     else:
         flags += ['--ro-bind', checked(work), '/work', '--bind', checked(work / 'Install'), '/work/Install']
         if phase == 'local-msi':

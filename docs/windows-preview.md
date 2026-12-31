@@ -115,12 +115,12 @@ python3 -B -m unittest discover -s tests -p test_windows_defaults.py -v
 
 ## Отдельная сборка для Xfce
 
-У каждой из четырёх редакций совпали архивы двух независимых сборок.
+У каждой из пяти редакций совпали архивы двух независимых сборок.
 Текущая команда для обычного пользователя в Linux после подготовки
 дисковой сборки Arch и локального кэша Cargo
 
 ```bash
-python3 -IB tools/windows_desktop_build.py build/windows-preview-04
+python3 -IB tools/windows_desktop_build.py build/windows-preview-05
 ```
 
 Каталог назначения должен быть новым. Для сборки нужны rustc, Cargo,
@@ -135,6 +135,7 @@ Cargo. Для каждой сборки отдельные исходники, �
 | [0.1.0-2](validation/windows-package-2-2026-12-29.json) | 726 134 | 3 124 668 |
 | [0.1.0-3](validation/windows-package-3-2026-12-31.json) | 725 739 | 3 129 920 |
 | [0.1.0-4](validation/windows-package-4-2026-12-31.json) | 726 909 | 3 130 595 |
+| [0.1.0-5](validation/windows-package-5-2026-12-31.json) | 728 622 | 3 131 617 |
 
 Третья редакция нужна только для [проверки переносимых EXE](validation-portable-pe-2026-12-31.md)
 в №59. Предыдущий комплект `build/windows-preview-02` остаётся основным
@@ -148,6 +149,10 @@ Cargo. Для каждой сборки отдельные исходники, �
 воспроизводится из [838e984](https://github.com/Kuislij/NekoOS/commit/838e9847c8763a472ec172479059e765ee91af97).
 Профили для опытов держите на отдельных копиях. Обновление личной VM и
 переход в обратную сторону на одних и тех же документах не проверены.
+
+В пятой редакции проверен [полный экран через GLX](validation-openttd-fullscreen-2026-12-31.md)
+в программном режиме. Для сборки `build/windows-preview-04` используйте
+[89182fe](https://github.com/Kuislij/NekoOS/commit/89182fe79517cb543e8abd5da3114cd080c04c55).
 
 Первый комплект для проверки обновления сохраните в `build/windows-preview-01`.
 Его можно воспроизвести на [исходниках 7e01d2f](https://github.com/Kuislij/NekoOS/commit/7e01d2f4912e639ce245d5c604cc9a4b733f6f48)

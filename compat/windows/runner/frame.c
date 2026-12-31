@@ -11,12 +11,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 struct frame {
     Display *outer, *inner;
     Window top, canvas, active;
     Atom close;
+    long long unmap_at;
     int x, y, width, height, mapped, game, fullscreen;
 };
 
@@ -115,6 +117,12 @@ static void resize_frame(struct frame *f, int x, int y, int w, int h) {
     XFlush(d);
 }
 
+static long long now_ms(void) {
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now)) return -1;
+    return (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
+
 static int layout(struct frame *f) {
     Display *d = f->inner;
     Window root = DefaultRootWindow(d), ancestor, parent, *children = NULL;
@@ -138,12 +146,25 @@ static int layout(struct frame *f) {
     if (children) XFree(children);
     if (count > 256) return 0;
     if (!active) {
+#ifdef NEKO_DESKTOP
+        /* Some Win32 drivers replace the only HWND during Alt+Enter.
+         * Briefly retain the outer focus while that window is absent. */
+        if (f->game && f->mapped) {
+            long long now = now_ms();
+            if (now < 0) return 0;
+            if (!f->unmap_at) f->unmap_at = now + 250;
+            f->active = None;
+            if (now < f->unmap_at) return 1;
+        }
+#endif
+        f->unmap_at = 0;
         if (f->mapped) XUnmapWindow(f->outer, f->top);
         f->mapped = 0;
         f->active = None;
         XFlush(f->outer);
         return 1;
     }
+    f->unmap_at = 0;
     if (left < 0) left = 0;
     if (top < 0) top = 0;
     if (right > width) right = width;
@@ -178,9 +199,17 @@ static int pump(struct frame *f) {
                 ev.type == ReparentNotify || ev.type == DestroyNotify)
                 changed = 1;
         }
-        if (changed && !layout(f)) return 1;
+        long long now = f->unmap_at ? now_ms() : 0;
+        if (now < 0) return 1;
+        if ((changed || (f->unmap_at && now >= f->unmap_at)) && !layout(f)) return 1;
         if (XPending(f->outer) || XPending(f->inner)) continue;
-        int n = poll(fds, 3, -1);
+        int delay = -1;
+        if (f->unmap_at) {
+            now = now_ms();
+            if (now < 0) return 1;
+            delay = now < f->unmap_at ? (int)(f->unmap_at - now) : 0;
+        }
+        int n = poll(fds, 3, delay);
         if (n < 0 && errno == EINTR) continue;
         if (n < 0) return 1;
         if (fds[0].revents) return 0;

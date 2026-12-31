@@ -53,6 +53,10 @@ REPLAYS['replay-documents-1'] = REPLAYS['replay-portable-1'] | {
     'compat/windows/runner/frame.c': '80f66ef6f5978945c5d6bc93c4244a6aa6a45a490aaf392ac20ac2881557c464',
     'compat/windows/runner/local.rs': '673aa0ec703f09b8617036379f068fcb62b12b70adaaf7950a304a017b90a172',
 }
+REPLAYS['replay-glx-1'] = REPLAYS['replay-documents-1'] | {
+    'compat/windows/runner/runtime.rs': '08145096c422037feb88a2c54bb28a94c8ce9774bae12c19da04fc071324e7db',
+    'compat/windows/runner/frame.c': '7fa79166e5c7feab781cd3f994343de0da1b1a9d9f05c40826198711ac9cf182',
+}
 ROOT = '/usr/local/share/nekoos/windows-qa'
 HELPERS = {'session.py': 'compat/windows/runner/session.py',
            'boundary.py': 'tools/arch_window_access_guest.py',
