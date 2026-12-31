@@ -66,6 +66,9 @@ def reference(base):
 
 
 def verifier(data):
+    if data.get('suite') == 'wind-virgl':
+        import arch_wind_virgl_report
+        return arch_wind_virgl_report
     return report if data.get('suite') == 'wind-guest' else ref
 
 
@@ -77,12 +80,15 @@ def main():
     mode.add_argument('--verify', type=Path, metavar='REPORT')
     parser.add_argument('--packages', type=Path, metavar='PRIVATE_CACHE')
     parser.add_argument('--download', action='store_true')
+    parser.add_argument('--virgl', action='store_true', help='Use the WSL2 VirGL guest for WineD3D 9 and 11')
     parser.add_argument('--timeout', type=int, help='seconds per guest boot, default 1800')
     parser.add_argument('--measurements', action='store_true', help='show the timing table for a guest report')
     parser.add_argument('--commit')
     args = parser.parse_args()
     if (args.commit is not None or args.measurements) and not args.verify:
         parser.error('--commit and --measurements require --verify')
+    if args.virgl and not args.guest:
+        parser.error('--virgl requires --guest')
     if args.guest:
         if not args.packages:
             parser.error('--guest requires --packages pointing to a private cache')
@@ -102,6 +108,9 @@ def main():
                         'Need the verified guest report')
                 for row in report.measurements(ref.decode(data)):
                     print('NEKO_WIND_PAIR', json.dumps(row, sort_keys=True))
+        elif args.virgl:
+            import arch_wind_virgl
+            result = arch_wind_virgl.run(args)
         elif args.guest:
             import arch_wind_vm
             result = arch_wind_vm.run(args)

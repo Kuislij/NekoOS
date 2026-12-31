@@ -142,17 +142,19 @@ def preview(raw, name, images):
     images[name] = ref.sha(data)
 
 
-def screen(guest, work, case, key, n, stage, windows, images):
+def screen(guest, work, case, key, n, stage, windows, images, *, monitor=None):
     view = observe(guest, 'active', key, n, stage)
     require('early' not in view, f'{key} exited or lost device at {stage}: {view.get("early")}')
     time.sleep(.45)
-    raw = capture(guest, work)
+    raw = monitor.screen() if monitor is not None else capture(guest, work)
     frame = colors.sample(raw, view['area'])
     baseline = report.original(windows, key, stage)
     colors.compare(frame, ref.size(stage, list(SCREEN)), stage != 'window', reference=baseline, screen=True)
     name = f'{key}-{stage}'
     if case == report.ORDERS[0] and name in report.PREVIEWS:
         preview(raw, name, images)
+    if monitor is not None:
+        monitor.observed(guest, key, stage, raw)
     return dict(view, screen=frame)
 
 
@@ -171,15 +173,15 @@ if xdotool search --onlyvisible --name '^Графика Windows — NekoOS$'; th
     return dict(response, title=report.NOTICE, acknowledged=True)
 
 
-def run_launch(guest, work, case, key, n, windows, images):
+def run_launch(guest, work, case, key, n, windows, images, *, monitor=None, started=None):
     print('NEKO_WIND_LAUNCH', case, key, n, flush=True)
-    launch = observe(guest, 'play', key, n)
+    launch = observe(guest, 'play', key, n) if started is None else started
     require(launch.get('launched') is True, f'Unsupported route: {key}')
     views = {}
     trial = dict(launch=launch, views=views)
 
     def visit(stage):
-        views[stage] = screen(guest, work, case, key, n, stage, windows, images)
+        views[stage] = screen(guest, work, case, key, n, stage, windows, images, monitor=monitor)
     visit('window' if n == 1 else 'again')
     if n == 1:
         require(observe(guest, 'record', key, n) == {'ready': True}, 'Missing output monitor')

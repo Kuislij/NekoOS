@@ -236,7 +236,8 @@ def start(work, images):
 
 
 @contextmanager
-def boot(disk, gpu, log, timeout, sources, medium=None, *, launcher=command, selectors=selection):
+def boot(disk, gpu, log, timeout, sources, medium=None, *, launcher=command, selectors=selection,
+         guard=render.isolated):
     """Yield after a normal desktop login. Count a boot only after clean guest and host shutdown."""
     work = disk.parent
     xm = work.parent / log.stem
@@ -250,7 +251,7 @@ def boot(disk, gpu, log, timeout, sources, medium=None, *, launcher=command, sel
             guest.wait_for_shell()
             guest.qmp = vm.QMP(socket)
             try:
-                ui.check(guest, render.isolated(token) + vm.DESKTOP_CHECK)
+                ui.check(guest, guard(token) + vm.DESKTOP_CHECK)
                 ident = ui.line(guest, 'NEKO_ID', 'observed=$(cat /proc/sys/kernel/random/boot_id)')
                 require(ui.inventory(guest)['firmware'] == 'bios', 'Wrong firmware')
                 manifest = [f'{sources[ui.OVERLAY+path]}  {path}' for path in ui.GUEST]

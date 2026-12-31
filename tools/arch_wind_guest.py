@@ -172,21 +172,49 @@ def make_case(key, n):
     return folder, case, logs, expected
 
 
-def child(key, n):
+# Scope changes to the observed Wine child on the disposable graphics bench.
+# The ordinary Wind run still sees the unmodified Wine configuration.
+def child(key, n, trial='child'):
     mode, _, api = route(key)
     folder = BASE / key
     case = folder / 'app'
     logs = folder / f'logs-{n}'
     env = environment(mode, api, logs)
+    if trial != 'child':
+        check(mode == 'wine' and api in ('9', '11') and trial in ('child-gl', 'child-linear'), 'Wrong GL probe')
+        env['WINEDEBUG'] = '-all,+pid,+loaddll,+d3d'
+        if trial == 'child-linear':
+            env['MESA_EXTENSION_OVERRIDE'] = '-GL_EXT_texture_sRGB_decode'
     start = time.monotonic_ns()
     with (logs / 'wine.log').open('xb') as log:
-        process = sp.Popen(['wine', f'Wind{api}.exe', '--guest'], stdin=sp.DEVNULL, stdout=log, stderr=sp.STDOUT,
-                           cwd=case, env=env)
-        (logs / 'pid').write_text(str(process.pid))
-        code = process.wait(timeout=420)
-        end = millis(start)
-        sp.run(['wineserver', '-w'], cwd=case, env=env, stdin=sp.DEVNULL, stdout=log, stderr=sp.STDOUT,
-               check=True, timeout=90)
+        # Do not keep a frame-by-frame D3D trace. Retain the loader and device creation events only.
+        sink = None
+        if trial != 'child':
+            sink = sp.Popen(['/usr/bin/grep', '-aE', ':loaddll:|GL_(RENDERER|VERSION|VENDOR):|'
+                             'GPU maximum feature level|Selected feature level|Shader model [0-9]+[.]|'
+                             'VK_ERROR_DEVICE_LOST|DxvkSubmissionQueue: Timeout'], stdin=sp.PIPE, stdout=log,
+                            stderr=sp.DEVNULL, env={'LC_ALL': 'C'})
+        try:
+            output = log if sink is None else sink.stdin
+            process = sp.Popen(['wine', f'Wind{api}.exe', '--guest'], stdin=sp.DEVNULL, stdout=output,
+                               stderr=sp.STDOUT, cwd=case, env=env)
+            (logs / 'pid').write_text(str(process.pid))
+            code = process.wait(timeout=420)
+            end = millis(start)
+            sp.run(['wineserver', '-w'], cwd=case, env=env, stdin=sp.DEVNULL, stdout=output, stderr=sp.STDOUT,
+                   check=True, timeout=90)
+        finally:
+            if sink is not None:
+                sink.stdin.close()
+                try:
+                    check(sink.wait(timeout=10) == 0, 'Missing filtered D3D evidence')
+                except sp.TimeoutExpired:
+                    sink.kill()
+                    sink.wait()
+                    raise
+    if trial != 'child':
+        write_result(logs / 'driver.json', dict(driver=gl_driver((logs / 'wine.log').read_text(errors='replace'), api),
+                                                override=env.get('MESA_EXTENSION_OVERRIDE')))
     write_result(logs / 'done.json', dict(code=code, time_ms=end, wait_ms=millis(start)-end))
 
 
@@ -203,7 +231,7 @@ def background(key, n, action, logs):
                  stdout=log, stderr=sp.STDOUT, cwd=BASE, start_new_session=True)
 
 
-def play(key, n, env=None):
+def play(key, n, env=None, *, trial='play'):
     mode, _, api = route(key)
     capability = status(mode, api, env)
     if capability in ('no-vulkan', 'old-vulkan'):
@@ -213,7 +241,7 @@ def play(key, n, env=None):
         return dict(status=capability, launched=False)
     _, _, logs, expected = make_case(key, n)
     before = registry('wine' if mode == 'translated' else 'translated')
-    background(key, n, 'child', logs)
+    background(key, n, {'play': 'child', 'play-gl': 'child-gl', 'play-linear': 'child-linear'}[trial], logs)
     wait_for(lambda: (logs / 'pid').exists(), 'Wine child', 10)
     return dict(status=capability, launched=True, files=expected, preserved=before)
 
@@ -358,6 +386,53 @@ def finish(key, n):
                 log=(case / f'wind-{n}.jsonl').read_text('ascii'), implementation=decoder(logs))
 
 
+def gl_driver(raw, api):
+    """Use only the Wine PID that loaded the fixture, including under WoW64."""
+    check(0 < len(raw) < 8 * 1024**2, 'Unexpected D3D trace size')
+    lines = re.findall(r'^([0-9a-f]{4,8}):[0-9a-f]{4,8}:trace:(.*)$', raw, re.M)
+    owners = {pid for pid, row in lines if row.startswith('loaddll:') and 'Loaded L"' in row
+              and f'\\Wind{api}.exe"' in row and row.endswith(': native')}
+    check(len(owners) == 1, 'Expected one Windows process loading the fixture')
+    events = '\n'.join(row for pid, row in lines if pid in owners)
+    for name in ('wined3d.dll', 'opengl32.dll'):
+        check(re.search(r'^loaddll:.*\\' + re.escape(name) + r'".*: builtin$', events, re.M | re.I),
+              'Missing GL library in the Windows process')
+
+    def one(pattern, *, optional=False):
+        values = set(re.findall('^d3d:[^ ]+ ' + pattern + r'\.$', events, re.M))
+        if not values and optional:
+            return None
+        check(len(values) == 1, 'Missing or conflicting GL property ' + pattern[:22])
+        return values.pop()
+    return dict(renderer=one(r'GL_RENDERER: "([ -~]{1,160})"'), vendor=one(r'GL_VENDOR: "([ -~]{1,64})"'),
+                version=one(r'GL_VERSION: "([ -~]{1,110})"'), maximum=one(r'GPU maximum feature level (0x[0-9a-f]+)'),
+                selected=one(r'Selected feature level WINED3D_FEATURE_LEVEL_([0-9_]+)', optional=True))
+
+
+def diagnostics(key, n, action):
+    folder = BASE / key
+    case = folder / 'app'
+    logs = folder / f'logs-{n}'
+    wait_for(lambda: (logs / 'done.json').exists(), 'End of GL trial', 98)
+    record = json.loads((logs / 'driver.json').read_text())
+    if action == 'driver':
+        return record
+    mode, arch, api = route(key)
+    exe = f'Wind{api}.exe'
+    check(n == 1 and mode == 'wine' and digest(case / exe) == digest(MEDIA / arch / exe)
+          and not (case / 'wind-flight.dat').exists(), 'The failed probe must not overwrite progress')
+    error = (case / 'wind-error.txt').read_text('ascii').strip()
+    check(error in ('input timeout', 'D3D11CreateDevice 0x80004005'), 'Unexpected stop')
+    frame = case / 'wind-1-window.ppm'
+    record.update(error=error, exit=json.loads((logs / 'done.json').read_text()), preserved=registry('translated'),
+                  buffer=colors.sample(frame.read_bytes()) if frame.exists() else None)
+    # Keep the failing run intact until the temporary disk is discarded.
+    target = BASE / (key + '-control')
+    check(not os.path.lexists(target), 'Repeated control')
+    folder.rename(target)
+    return record
+
+
 def main():
     isolated()
     action = sys.argv[1]
@@ -367,16 +442,18 @@ def main():
         key, n = sys.argv[2], int(sys.argv[3])
         route(key)
         check(n in (1, 2), 'Unknown run')
-        if action == 'child':
-            return child(key, n)
+        if action in ('child', 'child-gl', 'child-linear'):
+            return child(key, n, action)
         if action == 'listen':
             return listen(key, n)
         if action == 'notice':
             return notice(sys.argv[4])
         if action == 'control':
             result = control(key)
-        elif action == 'play':
-            result = play(key, n)
+        elif action in ('play', 'play-gl', 'play-linear'):
+            result = play(key, n, trial=action)
+        elif action in ('driver', 'interrupted'):
+            result = diagnostics(key, n, action)
         elif action == 'active':
             result = active(key, n, sys.argv[4])
         elif action in ('record', 'stop'):

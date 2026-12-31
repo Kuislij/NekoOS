@@ -205,6 +205,12 @@ WinForms. [Проект CuePad](windows-cues.md) сохранён перед п�
 идёт отдельно. Для сверки сохранённого результата используйте
 `bash os arch test-render --wsl-venus --verify docs/validation/venus-2026-12-31.json`
 и `--commit` с коммитом добавления отчёта, если исходники уже изменились.
+Для [Direct3D в VirGL](validation-wind-virgl-2026-12-31.md) используйте
+`bash os arch test-wind --guest build/wind-04 --packages build/wind-cache --download --virgl`.
+В №69 сохраняйте исходный кадр при ошибке цвета, проверяйте процесс окна
+и штатное выключение. Два отказа Direct3D 11 на Intel в этом отчёте
+остаются отказами. Сверка без VM доступна через
+`bash os arch test-wind --verify docs/validation/wind-virgl-2026-12-31.json`.
 Обычный Live проверяйте с флагами `-Graphics -Frames -BuildInfo` для
 `Test-NekoLiveInput.ps1`. Отсутствие 32-битных библиотек в таком образе
 проверяется отдельно. Полная проверка физического ускорения остаётся

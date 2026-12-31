@@ -72,7 +72,7 @@ def medium(data, sources, baseline):
             and vm.valid_digest(data['checksums']), 'Missing Wind medium')
 
 
-def system(guest, plan):
+def system(guest, plan, *, gl=None):
     versions = {k: v['version'] for k, v in plan['packages'].items()}
     versions.update(mesa='1:26.2.3-1', pipewire='1:1.6.9-1', **{'vulkan-icd-loader': '1.4.357.0-1'})
     fixed(guest, dict(versions=versions, audio=dict(monitor=MONITOR, volume=[26214, 26214],
@@ -88,8 +88,8 @@ def system(guest, plan):
           ('deviceName', 'driverInfo'), 'software Vulkan device')
     require(re.fullmatch(r'llvmpipe \(LLVM \d+\.\d+\.\d+, \d+ bits\)', vk['deviceName'])
             and vk['driverInfo'].startswith('Mesa 26.2.3-arch1.1 (LLVM ')
-            and same(guest['opengl'], dict(renderer=vk['deviceName'], mode='software', pci=None)),
-            'OpenGL and Vulkan renderers must identify the software device independently')
+            and same(guest['opengl'], dict(renderer=vk['deviceName'], mode='software', pci=None) if gl is None else gl),
+            'Wrong OpenGL control or software Vulkan device')
 
 
 def sound(data):
