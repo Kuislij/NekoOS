@@ -169,7 +169,7 @@ fn sha(value: &str) -> bool {
 }
 
 fn parse(data: &str) -> Result<Vec<Package>> {
-    require(matches!(VERSION, "0.1.0-1" | "0.1.0-2"), INVALID)?;
+    require(matches!(VERSION, "0.1.0-1" | "0.1.0-2" | "0.1.0-3"), INVALID)?;
     let mut packages = Vec::new();
     require(
         data.ends_with('\n') && data.lines().count() == EXPECTED.len(),
@@ -652,10 +652,14 @@ mod tests {
         let older = full.replace("neko-windows 0.1.0-2", "neko-windows 0.1.0-1");
         if VERSION == "0.1.0-2" {
             assert_eq!(classify(&older, &hash).unwrap(), State::Previous);
+        } else if VERSION == "0.1.0-3" {
+            for previous in ["0.1.0-1", "0.1.0-2"] {
+                assert!(classify(&full.replace(VERSION, previous), &hash).is_err());
+            }
         }
         for other in [
             full.replace("10-1", "9-1"),
-            full.replace(VERSION, "0.1.0-3"),
+            full.replace(VERSION, "0.1.0-4"),
             full.replace("wine 11.18", "wine 11.17"),
             full.replace("wine 11.18-1\n", ""),
             full.clone() + "wine 11.18-1\n",

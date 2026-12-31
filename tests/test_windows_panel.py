@@ -1,6 +1,5 @@
 """The offline media and the irreversible part of the preview have fixed inputs."""
 import copy
-import json
 import os
 from pathlib import Path
 import shutil
@@ -24,6 +23,17 @@ HANDLERS = 'version=987:123\n' + ''.join(f'{name}=false\n' for name in panel.TYP
 
 
 class Panel(unittest.TestCase):
+    def test_candidate_has_no_upgrade_path(self):
+        trial = PLAN.replace(bundle.VERSION, bundle.CANDIDATE)
+        self.assertEqual(panel.Plan.read(trial).action, 'enable')
+        self.assertEqual(panel.Plan.read(trial.replace('disabled', 'enabled')).action, 'disable')
+        with self.assertRaises(RuntimeError):
+            panel.Plan.read(trial.replace('disabled', 'upgrade'))
+        with self.assertRaises(RuntimeError):
+            panel.Plan.read(trial.replace(bundle.CANDIDATE, '0.1.0-4'))
+        with self.assertRaisesRegex(RuntimeError, 'predecessor'):
+            bundle.stage(ROOT, None, None, version=bundle.CANDIDATE, predecessor='a' * 64)
+
     def test_removal_states_the_working_space_instead_of_another_download(self):
         sample = PLAN.replace('5000', str(594 << 20)).replace('6000', str(32 << 20))
         remove = panel.Plan.read(sample.replace('disabled', 'enabled')).summary()
@@ -122,25 +132,57 @@ class Panel(unittest.TestCase):
 
 
 class Supply(unittest.TestCase):
+    def test_metadata_probe_accepts_only_the_matching_reviewed_filename(self):
+        trial = Path(bundle.build.PKG)
+        with tempfile.TemporaryDirectory() as name, patch.object(bundle.build, 'arch', side_effect=TimeoutError) as run:
+            for other in (bundle.PREVIOUS, bundle.VERSION, '0.1.0-4'):
+                with self.assertRaisesRegex(RuntimeError, 'archive name'):
+                    bundle.package_info(trial, ROOT, Path(name), other)
+            run.assert_not_called()
+            with self.assertRaises(TimeoutError):
+                bundle.package_info(trial, ROOT, Path(name), bundle.CANDIDATE)
+            run.assert_called_once()
+
+    def test_releases_keep_separate_and_exact_review_records(self):
+        self.assertEqual(bundle.VERSION, '0.1.0-2')
+        self.assertEqual(bundle.CANDIDATE, bundle.build.VERSION)
+        for version in (bundle.PREVIOUS, bundle.VERSION, bundle.CANDIDATE):
+            self.assertEqual(bundle.reviewed(ROOT, version)['package'], f'neko-windows-{version}-x86_64.pkg.tar.zst')
+            self.assertEqual({f for f, _ in bundle.REVIEWS.values()} & set(bundle.sources_for(version)),
+                             {bundle.REVIEWS[version][0]})
+            with tempfile.TemporaryDirectory() as name:
+                root = Path(name)
+                path = root / bundle.REVIEWS[version][0]
+                path.parent.mkdir(parents=True)
+                path.write_bytes((ROOT / bundle.REVIEWS[version][0]).read_bytes() + b'\n')
+                with self.assertRaisesRegex(RuntimeError, 'Changed component review'):
+                    bundle.reviewed(root, version)
+
     def test_unreviewed_local_outputs_cannot_be_signed_from_a_self_report(self):
-        original = json.loads((ROOT / bundle.REVIEW).read_bytes())
+        for version in (bundle.PREVIOUS, bundle.VERSION, bundle.CANDIDATE):
+            with self.subTest(version=version):
+                self.check_supply(version)
+
+    def check_supply(self, version):
+        original = bundle.reviewed(ROOT, version)
         self.assertEqual(original['builds'][0], original['builds'][1])
-        self.assertEqual(original['inputs'], {str(name): bundle.sha(bundle.regular(ROOT / name))
-                                             for name in bundle.build.INPUTS})
+        if version == bundle.CANDIDATE:
+            self.assertEqual(original['inputs'], {str(name): bundle.sha(bundle.regular(ROOT / name))
+                                                 for name in bundle.build.INPUTS})
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             report = copy.deepcopy(original)
-            for filename in (bundle.build.PKG, bundle.build.SOURCES):
+            for filename in (original['package'], original['sources']):
                 payload = b'not the reviewed build'
                 (folder / filename).write_bytes(payload)
                 for build in report['builds']:
                     build[filename] = dict(bytes=len(payload), sha256=bundle.sha(payload))
             (folder / 'build.json').write_bytes(bundle.encode(report))
             with self.assertRaisesRegex(RuntimeError, 'matching builds'):
-                bundle.verify_build(ROOT, folder)
+                bundle.verify_build(ROOT, folder, version)
             (folder / 'build.json').write_bytes(bundle.encode(original))
             with self.assertRaisesRegex(RuntimeError, 'Changed build output'):
-                bundle.verify_build(ROOT, folder)
+                bundle.verify_build(ROOT, folder, version)
 
     @unittest.skipUnless(shutil.which('rustc'), 'rustc required')
     def test_plan_and_transaction_guards(self):
@@ -148,9 +190,10 @@ class Supply(unittest.TestCase):
             binary = Path(name) / 'control'
             env = dict(os.environ, NEKO_PREVIEW_KEY='d' * 64, NEKO_PREVIEW_SIGNER='A' * 40,
                        NEKO_PREVIEW_RELEASE='e' * 64)
-            subprocess.run(['rustc', '--edition=2024', '-Dwarnings', '--test', DESKTOP / 'control.rs',
-                            '-o', binary], env=env, check=True, timeout=90)
-            subprocess.run([binary], check=True, timeout=30)
+            for version in (bundle.VERSION, bundle.CANDIDATE):
+                subprocess.run(['rustc', '--edition=2024', '-Dwarnings', '--test', DESKTOP / 'control.rs',
+                                '-o', binary], env=dict(env, NEKO_PREVIEW_VERSION=version), check=True, timeout=90)
+                subprocess.run([binary], check=True, timeout=30)
 
 
 if __name__ == '__main__':

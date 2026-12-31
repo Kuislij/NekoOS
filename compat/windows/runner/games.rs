@@ -207,7 +207,9 @@ impl Library {
                 "Выберите отдельную папку игры внутри Downloads или установленную игру в Games."
             },
         )?;
-        let content = if single {
+        let content = if self.local && portable && action == "launch" {
+            Tree::selected(&self.home, file)?
+        } else if single {
             Tree::single(&self.home, file)?
         } else {
             Tree::from(&self.home, source)?
@@ -468,7 +470,12 @@ impl Library {
             self.journal(action, record(field(summary, "target")?, &verified, &main))?;
             self.finish()
         } else {
-            let after = plan.content.changes(Tree::from(&self.home, &work)?)?;
+            let current = if self.local && summary["installed"] == false {
+                Tree::selected(&self.home, &work.join(exe))?
+            } else {
+                Tree::from(&self.home, &work)?
+            };
+            let after = plan.content.changes(current)?;
             if self.local {
                 local::saved(&after)?;
             }
@@ -595,6 +602,104 @@ mod tests {
         create(&file, &pe())?;
         Ok(file)
     }
+
+    fn resize(path: &Path, len: u64) -> Result<()> {
+        File::options().write(true).open(path)?.set_len(len)?;
+        Ok(())
+    }
+
+    #[test]
+    fn portable_pe_budget_binds_the_entire_file_in_both_copies() -> Result<()> {
+        use std::os::unix::fs::FileExt;
+        let Fixture(ref l) = Fixture::with_mode(true);
+        let dir = l.home.join("Downloads/Пример");
+        let file = sample(&dir)?;
+        resize(&file, MAX + 1)?;
+        let plan = l.plan("launch", &file, "")?;
+        assert_eq!(plan.summary["bytes"], MAX + 4);
+        assert!(l.plan("install", &file, "Test").is_err());
+        assert!(
+            Library::new(l.home.clone(), false)?
+                .plan("launch", &file, "")
+                .is_err()
+        );
+        let copy = l.home.join("work");
+        directory(&copy)?;
+        plan.content.write(&copy)?;
+        let work = copy.join(file.file_name().unwrap());
+        create(&copy.join("save.dat"), b"new")?;
+        let after = plan.content.changes(Tree::selected(&l.home, &work)?)?;
+        assert_eq!(after.size, 3);
+        assert_eq!(local::saved(&after)?.len(), 1);
+        for path in [&work, &file] {
+            File::options()
+                .write(true)
+                .open(path)?
+                .write_all_at(b"x", MAX)?;
+        }
+        assert!(
+            plan.content
+                .changes(Tree::selected(&l.home, &work)?)
+                .is_err()
+        );
+        let token = field(&plan.summary, "confirmation")?;
+        assert!(l.plan("launch", &file, "")?.approve(token).is_err());
+        File::options()
+            .write(true)
+            .open(&file)?
+            .write_all_at(b"requireAdministrator", MAX - 19)?;
+        assert!(l.plan("launch", &file, "").is_err());
+        assert!(!l.base.exists());
+        Ok(())
+    }
+
+    #[test]
+    fn portable_budget_excludes_neighbours_saves_and_other_formats() -> Result<()> {
+        let Fixture(ref l) = Fixture::with_mode(true);
+        let dir = l.home.join("Downloads/One");
+        let file = sample(&dir)?;
+        let other = dir.join("Two.exe");
+        create(&other, &pe())?;
+        resize(&other, MAX + 1)?;
+        assert!(Tree::selected(&l.home, &file).is_err());
+        assert!(Tree::from(&l.home, &dir).is_err());
+        let nested = dir.join("Файлы").join(file.file_name().unwrap());
+        fs::rename(&other, &nested)?;
+        assert!(Tree::selected(&l.home, &file).is_err());
+        let single = l.home.join("Downloads/Example.EXE");
+        fs::rename(&nested, &single)?;
+        assert_eq!(l.plan("launch", &single, "")?.summary["entries"], 1);
+        assert!(l.plan("install", &single, "Example").is_err());
+        let msi = single.with_extension("msi");
+        fs::rename(&single, &msi)?;
+        assert!(Tree::selected(&l.home, &msi).is_err());
+        fs::rename(&msi, &single)?;
+        fs::write(&single, b"MZ")?;
+        resize(&single, MAX + 1)?;
+        assert!(Tree::selected(&l.home, &single).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn portable_budget_cannot_expand_the_folder() -> Result<()> {
+        let Fixture(ref l) = Fixture::with_mode(true);
+        let dir = l.home.join("Downloads/Sample");
+        let file = sample(&dir)?;
+        resize(&file, CAP / 2 + 1)?;
+        assert!(Tree::selected(&l.home, &file).is_err());
+        resize(&file, CAP / 2)?;
+        let a = dir.join("a.dat");
+        let b = dir.join("b.dat");
+        create(&a, b"")?;
+        create(&b, b"")?;
+        resize(&a, MAX)?;
+        resize(&b, MAX - 3)?;
+        assert_eq!(Tree::selected(&l.home, &file)?.size, CAP);
+        resize(&b, MAX - 2)?;
+        assert!(Tree::selected(&l.home, &file).is_err());
+        Ok(())
+    }
+
     #[test]
     fn local_review_copies_one_download_and_no_siblings() -> Result<()> {
         let Fixture(ref l) = Fixture::with_mode(true);

@@ -148,8 +148,8 @@ impl Home {
         let file = self.path.join(relative);
         let parent = file.parent().ok_or(BAD_NAME)?;
         self.folder(parent)?;
-        if parent == self.path.join("Downloads") {
-            Tree::single(&self.path, &file)
+        if relative.starts_with("Downloads") {
+            Tree::selected(&self.path, &file)
         } else {
             Tree::from(&self.path, parent)
         }

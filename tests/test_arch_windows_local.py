@@ -76,10 +76,14 @@ class LocalFiles(unittest.TestCase):
         current = local.approved(ROOT)
         mono = baseline['controller'] | local.REPLAYS['replay-wine-mono-1']
         self.assertEqual(local.pinned_inputs(ROOT, mono)['pinned_at'], 'replay-wine-mono-1')
-        self.assertEqual(current['pinned_at'], 'replay-desktop-1')
+        previous = baseline['controller'] | local.REPLAYS['replay-desktop-1']
+        self.assertEqual(local.pinned_inputs(ROOT, previous)['pinned_at'], 'replay-desktop-1')
+        self.assertEqual(current['pinned_at'], 'replay-portable-1')
+        self.assertEqual({k for k in previous if previous[k] != current['controller'][k]},
+                         {'compat/windows/runner/games.rs', 'compat/windows/runner/game_tree.rs'})
         changed = {p for p, sha in current['controller'].items() if baseline['controller'][p] != sha}
         changed_files = ('cli.rs', 'runtime.rs', 'frame.c', 'games-ui.c', 'games.rs', 'install-ui.c',
-                         'local.rs', 'main.rs', 'open.c', 'packages.rs', 'store.rs', 'viewer.h')
+                         'local.rs', 'main.rs', 'open.c', 'packages.rs', 'store.rs', 'viewer.h', 'game_tree.rs')
         self.assertEqual(changed, {'compat/windows/Cargo.toml'} |
                          {'compat/windows/runner/' + name for name in changed_files})
         invalid = dict(current['controller'])

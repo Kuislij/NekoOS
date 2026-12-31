@@ -18,8 +18,11 @@ from windows_desktop_build import require, regular, sha, encode
 
 BASE = 'f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4'
 COMPONENT = 'neko-windows'
-VERSION = build.VERSION
+# The default preview and upgrade pair stay pinned. A new local build is
+# only staged by explicit version in a fresh test system, never as an update.
+VERSION = '0.1.0-2'
 PREVIOUS = '0.1.0-1'
+CANDIDATE = '0.1.0-3'
 ARCH = kit.PACKAGES | kit.DISPLAY_PACKAGES
 LIMIT = 8 * 2**20
 TRUST = '/usr/local/share/nekoos/windows-preview'
@@ -28,6 +31,10 @@ CONTROL = '/usr/local/lib/nekoos/apps/windows-control'
 REVIEW = 'docs/validation/windows-package-2-2026-12-29.json'
 OLD_REVIEW = 'docs/validation/windows-package-2026-12-29.json'
 OLD_REVIEW_SHA = '0fbcd3d6ba2e1c1850fcce5a806d3762affd65a6c6675b28774419b638bcec47'
+REVIEW_SHA = 'a6eaa51082ed0e59e520df1c3a8d4195a22bb51de8c492f69b560b36b9d2cd7c'
+CANDIDATE_REVIEW = 'docs/validation/windows-package-3-2026-12-31.json'
+REVIEWS = {PREVIOUS: (OLD_REVIEW, OLD_REVIEW_SHA), VERSION: (REVIEW, REVIEW_SHA),
+           CANDIDATE: (CANDIDATE_REVIEW, '2ed278ec2d7a1e600d7967f12c693d3b4c0cb7c59f4dccb62bf9e6c2a3402029')}
 SOURCES = ['tools/windows_preview_bundle.py', 'tools/arch_windows_kit.py',
            REVIEW,
            'compat/windows/desktop/control.rs', 'compat/windows/desktop/panel.py',
@@ -35,10 +42,10 @@ SOURCES = ['tools/windows_preview_bundle.py', 'tools/arch_windows_kit.py',
 
 
 def reviewed(repo, version):
-    require(version in (PREVIOUS, VERSION), 'Unknown component release')
-    historical = version == PREVIOUS
-    data = regular(repo / (OLD_REVIEW if historical else REVIEW))
-    require(not historical or sha(data) == OLD_REVIEW_SHA, 'Changed historical review')
+    require(version in REVIEWS, 'Unknown component release')
+    path, digest = REVIEWS[version]
+    data = regular(repo / path)
+    require(sha(data) == digest, 'Changed component review')
     record = json.loads(data)
     require(record['schema'] == 1 and record['package'] == f'{COMPONENT}-{version}-x86_64.pkg.tar.zst'
             and record['sources'] == f'{COMPONENT}-{version}-sources.tar.zst'
@@ -48,8 +55,8 @@ def reviewed(repo, version):
 
 
 def sources_for(version):
-    require(version in (PREVIOUS, VERSION), 'Unknown component release')
-    return [OLD_REVIEW if version == PREVIOUS and path == REVIEW else path for path in SOURCES]
+    require(version in REVIEWS, 'Unknown component release')
+    return [REVIEWS[version][0] if path == REVIEW else path for path in SOURCES]
 
 
 def inventory(db):
@@ -82,7 +89,7 @@ def text(rows):
 
 
 def package_info(archive, rootfs, scratch, version=VERSION):
-    require(version in (PREVIOUS, VERSION) and archive.name == f'{COMPONENT}-{version}-x86_64.pkg.tar.zst',
+    require(version in REVIEWS and archive.name == f'{COMPONENT}-{version}-x86_64.pkg.tar.zst',
             'Unexpected archive name')
     source = scratch / 'verify'
     source.mkdir(mode=0o700)
@@ -106,8 +113,9 @@ def package_info(archive, rootfs, scratch, version=VERSION):
 def verify_build(repo, folder, version=VERSION):
     report = json.loads(regular(folder / 'build.json'))
     require(report == reviewed(repo, version), 'Need matching builds from reviewed inputs')
-    if version == VERSION:
-        require(report['inputs'] == {str(name): sha(regular(repo / name)) for name in build.INPUTS},
+    if version == CANDIDATE:
+        require(version == build.VERSION and
+                report['inputs'] == {str(name): sha(regular(repo / name)) for name in build.INPUTS},
                 'Current build inputs changed')
     for key in (report['package'], report['sources']):
         data = regular(folder / key)

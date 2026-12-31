@@ -42,6 +42,12 @@ REPLAYS = {
         'compat/windows/runner/viewer.h': '76bfba64d933e87e5c54cdccf6de1257cffea6c90c95fc58e4f8833730ccdfab',
     },
 }
+# Explicit replay of the same #83 inputs. Retain the original and the
+# earlier desktop controller as distinct, immutable comparisons.
+REPLAYS['replay-portable-1'] = REPLAYS['replay-desktop-1'] | {
+    'compat/windows/runner/game_tree.rs': 'c63b701c5cee1d05a2107e0eedd1a08be1827a5ed972b2ffd72ca01c4c0e74de',
+    'compat/windows/runner/games.rs': '63a3122028617835cb7d8ef2fb566325a1e3df7529b3efff260ebb2a32dc1dd4',
+}
 ROOT = '/usr/local/share/nekoos/windows-qa'
 HELPERS = {'session.py': 'compat/windows/runner/session.py',
            'boundary.py': 'tools/arch_window_access_guest.py',

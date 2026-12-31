@@ -12,6 +12,9 @@ use std::time::UNIX_EPOCH;
 
 const COUNT: usize = 1024;
 pub const CAP: u64 = 64 * 1024 * 1024;
+// This allowance belongs only to the explicitly selected Windows executable.
+// It consumes the same folder budget as other files, not a second budget.
+const SELECTED_PE: u64 = CAP / 2;
 
 // Case-only aliases, device names and alternate streams are ambiguous on Windows.
 fn component(s: &str) -> bool {
@@ -85,6 +88,10 @@ pub struct Tree {
 impl Tree {
     /// Opening a file directly in Downloads must never copy the rest of Downloads.
     pub fn single(home: &Path, path: &Path) -> Result<Self> {
+        Self::download(home, path, MAX)
+    }
+
+    fn download(home: &Path, path: &Path, limit: u64) -> Result<Self> {
         let name = path
             .file_name()
             .and_then(|n| n.to_str())
@@ -106,7 +113,7 @@ impl Tree {
             before.is_file() && before.nlink() == 1,
             "Ссылки на другие файлы не поддерживаются.",
         )?;
-        let content = read(&file, MAX)?;
+        let content = read(&file, limit)?;
         let after = file.symlink_metadata()?;
         ensure(
             key(&before)? == key(&after)?
@@ -128,6 +135,45 @@ impl Tree {
     }
 
     pub fn from(home: &Path, path: &Path) -> Result<Self> {
+        Self::folder(home, path, None)
+    }
+
+    /// Only for a local launch, its private working copy and profile transfer.
+    /// The caller still inspects the full tree and binds approval to its digest.
+    pub fn selected(home: &Path, file: &Path) -> Result<Self> {
+        let parent = file.parent().ok_or("Укажите папку с программой.")?;
+        let name = file
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or("Нужно имя в UTF-8.")?;
+        ensure(
+            parent.join(name).as_os_str() == file.as_os_str(),
+            "Неверный путь к программе.",
+        )?;
+        let selected = name.to_ascii_lowercase().ends_with(".exe").then_some(name);
+        let tree = if parent == home.join("Downloads") {
+            Self::download(
+                home,
+                file,
+                if selected.is_some() { SELECTED_PE } else { MAX },
+            )?
+        } else {
+            Self::folder(home, parent, selected)?
+        };
+        if let Some(Some(bytes)) = tree.files.get(name)
+            && bytes.len() as u64 > MAX
+        {
+            ensure(bytes.starts_with(b"MZ"), "Нужна оконная программа Windows.")?;
+            let kind = formats::identify(bytes);
+            ensure(
+                kind.format == "pe-gui" && matches!(kind.machine, "x86" | "x64"),
+                "Нужна оконная программа Windows x86 или x64.",
+            )?;
+        }
+        Ok(tree)
+    }
+
+    fn folder(home: &Path, path: &Path, selected: Option<&str>) -> Result<Self> {
         let relative = path.strip_prefix(home)?;
         ensure(
             !relative.as_os_str().is_empty()
@@ -146,11 +192,18 @@ impl Tree {
             identity: key(&current.metadata()?)?,
             ..Self::default()
         };
-        result.visit(current, device, "", 0)?;
+        result.visit(current, device, "", 0, selected)?;
         Ok(result)
     }
 
-    fn visit(&mut self, dir: File, dev: u64, prefix: &str, depth: u32) -> Result<()> {
+    fn visit(
+        &mut self,
+        dir: File,
+        dev: u64,
+        prefix: &str,
+        depth: u32,
+        selected: Option<&str>,
+    ) -> Result<()> {
         ensure(depth <= 10, "Слишком много вложенных папок.")?;
         let before = dir.metadata()?;
         let mut seen = HashSet::new();
@@ -180,15 +233,28 @@ impl Tree {
                     "Папка изменилась.",
                 )?;
                 self.files.insert(path.clone(), None);
-                self.visit(child, dev, &format!("{path}/"), depth + 1)?;
+                self.visit(child, dev, &format!("{path}/"), depth + 1, None)?;
             } else {
                 ensure(
                     m.is_file() && m.nlink() == 1,
                     "Нужны обычные файлы без ссылок.",
                 )?;
+                let limit = if selected == Some(path.as_str()) {
+                    SELECTED_PE
+                } else {
+                    MAX
+                };
                 ensure(
-                    m.len() <= MAX && m.len() <= CAP - self.size,
-                    "Лимит проверки — 16 МиБ на файл и 64 МиБ на папку.",
+                    m.len() <= CAP - self.size,
+                    "Лимит проверки — 64 МиБ на папку.",
+                )?;
+                ensure(
+                    m.len() <= limit,
+                    if limit == MAX {
+                        "Лимит проверки — 16 МиБ на файл."
+                    } else {
+                        "Лимит проверки — 32 МиБ на выбранную программу."
+                    },
                 )?;
                 let data = read(&item.path(), m.len())?;
                 let after = item.metadata()?;
