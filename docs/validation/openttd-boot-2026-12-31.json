@@ -1,0 +1,438 @@
+{
+  "admin": false,
+  "audio": false,
+  "boots": [
+    {
+      "accept": {
+        "confirmed": true
+      },
+      "back": {
+        "fullscreen": [
+          0,
+          0,
+          1280,
+          800
+        ]
+      },
+      "boot": {
+        "id": "2c0a859fe5396b3c5b87928bb0f4d524b5157559bf155f4df222fc519b60dd92"
+      },
+      "drive": {
+        "fullscreen": [
+          0,
+          0,
+          1280,
+          800
+        ]
+      },
+      "leave": {
+        "files": {
+          "trips.sav": {
+            "bytes": 25216,
+            "sha256": "d85158058ee132c2c8f8bb6494a9ee672a3e4d912f7b332c71b8218902075fac"
+          }
+        },
+        "profile": "73b091617238fdf9412af2919dff248f54498d0f2e0677d97bcce6369bb66da8"
+      },
+      "off": true,
+      "pause": {
+        "fullscreen": [
+          0,
+          0,
+          1280,
+          800
+        ]
+      },
+      "review": {
+        "bytes": 53380031,
+        "denied": [
+          "host-home",
+          "host-displays",
+          "host-devices",
+          "host-clipboard",
+          "network",
+          "host-admin"
+        ],
+        "entries": 154,
+        "machine": "x64",
+        "permissions": [
+          "input-copy",
+          "private-data",
+          "private-window"
+        ],
+        "profile": "73b091617238fdf9412af2919dff248f54498d0f2e0677d97bcce6369bb66da8",
+        "runtime": "wine-11.18-1",
+        "save": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "saved_bytes": 0,
+        "sha256": "90c82ddd0136088cd705c95cbe3e249dd9455a5a2fc142693286e23b118e0af7",
+        "tree": "8a55fd9591c3ed59497f94b466454d9f94ad60fd02b92a7a81105ec693e7471d"
+      },
+      "running": {
+        "audio_device": false,
+        "gpu_device": false,
+        "network": false,
+        "private": true,
+        "sha256": "90c82ddd0136088cd705c95cbe3e249dd9455a5a2fc142693286e23b118e0af7"
+      },
+      "save": {
+        "trips.sav": {
+          "bytes": 25216,
+          "sha256": "d85158058ee132c2c8f8bb6494a9ee672a3e4d912f7b332c71b8218902075fac"
+        }
+      },
+      "start": {
+        "window": [
+          165,
+          129,
+          960,
+          600
+        ]
+      },
+      "switch": {
+        "thunar": true
+      }
+    },
+    {
+      "accept": {
+        "confirmed": true
+      },
+      "again": {
+        "trips.sav": {
+          "bytes": 25216,
+          "sha256": "d85158058ee132c2c8f8bb6494a9ee672a3e4d912f7b332c71b8218902075fac"
+        },
+        "trips2.sav": {
+          "bytes": 25072,
+          "sha256": "7c1f1df6fe5acf2dfe4e86b0ede05984e1e5122ef23f29851b1ff5b37e6b58ac"
+        }
+      },
+      "boot": {
+        "id": "ba2dcc6488500d284133d3eb341d09e08d03bd23767a4bd2aa6320a41e7101db"
+      },
+      "leave": {
+        "files": {
+          "trips.sav": {
+            "bytes": 25216,
+            "sha256": "d85158058ee132c2c8f8bb6494a9ee672a3e4d912f7b332c71b8218902075fac"
+          },
+          "trips2.sav": {
+            "bytes": 25072,
+            "sha256": "7c1f1df6fe5acf2dfe4e86b0ede05984e1e5122ef23f29851b1ff5b37e6b58ac"
+          }
+        },
+        "profile": "73b091617238fdf9412af2919dff248f54498d0f2e0677d97bcce6369bb66da8"
+      },
+      "live": {
+        "trips.sav": {
+          "bytes": 25216,
+          "sha256": "d85158058ee132c2c8f8bb6494a9ee672a3e4d912f7b332c71b8218902075fac"
+        }
+      },
+      "load": {
+        "fullscreen": [
+          0,
+          0,
+          1280,
+          800
+        ]
+      },
+      "off": true,
+      "pause": {
+        "fullscreen": [
+          0,
+          0,
+          1280,
+          800
+        ]
+      },
+      "resume": {
+        "fullscreen": [
+          0,
+          0,
+          1280,
+          800
+        ]
+      },
+      "review": {
+        "bytes": 53380031,
+        "denied": [
+          "host-home",
+          "host-displays",
+          "host-devices",
+          "host-clipboard",
+          "network",
+          "host-admin"
+        ],
+        "entries": 154,
+        "machine": "x64",
+        "permissions": [
+          "input-copy",
+          "private-data",
+          "private-window"
+        ],
+        "profile": "73b091617238fdf9412af2919dff248f54498d0f2e0677d97bcce6369bb66da8",
+        "runtime": "wine-11.18-1",
+        "save": "00620da06e3868c033c737616b33213149cc17a22d741ee7c5c20fd86108bcb0",
+        "saved_bytes": 49811,
+        "sha256": "90c82ddd0136088cd705c95cbe3e249dd9455a5a2fc142693286e23b118e0af7",
+        "tree": "8a55fd9591c3ed59497f94b466454d9f94ad60fd02b92a7a81105ec693e7471d"
+      },
+      "running": {
+        "audio_device": false,
+        "gpu_device": false,
+        "network": false,
+        "private": true,
+        "sha256": "90c82ddd0136088cd705c95cbe3e249dd9455a5a2fc142693286e23b118e0af7"
+      },
+      "stored": {
+        "files": {
+          "trips.sav": {
+            "bytes": 25216,
+            "sha256": "d85158058ee132c2c8f8bb6494a9ee672a3e4d912f7b332c71b8218902075fac"
+          }
+        },
+        "profile": "73b091617238fdf9412af2919dff248f54498d0f2e0677d97bcce6369bb66da8"
+      }
+    }
+  ],
+  "build": {
+    "archive": "0e2ee824744f322bdf172190a516046c28eefad425ab38ab17138199fa5a144e625573e5b0bf021deb2976f28d861f0c07b5cc3b27f3ad0214cfc8b1368dbf11",
+    "commit": "7b3fff76fa5178f6ce0141b2c776afa2a822f101",
+    "modules": {
+      "control": {
+        "i386-windows/xaudio2_8.dll": "e293f4aed315407162d56267220430d797bbca17da17ef5b0b4791d3a1b1dce7",
+        "x86_64-windows/xaudio2_8.dll": "93a2cfa80088ccf9328dbb4dd217507d87dab1cd07396fcfde389f1465e9f5d3"
+      },
+      "neko": {
+        "i386-windows/xaudio2_8.dll": "4c11709e02949ffd7d5f7dc617231cc82ebbafc1bdea6ee372b0f624ab053d78",
+        "x86_64-windows/xaudio2_8.dll": "17b76bd705cb6f17f1345a77d4c21a672be1ce8c93277c1591e44ea094013579"
+      }
+    },
+    "patch": "64db40601a38f8e06b6854c108716ee2168ba0e1c0544bde3549e06fef40a5f0",
+    "recipe": "08d72ca02d0be6ac8d9e923f67b48871c335115f787817ba066c5e4503557fa7",
+    "release": "wine-11.18",
+    "signer": "DA23579A74D4AD9AF9D3F945CEFAC8EAAF17519D",
+    "tag": "13d8768d82317c04dc26fda506f6fd689a6ecf9257f9166654bc689ff7be79eb",
+    "toolchain": {
+      "packages": {
+        "mingw-w64-binutils": {
+          "download": 4774023,
+          "filename": "mingw-w64-binutils-2.47-1-x86_64.pkg.tar.zst",
+          "installed": 39899567,
+          "repo": "extra",
+          "sha256": "a174f1b5894674b039d356878198e146053fa9527b282d6fac3acb46309b117d",
+          "signature_sha256": "ab368b75a9d57536433c20ba52b16cc564d95eb6f08af54a579d2bcc82def0e0",
+          "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+          "version": "2.47-1"
+        },
+        "mingw-w64-crt": {
+          "download": 9015093,
+          "filename": "mingw-w64-crt-14.0.0-1-any.pkg.tar.zst",
+          "installed": 280104907,
+          "repo": "extra",
+          "sha256": "a809d9b6608235e5b693f1ebda97aa6c3539783c84509cb8db3306ef56ad0a4f",
+          "signature_sha256": "709e4e0d6aeaad51dbd7e01092b5e1ae91f11b52364fc0893e56480091830e5e",
+          "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+          "version": "14.0.0-1"
+        },
+        "mingw-w64-gcc": {
+          "download": 293381928,
+          "filename": "mingw-w64-gcc-16.2.0-2-x86_64.pkg.tar.zst",
+          "installed": 1252392321,
+          "repo": "extra",
+          "sha256": "9fde71b655105ed8704fb1494a39f3b94d0a138df9dface881588e6cef4886f1",
+          "signature_sha256": "da45c9ac9f019887d23ded41e15504d9f53a358dcb2c10ac26e1987a2431a391",
+          "signer": "B5971F2C5C10A9A08C60030F786C63F330D7CB92",
+          "version": "16.2.0-2"
+        },
+        "mingw-w64-headers": {
+          "download": 12539291,
+          "filename": "mingw-w64-headers-14.0.0-1-any.pkg.tar.zst",
+          "installed": 168788204,
+          "repo": "extra",
+          "sha256": "5b8d6e83aa5c3b456d96a12a4af51518ddd71600d66048ced4b34c0b40a3fb19",
+          "signature_sha256": "f0a3832f932193de5570f989d0576a1343f3fa8b756e8f85267b40573a54c176",
+          "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+          "version": "14.0.0-1"
+        },
+        "mingw-w64-winpthreads": {
+          "download": 230527,
+          "filename": "mingw-w64-winpthreads-14.0.0-1-any.pkg.tar.zst",
+          "installed": 1868494,
+          "repo": "extra",
+          "sha256": "21a4dd95e8a5f0b802d8585e59024f2cfbbd435cee31ed31b511159d9d10579b",
+          "signature_sha256": "95ebd3c4ad1a68b1562336f898371ed955dbc91baf2098b48c1e2fab7cd3fc7e",
+          "signer": "D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29",
+          "version": "14.0.0-1"
+        }
+      },
+      "repos": {
+        "core": "bb477fc11a9f3c19f3da2eced7869ab98c84c7d33dece62807458fdca43d018a",
+        "extra": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1"
+      },
+      "snapshot": "2026/09/29"
+    }
+  },
+  "captures": {
+    "continued": {
+      "date": "846d7082305a5c847fb6313b6a267576206ebb32b7fbd5ff712fc625913bf9a9",
+      "finances": "c8ebc039167e2a4b15746feb9009112f7e6db4de6494542037ac2d9f2b5d675d",
+      "income": "554818ffa61e02a17c99ae507faab2d918f723f872a5bd1583f03bed766d5ecb",
+      "png": "1d7341ae91e028270c7b474216afb50d72fd4fa0f3840b39c508503d9f9fa818"
+    },
+    "drive": {
+      "png": "5ecd47acd2c8f2fe55c78452045674b1000bf966044210c4670e01ee7c53d07c"
+    },
+    "restored": {
+      "date": "5ab90eb82d4b0f17123639522ec4dc8aadc33247929640375abd3971002042c0",
+      "finances": "3a56126af7c98894641ebc49646a873c8fca19681eabd50828c0656b0e79be27",
+      "income": "e99ca8592825c55590e11d473fa07811e4f4a22017b6778a80b23590cbdccde0",
+      "png": "e8194e0c87cdf887acd63dfcf565f99ee81c626bd82eec222c4ffcec26047688"
+    },
+    "saved": {
+      "date": "5ab90eb82d4b0f17123639522ec4dc8aadc33247929640375abd3971002042c0",
+      "finances": "3a56126af7c98894641ebc49646a873c8fca19681eabd50828c0656b0e79be27",
+      "income": "e99ca8592825c55590e11d473fa07811e4f4a22017b6778a80b23590cbdccde0",
+      "png": "ba8c18b83b716b329717c11d94f2466aaf8e353aaa7b38adee02e696db499a52"
+    },
+    "start": {
+      "png": "da94bb5fad7e0e82202173d0f971f77ca747a0658658e13171ef0a7538512ed2"
+    },
+    "switch": {
+      "png": "401597dc9fe03327c2e7488876505a4061fe91265a6f36a98838d41077745469"
+    }
+  },
+  "images": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "975a91a857af3884839936320fe998e2cba339c050dce1d747160373a59162c9",
+    "system-template.img": "784101ed0eaff54e5c6dca8b4f622f3f995700e75512b208abec6cddf3535bc4",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "inputs": {
+    "opengfx-8.0-all.zip": {
+      "bytes": 3583152,
+      "sha256": "43a0c1dabf39cb865394f3a6cc36d4da5c10ecfaaf55652043104806810903be",
+      "url": "https://cdn.openttd.org/opengfx-releases/8.0/opengfx-8.0-all.zip"
+    },
+    "opensfx-1.0.3-all.zip": {
+      "bytes": 11566000,
+      "sha256": "e0a218b7dd9438e701503b0f84c25a97c1c11b7c2f025323fb19d6db16ef3759",
+      "url": "https://cdn.openttd.org/opensfx-releases/1.0.3/opensfx-1.0.3-all.zip"
+    },
+    "openttd-16.0-windows-win64.exe": {
+      "bytes": 9306968,
+      "sha256": "0eedc0cc763c96b13ff10d0b9449a366098cf00d99d4976fec7e7b906a30eba7",
+      "url": "https://cdn.openttd.org/openttd-releases/16.0/openttd-16.0-windows-win64.exe"
+    },
+    "openttd-16.0-windows-win64.zip": {
+      "bytes": 11807788,
+      "sha256": "db4a41bb5f5c4fa331a4fa0fd3a35222d3c61465351955c67001d701b435038a",
+      "url": "https://cdn.openttd.org/openttd-releases/16.0/openttd-16.0-windows-win64.zip"
+    }
+  },
+  "network": false,
+  "package": {
+    "bytes": 730237,
+    "filename": "neko-windows-0.1.0-6-x86_64.pkg.tar.zst",
+    "sha256": "1f254f35f9347ffa1ee1befdb78e13765ca66a8477f8fed75f072c2c854e2f34"
+  },
+  "physical_gpu": false,
+  "preflight": {
+    "close-setup": {
+      "closed": true
+    },
+    "download": {
+      "archive": "db4a41bb5f5c4fa331a4fa0fd3a35222d3c61465351955c67001d701b435038a",
+      "setup": "0eedc0cc763c96b13ff10d0b9449a366098cf00d99d4976fec7e7b906a30eba7"
+    },
+    "extract": {
+      "basesets": {
+        "opengfx-8.0.tar": "9389bcb0807058c80bd95121e978f05d9ef86b4b1bc3ac2da8da8bb02456043c",
+        "opensfx-1.0.3.tar": "531a243c5f0742e34d53704263302bbb847a3dc1e618831097ee940088b7b879"
+      },
+      "bytes": 18909520,
+      "exe": "90c82ddd0136088cd705c95cbe3e249dd9455a5a2fc142693286e23b118e0af7",
+      "execute_bit": true,
+      "files": 146,
+      "zip": "db4a41bb5f5c4fa331a4fa0fd3a35222d3c61465351955c67001d701b435038a"
+    },
+    "setup": {
+      "reason": "\u041d\u0430\u0439\u0434\u0435\u043d\u0430 \u0437\u0430\u044f\u0432\u043a\u0430 \u043f\u043e\u0432\u044b\u0448\u0435\u043d\u043d\u044b\u0445 \u043f\u0440\u0430\u0432",
+      "refused": true,
+      "session": false,
+      "sha256": "0eedc0cc763c96b13ff10d0b9449a366098cf00d99d4976fec7e7b906a30eba7"
+    }
+  },
+  "result": "observed",
+  "schema": 1,
+  "sources": {
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "c1be5f9f29a263e94b8bbc0eafcd1855725017809839ff808b690d11a26b3efa",
+    "compat/windows/Cargo.lock": "77842200bf81494f8ad184f2e82747d3e3441b6c77aa1fc8f100c579555243d6",
+    "compat/windows/Cargo.toml": "816a23c06f8addcf0464f770abfb26206ec3b4caf2ba4889c4eaac8c917d2790",
+    "compat/windows/desktop/NOTICE.ru": "6d2601ff25452f91dd515731bb1c84138062132038b20892de2b209941e439bd",
+    "compat/windows/desktop/PKGBUILD": "467cd3c109a4f00da86cb51fa6a72902880610fe562cd1eda3a8ce5c6114d1a9",
+    "compat/windows/desktop/associations.rs": "b0100164346b727b6ddd088726bd02a4096c63de5aac6697db3077fce5b19f0f",
+    "compat/windows/desktop/boundary.py": "fe2065f6b9ccf90fdb633ccdd85c19a36d7909266aadd775436f7586fdf21bcb",
+    "compat/windows/desktop/control.rs": "c70323e71ccd194ed5f6ef8d9a11a6ab4b800982b08cc4973c5f346771559a4f",
+    "compat/windows/desktop/defaults.rs": "00d1db0a60900912b61e15c73f40d20584de9c86f0d3311e8276b6e7761b3b2f",
+    "compat/windows/desktop/org.nekoos.Windows.desktop": "d45572f5cfaca9d31feac02482704424ba8dc2181b6b9d8d5c8d45b21998599a",
+    "compat/windows/desktop/org.nekoos.windows.policy": "05f5761c1f275cdd3f66b358ff09fc5f2034b914538c056bdb8bee09a8fe4790",
+    "compat/windows/desktop/panel.py": "ae9e632315e9549d7b4cda60f4ecb98c2f4ada7b5d795a814aebd051df549273",
+    "compat/windows/desktop/session.py": "5b0319dc2b9af9f217da883febebf60e5b49353f0194f6edbadd4240f3b3b923",
+    "compat/windows/media/0003-xaudio-mastering-voice.patch": "64db40601a38f8e06b6854c108716ee2168ba0e1c0544bde3549e06fef40a5f0",
+    "compat/windows/probes/xaudio/output.c": "1bce561e6abd2ba0d3b88a2e018df0e06c274161868cae98822cdecaafdba5f9",
+    "compat/windows/runner/bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+    "compat/windows/runner/cli.rs": "ff1a9617a08b882e42e10b23d0a596236dbec1e724b3fc5d89d58eac980f40ed",
+    "compat/windows/runner/formats.rs": "fb30692acca4561c7976e0f4e0fe52010206542c12be4349b2ab59b9f4e8012d",
+    "compat/windows/runner/frame.c": "95948cddfacb8c4370ed2e69ed70c94513606dab65d6be8a03ffdc81962fb22f",
+    "compat/windows/runner/game_tree.rs": "c63b701c5cee1d05a2107e0eedd1a08be1827a5ed972b2ffd72ca01c4c0e74de",
+    "compat/windows/runner/games-ui.c": "cf285feeeabc79514be43741697e61ad5c21c561a3268b5de18079efcb752f39",
+    "compat/windows/runner/games.rs": "c776ce9958f55150ebad66ce0d9f63731f3a4fe6206118aae20778ab19c2f9c5",
+    "compat/windows/runner/install-ui.c": "ac267c2a3f0eb92ceaa4908edecc50a3d8b4415afdc1889114c6e8dcfbe7b3a3",
+    "compat/windows/runner/local.rs": "673aa0ec703f09b8617036379f068fcb62b12b70adaaf7950a304a017b90a172",
+    "compat/windows/runner/main.rs": "d8da0aa722c590638d720dcb7696e702fb0a161fbf88e6827bbac7742c5d6cbc",
+    "compat/windows/runner/open.c": "1bd5dd54f903f6803e0684efdfa956a246e6b3ab563ecc9d147a66a649e824f1",
+    "compat/windows/runner/protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+    "compat/windows/runner/runtime.rs": "08145096c422037feb88a2c54bb28a94c8ce9774bae12c19da04fc071324e7db",
+    "compat/windows/runner/store.rs": "34c8ea1fa4d3f9fce33abd95750bf2185aa72474f73326261513d36b6492a8fe",
+    "compat/windows/runner/viewer.h": "76bfba64d933e87e5c54cdccf6de1257cffea6c90c95fc58e4f8833730ccdfab",
+    "docs/validation/windows-package-2-2026-12-29.json": "a6eaa51082ed0e59e520df1c3a8d4195a22bb51de8c492f69b560b36b9d2cd7c",
+    "docs/validation/windows-package-6-2026-12-31.json": "0323f639ed11d18648cd8eefa2fc63638dc7d836150b5e50dd83c81c11624fdf",
+    "scripts/arch.sh": "187c246c2476164ac6ffedb462143d0c952bf407937be16362bd4475661961cc",
+    "tools/arch_archive_guest.py": "f85bbed27a139031233fc652577dbcbd3b6b95123d4c2f1a49159ef143d2b6c3",
+    "tools/arch_center_test.py": "505bc73e39019a72c04a431165bd1b3d92065002c959f7be121be293a0cdbfbc",
+    "tools/arch_graphics_audit.py": "55388a7f3c777a3edb53aff283776942e2856c70ffe26654a1855a2fd28f30ff",
+    "tools/arch_graphics_test.py": "9d0390e853ceb63a01bc2c9d7c5d67ac41e078ad414f55b86ef80823ad65cee8",
+    "tools/arch_harbor_audio.py": "2e404bafb39cb0c56537ba0ded2aaf23afd584de87dfb3ba4c974455997394f0",
+    "tools/arch_harbor_build.py": "58424e6ef12add13f29d81447ab6b0a43cf7d5134422cd2906f86cffc36c4cae",
+    "tools/arch_integration_guest.py": "3246d840f792927132480f711512099c1d30ad7f644fb451684c01ad58528e1f",
+    "tools/arch_openttd.py": "48217d283c56128e1e2ff788c6bd2d0ff5a14d458853ecf414bd6917d41edd7b",
+    "tools/arch_openttd_controls.py": "a2cbaa5ab76d604fed8e87d81b4eca4b71942c2909496bef8e9066ca98b4c254",
+    "tools/arch_openttd_guest.py": "e0ab535ac5bba9fcf9266e5bb682e6a92ca838590a48a2966a37df4adc1f6fb1",
+    "tools/arch_openttd_kit.py": "5e2bee060e984f185730fcc3447159e02fa16ebc93ea1141c8fff6843023d55e",
+    "tools/arch_openttd_player.py": "f23ed1b82f88e08ce55c11fc3ac907837f834cc7ba920a3771f47e697b4ffe34",
+    "tools/arch_openttd_roundtrip.py": "3f6dd4430b05fc3a282480fa61eda066c3a8da0e1036e0905734becc1b67ec67",
+    "tools/arch_openttd_screen.py": "b781ddd3e5dd39ecbd6ce55da78ef8979f430619d92e2cb5640ae8423dbebb7c",
+    "tools/arch_packages_guest.py": "8bee5699a719824d4a9e741fc042e775e62e8679f2b5a5e2ca9060bcebeff9d2",
+    "tools/arch_preview_guest.py": "85df2c2eebb1f5ca4f4cb677e12b04d1e56eae506f43ca090af94d040d78905d",
+    "tools/arch_render_kit.py": "e51719e8f8a481a6290ec3dc3a7fd4ec8e362baaf2a7ec9fc703237cb9c8d41b",
+    "tools/arch_report.py": "19a2c88d6535b76d8f7693cfd74cc304526d06005abe34f1d4e1aac17b2ac1f6",
+    "tools/arch_snapshot.py": "499e3ca7232b6fcf52bf311344aa573b67031b306b3606de0cad353622a60fca",
+    "tools/arch_update.py": "f5b3a73bc2c6cf11ebcf3fee68ac320298091493c27695419385de61a6d21e71",
+    "tools/arch_video_desktop_guest.py": "e95221fde8c75b6d5079bc5eaba9ff7b76194592e41e5bcfb2d8544af4bb0761",
+    "tools/arch_vm.py": "e3ba1821dc79775288a669ae4dfd5103cd82b2586615d740a0098e8a03cba3f0",
+    "tools/arch_wind_kit.py": "c8318ebeed3e9c5c316c150ca71c9140a22d121254e58ca5e4648e330e814786",
+    "tools/arch_windows_kit.py": "d76586f3a987b46ef71adcec8453801626db7f40bf6299d6ca754f08f3e61da5",
+    "tools/arch_windows_lantern.py": "e98f3140e21600b1d3d5465d550027a2562d1573516cd34c4cd4a64f9a68943d",
+    "tools/arch_windows_preview.py": "40c5881d6621d90fe219bed94ec7fd570d76fc57c6e772106d8ed5e064016dba",
+    "tools/arch_xaudio_build.py": "0424d9d12fb231eb0cad1f2219b2c8c7ba8cf8cb13c897d06c07d9f64dc55a76",
+    "tools/arch_xaudio_guest.py": "c6e2a7f9bd589738c20b4b3daa9dbe520d3e828b01243834af92f5213d595c0e",
+    "tools/arch_xaudio_vm.py": "d9c20a95c8b73c7fc6399de620383099a8872483dce9f3895249c9df86d24269",
+    "tools/windows_desktop_build.py": "db13d3f5113941d9a92f3b2c0eba5b502907beb5c636f2efc7c1d8725eac6326",
+    "tools/windows_preview_bundle.py": "8afdb717ce2a9283aeb988727595390adf4cff5bdd09f594cc5308a1c28e6458",
+    "tools/windows_wind_pixels.py": "a0e22eb94bb8760fd0c2ce3153910fe27b8abc35e90eb8412625772b2f974dd2"
+  },
+  "suite": "openttd-route"
+}
