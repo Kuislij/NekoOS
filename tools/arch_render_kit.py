@@ -70,6 +70,19 @@ def stage(path, urls, digest, limit, cached=None):
     snapshot.verify_file(path, digest, limit)
 
 
+def cached_archive(cache, name, filename):
+    """Support the original test cache and the versioned filename in pacman's signed index."""
+    if cache is None:
+        return None
+    require(snapshot.NAME.fullmatch(name) and not name.startswith(('.', '-'))
+            and snapshot.FILE.fullmatch(filename) and filename.startswith(name + '-')
+            and filename.endswith('.pkg.tar.zst'), 'Unexpected cached package name')
+    folder = vm.safe_directory(cache / 'packages')
+    legacy = folder / name
+    # A bad or dangling legacy entry must fail verification, never fall through.
+    return legacy if os.path.lexists(legacy) else folder / filename
+
+
 def packages(root, folder, cache):
     config, repos = audit.pins(root)
     stamp = config['REPOSITORY_SNAPSHOT']
@@ -83,7 +96,7 @@ def packages(root, folder, cache):
     def review(item):
         name, (entry, signature) = item
         urls = snapshot.package_routes(mirrors, stamp, entry['repo'], name, entry['filename'])
-        stage(folder / name, urls, entry['sha256'], entry['download'], cache / 'packages' / name if cache else None)
+        stage(folder / name, urls, entry['sha256'], entry['download'], cached_archive(cache, name, entry['filename']))
         # Reuse the template's current, read-only pacman keyring inside a private namespace.
         audit.inspect(root, folder, name, entry, signature)
         return name, entry
@@ -128,7 +141,7 @@ def compile_helper(folder, toolchain):
     return audit.digest(raw)
 
 
-def prepare(work, root, cache=None, toolchain=None):
+def directories(work, root, cache):
     """All destinations are new files inside the temporary test directory."""
     work = vm.safe_directory(work)
     require(os.geteuid() and work.resolve() == work and not str(work).startswith('/mnt/')
@@ -142,8 +155,11 @@ def prepare(work, root, cache=None, toolchain=None):
     source, output = work / 'files', work / 'kit'
     source.mkdir(mode=0o700)
     output.mkdir(mode=0o700)
-    helper = compile_helper(output, toolchain)
-    plan = packages(root, source, cache)
+    return source, output, root, cache
+
+
+def pack(work, source, output, plan):
+    """Only move verified pacman packages and signatures into the private ISO staging directory."""
     versions = []
     for name, row in sorted(plan['packages'].items()):
         versions.append(name + ' ' + row['version'])
@@ -155,6 +171,13 @@ def prepare(work, root, cache=None, toolchain=None):
     path = work / 'render.iso'
     sp.run(['xorriso', '-as', 'mkisofs', '-quiet', '-R', '-V', 'NEKORENDER', '-o', path, output],
            stdin=sp.DEVNULL, check=True, timeout=120)
-    st = vm.safe_regular(path)
+    return path, vm.safe_regular(path)
+
+
+def prepare(work, root, cache=None, toolchain=None):
+    source, output, root, cache = directories(work, root, cache)
+    helper = compile_helper(output, toolchain)
+    plan = packages(root, source, cache)
+    path, st = pack(work, source, output, plan)
     require(105395850 < st.st_size < 128 * 1024**2, 'Unexpected graphics kit size')
     return path, dict(helper=helper, sha256=vm.sha256_file(path), size=st.st_size, plan=plan)

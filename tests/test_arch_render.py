@@ -25,6 +25,46 @@ def example():
 
 
 class RendererControls(unittest.TestCase):
+    def test_signed_cache_names_take_no_shortcuts_on_failure(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            pkg = folder / 'packages'
+            pkg.mkdir()
+            filename = 'lib32-example-1:2.3-1-x86_64.pkg.tar.zst'
+            archive = pkg / filename
+            short = pkg / 'lib32-example'
+            original = b'Arch archive bytes'
+            stamp = sha256(original).hexdigest()
+            archive.write_bytes(original)
+
+            def cached():
+                return kit.cached_archive(folder, short.name, filename)
+
+            kit.stage(folder / 'ok', [], stamp, len(original), cached())
+            self.assertEqual((folder / 'ok').read_bytes(), original)
+            short.write_bytes(b'wrong')
+            self.assertEqual(cached(), short)
+            with self.assertRaises(RuntimeError):
+                kit.stage(folder / 'must-fail', [], stamp, len(original), cached())
+            self.assertFalse((folder / 'must-fail').exists())
+            short.unlink()
+            short.symlink_to(folder / 'missing')
+            with self.assertRaises((ValueError, RuntimeError)):
+                kit.stage(folder / 'bad-link', [], stamp, len(original), cached())
+            for key, path in (('..', filename), (short.name, '../' + filename),
+                              (short.name, 'other-' + filename)):
+                with self.assertRaises(ValueError):
+                    kit.cached_archive(folder, key, path)
+
+    def test_external_monitor_does_not_read_a_nonexistent_qmp_surface(self):
+        from unittest.mock import Mock
+        guest = Mock(deadline=float('inf'))
+        expected = ((1280, 800), 416, 274)
+        with patch.object(test, 'frame', return_value=expected) as check:
+            self.assertEqual(test.visible(guest, None, lambda: b'private-display'), expected)
+            check.assert_called_once_with(b'private-display')
+        guest.qmp.execute.assert_not_called()
+
     def test_replay_the_four_boot_rendering_record_and_its_screens(self):
         folder = ROOT / 'docs/validation'
         data = json.loads((folder / 'render-2026-12-30.json').read_bytes())

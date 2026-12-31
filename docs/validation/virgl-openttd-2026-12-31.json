@@ -1,0 +1,359 @@
+{
+  "after": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "18aecd8b86ff6db68c234a7828213a6cf3352222f38f3a9b5db9dd927b7dad57",
+    "system-template.img": "bb8b4d6f1b2cb69630c1e4ff91625719002bc8742b1c5c72186be28873394f93",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "boots": [
+    {
+      "after": "84ce2c32739c7dd1e19c4d142b6a7eb43306f0ab09cc56f3a1ddc1c8df1fe359",
+      "before": "f77b75c0974be1a0b512a4eb131232318920b3b39f59d41f4225b85e02d1ad14",
+      "boot_id": "24620000-e90a-4790-902f-3c140ed51261",
+      "edges": {
+        "guest": [
+          "fc7d5a736955afd64ad5d0477d3cc23ef8c191e8475f3d8b266624d2a57ec290",
+          "f516923fbe2f7136ea36825a1d80d2576249016b1dffb494c89537bd3f24b638",
+          "b23515f8f3cef851f0ca2584a0a776059bca58f67b635787a3692bd632d9d6ab",
+          "4f9bfc9989ffe193fd28e3beb916d926379ebfdd1528b51b3928a62327ed2c81"
+        ],
+        "visible": [
+          "fc7d5a736955afd64ad5d0477d3cc23ef8c191e8475f3d8b266624d2a57ec290",
+          "f516923fbe2f7136ea36825a1d80d2576249016b1dffb494c89537bd3f24b638",
+          "b23515f8f3cef851f0ca2584a0a776059bca58f67b635787a3692bd632d9d6ab",
+          "4f9bfc9989ffe193fd28e3beb916d926379ebfdd1528b51b3928a62327ed2c81"
+        ]
+      },
+      "exit_code": 0,
+      "frames": {
+        "built": {
+          "areas": {
+            "date": "590d65f26573697396221930d8f7163ef6f41b40f3b310817de5257a76eeb6e5",
+            "ground": "2b0ae1da7cb0f95d0ccc30363e9f7eacaabb46c7856380bc8960cc8e27cce92d",
+            "pause": "973361c39bd1de833c66e9c70d10a458bb96a44a2a74955b423aeb17e2e4be35",
+            "sum": "e47dcf2260ae3dad2667b34f137053cac4e1fdff976c33a35c78472974f3bcab"
+          },
+          "sha256": "7e0bfcbe455d8876b391edd7877b089374235b6c0f2e876c16cd9b3167487a22"
+        },
+        "graphics": {
+          "areas": {
+            "adapter": "80de822af1ab084426a19d43ce399a5056a60fc1043c25c1931a4dd6c8a1ca9e",
+            "settings": "eb7e19d3070b35d43e3d4b0ea9b4dcef6a396227c5a48014ee61c67187da93d4"
+          },
+          "sha256": "6552359da4fff3c9eabb7d9a53c327dc2ade1f0cfc4cde08f4d18e72f7c3aa2a"
+        },
+        "menu": {
+          "areas": {
+            "menu": "59452689f7b87a6d339112455294b09e05f9fc5c6a21835f10a34a0087b96f50"
+          },
+          "sha256": "66d584c92a53851c8ae721668f5b48e39acd46846fcb1708f348d2811008a032"
+        },
+        "prompt": {
+          "areas": {
+            "prompt": "30e938924b7ee3aec29e2fb42dd78eea54984dd948ff26febd77fd4da315b27d"
+          },
+          "sha256": "7f6e0bc9cf650679d704f364cd1b4aecaae17956870f57ffc691ebc3a158785b"
+        },
+        "quit": {
+          "areas": {
+            "dialogTitle": "c9aab6a567c4402b070fc3276ee1d29994745392478eb77410874463c20e4f2a"
+          },
+          "sha256": "3661e5f7a1b05b77a4c8d42c6bbb387f578d7a195023ec6d41693f39cb700558"
+        },
+        "saved": {
+          "areas": {
+            "date": "590d65f26573697396221930d8f7163ef6f41b40f3b310817de5257a76eeb6e5",
+            "ground": "2b0ae1da7cb0f95d0ccc30363e9f7eacaabb46c7856380bc8960cc8e27cce92d",
+            "pause": "973361c39bd1de833c66e9c70d10a458bb96a44a2a74955b423aeb17e2e4be35",
+            "sum": "e47dcf2260ae3dad2667b34f137053cac4e1fdff976c33a35c78472974f3bcab"
+          },
+          "sha256": "b03327ad882a2739171238282393c725125f83e1e5b2f455e67943b7739ed46e"
+        },
+        "start": {
+          "areas": {
+            "ground": "42f1474e56896014a2110a824d92914cf086423b75458d8e68fbd0e3e7c83442",
+            "sum": "eb21d97673db23d1862ef8adbd875902741e148df8d972ad5a2bb8cd8ce3fbac"
+          },
+          "sha256": "9456958f8ed838130347ec2221c915d700f3d1585a5ce1770cdfc025428be6ba"
+        }
+      },
+      "gpu": "intel",
+      "kit": "f32b8eca480051fc0c497ba6a551c7daedbfc134830897c8ae6b1e55700b6bb5",
+      "poweroff": true,
+      "process": {
+        "drivers": [
+          "/sys/bus/pci/drivers/virtio-pci"
+        ],
+        "exe": "/usr/bin/openttd",
+        "libraries": [
+          "/usr/lib/libGLX_mesa.so.0.0.0",
+          "/usr/lib/libgallium-26.2.3-arch1.1.so"
+        ],
+        "nodes": [
+          "/dev/dri/card1"
+        ]
+      },
+      "save": {
+        "sha256": "0634a8ce582825aee8697b13a3694f9048e626513787a4100717e2c0c9f8a604",
+        "size": 82360
+      },
+      "selectors": {
+        "GALLIUM_DRIVER": "d3d12",
+        "GALLIUM_THREAD": "0",
+        "MESA_D3D12_DEFAULT_ADAPTER_NAME": "Intel"
+      },
+      "shutdown_ms": 1970
+    },
+    {
+      "after": "84ce2c32739c7dd1e19c4d142b6a7eb43306f0ab09cc56f3a1ddc1c8df1fe359",
+      "before": "84ce2c32739c7dd1e19c4d142b6a7eb43306f0ab09cc56f3a1ddc1c8df1fe359",
+      "boot_id": "68c13882-cf82-4f71-9741-17de9d2d5de6",
+      "edges": {
+        "guest": [
+          "fc7d5a736955afd64ad5d0477d3cc23ef8c191e8475f3d8b266624d2a57ec290",
+          "ab72d33f9be7516d4bfb7a8137acd10c67be292b8769ee699c664eca4ba46d36",
+          "b23515f8f3cef851f0ca2584a0a776059bca58f67b635787a3692bd632d9d6ab",
+          "4f9bfc9989ffe193fd28e3beb916d926379ebfdd1528b51b3928a62327ed2c81"
+        ],
+        "visible": [
+          "fc7d5a736955afd64ad5d0477d3cc23ef8c191e8475f3d8b266624d2a57ec290",
+          "ab72d33f9be7516d4bfb7a8137acd10c67be292b8769ee699c664eca4ba46d36",
+          "b23515f8f3cef851f0ca2584a0a776059bca58f67b635787a3692bd632d9d6ab",
+          "4f9bfc9989ffe193fd28e3beb916d926379ebfdd1528b51b3928a62327ed2c81"
+        ]
+      },
+      "exit_code": 0,
+      "frames": {
+        "continued": {
+          "areas": {
+            "date": "75ec8617846df4227c7d92f2e6ec7d73a9d519f6d6f641600cdedabdbe113c12",
+            "ground": "2b0ae1da7cb0f95d0ccc30363e9f7eacaabb46c7856380bc8960cc8e27cce92d",
+            "pause": "973361c39bd1de833c66e9c70d10a458bb96a44a2a74955b423aeb17e2e4be35",
+            "sum": "e47dcf2260ae3dad2667b34f137053cac4e1fdff976c33a35c78472974f3bcab"
+          },
+          "sha256": "c60f87ddc3ec4e9c472baa97c27a5d3e7931e2532e546d186d9a89f36f099a5b"
+        },
+        "graphics": {
+          "areas": {
+            "adapter": "c9bd5989d27a5c685c80bfdbc2a93494e48fc46546f555f97911fe256ea051fb",
+            "settings": "eb7e19d3070b35d43e3d4b0ea9b4dcef6a396227c5a48014ee61c67187da93d4"
+          },
+          "sha256": "f268295a4baa2cfd05c8c0b42e33304d4614e56232c21e5714e44bae7d3cb939"
+        },
+        "list": {
+          "areas": {
+            "item": "8f8243cd07e36c06d0ba8b2c3d8b2d881d8212366885bef181930b8fb11b3286"
+          },
+          "sha256": "bb85df2f001a769c80334d17b6cb7be2d91023007e0845d3411064c162728b6e"
+        },
+        "menu": {
+          "areas": {
+            "menu": "59452689f7b87a6d339112455294b09e05f9fc5c6a21835f10a34a0087b96f50"
+          },
+          "sha256": "55d903cb43c2cd026b9ffb24796e5b3a5007710fed10b4224cd37c420def1c66"
+        },
+        "quit": {
+          "areas": {
+            "dialogTitle": "c9aab6a567c4402b070fc3276ee1d29994745392478eb77410874463c20e4f2a"
+          },
+          "sha256": "8aeb3d35407dab5db1c700ccfee50b2286f4684099a54990f933206c246dfd09"
+        },
+        "restored": {
+          "areas": {
+            "date": "590d65f26573697396221930d8f7163ef6f41b40f3b310817de5257a76eeb6e5",
+            "ground": "2b0ae1da7cb0f95d0ccc30363e9f7eacaabb46c7856380bc8960cc8e27cce92d",
+            "pause": "973361c39bd1de833c66e9c70d10a458bb96a44a2a74955b423aeb17e2e4be35",
+            "sum": "e47dcf2260ae3dad2667b34f137053cac4e1fdff976c33a35c78472974f3bcab"
+          },
+          "sha256": "4027749f0fdbb06e23a8b2a38a3a28624d71dc7cf9fecfa05cfce771735e0af6"
+        }
+      },
+      "gpu": "nvidia",
+      "kit": null,
+      "next": {
+        "sha256": "f52364e34f26cfaa5ea36f9a95c4a23c70e2c95c0a31fccbc88d35f37c8caa8e",
+        "size": 81652
+      },
+      "poweroff": true,
+      "process": {
+        "drivers": [
+          "/sys/bus/pci/drivers/virtio-pci"
+        ],
+        "exe": "/usr/bin/openttd",
+        "libraries": [
+          "/usr/lib/libGLX_mesa.so.0.0.0",
+          "/usr/lib/libgallium-26.2.3-arch1.1.so"
+        ],
+        "nodes": [
+          "/dev/dri/card1"
+        ]
+      },
+      "save": {
+        "sha256": "0634a8ce582825aee8697b13a3694f9048e626513787a4100717e2c0c9f8a604",
+        "size": 82360
+      },
+      "selectors": {
+        "GALLIUM_DRIVER": "d3d12",
+        "GALLIUM_THREAD": "0",
+        "MESA_D3D12_DEFAULT_ADAPTER_NAME": "NVIDIA"
+      },
+      "shutdown_ms": 2071
+    }
+  ],
+  "host": {
+    "bridge": {
+      "libd3d12.so": "b3d78d409a4dbbe8612551fc0c0d746d3e58d7997ee7eba78ce1064d77cfa8c3",
+      "libd3d12core.so": "a4104a2022932d8e6c714f103ebd89db1c5bdbf36fe92151c88d3d93d4e3894d",
+      "libdxcore.so": "83d1671a839bcf71709349e77cd68341515df2e63080765618876996a0f4190c"
+    },
+    "kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "packages": {
+      "bubblewrap": "0.11.1-1ubuntu0.3",
+      "libgl1-mesa-dri": "26.0.8-1ubuntu0.3",
+      "libsdl2-2.0-0": "2.32.10+dfsg-6",
+      "libvirglrenderer1": "1.2.0-2ubuntu2",
+      "qemu-system-gui": "1:10.2.1+ds-1ubuntu3.2",
+      "qemu-system-x86": "1:10.2.1+ds-1ubuntu3.2",
+      "xvfb": "2:21.1.22-1ubuntu1.3"
+    },
+    "tools": {
+      "Xvfb": "4adf27968d6f78f329f88beb71cbd3d181fa2018850a95ae3716afae2ae236c9",
+      "bwrap": "523da3e7399044be5163aee6f57a77a6bef7454376e28f0a0627920bae1b76b6",
+      "qemu-img": "b901add265ff0198769f2a86a2c5396e46ac456dd1c88a5bd2cc9e788fa5c201",
+      "qemu-system-x86_64": "0cd4112a8f0cb891eb7c10e8df38c9dfeec8c7389bb22db6aa425f0d6fe733dc",
+      "xauth": "1e8eb424e54585817cb06a9b1548a06bf5928c4f9033fe9c89676a9607c81868"
+    }
+  },
+  "images": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "18aecd8b86ff6db68c234a7828213a6cf3352222f38f3a9b5db9dd927b7dad57",
+    "system-template.img": "bb8b4d6f1b2cb69630c1e4ff91625719002bc8742b1c5c72186be28873394f93",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "kit": {
+    "plan": {
+      "packages": {
+        "fluidsynth": {
+          "download": 339589,
+          "filename": "fluidsynth-2.6.1-1-x86_64.pkg.tar.zst",
+          "installed": 883984,
+          "repo": "extra",
+          "sha256": "add22327a69befe12255960cab581b22e3c45353a30a170487357f0aaafb07f9",
+          "signature_sha256": "4e755b990d015cf4b73180c0d5ceb91fbb54563adb3c34f0d1a2b31eca2bdbe4",
+          "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+          "version": "2.6.1-1"
+        },
+        "openttd": {
+          "download": 7994320,
+          "filename": "openttd-15.3-1-x86_64.pkg.tar.zst",
+          "installed": 29223316,
+          "repo": "extra",
+          "sha256": "873073bf0cd38d7e590b8475c30d9aea2ac51b810819766a6a66ca8cca32b01b",
+          "signature_sha256": "e000c863581c299f35a05eec45d69635f853e2530a8de62f7fadb84dd064735d",
+          "signer": "8A9BC5819C54FEB3DC2A9B48C32217F6F13FF192",
+          "version": "15.3-1"
+        },
+        "openttd-opengfx": {
+          "download": 3111287,
+          "filename": "openttd-opengfx-8.0-1-any.pkg.tar.zst",
+          "installed": 5323665,
+          "repo": "extra",
+          "sha256": "c8e390fba5bd3e053a10873e0e025bccb6b6c582ce19fe215c3846143ab809a1",
+          "signature_sha256": "cc94f06b39e736cede6054deadaee5a7a9367439e48a5082ed100ee9e28f5cbc",
+          "signer": "535F8C0339450F054A4D282706096A6AD1CEDDAC",
+          "version": "8.0-1"
+        },
+        "openttd-opensfx": {
+          "download": 11002539,
+          "filename": "openttd-opensfx-1.0.3-2-any.pkg.tar.zst",
+          "installed": 13278082,
+          "repo": "extra",
+          "sha256": "c4fd08d56f7488ca0658c296442d072b2d06b5c682ecb502636b8c1e8aad973c",
+          "signature_sha256": "0cf174966beb4cc51698a28f8153d150fe03d877a64e70f7b888c8cad9e96208",
+          "signer": "54C1FD273361EA514A237793F296BDE50368C6CE",
+          "version": "1.0.3-2"
+        }
+      },
+      "repos": {
+        "core": "bb477fc11a9f3c19f3da2eced7869ab98c84c7d33dece62807458fdca43d018a",
+        "extra": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1"
+      },
+      "snapshot": "2026/09/29"
+    },
+    "sha256": "f32b8eca480051fc0c497ba6a551c7daedbfc134830897c8ae6b1e55700b6bb5",
+    "size": 22837248
+  },
+  "kit_after": "f32b8eca480051fc0c497ba6a551c7daedbfc134830897c8ae6b1e55700b6bb5",
+  "profile": {
+    "accelerator": "kvm",
+    "audio": "none",
+    "device": "virtio-vga-gl",
+    "display": "sdl,gl=on",
+    "host_desktop": false,
+    "machine": "q35",
+    "memory_mb": 2048,
+    "network": false,
+    "physical_linux": false,
+    "screen": [
+      1280,
+      800
+    ],
+    "vcpus": 2
+  },
+  "result": "passed",
+  "schema": 1,
+  "sources": {
+    "arch/airootfs/etc/mpv/mpv.conf": "eeab9ed73bcfb9be8370c629944b9537cea1123f49c32e0dd36b33178fd26a9c",
+    "arch/airootfs/etc/skel/.config/autostart/neko-desktop-defaults.desktop": "e0ff38645e0b7e7d14269ca76f977210fcb10453b4dc2db901135a3a4d718753",
+    "arch/airootfs/etc/xdg/mimeapps.list": "bbd14cbe9368615d0e99e1abde174078afeca8dd9c977ea96f4233beb049424a",
+    "arch/airootfs/usr/local/bin/neko-graphics": "7ab7d1de615fd3469ad837e6d404b0d0ad8b9d0dd7f88877d5bf0e1a08669131",
+    "arch/airootfs/usr/local/lib/nekoos/desktop-first-login.sh": "2d08b3e85e7396fc3037600021383a22689ef493e6872e897e578b557df79749",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/catalog.json": "5dcda12387c57db0b656004886b95eb9d0a5f6dfb3c7bb8569baa9b16f514436",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/diagnostics.py": "fc5389debb9463a43a871b271eeec211fe8699797734537061a98ab82f650cfd",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/frames.py": "34b0ca056c15cd66370b30b33c0b79a9f44d7d93b9696df5b95e67ce5d18a3d0",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/nvidia.ids": "7839ac9304558fc04bd16676662a907683cce5e9f71b67c8c57c5cfedcdfcc08",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/renderer.py": "e3a7e34f43c787e24ae20b0b25992afd3df18a79017d99cf3274ccc1babb0d3b",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/video.py": "135f1d30b3fe267254facf6381c68c228c4b55419664daa3ccfcdb212544b71d",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/window.py": "fa7eef7f42ce10738a2d9c3b6e3c2478cf3a3d81e8d871cb3c1d78e2f3905851",
+    "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "b7375777d9c38233562fee1ef44eb476a8de8053e6a41d8c35d027eaa8d6e947",
+    "arch/airootfs/usr/share/applications/neko-graphics.desktop": "50daa384c4b4117f26b821c257603f9cb189cc570851c6079b5972cfe77c20e8",
+    "arch/graphics/build.sh": "7a729a5a9edd44ded5efc678c260b375fb15fca3dacc55e7005d0c65df56b3f0",
+    "arch/graphics/outputs.rs": "b3e4ecfaa5cc84749333907244e1de93668fdfe10a5974bd9133de25b151c479",
+    "arch/graphics/probe.rs": "d724067039a905a19845f2855996952774082b20674275aa2e1e4d1b99ba5898",
+    "arch/graphics/scene.rs": "6a0252ecc50120b8bd64a13417f02aa5fdc5f383016058f9e9c019fe38feb31b",
+    "arch/graphics/scene/draw.rs": "309f9a2bcda77d6f278a6f0cd45b4af4842a7d98e63b37cced127c08b9e725bd",
+    "arch/graphics/scene/gpu.rs": "57fda15e7f382ac1d1ee8aee3e8854ef5be0b03621e56b4117c3e56ae08899ab",
+    "arch/graphics/scene/nvidia.rs": "064e3328229748b335a338ec27874944958bf0a3145948281d2a51464c84530a",
+    "arch/graphics/scene/sdl.rs": "7088052f8776679d98de81de0947eff5441e24cd50c83a3c8ad0ae8c62bb0262",
+    "arch/graphics/scene/usage.rs": "6d9135f8b2f1c7f4d7f419e6513b213656c5c89c90d5bf6a9c5f3fe27f3e678f",
+    "arch/packages.x86_64": "990be242aa32f5128e775b9dba8f2299765731b5a4c7bc0193ef7e80b5f4ac0d",
+    "arch/sources.sh": "94e459f6ea0696c6cc0adecd140e0e52012aeb3d307b16b71323420c85fe97b7",
+    "arch/video/lighthouse.rs": "fed7e69cbc7949a2fe03b441c1caffc8025b4d47bfd4ab80f1e4580bb781891c",
+    "scripts/arch-build-root.sh": "8c2fb295b01e636034c5b8f711894c45e388c6b334ebbcaeab3a788825d8d754",
+    "scripts/arch-build.sh": "80abdc47ad442d5d69fb213255d593ea50522b3fb2b93c4851502b33905137ae",
+    "scripts/arch.sh": "6a90573c0a0de5c92400313cb726019b0edb8aa2a66d6af6d6550e011d1848f7",
+    "tools/arch_gpu_report.py": "93809e364c1f27a394497e81fe0a8f88d20618ded495f95e59650990be9eabec",
+    "tools/arch_graphics_audit.py": "55388a7f3c777a3edb53aff283776942e2856c70ffe26654a1855a2fd28f30ff",
+    "tools/arch_graphics_test.py": "9d0390e853ceb63a01bc2c9d7c5d67ac41e078ad414f55b86ef80823ad65cee8",
+    "tools/arch_input.py": "376c1b9cf58e952788b89de35c4cfab5451bfa7396747dd0ac49a62bbdc5856a",
+    "tools/arch_render_kit.py": "2d1778f25be612db41efb30864091ceb97c962e92e09e5f4d78404e7cf8297bd",
+    "tools/arch_render_report.py": "49df927ca75c96cf3c7f32efa4de976227bd2c83679878ee702200bd4c20b091",
+    "tools/arch_render_test.py": "34136991e28ef8c081f5cd98cf512228d8f8dec1d02d1d5ddc53715a459dd218",
+    "tools/arch_report.py": "19a2c88d6535b76d8f7693cfd74cc304526d06005abe34f1d4e1aac17b2ac1f6",
+    "tools/arch_snapshot.py": "499e3ca7232b6fcf52bf311344aa573b67031b306b3606de0cad353622a60fca",
+    "tools/arch_update.py": "f5b3a73bc2c6cf11ebcf3fee68ac320298091493c27695419385de61a6d21e71",
+    "tools/arch_video_report.py": "9da8def4016307b0c4d38843df98cef18b983eba126dc1c3f6fd8e054b501fd5",
+    "tools/arch_video_test.py": "2b9fc722d96bd9268a71ec83c0721d75cdd1444596ebbbf82f45db74b5935fb3",
+    "tools/arch_virgl.py": "bd4093a72403951a6ca1fe06a8b5bba4f8b66ea2ba8339d7353a64e7930eed60",
+    "tools/arch_virgl_game.py": "5c3ae45b0d63e3c5230adbcccd3ccdd28333575a8ff474786443ea977a6ff95a",
+    "tools/arch_vm.py": "e3ba1821dc79775288a669ae4dfd5103cd82b2586615d740a0098e8a03cba3f0",
+    "tools/arch_wsl_display.py": "2e9483a9f33b00da09d76d32565c356276b2b4c176a18e369e5052ed82e8ddb2",
+    "tools/arch_wsl_report.py": "522355bf2dba860cb9f05cd76e49e34af9c4dae8ae561cb4f319054fa0cfc249",
+    "tools/windows_wind_pixels.py": "a0e22eb94bb8760fd0c2ce3153910fe27b8abc35e90eb8412625772b2f974dd2"
+  },
+  "suite": "virgl-openttd"
+}

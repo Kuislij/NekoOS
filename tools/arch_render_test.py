@@ -59,11 +59,14 @@ def frame(raw):
     return (width, height), x, y
 
 
-def visible(guest, path):
+def visible(guest, path, read_display=None):
     deadline = min(guest.deadline, time.monotonic() + 10)
     while time.monotonic() < deadline:
-        guest.qmp.execute('screendump', {'filename': str(path), 'format': 'ppm'})
-        result = frame(vm.read_regular(path))
+        if read_display is None:
+            guest.qmp.execute('screendump', {'filename': str(path), 'format': 'ppm'})
+            result = frame(vm.read_regular(path))
+        else:
+            result = frame(read_display())
         if result is not None:
             return result
         time.sleep(.15)
@@ -98,12 +101,18 @@ test "$status" = ''' + ('0' if complete else '1') + r'''
 observed=$(base64 -w0 <"$file")''')
 
 
-def manual(guest, work, previews, *, also_prime=False, export=None):
+def manual(guest, work, previews, *, also_prime=False, export=None, read_display=None, observe=None):
     screens, pixels = {}, {}
 
     def capture(name):
         image = previews / f'arch-render-{name}.png'
-        guest.qmp.screenshot(image)
+        if read_display is None:
+            guest.qmp.screenshot(image)
+        else:
+            # A GL scanout need not be backed by a QMP-readable software surface.
+            from windows_wind_pixels import png
+            with image.open('xb') as out:
+                out.write(png(read_display()))
         screens[name] = vm.sha256_file(image)
 
     ui.check(guest, '''desktop_environment
@@ -126,9 +135,11 @@ done
 printf 'NEKO_WINDOW %s\n' "$title"
 [[ "$title" == "Пробел или щелчок   ·   @API@ @BITS@ бит" ]]'''
                  .replace('@API@', title).replace('@BITS@', str(bits)))
-        screen, x, y = visible(guest, work / 'visible.ppm')
+        screen, x, y = visible(guest, work / 'visible.ppm', read_display)
         pixels[name] = len(POINTS)
         capture(name)
+        if observe is not None:
+            observe(guest, name)
         if api == 'opengl':
             guest.qmp.key('spc')
         else:
@@ -184,9 +195,16 @@ sudo -k
 
 
 def install(guest, medium, token):
+    require(vm.valid_digest(medium['helper']), 'Invalid 32-bit probe')
+    install_packages(guest, medium, token, 64, helper=medium['helper'])
+
+
+def install_packages(guest, medium, token, count, *, helper=None):
     # The only privileged write is inside the per-test qcow2 child. Boot disks
     # and user VMs are not command-line arguments. Refuse an unexpected view.
-    require(vm.valid_digest(medium['sha256']) and vm.valid_digest(medium['helper']), 'Bad kit metadata')
+    isolated(token)
+    require(vm.valid_digest(medium['sha256']) and type(count) is int and 1 <= count <= 64
+            and (helper is None or vm.valid_digest(helper)), 'Bad kit metadata')
     setup = r'''set -euo pipefail
 export LC_ALL=C
 test "$(cat /sys/class/dmi/id/product_serial)" = @TOKEN@
@@ -201,20 +219,25 @@ test "$(sha256sum <"$dev" | cut -d' ' -f1)" = @KIT@
 dir=$(mktemp -d /run/render.XXXXXXXX)
 trap 'if mountpoint -q "$dir";then umount "$dir";fi; rmdir "$dir"' EXIT
 mount -t iso9660 -o ro,nosuid,nodev,noexec "$dev" "$dir"
-test ! -e /usr/local/lib/nekoos/graphics/probe32
-test ! -L /usr/local/lib/nekoos/graphics/probe32
-test "$(sha256sum <"$dir/probe32" | cut -d' ' -f1)" = @HELPER@
+if [[ -n "@HELPER@" ]];then
+    test ! -e /usr/local/lib/nekoos/graphics/probe32
+    test ! -L /usr/local/lib/nekoos/graphics/probe32
+    test "$(sha256sum <"$dir/probe32" | cut -d' ' -f1)" = "@HELPER@"
+fi
 test "$(pacman-conf LocalFileSigLevel | sort | xargs)" = "PackageRequired PackageTrustedOnly"
 mapfile -t before < <(pacman -Q | sort)
 packages=("$dir"/*.pkg.tar.zst)
-test "${#packages[@]}" = 64
+test "${#packages[@]}" = @COUNT@
 for p in "${packages[@]}";do test -f "$p.sig"; done
 pacman --noconfirm --noprogressbar -U "${packages[@]}"
 cmp <(pacman -Q | sort) <({ printf '%s\n' "${before[@]}"; cat "$dir/versions"; } | sort)
-install -m 755 "$dir/probe32" /usr/local/lib/nekoos/graphics/probe32
-test "$(sha256sum </usr/local/lib/nekoos/graphics/probe32 | cut -d' ' -f1)" = @HELPER@
-echo NEKO_RENDER_ADDED_64_PACKAGES'''
-    setup = setup.replace('@TOKEN@', token).replace('@KIT@', medium['sha256']).replace('@HELPER@', medium['helper'])
+if [[ -n "@HELPER@" ]];then
+    install -m 755 "$dir/probe32" /usr/local/lib/nekoos/graphics/probe32
+    test "$(sha256sum </usr/local/lib/nekoos/graphics/probe32 | cut -d' ' -f1)" = "@HELPER@"
+fi
+echo NEKO_RENDER_ADDED_@COUNT@_PACKAGES'''
+    setup = setup.replace('@TOKEN@', token).replace('@KIT@', medium['sha256'])
+    setup = setup.replace('@HELPER@', helper or '').replace('@COUNT@', str(count))
     ui.check(guest, isolated(token) + "printf 'neko\\n' | sudo -k -S -p '' /usr/bin/bash -c "
              + shlex.quote(setup) + '\nsudo -k')
 

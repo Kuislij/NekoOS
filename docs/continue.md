@@ -197,6 +197,10 @@ WinForms. [Проект CuePad](windows-cues.md) сохранён перед п�
 `bash os arch test-render --download`. Для повтора с сохранёнными
 данными без запуска VM используйте
 `bash os arch test-render --verify docs/validation/render-2026-12-30.json --commit 618245e767998135fe911146691e466a21eb228e`.
+Для [проверки KVM через VirGL](validation-virgl-2026-12-31.md) под WSL2
+используйте `bash os arch test-render --wsl-vm --download` с тем же компилятором.
+Только чтение результатов без видеокарты и VM —
+`bash os arch test-render --wsl-vm --verify docs/validation/virgl-2026-12-31.json`.
 Обычный Live проверяйте с флагами `-Graphics -Frames -BuildInfo` для
 `Test-NekoLiveInput.ps1`. Отсутствие 32-битных библиотек в таком образе
 проверяется отдельно. Полная проверка физического ускорения остаётся

@@ -340,7 +340,8 @@ def guidance(data):
         return 'Проверка прервалась. Закройте другие программы с 3D-графикой и повторите тест. Код ошибки есть в отчёте.'
     if any(c['status'] == 'cancelled' for c in cases):
         return 'Проверка отменена. Для продолжения запустите её ещё раз.'
-    if any(c.get('mode') == 'software' for c in cases):
+    # A virtual GPU can serve OpenGL while only Vulkan falls back to the CPU.
+    if cases and all(c.get('mode') == 'software' for c in cases):
         if any(c['branch'] == 'virtual' for c in data['system']['cards']):
             return 'В этой виртуальной машине кадры рисует процессор. Для проверки видеокарты запустите тест на самом компьютере.'
         return 'Кадры рисует процессор. Проверьте драйверы и поддержку OpenGL и Vulkan для нужной разрядности.'

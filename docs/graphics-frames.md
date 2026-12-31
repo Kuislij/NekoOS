@@ -88,6 +88,17 @@ neko-graphics --render --interactive > frames-input.json
 Тест разработчика `bash os arch test-render --wsl-gpu --measure` учитывается
 отдельно от Linux-драйвера, виртуальной машины и PRIME.
 
+В [KVM через VirGL](validation-virgl-2026-12-31.md) проверены три загрузки
+одной копии и 12 сцен. OpenGL 64 и 32 видят Intel и NVIDIA через мост
+Windows, Vulkan остаётся на CPU. Доступ к виртуальной карте проверяется
+также на CPU. В смешанном режиме общая подсказка больше не говорит,
+что все кадры рисует процессор. Снимки, исходные времена и команда
+`bash os arch test-render --wsl-vm` приведены в отчёте.
+
+В [Linux-версии OpenTTD](validation-virgl-openttd-2026-12-31.md) проверено
+одно сохранение на двух адаптерах. Команда для того же стенда —
+`bash os arch test-render --wsl-game --download`.
+
 ## Проверка на копии системы 30 декабря 2026 года
 
 [Отчёт](validation/render-2026-12-30.json) и [окно результатов](validation/render-results-2026-12-30.png)

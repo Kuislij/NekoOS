@@ -30,6 +30,14 @@ def source_check(data, commit):
 def check_case(row, bits, api, external):
     require(isinstance(row, dict) and row.get('status') == 'passed' and 'frame_ns' in row,
             'Incomplete rendering trial')
+    require(re.fullmatch(r'llvmpipe \(LLVM 22\.1\.8, (?:128|256|512) bits\)', row['renderer']),
+            'Expected the QEMU software control')
+    version = ('4.6 (Compatibility Profile) Mesa 26.2.3-arch1.1' if api == 'opengl' else '1.4.354 (109060099)')
+    check_presentation(row, bits, api, external, version, 'software', 'cpu', None)
+
+
+def check_presentation(row, bits, api, external, version, mode, kind, pci):
+    """Check all scene fields after the suite has identified its expected renderer."""
     values = row['frame_ns']
     require(isinstance(values, list) and len(values) == 120
             and all(type(t) is int and 0 < t <= 90 * 10**9 for t in values)
@@ -39,17 +47,14 @@ def check_case(row, bits, api, external):
             'Invalid process time or first frame')
     ordered = sorted(values)
     key = ('keyboard' if api == 'opengl' else 'pointer') if external else 'synthetic'
-    require(re.fullmatch(r'llvmpipe \(LLVM 22\.1\.8, (?:128|256|512) bits\)', row['renderer']),
-            'Expected the QEMU software control')
-    version = ('4.6 (Compatibility Profile) Mesa 26.2.3-arch1.1' if api == 'opengl' else '1.4.354 (109060099)')
     expected = dict(status='passed', api=api, bits=bits, sdl=3004016, video='x11', renderer=row['renderer'],
-                    version=version, mode='software', pci=None, driver=None, engine_ns=0, input=key,
+                    version=version, mode=mode, pci=pci, driver=None, engine_ns=0, input=key,
                     vsync=0, first_us=first, before=[448, 252], after=[576, 324], points=27,
                     warmup=30, frame_ns=values, wall_ns=sum(values), cpu_us=cpu,
                     cpu_percent=round(cpu * 100000 / sum(values), 2), p50_ns=ordered[59], p95_ns=ordered[113],
                     max_ns=ordered[-1])
-    expected['class'] = 'cpu'
-    require(same(row, expected), 'Inconsistent software frame result')
+    expected['class'] = kind
+    require(same(row, expected), 'Inconsistent frame result')
 
 
 VIRTIO_OUTPUTS = dict(complete=True, ports=[

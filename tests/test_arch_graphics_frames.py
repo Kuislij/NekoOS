@@ -30,6 +30,23 @@ def scene(**changes):
 
 
 class Frames(unittest.TestCase):
+    def test_cpu_guidance_only_covers_the_modes_that_ran_in_software(self):
+        import runpy
+        with patch.object(sys, 'path', [str(LIB), *sys.path]):
+            guidance = runpy.run_path(str(LIB / 'window.py'))['guidance']
+        cpu = dict(status='passed', mode='software')
+        virtual = dict(status='passed', mode='virtual')
+        missing = dict(status='unavailable', reason='loader32')
+        data = dict(system=dict(cards=[dict(branch='virtual')]), cases=[cpu]*4)
+        self.assertIn('кадры рисует процессор', guidance(data))
+        data['cases'] = [virtual, cpu, virtual, cpu]
+        self.assertNotIn('кадры рисует процессор', guidance(data))
+        self.assertIn('отчёте', guidance(data))
+        data['cases'] = [cpu, cpu, missing, missing]
+        self.assertIn('32 бит', guidance(data))
+        data.update(system=SYSTEM, cases=[dict(status='passed', mode='observed'), cpu]*2)
+        self.assertNotIn('Кадры рисует процессор', guidance(data))
+
     def read(self, system=SYSTEM, **kw):
         return frames.parse(scene(**kw), 0, 64, 'opengl', True, system)
 
