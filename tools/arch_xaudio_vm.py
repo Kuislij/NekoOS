@@ -69,16 +69,19 @@ def media(work, modules, probes, variant, sources):
     return preview.media(work, stage, 'xaudio', '32M')
 
 
-def command(disk, socket, media, token, *, record=False):
+def command(disk, socket, media, token, *, record=False, record_desktop=False):
     require(re.fullmatch('[a-f0-9]{32}', token) and len(media) == 3, 'Unexpected QA configuration')
     cmd = vm.qemu_command(disk, 'grub', headless=True, qmp_path=socket, offline=True, no_reboot=True)
     cmd += ['-smbios', 'type=1,product=NekoGameQA,serial=' + token]
     backend = 'none'
-    if record:
+    require(type(record) is bool and type(record_desktop) is bool and not (record and record_desktop),
+            'Select at most one virtual output')
+    if record or record_desktop:
         wav = disk.parent / 'output.wav'
         require(wav.resolve() == wav and not wav.exists() and ',' not in str(wav), 'Need a fresh QA recording')
         backend = 'wav,out.frequency=48000,out.channels=2,out.format=s16,path=' + str(wav)
-    cmd += vm.audio_device('none') + vm.audio_device(backend, 1)
+    cmd += vm.audio_device(backend if record_desktop else 'none')
+    cmd += vm.audio_device(backend if record else 'none', 1)
     # As in arch_render_test.attach_kit, keep all disks explicit. An implicit
     # boot drive would sort behind the QA media and change every device path.
     pos = cmd.index('-drive') + 1

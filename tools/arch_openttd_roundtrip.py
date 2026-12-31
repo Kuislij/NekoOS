@@ -148,18 +148,13 @@ def validate_restore(boots, captures):
                     for k in FIGURES), 'Invalid captures or unexpected game progress')
 
 
-def validate(data):
-    require(set(data) == {'schema', 'suite', 'result', 'sources', 'images', 'package', 'build', 'inputs',
-                          'preflight', 'boots', 'captures', 'network', 'physical_gpu', 'audio', 'admin'}
-            and same(data['schema'], 1) and data['suite'] == 'openttd-route' and data['result'] == 'observed'
-            and all(data[k] is False for k in ('network', 'physical_gpu', 'audio', 'admin')),
-            'Invalid scope of game test')
+def validate_kit(data, paths):
     pinned = bundle.reviewed(vm.ROOT, VERSION)
     name = pinned['package']
     inputs = {Path(url).name: dict(url=entry.kit.ORIGIN + url, bytes=size, sha256=sha)
               for url, size, sha, _, _ in entry.kit.INPUTS}
     require(same(data['inputs'], inputs) and set(data['images']) == set(vm.IMAGE_NAMES)
-            and data['images']['packages.lock'] == bundle.BASE and set(data['sources']) == set(SOURCES)
+            and data['images']['packages.lock'] == bundle.BASE and set(data['sources']) == set(paths)
             and all(vm.valid_digest(v) for key in ('images', 'sources') for v in data[key].values())
             and data['sources'][sound.trial.PATCH] == sound.trial.SHA
             and data['sources'][sound.trial.SOURCE] == sound.trial.SOURCE_SHA
@@ -167,6 +162,15 @@ def validate(data):
             and set(data['preflight']) == set(PREPARE), 'Unexpected route inputs')
     sound.trial.wine.validate(data['build'], pair=sound.trial.PAIR)
     entry.check_inputs(data['preflight'])
+
+
+def validate(data):
+    require(set(data) == {'schema', 'suite', 'result', 'sources', 'images', 'package', 'build', 'inputs',
+                          'preflight', 'boots', 'captures', 'network', 'physical_gpu', 'audio', 'admin'}
+            and same(data['schema'], 1) and data['suite'] == 'openttd-route' and data['result'] == 'observed'
+            and all(data[k] is False for k in ('network', 'physical_gpu', 'audio', 'admin')),
+            'Invalid scope of game test')
+    validate_kit(data, SOURCES)
     validate_restore(data['boots'], data['captures'])
     return dict(result='observed', boots=2, games=1, files=2, wine='11.18-1', audio=False, physical_gpu=False)
 
