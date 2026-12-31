@@ -90,11 +90,15 @@ state() {
     test "$(printf '%s' "$token" | wc -c)" = 64
 }
 wait_panel() {
-    local expected="$panel — $1" attempts=0
-    until wmctrl -l | grep -Fq "$expected"; do
-        if wmctrl -l | grep -Fq "$panel — ошибка проверки"; then wmctrl -lx; return 1; fi
+    local expected="$panel — $1" attempts=0 windows
+    while :; do
+        # The panel may change from checking to enabled between two wmctrl calls.
+        # Evaluate success and failure against a single observation.
+        windows=$(wmctrl -l) || windows=''
+        if [[ $windows == *"$panel — ошибка проверки"* ]]; then wmctrl -lx; return 1; fi
+        if [[ $windows == *"$expected"* ]]; then break; fi
         attempts=$((attempts + 1))
-        if ((attempts > 6)) && wmctrl -l | grep -Fq "$panel — " && ! wmctrl -l | grep -Fq "$panel — проверка"; then
+        if ((attempts > 6)) && [[ $windows == *"$panel — "* && $windows != *"$panel — проверка"* ]]; then
             wmctrl -lx; tail -25 /var/log/pacman.log; return 1
         fi
         if ((attempts > 250)); then wmctrl -lx; tail -25 /var/log/pacman.log; return 1; fi
