@@ -1,0 +1,131 @@
+{
+  "admin": false,
+  "captures": {
+    "limit": "1c3942ef679b379ad13ddede32b6ff8e3c324d5d1561c36cec0ff05feeb4e39e",
+    "setup": "0ab8dc62bc129711a5318d0b76afc375add1c5fe12c78995ee79b4aa4a13a9de"
+  },
+  "checks": {
+    "close-limit": {
+      "closed": true
+    },
+    "close-setup": {
+      "closed": true
+    },
+    "download": {
+      "archive": "db4a41bb5f5c4fa331a4fa0fd3a35222d3c61465351955c67001d701b435038a",
+      "setup": "0eedc0cc763c96b13ff10d0b9449a366098cf00d99d4976fec7e7b906a30eba7"
+    },
+    "extract": {
+      "basesets": {
+        "opengfx-8.0.tar": "9389bcb0807058c80bd95121e978f05d9ef86b4b1bc3ac2da8da8bb02456043c",
+        "opensfx-1.0.3.tar": "531a243c5f0742e34d53704263302bbb847a3dc1e618831097ee940088b7b879"
+      },
+      "bytes": 18909520,
+      "exe": "90c82ddd0136088cd705c95cbe3e249dd9455a5a2fc142693286e23b118e0af7",
+      "execute_bit": true,
+      "files": 146,
+      "zip": "db4a41bb5f5c4fa331a4fa0fd3a35222d3c61465351955c67001d701b435038a"
+    },
+    "limit": {
+      "reason": "16 \u041c\u0438\u0411 \u043d\u0430 \u0444\u0430\u0439\u043b",
+      "refused": true,
+      "session": false,
+      "sha256": "90c82ddd0136088cd705c95cbe3e249dd9455a5a2fc142693286e23b118e0af7"
+    },
+    "setup": {
+      "reason": "\u041d\u0430\u0439\u0434\u0435\u043d\u0430 \u0437\u0430\u044f\u0432\u043a\u0430 \u043f\u043e\u0432\u044b\u0448\u0435\u043d\u043d\u044b\u0445 \u043f\u0440\u0430\u0432",
+      "refused": true,
+      "session": false,
+      "sha256": "0eedc0cc763c96b13ff10d0b9449a366098cf00d99d4976fec7e7b906a30eba7"
+    }
+  },
+  "game_tested": false,
+  "images": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "975a91a857af3884839936320fe998e2cba339c050dce1d747160373a59162c9",
+    "system-template.img": "784101ed0eaff54e5c6dca8b4f622f3f995700e75512b208abec6cddf3535bc4",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "inputs": {
+    "opengfx-8.0-all.zip": {
+      "bytes": 3583152,
+      "sha256": "43a0c1dabf39cb865394f3a6cc36d4da5c10ecfaaf55652043104806810903be",
+      "url": "https://cdn.openttd.org/opengfx-releases/8.0/opengfx-8.0-all.zip"
+    },
+    "opensfx-1.0.3-all.zip": {
+      "bytes": 11566000,
+      "sha256": "e0a218b7dd9438e701503b0f84c25a97c1c11b7c2f025323fb19d6db16ef3759",
+      "url": "https://cdn.openttd.org/opensfx-releases/1.0.3/opensfx-1.0.3-all.zip"
+    },
+    "openttd-16.0-windows-win64.exe": {
+      "bytes": 9306968,
+      "sha256": "0eedc0cc763c96b13ff10d0b9449a366098cf00d99d4976fec7e7b906a30eba7",
+      "url": "https://cdn.openttd.org/openttd-releases/16.0/openttd-16.0-windows-win64.exe"
+    },
+    "openttd-16.0-windows-win64.zip": {
+      "bytes": 11807788,
+      "sha256": "db4a41bb5f5c4fa331a4fa0fd3a35222d3c61465351955c67001d701b435038a",
+      "url": "https://cdn.openttd.org/openttd-releases/16.0/openttd-16.0-windows-win64.zip"
+    }
+  },
+  "network": false,
+  "package": {
+    "bytes": 726134,
+    "filename": "neko-windows-0.1.0-2-x86_64.pkg.tar.zst",
+    "sha256": "e2c90363e5a5f2f8e6c411cc15f800f454f61fc425a12a839156328c821f53e2"
+  },
+  "result": "observed",
+  "schema": 1,
+  "sources": {
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "c1be5f9f29a263e94b8bbc0eafcd1855725017809839ff808b690d11a26b3efa",
+    "compat/windows/Cargo.lock": "77842200bf81494f8ad184f2e82747d3e3441b6c77aa1fc8f100c579555243d6",
+    "compat/windows/Cargo.toml": "816a23c06f8addcf0464f770abfb26206ec3b4caf2ba4889c4eaac8c917d2790",
+    "compat/windows/desktop/NOTICE.ru": "6d2601ff25452f91dd515731bb1c84138062132038b20892de2b209941e439bd",
+    "compat/windows/desktop/PKGBUILD": "686f09a86c44ecd6e54c5ef951e96f8f60dfdb9a5185c48e39674b488bde432e",
+    "compat/windows/desktop/associations.rs": "b0100164346b727b6ddd088726bd02a4096c63de5aac6697db3077fce5b19f0f",
+    "compat/windows/desktop/boundary.py": "826e6f4680efd55fab323ab3805c4491a9c21d41c33a200b233277f68a67ee55",
+    "compat/windows/desktop/control.rs": "5bac77ddf56af58d39d2e0beb7db7074c2e8dea2d96838e632cd0460a11c383e",
+    "compat/windows/desktop/defaults.rs": "00d1db0a60900912b61e15c73f40d20584de9c86f0d3311e8276b6e7761b3b2f",
+    "compat/windows/desktop/org.nekoos.Windows.desktop": "d45572f5cfaca9d31feac02482704424ba8dc2181b6b9d8d5c8d45b21998599a",
+    "compat/windows/desktop/org.nekoos.windows.policy": "05f5761c1f275cdd3f66b358ff09fc5f2034b914538c056bdb8bee09a8fe4790",
+    "compat/windows/desktop/panel.py": "89def6ead4b2289c2d0a88886c53ce7938eb3ce5aabab681bf258673c072fe40",
+    "compat/windows/desktop/session.py": "79bd25919e37acc11357fded5bb0096878782a96372f14602d57f35e395d9df8",
+    "compat/windows/runner/bridge.c": "fc0b709f27ee236187d3d29f0f5175805a9be99765cc4f746bd9a6787b87cf24",
+    "compat/windows/runner/cli.rs": "ff1a9617a08b882e42e10b23d0a596236dbec1e724b3fc5d89d58eac980f40ed",
+    "compat/windows/runner/formats.rs": "fb30692acca4561c7976e0f4e0fe52010206542c12be4349b2ab59b9f4e8012d",
+    "compat/windows/runner/frame.c": "ff5731cfef55069c29f47915886ec7d93a4dcb861de84586d5eab4c1d2d6ec8a",
+    "compat/windows/runner/game_tree.rs": "17e573e94766116ab2873bf305eb61fb45beec432cd4d6bcfbe20fe3414b501d",
+    "compat/windows/runner/games-ui.c": "cf285feeeabc79514be43741697e61ad5c21c561a3268b5de18079efcb752f39",
+    "compat/windows/runner/games.rs": "c09265222a04e89f68f5b0bfa61c848911e89297a6d01f11b4e3e959e7df72db",
+    "compat/windows/runner/install-ui.c": "ac267c2a3f0eb92ceaa4908edecc50a3d8b4415afdc1889114c6e8dcfbe7b3a3",
+    "compat/windows/runner/local.rs": "5b54cd30b9dcdc9f94eea9f84b17c9905306ee0569c779613a820b7cca55750a",
+    "compat/windows/runner/main.rs": "d8da0aa722c590638d720dcb7696e702fb0a161fbf88e6827bbac7742c5d6cbc",
+    "compat/windows/runner/open.c": "1bd5dd54f903f6803e0684efdfa956a246e6b3ab563ecc9d147a66a649e824f1",
+    "compat/windows/runner/protocol.rs": "adb96c752131c12d20aaf6d04ff514848c68af22a28f1ccbb5c4ea936d9a31f1",
+    "compat/windows/runner/runtime.rs": "906dc4ba33777f3ee85fa0df82d5945f55745f1d80a5d709c95eac1ae71f4b63",
+    "compat/windows/runner/store.rs": "34c8ea1fa4d3f9fce33abd95750bf2185aa72474f73326261513d36b6492a8fe",
+    "compat/windows/runner/viewer.h": "76bfba64d933e87e5c54cdccf6de1257cffea6c90c95fc58e4f8833730ccdfab",
+    "docs/validation/windows-package-2-2026-12-29.json": "a6eaa51082ed0e59e520df1c3a8d4195a22bb51de8c492f69b560b36b9d2cd7c",
+    "scripts/arch.sh": "187c246c2476164ac6ffedb462143d0c952bf407937be16362bd4475661961cc",
+    "tools/arch_archive_guest.py": "f85bbed27a139031233fc652577dbcbd3b6b95123d4c2f1a49159ef143d2b6c3",
+    "tools/arch_center_test.py": "505bc73e39019a72c04a431165bd1b3d92065002c959f7be121be293a0cdbfbc",
+    "tools/arch_graphics_test.py": "9d0390e853ceb63a01bc2c9d7c5d67ac41e078ad414f55b86ef80823ad65cee8",
+    "tools/arch_integration_guest.py": "3246d840f792927132480f711512099c1d30ad7f644fb451684c01ad58528e1f",
+    "tools/arch_openttd.py": "d4f9d86ce29d8f9421e8c058badcbeb83d9e27503689ea5202baeb3d83b7105d",
+    "tools/arch_openttd_guest.py": "e0ab535ac5bba9fcf9266e5bb682e6a92ca838590a48a2966a37df4adc1f6fb1",
+    "tools/arch_openttd_kit.py": "5e2bee060e984f185730fcc3447159e02fa16ebc93ea1141c8fff6843023d55e",
+    "tools/arch_packages_guest.py": "8bee5699a719824d4a9e741fc042e775e62e8679f2b5a5e2ca9060bcebeff9d2",
+    "tools/arch_preview_guest.py": "85df2c2eebb1f5ca4f4cb677e12b04d1e56eae506f43ca090af94d040d78905d",
+    "tools/arch_report.py": "19a2c88d6535b76d8f7693cfd74cc304526d06005abe34f1d4e1aac17b2ac1f6",
+    "tools/arch_update.py": "f5b3a73bc2c6cf11ebcf3fee68ac320298091493c27695419385de61a6d21e71",
+    "tools/arch_vm.py": "e3ba1821dc79775288a669ae4dfd5103cd82b2586615d740a0098e8a03cba3f0",
+    "tools/arch_windows_kit.py": "d76586f3a987b46ef71adcec8453801626db7f40bf6299d6ca754f08f3e61da5",
+    "tools/arch_windows_lantern.py": "e98f3140e21600b1d3d5465d550027a2562d1573516cd34c4cd4a64f9a68943d",
+    "tools/arch_windows_preview.py": "526af2f297111c86346eae94e43df55388474f7b4953553aa7e8040797ff9de8",
+    "tools/windows_desktop_build.py": "129ecf7ae3d33819925e4985e292a5231efe16a4679c89f94e0290f2a445fe2d",
+    "tools/windows_preview_bundle.py": "58a806176969d6b9d43f31621e62c960b42370793e7e1dd8c3ae326fab65d031"
+  },
+  "suite": "openttd-preflight"
+}
