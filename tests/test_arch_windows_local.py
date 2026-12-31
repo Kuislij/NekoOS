@@ -82,8 +82,11 @@ class LocalFiles(unittest.TestCase):
         self.assertEqual(local.pinned_inputs(ROOT, portable)['pinned_at'], 'replay-portable-1')
         documents = baseline['controller'] | local.REPLAYS['replay-documents-1']
         self.assertEqual(local.pinned_inputs(ROOT, documents)['pinned_at'], 'replay-documents-1')
-        self.assertEqual(current['pinned_at'], 'replay-glx-1')
-        self.assertEqual({k for k in documents if documents[k] != current['controller'][k]},
+        glx = baseline['controller'] | local.REPLAYS['replay-glx-1']
+        self.assertEqual(local.pinned_inputs(ROOT, glx)['pinned_at'], 'replay-glx-1')
+        self.assertEqual(current['pinned_at'], 'replay-workarea-1')
+        self.assertEqual({k for k in glx if glx[k] != current['controller'][k]}, {'compat/windows/runner/frame.c'})
+        self.assertEqual({k for k in documents if documents[k] != glx[k]},
                          {'compat/windows/runner/frame.c', 'compat/windows/runner/runtime.rs'})
         self.assertEqual({k for k in portable if portable[k] != documents[k]},
                          {'compat/windows/runner/' + name for name in ('frame.c', 'games.rs', 'local.rs')})

@@ -14,10 +14,14 @@
 #include <time.h>
 #include <unistd.h>
 
+struct bounds { int x, y, w, h; };
+
 struct frame {
     Display *outer, *inner;
     Window top, canvas, active;
-    Atom close;
+    Atom close, extents;
+    Window fitted;
+    struct bounds target;
     long long unmap_at;
     int x, y, width, height, mapped, game, fullscreen;
 };
@@ -82,6 +86,78 @@ static void request_screen(struct frame *f, int full) {
     f->fullscreen = full;
 }
 
+#ifdef NEKO_DESKTOP
+/* Only read work area and decoration sizes on the outer display. The client
+ * gets a ConfigureNotify on its own X server, never a host ID or window. */
+static int cardinals(Display *d, Window w, Atom property, long offset, unsigned n, unsigned long *out) {
+    Atom type;
+    int bits;
+    unsigned long count, left;
+    unsigned char *data = NULL;
+    int ok = XGetWindowProperty(d, w, property, offset, n, False, XA_CARDINAL,
+                                &type, &bits, &count, &left, &data) == Success
+          && type == XA_CARDINAL && bits == 32 && count == n && data;
+    if (ok) memcpy(out, data, n * sizeof(*out));
+    if (data) XFree(data);
+    return ok;
+}
+
+static int fit_geometry(struct bounds *out, int width, int height, const unsigned long area[4],
+                        const unsigned long edge[4], int w, int h, const XSizeHints *hints) {
+    for (int i = 0; i < 4; ++i)
+        if (area[i] > 65535 || edge[i] > 65535) return 0;
+    if (area[0] + area[2] > (unsigned)width || area[1] + area[3] > (unsigned)height ||
+        edge[0] + edge[1] >= area[2] || edge[2] + edge[3] >= area[3] ||
+        !(edge[0] | edge[1] | edge[2] | edge[3])) return 0;
+    int avail_w = (int)(area[2] - edge[0] - edge[1]);
+    int avail_h = (int)(area[3] - edge[2] - edge[3]);
+    if (w <= avail_w && h <= avail_h) return 0;
+    if (w > avail_w) {
+        /* Choose an eight-pixel boundary for a new width. Some software
+         * Direct3D clients round the stride of 32-bit surfaces down to it. */
+        int aligned = avail_w & ~7;
+        w = (hints->flags & PMinSize) && aligned < hints->min_width ? avail_w : aligned;
+    }
+    if (h > avail_h) h = avail_h;
+    if (w < 64 || h < 64 || (hints->flags & PAspect) ||
+        ((hints->flags & PResizeInc) && (hints->width_inc > 1 || hints->height_inc > 1)) ||
+        ((hints->flags & PMinSize) && (w < hints->min_width || h < hints->min_height)) ||
+        ((hints->flags & PMaxSize) && (w > hints->max_width || h > hints->max_height))) return 0;
+    *out = (struct bounds){(int)area[0] + (avail_w - w) / 2, (int)area[1] + (avail_h - h) / 2, w, h};
+    return 1;
+}
+
+static void fit_application(struct frame *f, int width, int height, const XWindowAttributes *a) {
+    Display *outer = f->outer, *inner = f->inner;
+    Window root = DefaultRootWindow(outer), owner;
+    unsigned long desktop, area[4], edge[4];
+    XSizeHints hints = {0};
+    long supplied;
+    if (!f->game || !f->mapped || a->override_redirect || f->fitted == f->active ||
+        width != DisplayWidth(outer, DefaultScreen(outer)) ||
+        height != DisplayHeight(outer, DefaultScreen(outer))) return;
+    if (!cardinals(outer, root, XInternAtom(outer, "_NET_CURRENT_DESKTOP", False), 0, 1, &desktop) ||
+        desktop >= 256 || !cardinals(outer, root, XInternAtom(outer, "_NET_WORKAREA", False),
+                                    (long)desktop * 4, 4, area) ||
+        !cardinals(outer, f->top, f->extents, 0, 4, edge) ||
+        XGetTransientForHint(inner, f->active, &owner) ||
+        !XGetWMNormalHints(inner, f->active, &hints, &supplied)) return;
+    if (!fit_geometry(&f->target, width, height, area, edge, a->width, a->height, &hints)) return;
+
+    /* Wine defers a resize until its managed window has entered NormalState.
+     * Make at most one adjustment per return from fullscreen. A client can
+     * refuse the requested size without starting a resize loop. */
+    f->fitted = f->active;
+    Atom state = XInternAtom(inner, "WM_STATE", False);
+    unsigned long normal[] = {NormalState, None};
+    XChangeProperty(inner, f->active, state, state, 32, PropModeReplace,
+                    (unsigned char *)normal, 2);
+    XMoveResizeWindow(inner, f->active, (width - f->target.w) / 2, (height - f->target.h) / 2,
+                      (unsigned)f->target.w, (unsigned)f->target.h);
+    XFlush(inner);
+}
+#endif
+
 static void resize_frame(struct frame *f, int x, int y, int w, int h) {
     if (f->mapped && f->width == w && f->height == h && f->x == x && f->y == y) return;
     Display *d = f->outer;
@@ -90,6 +166,11 @@ static void resize_frame(struct frame *f, int x, int y, int w, int h) {
     int full = f->game && !x && !y && w == width && h == height;
     int left = width > w ? (width - w) / 2 : 0;
     int top = height > h ? (height - h) / 2 : 0;
+    if (full) f->fitted = None;
+    if (f->fitted && f->fitted == f->active && w == f->target.w && h == f->target.h) {
+        left = f->target.x;
+        top = f->target.y;
+    }
     XSizeHints hints = {0};
     hints.flags = PMinSize | PMaxSize;
     if (f->game) {
@@ -131,12 +212,19 @@ static int layout(struct frame *f) {
     int width = DisplayWidth(d, DefaultScreen(d)), height = DisplayHeight(d, DefaultScreen(d));
     int left = width, top = height, right = 0, bottom = 0;
     Window active = None;
+#ifdef NEKO_DESKTOP
+    XWindowAttributes single = {0};
+    unsigned visible = 0;
+#endif
     for (unsigned i = 0; i < count && i < 256; ++i) {
         XWindowAttributes attr;
         if (!XGetWindowAttributes(d, children[i], &attr) || attr.map_state != IsViewable ||
             attr.class != InputOutput || attr.width < 8 || attr.height < 8 ||
             attr.x >= width || attr.y >= height || attr.x + attr.width <= 0 || attr.y + attr.height <= 0)
             continue;
+#ifdef NEKO_DESKTOP
+        if (!visible++) single = attr;
+#endif
         if (attr.x < left) left = attr.x;
         if (attr.y < top) top = attr.y;
         if (attr.x + attr.width > right) right = attr.x + attr.width;
@@ -146,6 +234,7 @@ static int layout(struct frame *f) {
     if (children) XFree(children);
     if (count > 256) return 0;
     if (!active) {
+        f->fitted = None;
 #ifdef NEKO_DESKTOP
         /* Some Win32 drivers replace the only HWND during Alt+Enter.
          * Briefly retain the outer focus while that window is absent. */
@@ -176,6 +265,10 @@ static int layout(struct frame *f) {
         XFlush(d);
     }
     resize_frame(f, left, top, right - left, bottom - top);
+#ifdef NEKO_DESKTOP
+    if (visible == 1 && !f->fullscreen)
+        fit_application(f, width, height, &single);
+#endif
     return 1;
 }
 
@@ -187,6 +280,7 @@ static int pump(struct frame *f) {
         XEvent ev;
         while (XPending(f->outer)) {
             XNextEvent(f->outer, &ev);
+            if (ev.type == PropertyNotify && ev.xproperty.atom == f->extents) changed = 1;
             if (ev.type == FocusIn && ev.xfocus.detail != NotifyInferior && ev.xfocus.mode != NotifyGrab)
                 focus_canvas(f);
             if (ev.type == ClientMessage && ev.xclient.format == 32 &&
@@ -251,7 +345,10 @@ int neko_frame(const char *display, const char *auth, const char *role) {
         height = 520;
     }
     f.canvas = XCreateSimpleWindow(d, f.top, 0, 0, (unsigned)width, (unsigned)height, 0, 0, 0);
-    XSelectInput(d, f.top, FocusChangeMask | StructureNotifyMask);
+#ifdef NEKO_DESKTOP
+    if (f.game) f.extents = XInternAtom(d, "_NET_FRAME_EXTENTS", False);
+#endif
+    XSelectInput(d, f.top, FocusChangeMask | StructureNotifyMask | (f.extents ? PropertyChangeMask : 0));
     XClassHint cls = {local ? "neko-local" : play ? "neko-play" : "neko-window", "NekoWindow"};
     XSetClassHint(d, f.top, &cls);
     f.close = XInternAtom(d, "WM_DELETE_WINDOW", False);

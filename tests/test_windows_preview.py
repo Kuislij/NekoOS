@@ -141,6 +141,26 @@ class Desktop(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 session.receipt(path, 199)
 
+    def test_outer_work_area_and_resize_constraints(self):
+        import shutil
+        import subprocess
+        source = 'tests/windows_frame_test.c'
+        rootfs = ROOT / 'build/arch/rootfs'
+        flags = ['cc', '-std=c17', '-Wall', '-Wextra', '-Werror']
+        if shutil.which('cc') and Path('/usr/include/X11/Xlib.h').is_file():
+            with tempfile.TemporaryDirectory() as name:
+                check = Path(name) / 'frame'
+                subprocess.run([*flags, ROOT / source, '-lX11', '-o', check], check=True, timeout=30)
+                result = subprocess.check_output([check], text=True, timeout=10)
+        elif (shutil.which('bwrap') and (rootfs / 'usr/include/X11/Xlib.h').is_file()
+              and os.geteuid() != 0):
+            with tempfile.TemporaryDirectory(dir=ROOT / 'build') as name:
+                result = build.arch(rootfs, ROOT, Path(name),
+                                    ' '.join(flags) + f' /tmp/input/{source} -lX11 -o frame && ./frame')
+        else:
+            self.skipTest('Needs libX11 headers or the isolated Arch build tree')
+        self.assertEqual(result, 'work area ok\n')
+
     def test_presenter_bounds_for_application_and_installer(self):
         canvas = desktop('boundary').canvas
         self.assertEqual(canvas('13 1280 800', 'local-app'), ('13', '1280x800'))

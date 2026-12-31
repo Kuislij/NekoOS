@@ -30,7 +30,7 @@ class Panel(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             panel.Plan.read(trial.replace('disabled', 'upgrade'))
         with self.assertRaises(RuntimeError):
-            panel.Plan.read(trial.replace(bundle.CANDIDATE, '0.1.0-6'))
+            panel.Plan.read(trial.replace(bundle.CANDIDATE, '0.1.0-7'))
         with self.assertRaisesRegex(RuntimeError, 'predecessor'):
             bundle.stage(ROOT, None, None, version=bundle.CANDIDATE, predecessor='a' * 64)
 
@@ -135,7 +135,7 @@ class Supply(unittest.TestCase):
     def test_metadata_probe_accepts_only_the_matching_reviewed_filename(self):
         trial = Path(bundle.build.PKG)
         with tempfile.TemporaryDirectory() as name, patch.object(bundle.build, 'arch', side_effect=TimeoutError) as run:
-            for other in (bundle.PREVIOUS, bundle.VERSION, bundle.PORTABLE, bundle.DOCUMENTS, '0.1.0-6'):
+            for other in (bundle.PREVIOUS, bundle.VERSION, bundle.PORTABLE, bundle.DOCUMENTS, bundle.GLX, '0.1.0-7'):
                 with self.assertRaisesRegex(RuntimeError, 'archive name'):
                     bundle.package_info(trial, ROOT, Path(name), other)
             run.assert_not_called()
@@ -146,7 +146,7 @@ class Supply(unittest.TestCase):
     def test_releases_keep_separate_and_exact_review_records(self):
         self.assertEqual(bundle.VERSION, '0.1.0-2')
         self.assertEqual(bundle.CANDIDATE, bundle.build.VERSION)
-        for version in (bundle.PREVIOUS, bundle.VERSION, bundle.PORTABLE, bundle.DOCUMENTS, bundle.CANDIDATE):
+        for version in (bundle.PREVIOUS, bundle.VERSION, bundle.PORTABLE, bundle.DOCUMENTS, bundle.GLX, bundle.CANDIDATE):
             self.assertEqual(bundle.reviewed(ROOT, version)['package'], f'neko-windows-{version}-x86_64.pkg.tar.zst')
             self.assertEqual({f for f, _ in bundle.REVIEWS.values()} & set(bundle.sources_for(version)),
                              {bundle.REVIEWS[version][0]})
@@ -159,7 +159,7 @@ class Supply(unittest.TestCase):
                     bundle.reviewed(root, version)
 
     def test_unreviewed_local_outputs_cannot_be_signed_from_a_self_report(self):
-        for version in (bundle.PREVIOUS, bundle.VERSION, bundle.PORTABLE, bundle.DOCUMENTS, bundle.CANDIDATE):
+        for version in (bundle.PREVIOUS, bundle.VERSION, bundle.PORTABLE, bundle.DOCUMENTS, bundle.GLX, bundle.CANDIDATE):
             with self.subTest(version=version):
                 self.check_supply(version)
 
@@ -190,7 +190,7 @@ class Supply(unittest.TestCase):
             binary = Path(name) / 'control'
             env = dict(os.environ, NEKO_PREVIEW_KEY='d' * 64, NEKO_PREVIEW_SIGNER='A' * 40,
                        NEKO_PREVIEW_RELEASE='e' * 64)
-            for version in (bundle.VERSION, bundle.PORTABLE, bundle.DOCUMENTS, bundle.CANDIDATE):
+            for version in (bundle.VERSION, bundle.PORTABLE, bundle.DOCUMENTS, bundle.GLX, bundle.CANDIDATE):
                 subprocess.run(['rustc', '--edition=2024', '-Dwarnings', '--test', DESKTOP / 'control.rs',
                                 '-o', binary], env=dict(env, NEKO_PREVIEW_VERSION=version), check=True, timeout=90)
                 subprocess.run([binary], check=True, timeout=30)
