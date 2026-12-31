@@ -22,13 +22,13 @@ import arch_vm as vm
 ROOT = vm.ROOT
 
 
-def sandbox(root, work, mode):
-    """Expose the built system and the test script read-only. Scratch space is private tmpfs."""
-    require(mode in ('cpu', 'wsl-rtx3050'), 'Unknown video mode')
+def lab(root, work, *, wsl_gpu):
+    """Read-only built system with private scratch space and optional WSL GPU bridge."""
+    require(type(wsl_gpu) is bool, 'Select WSL GPU access explicitly')
     bwrap = ['bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--cap-drop', 'ALL']
     gpu = []
     device = []
-    if mode == 'wsl-rtx3050':
+    if wsl_gpu:
         require(stat.S_ISCHR(os.stat('/dev/dxg', follow_symlinks=False).st_mode)
                 and 'microsoft' in os.uname().release.lower(), 'Expected a WSL2 GPU device')
         layer = work / 'mounts'
@@ -44,9 +44,15 @@ def sandbox(root, work, mode):
         bwrap.extend(('--ro-bind', str(root), '/'))
     return [*bwrap, '--dev', '/dev', '--proc', '/proc', *device,
             '--tmpfs', '/tmp', '--tmpfs', '/run',
-            '--ro-bind', str(ROOT / report.BENCH), '/run/video-benchmark.py',
             '--chdir', '/', '--clearenv', '--setenv', 'PATH', '/usr/bin', '--setenv', 'HOME', '/tmp',
-            '--setenv', 'LC_ALL', 'C', *gpu, '--', '/usr/bin/python3', '-IB', '/run/video-benchmark.py', mode]
+            '--setenv', 'LC_ALL', 'C', *gpu]
+
+
+def sandbox(root, work, mode):
+    require(mode in ('cpu', 'wsl-rtx3050'), 'Unknown video mode')
+    return [*lab(root, work, wsl_gpu=mode == 'wsl-rtx3050'),
+            '--ro-bind', str(ROOT / report.BENCH), '/run/video-benchmark.py',
+            '--', '/usr/bin/python3', '-IB', '/run/video-benchmark.py', mode]
 
 
 def snapshot(folder, root):

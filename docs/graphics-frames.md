@@ -79,6 +79,15 @@ neko-graphics --render --interactive > frames-input.json
 оборудовании требует проверки на стенде. У любой одиночной пробы
 `physical_verified` остаётся `false`.
 
+## Мост Windows и WSL2
+
+[31 декабря](validation-wsl-opengl-2026-12-31.md) в 16 запусках OpenGL 64
+на отдельном экране сопоставили Intel UHD, RTX 3050 Laptop и llvmpipe.
+У обеих карт видны успешные отправки команд процесса через `/dev/dxg`.
+Несуществующее имя карты дало кадр на Intel. Сверяйте результат выбора.
+Тест разработчика `bash os arch test-render --wsl-gpu --measure` учитывается
+отдельно от Linux-драйвера, виртуальной машины и PRIME.
+
 ## Проверка на копии системы 30 декабря 2026 года
 
 [Отчёт](validation/render-2026-12-30.json) и [окно результатов](validation/render-results-2026-12-30.png)
