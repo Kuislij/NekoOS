@@ -84,27 +84,35 @@ def cached_archive(cache, name, filename):
 
 
 def packages(root, folder, cache):
+    return multilib_packages(root, folder, cache, NAMES, resolve, verify_plan)
+
+
+def review_package(root, folder, cache, mirrors, stamp, item):
+    name, (entry, signature) = item
+    urls = snapshot.package_routes(mirrors, stamp, entry['repo'], name, entry['filename'])
+    stage(folder / name, urls, entry['sha256'], entry['download'], cached_archive(cache, name, entry['filename']))
+    # Reuse the template's current, read-only pacman keyring inside a private namespace.
+    audit.inspect(root, folder, name, entry, signature)
+    return name, entry
+
+
+def multilib_packages(root, folder, cache, names, parse, verify):
     config, repos = audit.pins(root)
     stamp = config['REPOSITORY_SNAPSHOT']
     mirrors = [config['PRIMARY'], config['SECONDARY']]
     db = folder / 'multilib.db'
     stage(db, [f'{m}/repos/{stamp}/multilib/os/x86_64/multilib.db' for m in mirrors],
           MULTILIB, 1024**2, cache / 'sync/multilib.db' if cache else None)
-    lines = audit.sandbox(root, folder, '/usr/bin/bash', '-ec', RESOLVE, '--', audit.FORMAT, *NAMES)
-    rows = resolve(lines.decode())
+    lines = audit.sandbox(root, folder, '/usr/bin/bash', '-ec', RESOLVE, '--', audit.FORMAT, *names)
+    rows = parse(lines.decode())
 
     def review(item):
-        name, (entry, signature) = item
-        urls = snapshot.package_routes(mirrors, stamp, entry['repo'], name, entry['filename'])
-        stage(folder / name, urls, entry['sha256'], entry['download'], cached_archive(cache, name, entry['filename']))
-        # Reuse the template's current, read-only pacman keyring inside a private namespace.
-        audit.inspect(root, folder, name, entry, signature)
-        return name, entry
+        return review_package(root, folder, cache, mirrors, stamp, item)
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         entries = dict(pool.map(review, rows.items()))
     plan = dict(snapshot=stamp, repos=dict(repos, multilib=MULTILIB), packages=entries)
-    verify_plan(plan)
+    verify(plan)
     return plan
 
 

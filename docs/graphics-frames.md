@@ -100,6 +100,12 @@ Windows, Vulkan остаётся на CPU. Доступ к виртуально�
 что все кадры рисует процессор. Снимки, исходные времена и команда
 `bash os arch test-render --wsl-vm` приведены в отчёте.
 
+В [отдельном опыте с Venus](validation-venus-2026-12-31.md) через
+`bash os arch test-render --wsl-venus` обе разрядности Vulkan прошли
+проверку точных запросов видимости в памяти Intel, RTX и на CPU.
+При попытке показать кадр в окне на GPU создание цепочки изображений
+завершилось ошибкой. Этот опыт не меняет режимы VirGL и Live GPU.
+
 В [Linux-версии OpenTTD](validation-virgl-openttd-2026-12-31.md) проверено
 одно сохранение на двух адаптерах. Команда для того же стенда —
 `bash os arch test-render --wsl-game --download`.

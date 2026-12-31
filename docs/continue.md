@@ -201,6 +201,10 @@ WinForms. [Проект CuePad](windows-cues.md) сохранён перед п�
 используйте `bash os arch test-render --wsl-vm --download` с тем же компилятором.
 Только чтение результатов без видеокарты и VM —
 `bash os arch test-render --wsl-vm --verify docs/validation/virgl-2026-12-31.json`.
+Проверка [Vulkan без окна через Venus](validation-venus-2026-12-31.md)
+идёт отдельно. Для сверки сохранённого результата используйте
+`bash os arch test-render --wsl-venus --verify docs/validation/venus-2026-12-31.json`
+и `--commit` с коммитом добавления отчёта, если исходники уже изменились.
 Обычный Live проверяйте с флагами `-Graphics -Frames -BuildInfo` для
 `Test-NekoLiveInput.ps1`. Отсутствие 32-битных библиотек в таком образе
 проверяется отдельно. Полная проверка физического ускорения остаётся

@@ -1,0 +1,761 @@
+{
+  "after": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "18aecd8b86ff6db68c234a7828213a6cf3352222f38f3a9b5db9dd927b7dad57",
+    "system-template.img": "bb8b4d6f1b2cb69630c1e4ff91625719002bc8742b1c5c72186be28873394f93",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "boots": [
+    {
+      "after": "460f472154db8817f5a533d0f4833423cea0b1c04341848c4ec3c49f16b20c29",
+      "before": "a3d9d705821bdd16df516b954939cddf5032c3e10538b69d928d0ff8e28aea2d",
+      "boot_id": "19a4814f-8e6c-4376-81b3-e8dc06c271b4",
+      "edges": {
+        "guest": [
+          "fc7d5a736955afd64ad5d0477d3cc23ef8c191e8475f3d8b266624d2a57ec290",
+          "f516923fbe2f7136ea36825a1d80d2576249016b1dffb494c89537bd3f24b638",
+          "b23515f8f3cef851f0ca2584a0a776059bca58f67b635787a3692bd632d9d6ab",
+          "4f9bfc9989ffe193fd28e3beb916d926379ebfdd1528b51b3928a62327ed2c81"
+        ],
+        "visible": [
+          "fc7d5a736955afd64ad5d0477d3cc23ef8c191e8475f3d8b266624d2a57ec290",
+          "f516923fbe2f7136ea36825a1d80d2576249016b1dffb494c89537bd3f24b638",
+          "b23515f8f3cef851f0ca2584a0a776059bca58f67b635787a3692bd632d9d6ab",
+          "4f9bfc9989ffe193fd28e3beb916d926379ebfdd1528b51b3928a62327ed2c81"
+        ]
+      },
+      "exit_code": 0,
+      "gpu": "cpu",
+      "kit": "e55e29b41f4c06fa2893c52cc3a46a8c6b66981c610e4d38a17ee192519aaf70",
+      "poweroff": true,
+      "runs": [
+        {
+          "activity": null,
+          "bits": 32,
+          "output": [
+            "adapter\t32\t10005:0000\t4\t4210995\t109060099\t15\t22\tvenus\tVirtio-GPU Venus (llvmpipe (LLVM 21.1.8, 256 bits))",
+            "samples\t0\t0\t0\t0\t0",
+            "samples\t1\t1\t2048\t279\t0",
+            "samples\t2\t7\t14336\t1953\t0",
+            "samples\t3\t0\t0\t0\t0"
+          ],
+          "program": "b63aa03f0085afa9e28c9a39ec9d42a35430e113c0126f214ceeec6ee62d669b",
+          "selectors": {
+            "MESA_SHADER_CACHE_DISABLE": "true",
+            "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/virtio_icd.json",
+            "VN_PERF": "no_async_mem_alloc,no_async_buffer_create,no_async_image_create,no_async_queue_submit,no_query_feedback"
+          },
+          "target": "cpu"
+        },
+        {
+          "activity": null,
+          "bits": 64,
+          "output": [
+            "adapter\t64\t10005:0000\t4\t4210995\t109060099\t15\t22\tvenus\tVirtio-GPU Venus (llvmpipe (LLVM 21.1.8, 256 bits))",
+            "samples\t0\t0\t0\t0\t0",
+            "samples\t1\t1\t2048\t279\t0",
+            "samples\t2\t7\t14336\t1953\t0",
+            "samples\t3\t0\t0\t0\t0"
+          ],
+          "program": "df6d989127c6190e509ad6e15f209dfdc0cb80dfb4bb307ef30047c8b83ea7ec",
+          "selectors": {
+            "MESA_SHADER_CACHE_DISABLE": "true",
+            "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/virtio_icd.json",
+            "VN_PERF": "no_async_mem_alloc,no_async_buffer_create,no_async_image_create,no_async_queue_submit,no_query_feedback"
+          },
+          "target": "cpu"
+        }
+      ],
+      "selectors": {
+        "GALLIUM_DRIVER": "llvmpipe",
+        "NODEVICE_SELECT": "1",
+        "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/lvp_icd.json"
+      },
+      "shutdown_ms": 3176,
+      "tools": {
+        "lavapipe": "d9a8bc5d4b3ec0e065562d362541c2a4cb3f3d6208ac715f7ff1dcf01289d164",
+        "loader": "def4af45e9e5784cf65eaaaa289530a5c73546b01015da4c0920ef0a144fe189",
+        "renderer": "284b953155dd199d825e57c0469c9a9c85baf994ebe5a199e1489f9b2e3089b4",
+        "server": "fce10fa013ea466bc9287f1f267674b34534ee46ca41a8a53d1e66e19ca95126",
+        "spirv": "e12f83159f86b969b6fc5c3668a670f15038d3182b510ac04fce68e833b7be2a",
+        "strace": "f47342683309e807bca57d6d89b82f94a9b39aa614e9c28c2b67cefbc35eee58"
+      }
+    },
+    {
+      "after": "460f472154db8817f5a533d0f4833423cea0b1c04341848c4ec3c49f16b20c29",
+      "before": "460f472154db8817f5a533d0f4833423cea0b1c04341848c4ec3c49f16b20c29",
+      "boot_id": "483ede80-6f93-42cc-8313-13e591b830db",
+      "edges": {
+        "guest": [
+          "fc7d5a736955afd64ad5d0477d3cc23ef8c191e8475f3d8b266624d2a57ec290",
+          "f516923fbe2f7136ea36825a1d80d2576249016b1dffb494c89537bd3f24b638",
+          "b23515f8f3cef851f0ca2584a0a776059bca58f67b635787a3692bd632d9d6ab",
+          "4f9bfc9989ffe193fd28e3beb916d926379ebfdd1528b51b3928a62327ed2c81"
+        ],
+        "visible": [
+          "fc7d5a736955afd64ad5d0477d3cc23ef8c191e8475f3d8b266624d2a57ec290",
+          "f516923fbe2f7136ea36825a1d80d2576249016b1dffb494c89537bd3f24b638",
+          "b23515f8f3cef851f0ca2584a0a776059bca58f67b635787a3692bd632d9d6ab",
+          "4f9bfc9989ffe193fd28e3beb916d926379ebfdd1528b51b3928a62327ed2c81"
+        ]
+      },
+      "exit_code": 0,
+      "gpu": "dzn",
+      "kit": null,
+      "poweroff": true,
+      "runs": [
+        {
+          "activity": [
+            {
+              "hardware_queue": 0,
+              "submit": 0
+            },
+            {
+              "hardware_queue": 0,
+              "submit": 1
+            },
+            {
+              "hardware_queue": 0,
+              "submit": 7
+            },
+            {
+              "hardware_queue": 0,
+              "submit": 0
+            }
+          ],
+          "bits": 32,
+          "output": [
+            "adapter\t32\t8086:9a68\t1\t4202850\t109060099\t1\t22\tvenus\tVirtio-GPU Venus (Microsoft Direct3D12 (Intel(R) UHD Graphics))",
+            "samples\t0\t0\t0\t0\t0",
+            "samples\t1\t1\t2048\t279\t0",
+            "samples\t2\t7\t14336\t1953\t0",
+            "samples\t3\t0\t0\t0\t0"
+          ],
+          "program": "b63aa03f0085afa9e28c9a39ec9d42a35430e113c0126f214ceeec6ee62d669b",
+          "selectors": {
+            "MESA_SHADER_CACHE_DISABLE": "true",
+            "MESA_VK_DEVICE_SELECT": "8086:9a68!",
+            "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/virtio_icd.json",
+            "VN_PERF": "no_async_mem_alloc,no_async_buffer_create,no_async_image_create,no_async_queue_submit,no_query_feedback"
+          },
+          "target": "intel"
+        },
+        {
+          "activity": [
+            {
+              "hardware_queue": 0,
+              "submit": 0
+            },
+            {
+              "hardware_queue": 0,
+              "submit": 1
+            },
+            {
+              "hardware_queue": 0,
+              "submit": 7
+            },
+            {
+              "hardware_queue": 0,
+              "submit": 0
+            }
+          ],
+          "bits": 64,
+          "output": [
+            "adapter\t64\t8086:9a68\t1\t4202850\t109060099\t1\t22\tvenus\tVirtio-GPU Venus (Microsoft Direct3D12 (Intel(R) UHD Graphics))",
+            "samples\t0\t0\t0\t0\t0",
+            "samples\t1\t1\t2048\t279\t0",
+            "samples\t2\t7\t14336\t1953\t0",
+            "samples\t3\t0\t0\t0\t0"
+          ],
+          "program": "df6d989127c6190e509ad6e15f209dfdc0cb80dfb4bb307ef30047c8b83ea7ec",
+          "selectors": {
+            "MESA_SHADER_CACHE_DISABLE": "true",
+            "MESA_VK_DEVICE_SELECT": "8086:9a68!",
+            "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/virtio_icd.json",
+            "VN_PERF": "no_async_mem_alloc,no_async_buffer_create,no_async_image_create,no_async_queue_submit,no_query_feedback"
+          },
+          "target": "intel"
+        },
+        {
+          "activity": [
+            {
+              "hardware_queue": 0,
+              "submit": 0
+            },
+            {
+              "hardware_queue": 2,
+              "submit": 0
+            },
+            {
+              "hardware_queue": 7,
+              "submit": 0
+            },
+            {
+              "hardware_queue": 0,
+              "submit": 0
+            }
+          ],
+          "bits": 32,
+          "output": [
+            "adapter\t32\t10de:25a2\t2\t4202850\t109060099\t1\t22\tvenus\tVirtio-GPU Venus (Microsoft Direct3D12 (NVIDIA GeForce RTX 3050 Laptop GPU))",
+            "samples\t0\t0\t0\t0\t0",
+            "samples\t1\t1\t2048\t279\t0",
+            "samples\t2\t7\t14336\t1953\t0",
+            "samples\t3\t0\t0\t0\t0"
+          ],
+          "program": "b63aa03f0085afa9e28c9a39ec9d42a35430e113c0126f214ceeec6ee62d669b",
+          "selectors": {
+            "MESA_SHADER_CACHE_DISABLE": "true",
+            "MESA_VK_DEVICE_SELECT": "10de:25a2!",
+            "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/virtio_icd.json",
+            "VN_PERF": "no_async_mem_alloc,no_async_buffer_create,no_async_image_create,no_async_queue_submit,no_query_feedback"
+          },
+          "target": "nvidia"
+        },
+        {
+          "activity": [
+            {
+              "hardware_queue": 0,
+              "submit": 0
+            },
+            {
+              "hardware_queue": 2,
+              "submit": 0
+            },
+            {
+              "hardware_queue": 7,
+              "submit": 0
+            },
+            {
+              "hardware_queue": 0,
+              "submit": 0
+            }
+          ],
+          "bits": 64,
+          "output": [
+            "adapter\t64\t10de:25a2\t2\t4202850\t109060099\t1\t22\tvenus\tVirtio-GPU Venus (Microsoft Direct3D12 (NVIDIA GeForce RTX 3050 Laptop GPU))",
+            "samples\t0\t0\t0\t0\t0",
+            "samples\t1\t1\t2048\t279\t0",
+            "samples\t2\t7\t14336\t1953\t0",
+            "samples\t3\t0\t0\t0\t0"
+          ],
+          "program": "df6d989127c6190e509ad6e15f209dfdc0cb80dfb4bb307ef30047c8b83ea7ec",
+          "selectors": {
+            "MESA_SHADER_CACHE_DISABLE": "true",
+            "MESA_VK_DEVICE_SELECT": "10de:25a2!",
+            "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/virtio_icd.json",
+            "VN_PERF": "no_async_mem_alloc,no_async_buffer_create,no_async_image_create,no_async_queue_submit,no_query_feedback"
+          },
+          "target": "nvidia"
+        }
+      ],
+      "selectors": {
+        "GALLIUM_DRIVER": "llvmpipe",
+        "GALLIUM_THREAD": "0",
+        "LD_LIBRARY_PATH": "/usr/lib/wsl/lib:/run/lib:/run/spirv",
+        "RENDER_SERVER_EXEC_PATH": "/run/trace",
+        "VK_DRIVER_FILES": "/run/dzn_icd.json"
+      },
+      "shutdown_ms": 1870,
+      "tools": {
+        "lavapipe": "d9a8bc5d4b3ec0e065562d362541c2a4cb3f3d6208ac715f7ff1dcf01289d164",
+        "loader": "def4af45e9e5784cf65eaaaa289530a5c73546b01015da4c0920ef0a144fe189",
+        "renderer": "284b953155dd199d825e57c0469c9a9c85baf994ebe5a199e1489f9b2e3089b4",
+        "server": "fce10fa013ea466bc9287f1f267674b34534ee46ca41a8a53d1e66e19ca95126",
+        "spirv": "e12f83159f86b969b6fc5c3668a670f15038d3182b510ac04fce68e833b7be2a",
+        "strace": "f47342683309e807bca57d6d89b82f94a9b39aa614e9c28c2b67cefbc35eee58"
+      }
+    }
+  ],
+  "host": {
+    "bridge": {
+      "libd3d12.so": "b3d78d409a4dbbe8612551fc0c0d746d3e58d7997ee7eba78ce1064d77cfa8c3",
+      "libd3d12core.so": "a4104a2022932d8e6c714f103ebd89db1c5bdbf36fe92151c88d3d93d4e3894d",
+      "libdxcore.so": "83d1671a839bcf71709349e77cd68341515df2e63080765618876996a0f4190c"
+    },
+    "kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "packages": {
+      "bubblewrap": "0.11.1-1ubuntu0.3",
+      "libgl1-mesa-dri": "26.0.8-1ubuntu0.3",
+      "libsdl2-2.0-0": "2.32.10+dfsg-6",
+      "libvirglrenderer1": "1.2.0-2ubuntu2",
+      "qemu-system-gui": "1:10.2.1+ds-1ubuntu3.2",
+      "qemu-system-x86": "1:10.2.1+ds-1ubuntu3.2",
+      "xvfb": "2:21.1.22-1ubuntu1.3"
+    },
+    "tools": {
+      "Xvfb": "4adf27968d6f78f329f88beb71cbd3d181fa2018850a95ae3716afae2ae236c9",
+      "bwrap": "523da3e7399044be5163aee6f57a77a6bef7454376e28f0a0627920bae1b76b6",
+      "qemu-img": "b901add265ff0198769f2a86a2c5396e46ac456dd1c88a5bd2cc9e788fa5c201",
+      "qemu-system-x86_64": "0cd4112a8f0cb891eb7c10e8df38c9dfeec8c7389bb22db6aa425f0d6fe733dc",
+      "xauth": "1e8eb424e54585817cb06a9b1548a06bf5928c4f9033fe9c89676a9607c81868"
+    }
+  },
+  "images": {
+    "boot-mode.txt": "590c0ceb7e659f76f8f102c8e0d78b7df150474fd0560baa4bdbb5b16aab42b3",
+    "initramfs-linux.img": "e188da7e8597ee743ee812bf1e4d30e9973ceb577cf4620d6c481302ce53b9bb",
+    "packages.lock": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+    "snapshot.txt": "18aecd8b86ff6db68c234a7828213a6cf3352222f38f3a9b5db9dd927b7dad57",
+    "system-template.img": "bb8b4d6f1b2cb69630c1e4ff91625719002bc8742b1c5c72186be28873394f93",
+    "vmlinuz-linux": "8ebc2c71271e000540f0a7545afd8e73504fcb724671f3d38c720b241842b901"
+  },
+  "kit": {
+    "bridge": {
+      "packages": {
+        "vulkan-dzn": {
+          "download": 2068091,
+          "filename": "vulkan-dzn-1:26.2.3-1-x86_64.pkg.tar.zst",
+          "installed": 34661471,
+          "repo": "extra",
+          "sha256": "745b7308ccfd1a1c9d9b9c07f6a4b93fa0569895a4c2609d39e478215c26dd44",
+          "signature_sha256": "084f914b9aedbd762301cb1fd40298a97a3cf0efc4704a51b283817c18752722",
+          "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+          "version": "1:26.2.3-1"
+        },
+        "vulkan-mesa-implicit-layers": {
+          "download": 57178,
+          "filename": "vulkan-mesa-implicit-layers-1:26.2.3-1-x86_64.pkg.tar.zst",
+          "installed": 134548,
+          "repo": "extra",
+          "sha256": "0e0e40cd25353f2b2edbd09c6abc7f4044d11863c892125047b53aa25fb8a8c4",
+          "signature_sha256": "44de017031fadbfada2a126ccccb0896d6ec07da1caffd7232e1c3f2ed444a65",
+          "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+          "version": "1:26.2.3-1"
+        },
+        "vulkan-swrast": {
+          "download": 2437754,
+          "filename": "vulkan-swrast-1:26.2.3-1-x86_64.pkg.tar.zst",
+          "installed": 14847215,
+          "repo": "extra",
+          "sha256": "c099e085f778b3183b22a3ab81b7200dd013855c4bcbc7bb5c5189ed045311bf",
+          "signature_sha256": "1fed17d18d984bdd8cebd9d6ea311da87dd375ad3ef402032d73f09680694151",
+          "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+          "version": "1:26.2.3-1"
+        },
+        "vulkan-tools": {
+          "download": 478952,
+          "filename": "vulkan-tools-1.4.357.0-1-x86_64.pkg.tar.zst",
+          "installed": 2036520,
+          "repo": "extra",
+          "sha256": "0ecd82c140687ec7ca35fed672b56cd3b66bdc6e13c361690f3fe7e24dc93d54",
+          "signature_sha256": "3462420a8cf2fc2cf585bd7838cdeaad0a9d1ef2ce6aff7b0041b6951ca65409",
+          "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+          "version": "1.4.357.0-1"
+        },
+        "xcb-util-keysyms": {
+          "download": 7729,
+          "filename": "xcb-util-keysyms-0.4.1-5-x86_64.pkg.tar.zst",
+          "installed": 17973,
+          "repo": "extra",
+          "sha256": "312213911881c0742e2a825432feac761e863945b74bb3a6daca97a99778d35e",
+          "signature_sha256": "5654b6055090b6bca7b8d581e9cf387c5fb509dfb253d9a4943c4cc9705e59e1",
+          "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+          "version": "0.4.1-5"
+        }
+      },
+      "repos": {
+        "core": "bb477fc11a9f3c19f3da2eced7869ab98c84c7d33dece62807458fdca43d018a",
+        "extra": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1"
+      },
+      "snapshot": "2026/09/29"
+    },
+    "headers": {
+      "download": 1872272,
+      "filename": "vulkan-headers-1:1.4.357.0-1-any.pkg.tar.zst",
+      "installed": 42287542,
+      "repo": "extra",
+      "sha256": "2f6c34cc829c4b63c0cf08cf147841c8ded023b746324540fb02322d9c415c07",
+      "signature_sha256": "aad6ee95ecebde8144b2cc5427fd9e178dae1679da9a44d085158bd2642e66e2",
+      "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+      "version": "1:1.4.357.0-1"
+    },
+    "plan": {
+      "packages": {
+        "lib32-expat": {
+          "download": 77184,
+          "filename": "lib32-expat-2.8.5-1-x86_64.pkg.tar.zst",
+          "installed": 198468,
+          "repo": "multilib",
+          "sha256": "33ff0f16363984051054519f090dccbaa386d09a01f5fe09d731e62d91af6716",
+          "signature_sha256": "c645f89da8f7590dbd67a064d05b765f1aa2a87a96af4f0324fc21079b651869",
+          "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+          "version": "2.8.5-1"
+        },
+        "lib32-gcc-libs": {
+          "download": 11341393,
+          "filename": "lib32-gcc-libs-16.2.1+r23+gd564253eb6c8-1-x86_64.pkg.tar.zst",
+          "installed": 47168904,
+          "repo": "core",
+          "sha256": "21fde8d5c5fda174b0277515fb6e49a450763a9c8a05f1956f719779e459465a",
+          "signature_sha256": "701f874cbfaf61d6647b0209983a5e8b90016ecd3288b5ff0938c5d42419abb0",
+          "signer": "05C7775A9E8B977407FE08E69D4C5AA15426DA0A",
+          "version": "16.2.1+r23+gd564253eb6c8-1"
+        },
+        "lib32-glibc": {
+          "download": 3794395,
+          "filename": "lib32-glibc-2.44+r50+g1848099f063e-1-x86_64.pkg.tar.zst",
+          "installed": 19928234,
+          "repo": "core",
+          "sha256": "a977f9a6a405ab85e594aa9f1230a0b7dddfc33e3de5f2cb66931c92a48931d8",
+          "signature_sha256": "7bf969562d987290893a0751b0a6c4e5683bc96ccf19859b754d4c72ba348990",
+          "signer": "05C7775A9E8B977407FE08E69D4C5AA15426DA0A",
+          "version": "2.44+r50+g1848099f063e-1"
+        },
+        "lib32-icu": {
+          "download": 11389120,
+          "filename": "lib32-icu-78.3-1-x86_64.pkg.tar.zst",
+          "installed": 39465657,
+          "repo": "multilib",
+          "sha256": "810db30f47576a5a01ebcb9d0964ba95104760067906a09b5f2b464059ddede2",
+          "signature_sha256": "44f49ee3015cc7dcf79b33dfec1a1fe510ab40728bcd35ba61fd8bc3d535a655",
+          "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+          "version": "78.3-1"
+        },
+        "lib32-libdisplay-info": {
+          "download": 80659,
+          "filename": "lib32-libdisplay-info-0.3.0-1-x86_64.pkg.tar.zst",
+          "installed": 219771,
+          "repo": "multilib",
+          "sha256": "5ffcb2f1e599529014beaadff257ee805ecdf3991948e33ebf398e202ce135f0",
+          "signature_sha256": "c99c6df0592765e3db900c4f076da79ac6e31c163917e6a7c663a25beaa6ff52",
+          "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+          "version": "0.3.0-1"
+        },
+        "lib32-libdrm": {
+          "download": 146496,
+          "filename": "lib32-libdrm-2.4.134-1-x86_64.pkg.tar.zst",
+          "installed": 381690,
+          "repo": "multilib",
+          "sha256": "02ac6a37bc9806ef90551401bd0b00214ded0339e9046e27d972d3df13ea7887",
+          "signature_sha256": "79bdf4c0e1c5853a23c7885e65848672227fafdab2db78f05aae867905eaed72",
+          "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+          "version": "2.4.134-1"
+        },
+        "lib32-libffi": {
+          "download": 21320,
+          "filename": "lib32-libffi-3.8.0-1-x86_64.pkg.tar.zst",
+          "installed": 43795,
+          "repo": "multilib",
+          "sha256": "8c9852aec3d3ac4e0cba2bd15ab161e64fe0c538a36cb76eac5d7bbfb30fa087",
+          "signature_sha256": "f7abe7d5d26a16e75fdbeeff38b07021cd4b62cbe35c0a23eed69f4717a1b47f",
+          "signer": "62CC73F884E52957B2FDD8839B7A287D9A2EC608",
+          "version": "3.8.0-1"
+        },
+        "lib32-libgcrypt": {
+          "download": 521574,
+          "filename": "lib32-libgcrypt-1.12.4-1-x86_64.pkg.tar.zst",
+          "installed": 1192386,
+          "repo": "multilib",
+          "sha256": "0dd59383007e5fe8325766f48f73ca7ce773408661f588b608c7772e44bcd51b",
+          "signature_sha256": "1ce5c4a48f46d0af734de380055910ac7859128f23a732d7e9c3948172ffaf6b",
+          "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+          "version": "1.12.4-1"
+        },
+        "lib32-libgpg-error": {
+          "download": 77270,
+          "filename": "lib32-libgpg-error-1.61-1-x86_64.pkg.tar.zst",
+          "installed": 169693,
+          "repo": "multilib",
+          "sha256": "3897c33504c26add53869eae867f316be28298272ffe4c0cba2ab1296941e7ab",
+          "signature_sha256": "3dc8cfa21d984f826a416297936d3e8b5b054653d5b077f5f049176c3f677b5e",
+          "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+          "version": "1.61-1"
+        },
+        "lib32-libpciaccess": {
+          "download": 18323,
+          "filename": "lib32-libpciaccess-0.19-1-x86_64.pkg.tar.zst",
+          "installed": 42573,
+          "repo": "multilib",
+          "sha256": "96b2734f4487dd915b6e4741e74b530a69790f9d790ca3f846128366419e0847",
+          "signature_sha256": "9aec913b029c97bc947b4a48dbec6934463fa851c541649e0be1cf2f487d4133",
+          "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+          "version": "0.19-1"
+        },
+        "lib32-libx11": {
+          "download": 634902,
+          "filename": "lib32-libx11-1.8.13-1-x86_64.pkg.tar.zst",
+          "installed": 1341328,
+          "repo": "multilib",
+          "sha256": "681199d67c2c6c5838e9f8db1d651ec0250345cd1c77ed648a59e7870b3fe978",
+          "signature_sha256": "443039c54861eb6ccad48a62095f8b343e786b9c122f97ab086d8c37f6ba4f22",
+          "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+          "version": "1.8.13-1"
+        },
+        "lib32-libxau": {
+          "download": 6956,
+          "filename": "lib32-libxau-1.0.12-1-x86_64.pkg.tar.zst",
+          "installed": 13822,
+          "repo": "multilib",
+          "sha256": "00b53639b5a586863df8eadaf5801150ab07c80264be9b1ccb320f710e9b4c05",
+          "signature_sha256": "a9f4bb874cae6d3fba685a4938d111d8c9b4dad67fc224e2007600605ed662b9",
+          "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+          "version": "1.0.12-1"
+        },
+        "lib32-libxcb": {
+          "download": 200803,
+          "filename": "lib32-libxcb-1.17.0-1-x86_64.pkg.tar.zst",
+          "installed": 1076462,
+          "repo": "multilib",
+          "sha256": "8f9cef88f33bac2f383ec96da50c3461f8bc5b58e79686a4334d76e2e0aa5b6e",
+          "signature_sha256": "53fb9ea06b19ee5c73531a6942d8276a94854c8137ea8364489acb2c9b6ca9c8",
+          "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+          "version": "1.17.0-1"
+        },
+        "lib32-libxcrypt": {
+          "download": 75470,
+          "filename": "lib32-libxcrypt-4.5.2-1-x86_64.pkg.tar.zst",
+          "installed": 177917,
+          "repo": "multilib",
+          "sha256": "3bae1d5f5a274fcec8e78dbc7edeef6bfebb1e2a4458e3cb7178e1ec7f034729",
+          "signature_sha256": "b415dbc71548fd1473ba7901e1ae2f0644fcf76dd0243c0dd5d95c701ca3aa20",
+          "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+          "version": "4.5.2-1"
+        },
+        "lib32-libxdmcp": {
+          "download": 10542,
+          "filename": "lib32-libxdmcp-1.1.5-1-x86_64.pkg.tar.zst",
+          "installed": 22020,
+          "repo": "multilib",
+          "sha256": "047b50d4ba112eef01b3e2eecc6d934093c2202d8981067c01dac811f8862285",
+          "signature_sha256": "e03019dc405184ebd6a28eb479ef8a0a18937407bcc382d6a9b2edf4a1d6b58b",
+          "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+          "version": "1.1.5-1"
+        },
+        "lib32-libxml2": {
+          "download": 524192,
+          "filename": "lib32-libxml2-2.15.4-1-x86_64.pkg.tar.zst",
+          "installed": 1250058,
+          "repo": "multilib",
+          "sha256": "abefa74ff8e1501b8db68f395c70d75cedb7b01198813607cb08991ef2f83e23",
+          "signature_sha256": "a2ac617714b8be08e3f7bacdbcbdc3e5ecc77b3c2058902d6d3e44fc4bf5a5c0",
+          "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+          "version": "2.15.4-1"
+        },
+        "lib32-libxshmfence": {
+          "download": 5271,
+          "filename": "lib32-libxshmfence-1.3.3-1-x86_64.pkg.tar.zst",
+          "installed": 13834,
+          "repo": "multilib",
+          "sha256": "988dc4d5fdf31b1feb3c21eb9d92b73fb20d683b8a4af583f52d3cc4b294a033",
+          "signature_sha256": "b72ed111ab8f35e9448546b1c16822b63c46927c8cc9e638b61c3847922987e8",
+          "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+          "version": "1.3.3-1"
+        },
+        "lib32-systemd": {
+          "download": 978930,
+          "filename": "lib32-systemd-262-1-x86_64.pkg.tar.zst",
+          "installed": 3057736,
+          "repo": "multilib",
+          "sha256": "75123d92715700f15b044f6d295aece6ae4c46f59c0425aadf11fad2ad9969de",
+          "signature_sha256": "15d4c64a92be6643bb04c08a2e5f5459e0aedd23c8f3e1cff23dbce2e0560c77",
+          "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+          "version": "262-1"
+        },
+        "lib32-vulkan-icd-loader": {
+          "download": 162275,
+          "filename": "lib32-vulkan-icd-loader-1.4.357.0-1-x86_64.pkg.tar.zst",
+          "installed": 652330,
+          "repo": "multilib",
+          "sha256": "741aa42332b707d0aa7b944f7ce07a6cb4ccc0f7f513d0edb9a432608cda4d5b",
+          "signature_sha256": "167546d2fc5a6784b6929787341ab11bfaba4a97def34862ee15083ac072b749",
+          "signer": "262A58EC6C51F7EA395B2E2DFDC3040B92ACA748",
+          "version": "1.4.357.0-1"
+        },
+        "lib32-vulkan-mesa-implicit-layers": {
+          "download": 55311,
+          "filename": "lib32-vulkan-mesa-implicit-layers-1:26.2.3-1-x86_64.pkg.tar.zst",
+          "installed": 127580,
+          "repo": "multilib",
+          "sha256": "4d30a19e26e722ff49aa1a0bc0d67f86cb4ba335bc1976d4ebd7c47e24194ec7",
+          "signature_sha256": "3887ccf034e452347e30507ab09856875328073a779edb3093dbc4755295b66b",
+          "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+          "version": "1:26.2.3-1"
+        },
+        "lib32-vulkan-virtio": {
+          "download": 527932,
+          "filename": "lib32-vulkan-virtio-1:26.2.3-1-x86_64.pkg.tar.zst",
+          "installed": 1644960,
+          "repo": "multilib",
+          "sha256": "bb2fabcfc115342ba73a0dd4914dff65f02e53c552b4c399d45383c0931eb0e1",
+          "signature_sha256": "b1b9cbd199b4e295c9c66882c549c22f8078ff055ffa0063dbf18eabb6f6a5a3",
+          "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+          "version": "1:26.2.3-1"
+        },
+        "lib32-wayland": {
+          "download": 59230,
+          "filename": "lib32-wayland-1.26.0-1-x86_64.pkg.tar.zst",
+          "installed": 180211,
+          "repo": "multilib",
+          "sha256": "edffef2d66b7365425e055b72af4e73857e1e67ccbd718166f72127ab80c9393",
+          "signature_sha256": "4e12479b5e331bd2980a0e47dd2773e7979fcc18d2803ec0851a3b994d223309",
+          "signer": "2E36D8620221482FC45CB7F2A91764759326B440",
+          "version": "1.26.0-1"
+        },
+        "lib32-xcb-util-keysyms": {
+          "download": 6167,
+          "filename": "lib32-xcb-util-keysyms-0.4.1-2-x86_64.pkg.tar.zst",
+          "installed": 13823,
+          "repo": "multilib",
+          "sha256": "62940da026cc3ca714d6989a542edfe3aaf7ec8b5c148fc9007e2e3b9ec3f5a6",
+          "signature_sha256": "559ea8510cd7217efc8d44548636973183ed2d1f00edbb170769dceca03b737c",
+          "signer": "1519D5ABA65BF6FC2B73C7567A4E76095D8A52E4",
+          "version": "0.4.1-2"
+        },
+        "lib32-xz": {
+          "download": 111295,
+          "filename": "lib32-xz-5.8.4-1-x86_64.pkg.tar.zst",
+          "installed": 227255,
+          "repo": "multilib",
+          "sha256": "c29aea78d888f816f45c0876ae41ee29afb07f56f20e383fd66782849791760a",
+          "signature_sha256": "8e15fdde56e2d1ff8c21ab38bd76ffdfd95bf7444fe6a58fd95c686aa8693a42",
+          "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+          "version": "5.8.4-1"
+        },
+        "lib32-zlib": {
+          "download": 49917,
+          "filename": "lib32-zlib-1.3.2-1-x86_64.pkg.tar.zst",
+          "installed": 92784,
+          "repo": "multilib",
+          "sha256": "3828fa9c9e6ca274159562b6511df117a131577ac87b4bd09d71a43ac7105ba8",
+          "signature_sha256": "0fae90d6934ca0f29ad28dc402c0ec1e4f8eaec0aa59d349eac5af5ea4452468",
+          "signer": "0429897DE5F3BDAC537A30696D42BDD116E0068F",
+          "version": "1.3.2-1"
+        },
+        "lib32-zstd": {
+          "download": 332140,
+          "filename": "lib32-zstd-1.5.7-2-x86_64.pkg.tar.zst",
+          "installed": 917653,
+          "repo": "multilib",
+          "sha256": "5854c3d9e475b431f13e9e813001e47a478ac9d941ea1acf072fe7d9f3d3c358",
+          "signature_sha256": "ecf9a0322047a3a14fc309702a227ce3f7dd83182d4781267d706556650deef9",
+          "signer": "5B7E3FB71B7F10329A1C03AB771DF6627EDF681F",
+          "version": "1.5.7-2"
+        },
+        "vulkan-mesa-implicit-layers": {
+          "download": 57178,
+          "filename": "vulkan-mesa-implicit-layers-1:26.2.3-1-x86_64.pkg.tar.zst",
+          "installed": 134548,
+          "repo": "extra",
+          "sha256": "0e0e40cd25353f2b2edbd09c6abc7f4044d11863c892125047b53aa25fb8a8c4",
+          "signature_sha256": "44de017031fadbfada2a126ccccb0896d6ec07da1caffd7232e1c3f2ed444a65",
+          "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+          "version": "1:26.2.3-1"
+        },
+        "vulkan-virtio": {
+          "download": 534263,
+          "filename": "vulkan-virtio-1:26.2.3-1-x86_64.pkg.tar.zst",
+          "installed": 1702170,
+          "repo": "extra",
+          "sha256": "86adc3d864e6896cf1e37097216f79afdfe38d7cdad8f103f6725c7a48c06fa8",
+          "signature_sha256": "16f3d48c118e0198657ccf19a5f37b73d5e637b719d7e3c2876b039c1d1f1638",
+          "signer": "83BC8889351B5DEBBB68416EB8AC08600F108CDF",
+          "version": "1:26.2.3-1"
+        },
+        "xcb-util-keysyms": {
+          "download": 7729,
+          "filename": "xcb-util-keysyms-0.4.1-5-x86_64.pkg.tar.zst",
+          "installed": 17973,
+          "repo": "extra",
+          "sha256": "312213911881c0742e2a825432feac761e863945b74bb3a6daca97a99778d35e",
+          "signature_sha256": "5654b6055090b6bca7b8d581e9cf387c5fb509dfb253d9a4943c4cc9705e59e1",
+          "signer": "ADC8A1FCC15E01D45310419E94657AB20F2A092B",
+          "version": "0.4.1-5"
+        }
+      },
+      "repos": {
+        "core": "bb477fc11a9f3c19f3da2eced7869ab98c84c7d33dece62807458fdca43d018a",
+        "extra": "399231e477e0aaf0afe0a79dd1cd82695236ba8259e454219b4254898112aed1",
+        "multilib": "8aeee8552386b405ce39cf163472085f1035662f7b98c883037480fb88c7b3d3"
+      },
+      "snapshot": "2026/09/29"
+    },
+    "programs": {
+      "32": "b63aa03f0085afa9e28c9a39ec9d42a35430e113c0126f214ceeec6ee62d669b",
+      "64": "df6d989127c6190e509ad6e15f209dfdc0cb80dfb4bb307ef30047c8b83ea7ec"
+    },
+    "sha256": "e55e29b41f4c06fa2893c52cc3a46a8c6b66981c610e4d38a17ee192519aaf70",
+    "size": 32272384
+  },
+  "kit_after": "e55e29b41f4c06fa2893c52cc3a46a8c6b66981c610e4d38a17ee192519aaf70",
+  "profile": {
+    "accelerator": "kvm",
+    "audio": "none",
+    "desktop": "llvmpipe",
+    "device": "virtio-vga-gl,hostmem=4G,blob=true,venus=true",
+    "display": "sdl,gl=on",
+    "host_desktop": false,
+    "machine": "q35",
+    "memory": "memfd",
+    "memory_mb": 2048,
+    "network": false,
+    "physical_linux": false,
+    "screen": [
+      1280,
+      800
+    ],
+    "surface": false,
+    "vcpus": 2
+  },
+  "result": "passed",
+  "schema": 1,
+  "sources": {
+    "arch/airootfs/etc/mpv/mpv.conf": "eeab9ed73bcfb9be8370c629944b9537cea1123f49c32e0dd36b33178fd26a9c",
+    "arch/airootfs/etc/skel/.config/autostart/neko-desktop-defaults.desktop": "e0ff38645e0b7e7d14269ca76f977210fcb10453b4dc2db901135a3a4d718753",
+    "arch/airootfs/etc/xdg/mimeapps.list": "bbd14cbe9368615d0e99e1abde174078afeca8dd9c977ea96f4233beb049424a",
+    "arch/airootfs/usr/local/bin/neko-graphics": "7ab7d1de615fd3469ad837e6d404b0d0ad8b9d0dd7f88877d5bf0e1a08669131",
+    "arch/airootfs/usr/local/lib/nekoos/desktop-first-login.sh": "2d08b3e85e7396fc3037600021383a22689ef493e6872e897e578b557df79749",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/catalog.json": "5dcda12387c57db0b656004886b95eb9d0a5f6dfb3c7bb8569baa9b16f514436",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/diagnostics.py": "fc5389debb9463a43a871b271eeec211fe8699797734537061a98ab82f650cfd",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/frames.py": "34b0ca056c15cd66370b30b33c0b79a9f44d7d93b9696df5b95e67ce5d18a3d0",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/nvidia.ids": "7839ac9304558fc04bd16676662a907683cce5e9f71b67c8c57c5cfedcdfcc08",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/renderer.py": "e3a7e34f43c787e24ae20b0b25992afd3df18a79017d99cf3274ccc1babb0d3b",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/video.py": "135f1d30b3fe267254facf6381c68c228c4b55419664daa3ccfcdb212544b71d",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/window.py": "fa7eef7f42ce10738a2d9c3b6e3c2478cf3a3d81e8d871cb3c1d78e2f3905851",
+    "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "b7375777d9c38233562fee1ef44eb476a8de8053e6a41d8c35d027eaa8d6e947",
+    "arch/airootfs/usr/share/applications/neko-graphics.desktop": "50daa384c4b4117f26b821c257603f9cb189cc570851c6079b5972cfe77c20e8",
+    "arch/graphics/build.sh": "7a729a5a9edd44ded5efc678c260b375fb15fca3dacc55e7005d0c65df56b3f0",
+    "arch/graphics/outputs.rs": "b3e4ecfaa5cc84749333907244e1de93668fdfe10a5974bd9133de25b151c479",
+    "arch/graphics/probe.rs": "d724067039a905a19845f2855996952774082b20674275aa2e1e4d1b99ba5898",
+    "arch/graphics/scene.rs": "6a0252ecc50120b8bd64a13417f02aa5fdc5f383016058f9e9c019fe38feb31b",
+    "arch/graphics/scene/draw.rs": "309f9a2bcda77d6f278a6f0cd45b4af4842a7d98e63b37cced127c08b9e725bd",
+    "arch/graphics/scene/gpu.rs": "57fda15e7f382ac1d1ee8aee3e8854ef5be0b03621e56b4117c3e56ae08899ab",
+    "arch/graphics/scene/nvidia.rs": "064e3328229748b335a338ec27874944958bf0a3145948281d2a51464c84530a",
+    "arch/graphics/scene/sdl.rs": "7088052f8776679d98de81de0947eff5441e24cd50c83a3c8ad0ae8c62bb0262",
+    "arch/graphics/scene/usage.rs": "6d9135f8b2f1c7f4d7f419e6513b213656c5c89c90d5bf6a9c5f3fe27f3e678f",
+    "arch/packages.x86_64": "990be242aa32f5128e775b9dba8f2299765731b5a4c7bc0193ef7e80b5f4ac0d",
+    "arch/sources.sh": "94e459f6ea0696c6cc0adecd140e0e52012aeb3d307b16b71323420c85fe97b7",
+    "arch/video/lighthouse.rs": "fed7e69cbc7949a2fe03b441c1caffc8025b4d47bfd4ab80f1e4580bb781891c",
+    "scripts/arch-build-root.sh": "8c2fb295b01e636034c5b8f711894c45e388c6b334ebbcaeab3a788825d8d754",
+    "scripts/arch-build.sh": "80abdc47ad442d5d69fb213255d593ea50522b3fb2b93c4851502b33905137ae",
+    "scripts/arch.sh": "fd7dc74ff5156a75e9eb0f9f37347a42f7bd34084f26487d9a925eec9686eea8",
+    "tests/fixtures/venus/cover.frag": "e53238092dbd5bedf786678f72fafd7e29c0f13c170a16da5e14e5c1f6ef38cc",
+    "tests/fixtures/venus/cover.vert": "7cc0effdbd4e1f49fedd369c01317576f9d81c0432b2637d9be8d990f719ddee",
+    "tests/fixtures/venus/probe.c": "bcb823f46a8609befadbb7326e8889461cda7d4898751b05a06a3257c092fcab",
+    "tools/arch_gpu_report.py": "93809e364c1f27a394497e81fe0a8f88d20618ded495f95e59650990be9eabec",
+    "tools/arch_graphics_audit.py": "55388a7f3c777a3edb53aff283776942e2856c70ffe26654a1855a2fd28f30ff",
+    "tools/arch_graphics_test.py": "9d0390e853ceb63a01bc2c9d7c5d67ac41e078ad414f55b86ef80823ad65cee8",
+    "tools/arch_input.py": "376c1b9cf58e952788b89de35c4cfab5451bfa7396747dd0ac49a62bbdc5856a",
+    "tools/arch_render_kit.py": "bcce04eebfc5820747f8e46ee38720217e7c698aa64477e7cc96db9072803a4b",
+    "tools/arch_render_report.py": "49df927ca75c96cf3c7f32efa4de976227bd2c83679878ee702200bd4c20b091",
+    "tools/arch_render_test.py": "34136991e28ef8c081f5cd98cf512228d8f8dec1d02d1d5ddc53715a459dd218",
+    "tools/arch_report.py": "19a2c88d6535b76d8f7693cfd74cc304526d06005abe34f1d4e1aac17b2ac1f6",
+    "tools/arch_snapshot.py": "499e3ca7232b6fcf52bf311344aa573b67031b306b3606de0cad353622a60fca",
+    "tools/arch_update.py": "f5b3a73bc2c6cf11ebcf3fee68ac320298091493c27695419385de61a6d21e71",
+    "tools/arch_venus.py": "75d3daf22df8582cfc7035d0fb92b1f420b8ec97e71ce653849e73266bc95824",
+    "tools/arch_venus_kit.py": "ce11f0346c807083c48d327902c98daf02f4c2bc528fa8e9e7f6b0a0aaef82b5",
+    "tools/arch_venus_report.py": "7f2c83efdebcdde63d0f29d665087d1440224bde6cd6a284757a13003f0736f0",
+    "tools/arch_video_report.py": "9da8def4016307b0c4d38843df98cef18b983eba126dc1c3f6fd8e054b501fd5",
+    "tools/arch_video_test.py": "2b9fc722d96bd9268a71ec83c0721d75cdd1444596ebbbf82f45db74b5935fb3",
+    "tools/arch_virgl.py": "ec448073bf06b0091a19234ffb03f0fe0d4a191be3f3d5478bce49fd933309e8",
+    "tools/arch_vm.py": "e3ba1821dc79775288a669ae4dfd5103cd82b2586615d740a0098e8a03cba3f0",
+    "tools/arch_wsl_display.py": "2e9483a9f33b00da09d76d32565c356276b2b4c176a18e369e5052ed82e8ddb2",
+    "tools/arch_wsl_frames.py": "4ead103157fa9d727bb6e60417b0777acae3541e19f2a4cda80c469401b8a315",
+    "tools/arch_wsl_report.py": "8201029c00e1140a66fdeb802b880fad37b6d036d8f0d9aa244e2465e6f6be0f",
+    "tools/arch_wsl_vulkan.py": "0bdfa5f1ca143780738e68b1644f80ab6f0e116b7a5362a1a13a810ce8d76c29",
+    "tools/arch_wsl_vulkan_report.py": "5773bde26725476758facb46ea93ef2002537d6d7a541ac47393d5516f80cf39",
+    "tools/windows_wind_pixels.py": "a0e22eb94bb8760fd0c2ce3153910fe27b8abc35e90eb8412625772b2f974dd2"
+  },
+  "suite": "venus"
+}

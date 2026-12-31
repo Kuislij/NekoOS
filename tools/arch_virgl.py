@@ -230,7 +230,7 @@ def start(work, images):
 
 
 @contextmanager
-def boot(disk, gpu, log, timeout, sources, medium=None):
+def boot(disk, gpu, log, timeout, sources, medium=None, *, launcher=command, selectors=selection):
     """Yield after a normal desktop login. Count a boot only after clean guest and host shutdown."""
     work = disk.parent
     xm = work.parent / log.stem
@@ -239,7 +239,7 @@ def boot(disk, gpu, log, timeout, sources, medium=None):
     token = uuid.uuid4().hex
     print('NEKO_VIRGL_BOOT', log.stem, gpu, flush=True)
     with display.private(xm) as screen:
-        cmd = command(screen, gpu, disk, ROOT / 'out/arch/images/system-template.img', socket, token, medium)
+        cmd = launcher(screen, gpu, disk, ROOT / 'out/arch/images/system-template.img', socket, token, medium)
         with vm.Guest(cmd, log, timeout=timeout) as guest:
             guest.wait_for_shell()
             guest.qmp = vm.QMP(socket)
@@ -251,7 +251,7 @@ def boot(disk, gpu, log, timeout, sources, medium=None):
                 manifest.append(f'{wsl.PROBE}  {render.BASE}probe')
                 ui.check(guest, "sha256sum -c - <<'FILES'\n" + '\n'.join(manifest) + '\nFILES')
                 align(screen, work)
-                record = dict(gpu=gpu, selectors=selection(gpu), boot_id=ident,
+                record = dict(gpu=gpu, selectors=selectors(gpu), boot_id=ident,
                               edges=screen_check(guest, screen), before=ui.fingerprint(guest))
                 yield guest, screen, token, record
                 record['after'] = ui.fingerprint(guest)
@@ -272,9 +272,9 @@ def boot(disk, gpu, log, timeout, sources, medium=None):
                     guest.qmp = None
 
 
-def verify_boot(record, gpu, ids):
+def verify_boot(record, gpu, ids, *, selectors=selection):
     ident = record['boot_id']
-    require(record['gpu'] == gpu and same(record['selectors'], selection(gpu))
+    require(record['gpu'] == gpu and same(record['selectors'], selectors(gpu))
             and re.fullmatch(r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}', ident) and ident not in ids
             and record['poweroff'] is True and same(record['exit_code'], 0)
             and type(record['shutdown_ms']) is int and 0 < record['shutdown_ms'] <= 45000
@@ -283,7 +283,7 @@ def verify_boot(record, gpu, ids):
     ids.add(ident)
 
 
-def run(args, suite, names, sources, prepare, exercise, validate):
+def run(args, suite, names, sources, prepare, exercise, validate, *, boot_vm=boot, profile=PROFILE):
     folder, root = preflight()
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
     previews = vm.safe_directory(ROOT / 'out/previews', create=True)
@@ -294,7 +294,7 @@ def run(args, suite, names, sources, prepare, exercise, validate):
         update.atomic_json(output, {'result': 'incomplete'})
         images, hashes, mode = vm.verify_images(ROOT)
         require(mode == 'grub' and hashes['packages.lock'] == wsl.video.BASE, 'Need the reviewed GRUB desktop')
-        data = dict(schema=1, suite=suite, host=host(), profile=PROFILE, images=hashes, result='incomplete',
+        data = dict(schema=1, suite=suite, host=host(), profile=profile, images=hashes, result='incomplete',
                     sources={name: vm.sha256_file(ROOT / name) for name in sources}, boots=[])
         if suite == 'virgl':
             data['probe'] = wsl.PROBE
@@ -303,7 +303,7 @@ def run(args, suite, names, sources, prepare, exercise, validate):
         for index, gpu in enumerate(names):
             attached = medium if index == 0 else None
             log = logs / f'arch-{suite}-{gpu}.log'
-            with boot(disk, gpu, log, args.timeout, data['sources'], attached) as trial:
+            with boot_vm(disk, gpu, log, args.timeout, data['sources'], attached) as trial:
                 guest, screen, token, record = trial
                 record['kit'] = None
                 if attached:
@@ -324,16 +324,16 @@ def run(args, suite, names, sources, prepare, exercise, validate):
         return dict(report_sha256=vm.sha256_file(output), **summary)
 
 
-def main(description, suite, names, sources, prepare, exercise, validate):
+def main(description, suite, names, sources, prepare, exercise, validate, *, boot_vm=boot, profile=PROFILE):
     """The verifier accepts data only. No path or command from a report enters a test VM."""
-    compiler = suite == 'virgl'
+    compiler = suite in ('virgl', 'venus')
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--verify', type=Path, help='Read a saved report without launching a VM')
     mode.add_argument('--download', action='store_true', help='Fetch the signed trial packages')
     mode.add_argument('--packages', type=Path, help='Read a local offline package cache')
     if compiler:
-        parser.add_argument('--toolchain32', type=Path, help='Private Ubuntu i386 compiler sysroot matching rustc')
+        parser.add_argument('--toolchain32', type=Path, help='Private Ubuntu i386 compiler sysroot')
     parser.add_argument('--timeout', type=int, help='Maximum seconds per boot')
     parser.add_argument('--commit', help='Check source hashes against the full commit with --verify')
     args = parser.parse_args()
@@ -352,7 +352,7 @@ def main(description, suite, names, sources, prepare, exercise, validate):
                 args.timeout = 600
             if args.commit is not None or not 30 <= args.timeout <= 3600:
                 parser.error('use --commit only for a saved report, timeout range 30..3600 seconds')
-            result = run(args, suite, names, sources, prepare, exercise, validate)
+            result = run(args, suite, names, sources, prepare, exercise, validate, boot_vm=boot_vm, profile=profile)
     except (OSError, RuntimeError, TypeError, KeyError, ValueError, sp.SubprocessError) as error:
         raise SystemExit('VirGL QA failed: ' + str(error))
     print('NEKO_' + suite.upper().replace('-', '_') + '_PASSED', json.dumps(result, sort_keys=True))
