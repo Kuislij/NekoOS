@@ -265,7 +265,12 @@ fn classify(listing: &str, expected_base: &str) -> Result<State> {
             require(!seen[i], WRONG)?;
             if version != EXPECTED[i].1 {
                 require(
-                    i == 0 && VERSION == "0.1.0-2" && version == "0.1.0-1",
+                    i == 0
+                        && match (version, VERSION) {
+                            ("0.1.0-1", "0.1.0-2") => true,
+                            ("0.1.0-5", "0.1.0-6") => sha(PREVIOUS) && PREVIOUS != RELEASE_SHA,
+                            _ => false,
+                        },
                     WRONG,
                 )?;
                 previous = true;
@@ -386,6 +391,9 @@ impl Plan {
 
     fn print(&self) -> Result<()> {
         println!("state={}\nversion={VERSION}", self.installed.label());
+        if self.installed == State::Previous && VERSION == "0.1.0-6" {
+            println!("source=0.1.0-5");
+        }
         println!(
             "bytes={}\ninstalled={}\nneeded={}\navailable={}",
             self.bytes,
@@ -655,16 +663,22 @@ mod tests {
                 .collect::<String>();
         assert_eq!(classify(base, &hash).unwrap(), State::Empty);
         assert_eq!(classify(&full, &hash).unwrap(), State::Ready);
-        let older = full.replace("neko-windows 0.1.0-2", "neko-windows 0.1.0-1");
-        if VERSION == "0.1.0-2" {
-            assert_eq!(classify(&older, &hash).unwrap(), State::Previous);
-        } else if matches!(VERSION, "0.1.0-3" | "0.1.0-4" | "0.1.0-5" | "0.1.0-6") {
-            for previous in [
-                "0.1.0-1", "0.1.0-2", "0.1.0-3", "0.1.0-4", "0.1.0-5", "0.1.0-6",
-            ] {
-                if previous != VERSION {
-                    assert!(classify(&full.replace(VERSION, previous), &hash).is_err());
-                }
+        for previous in [
+            "0.1.0-1", "0.1.0-2", "0.1.0-3", "0.1.0-4", "0.1.0-5", "0.1.0-6",
+        ] {
+            let state = classify(&full.replace(VERSION, previous), &hash);
+            if previous == VERSION {
+                assert_eq!(state.unwrap(), State::Ready);
+            } else if (VERSION == "0.1.0-2" && previous == "0.1.0-1")
+                || (VERSION == "0.1.0-6"
+                    && previous == "0.1.0-5"
+                    && sha(PREVIOUS)
+                    && PREVIOUS != RELEASE_SHA)
+            {
+                assert_eq!(state.unwrap(), State::Previous);
+                assert!(State::Previous.receipt(None, "").is_err());
+            } else {
+                assert!(state.is_err());
             }
         }
         for other in [

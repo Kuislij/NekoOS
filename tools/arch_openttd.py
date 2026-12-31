@@ -101,10 +101,11 @@ observed=$(python3 -IB /mnt/center/openttd/open.py {step})'''
     return json.loads(value, object_pairs_hook=object_fields)
 
 
-def prepare(work, args, data, *, version=bundle.VERSION, helpers=HELPERS):
+def prepare(work, args, data, *, version=bundle.VERSION, helpers=HELPERS, previous_release=None):
     stage = work / 'stage'
     stage.mkdir(mode=0o700)
-    details = bundle.stage(vm.ROOT, args.package.absolute(), stage, version=version)
+    details = bundle.stage(vm.ROOT, args.package.absolute(), stage, version=version,
+                           previous_release=previous_release)
     data['package'] = {k: details['packages'][bundle.COMPONENT][k] for k in ('filename', 'bytes', 'sha256')}
     target = stage / 'trust/openttd'
     target.mkdir(mode=0o755)

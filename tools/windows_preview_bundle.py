@@ -18,14 +18,15 @@ from windows_desktop_build import require, regular, sha, encode
 
 BASE = 'f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4'
 COMPONENT = 'neko-windows'
-# The default preview and upgrade pair stay pinned. A new local build is
-# only staged by explicit version in a fresh test system, never as an update.
+# The default preview and upgrade pair stay pinned. Another reviewed pair
+# is only staged by explicit version on an isolated test copy.
 VERSION = '0.1.0-2'
 PREVIOUS = '0.1.0-1'
 PORTABLE = '0.1.0-3'
 DOCUMENTS = '0.1.0-4'
 GLX = '0.1.0-5'
 CANDIDATE = '0.1.0-6'
+UPGRADE_FROM = {VERSION: PREVIOUS, CANDIDATE: GLX}
 ARCH = kit.PACKAGES | kit.DISPLAY_PACKAGES
 LIMIT = 8 * 2**20
 TRUST = '/usr/local/share/nekoos/windows-preview'
@@ -194,9 +195,19 @@ test -s windows-defaults && chmod 755 windows-defaults
 ''')
 
 
-def stage(repo, folder, work, *, version=VERSION, predecessor=''):
+def stage(repo, folder, work, *, version=VERSION, predecessor='', previous_release=None):
     require(predecessor == '' or (version == VERSION and len(predecessor) == 64
             and all(c in '0123456789abcdef' for c in predecessor)), 'Unexpected predecessor release')
+    # The new pair is only for an explicitly reviewed test copy. A bare hash
+    # or a version string cannot opt a fresh desktop into the trial.
+    if previous_release is not None:
+        import windows_preview_report as proof
+        require(not predecessor and version == CANDIDATE and isinstance(previous_release, dict)
+                and previous_release.get('base') == BASE and 'predecessor' not in previous_release
+                and previous_release.get('packages', {}).get(COMPONENT, {}).get('version') == UPGRADE_FROM[version],
+                'Unexpected predecessor release')
+        proof.release(previous_release, reviewed(repo, UPGRADE_FROM[version]), verify_signature=True)
+        predecessor = previous_release['trust']['release.tsv']
     require(0 < os.geteuid() and not str(work.resolve()).startswith('/mnt/')
             and work.resolve() == work and not any(work.iterdir()), 'Use a new Linux workspace')
     rootfs = repo / 'build/arch/rootfs'

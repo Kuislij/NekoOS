@@ -33,7 +33,7 @@ def closed():
             and not list(Path('/tmp/.X11-unix').glob('X2[0-9][0-9]')))
 
 
-def review():
+def review(opener=select):
     require(closed() and EXE.resolve(strict=True) == EXE, 'Expected one new selection')
     original = digest(EXE)
     if os.access(EXE, os.X_OK):
@@ -50,7 +50,7 @@ def review():
             and {r['path']: r.get('sha256') for r in info['files']} ==
                 {str(p.relative_to(EXE.parent)): digest(p) if p.is_file() else None for p in items}
             and info['bytes'] == sum(p.stat().st_size for p in items if p.is_file()), 'Changed game folder')
-    select(EXE)
+    opener(EXE)
     wait_for(lambda: active() == PLAN, 'Missing application approval')
     require(closed(), 'Game started before confirmation')
     return {k: info[k] for k in ('profile', 'sha256', 'tree', 'machine', 'runtime', 'entries', 'bytes',

@@ -11,7 +11,7 @@ from play import BASE, EXE, active, closed, game, isolated, key, require, wait_f
 from open import digest
 
 SAVE = Path('Documents/OpenTTD/save')
-NAMES = ('trips', 'trips2')
+NAMES = ('trips', 'trips2', 'trips3')
 FULL = [0, 0, 1280, 800]
 
 
@@ -195,11 +195,18 @@ def leave():
     return stored()
 
 
-def load():
-    require(list(live()) == ['trips.sav'], 'No original game to load')
+def load(which=0):
+    require(which in (0, 1) and list(live()) == [n + '.sav' for n in NAMES[:which+1]], 'Wrong save set')
     point(602, 329)
     point(1179, 745, False)
-    point(294, 330)
+    if which:
+        # Filter by the new save's name, independent of copied file timestamps.
+        point(405, 251)
+        x('type', '--delay', '80', NAMES[which])
+        time.sleep(.45)
+        point(294, 295)
+    else:
+        point(294, 330)
     point(1159, 655, False)
     point(911, 607)
     time.sleep(1.5)

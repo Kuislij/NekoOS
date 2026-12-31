@@ -6,6 +6,7 @@ import subprocess
 import threading
 
 PANEL = 'Программы Windows'
+UPGRADE_FROM = {'0.1.0-2': '0.1.0-1', '0.1.0-6': '0.1.0-5'}
 CONTROL = '/usr/local/lib/nekoos/apps/windows-control'
 DEFAULTS = '/usr/local/lib/nekoos/apps/windows-defaults'
 PKEXEC = '/usr/bin/pkexec'
@@ -56,10 +57,13 @@ class Plan:
     @classmethod
     def read(cls, raw):
         sizes = ('bytes', 'installed', 'needed', 'available')
-        info = fields(raw, ['state', 'version', *sizes, 'release', 'ticket'])
-        if (info['state'] not in ('enabled', 'disabled', 'upgrade')
+        extra = ['source'] if any(row.startswith('source=') for row in raw.splitlines()) else []
+        info = fields(raw, ['state', 'version', *sizes, 'release', 'ticket', *extra])
+        required = info['state'] == 'upgrade' and info['version'] == '0.1.0-6'
+        if (info.get('source') != (UPGRADE_FROM['0.1.0-6'] if required else None)
+                or info['state'] not in ('enabled', 'disabled', 'upgrade')
                 or info['version'] not in ('0.1.0-1', '0.1.0-2', '0.1.0-3', '0.1.0-4', '0.1.0-5', '0.1.0-6')
-                or (info['state'] == 'upgrade' and info['version'] != '0.1.0-2')
+                or (info['state'] == 'upgrade' and info['version'] not in UPGRADE_FROM)
                 or any(not re.fullmatch('[a-f0-9]{64}', info[key]) for key in ('release', 'ticket'))
                 or any(not re.fullmatch('[0-9]{1,20}', info[key]) for key in sizes)
                 or any(int(info[key]) == 0 for key in sizes[:3])):
@@ -81,6 +85,10 @@ class Plan:
     @property
     def allowed(self):
         return self.free >= self.needed
+
+    @property
+    def source_version(self):
+        return UPGRADE_FROM[self.version] if self.state == 'upgrade' else ''
 
     def summary(self):
         if self.state == 'upgrade':
@@ -254,7 +262,7 @@ def main():
             self.refresh.set_sensitive(True)
             active = bool(plan and plan.enabled)
             state = plan.label if plan else 'ошибка проверки'
-            version = ('0.1.0-1 → ' if plan and plan.state == 'upgrade' else '') + (plan.version if plan else '')
+            version = (f'{plan.source_version} → ' if plan and plan.source_version else '') + (plan.version if plan else '')
             self.set_title(f'{PANEL} — {state}')
             self.heading.set_text(f'NekoOS {version}   ·   Wine 11.18   ·   {state}' if plan else state)
             self.info.set_text(plan.summary() if plan else '')
@@ -284,7 +292,7 @@ def main():
                 return
             plan, choices = self.plan, self.choices
             if plan.action == 'upgrade':
-                question = f'Обновить компонент с 0.1.0-1 до {plan.version}?'
+                question = f'Обновить компонент с {plan.source_version} до {plan.version}?'
                 button = 'Обновить'
                 details = ('Закройте приложения Windows во всех сеансах. На проверочной копии изменится '
                            'только пакет neko-windows. Версия Wine, права и выбор программ сохранятся.')

@@ -132,6 +132,27 @@ class Panel(unittest.TestCase):
 
 
 class Supply(unittest.TestCase):
+    def test_only_reviewed_pairs_offer_an_update(self):
+        pairs = {'0.1.0-2': '0.1.0-1', '0.1.0-6': '0.1.0-5'}
+        self.assertEqual(bundle.UPGRADE_FROM, pairs)
+        self.assertEqual(panel.UPGRADE_FROM, pairs)
+        for version in bundle.REVIEWS:
+            text = PLAN.replace(bundle.VERSION, version)
+            self.assertEqual(panel.Plan.read(text).source_version, '')
+            upgrade = text.replace('disabled', 'upgrade')
+            if version in pairs:
+                if version == bundle.CANDIDATE:
+                    for invalid in (bundle.PREVIOUS, bundle.DOCUMENTS, bundle.CANDIDATE):
+                        with self.assertRaises(RuntimeError):
+                            panel.Plan.read(upgrade + '\nsource=' + invalid)
+                    upgrade += '\nsource=' + bundle.GLX
+                plan = panel.Plan.read(upgrade)
+                self.assertEqual(plan.source_version, pairs[version])
+                self.assertEqual(plan.action, 'upgrade')
+            else:
+                with self.assertRaises(RuntimeError):
+                    panel.Plan.read(upgrade)
+
     def test_metadata_probe_accepts_only_the_matching_reviewed_filename(self):
         trial = Path(bundle.build.PKG)
         with tempfile.TemporaryDirectory() as name, patch.object(bundle.build, 'arch', side_effect=TimeoutError) as run:
@@ -190,9 +211,11 @@ class Supply(unittest.TestCase):
             binary = Path(name) / 'control'
             env = dict(os.environ, NEKO_PREVIEW_KEY='d' * 64, NEKO_PREVIEW_SIGNER='A' * 40,
                        NEKO_PREVIEW_RELEASE='e' * 64)
-            for version in (bundle.VERSION, bundle.PORTABLE, bundle.DOCUMENTS, bundle.GLX, bundle.CANDIDATE):
+            cases = [(version, '') for version in bundle.REVIEWS] + [(bundle.CANDIDATE, 'f' * 64)]
+            for version, prior in cases:
+                settings = dict(env, NEKO_PREVIEW_VERSION=version, NEKO_PREVIEW_PREVIOUS=prior)
                 subprocess.run(['rustc', '--edition=2024', '-Dwarnings', '--test', DESKTOP / 'control.rs',
-                                '-o', binary], env=dict(env, NEKO_PREVIEW_VERSION=version), check=True, timeout=90)
+                                '-o', binary], env=settings, check=True, timeout=90)
                 subprocess.run([binary], check=True, timeout=30)
 
 

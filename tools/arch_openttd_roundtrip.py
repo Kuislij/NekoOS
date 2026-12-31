@@ -66,29 +66,32 @@ observed=$(python3 -IB /mnt/center/openttd/{helper}.py {action})''')
     return json.loads(value, object_pairs_hook=object_fields)
 
 
-def play(guest, boot, data, frame, previews, report):
+def play(guest, boot, data, frame, previews, report, *, observer=observe):
+    require(boot in (0, 1, 2), 'Unexpected game boot')
+    prior, loaded, current = (('saved', 'restored', 'continued') if boot != 2 else
+                              ('continued', 'returned', 'resumed'))
     steps, caps = data['boots'][boot], data['captures']
 
     def capture(name, *, figures=False):
         target = previews / f'openttd-route-{name}.png'
         caps[name] = screen.capture(guest.qmp, frame, target, figures=figures)
 
-    for step in ACTIONS[boot]:
+    for step in ACTIONS[int(bool(boot))]:
         print('NEKO_ROUTE', boot+1, step, flush=True)
         if step == 'pause':
-            previous = caps['saved']['income'] if boot else None
+            previous = caps[prior]['income'] if boot else None
             expected = screen.await_fare(guest.qmp, frame, previous)
-        steps[step] = observe(guest, step)
+        steps[step] = observer(guest, step)
         if step in ('start', 'drive', 'switch'):
             time.sleep(.5)
             capture(step)
         if step == 'pause':
-            name = 'continued' if boot else 'saved'
+            name = current if boot else prior
             capture(name, figures=True)
             require(caps[name]['income'] == expected, 'Income changed at pause')
         if step == 'load':
-            capture('restored', figures=True)
-            require(all(caps['restored'][k] == caps['saved'][k] for k in ('income', 'date', 'finances')),
+            capture(loaded, figures=True)
+            require(all(caps[loaded][k] == caps[prior][k] for k in ('income', 'date', 'finances')),
                     'The loaded game shows a different date or revenue')
         atomic_json(report, data)
 
@@ -99,7 +102,7 @@ FIGURES = ('income', 'date', 'finances')
 
 
 def validate_boot(stage, boot):
-    require(set(stage) == {*ACTIONS[boot], 'off'} and stage['off'] is True
+    require(set(stage) == {*ACTIONS[int(bool(boot))], 'off'} and stage['off'] is True
             and set(stage['boot']) == {'id'} and vm.valid_digest(stage['boot']['id']),
             'Incomplete boot or exit')
     review = stage['review']
@@ -124,7 +127,7 @@ def validate_boot(stage, boot):
                 (('load', 'resume', 'pause') if boot else ('drive', 'back', 'pause'))),
             'Wrong fullscreen geometry')
     files = stage['again' if boot else 'save']
-    require(set(files) == ({'trips.sav', 'trips2.sav'} if boot else {'trips.sav'})
+    require(set(files) == set(('trips.sav', 'trips2.sav', 'trips3.sav')[:boot+1])
             and all(set(f) == {'bytes', 'sha256'} and type(f['bytes']) is int
                     and 0 < f['bytes'] <= 1024**2 and vm.valid_digest(f['sha256']) for f in files.values())
             and same(stage['leave'], dict(profile=profile, files=files)), 'Save lost on leaving the game')

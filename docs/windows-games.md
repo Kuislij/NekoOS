@@ -9,7 +9,8 @@
 [Полный экран и фокус](validation-openttd-fullscreen-2026-12-31.md) ·
 [Возврат в окно после повторного запуска](validation-openttd-window-2026-12-31.md) ·
 [Продолжение игры после выключения ОС](validation-openttd-boot-2026-12-31.md) ·
-[Вывод игровых эффектов](validation-openttd-effects-2026-12-31.md)
+[Вывод игровых эффектов](validation-openttd-effects-2026-12-31.md) ·
+[Меню, обновление и возврат с последней записью](validation-openttd-upgrade-2026-12-31.md)
 
 **Где доступно.** Это проверка в одноразовой NekoOS с Xfce. В основной VM,
 VirtualBox и Live ISO нет игрового обработчика. Проверена наша «Долина
