@@ -415,6 +415,9 @@ NekoPad через реальный дочерний MSI, дополнитель
 В [повторе с Ctrl+D](validation-steam-space-2027-01-02.md) проверяйте
 поле `measured_space`. После F5 должны исчезнуть цифры отключённого диска.
 Оконная проверка не заменяет установку и обновление через Steam.
+Размер диска нового игрового профиля выбирается при создании.
+[Проверка формы, HOME и UEFI](validation-steam-space-2027-01-02.md#размер-диска-при-создании-профиля)
+на одноразовых дисках — `bash os arch personal test-window --games`.
 В [Sniper](validation-steam-runtime-2026-12-31.md) проверены 16 сравнений
 Valve, восемь интерактивных сцен и сохранение игры между Intel и RTX.
 `bash os arch test-render --wsl-runtime --verify docs/validation/steam-runtime-2026-12-31.json`
