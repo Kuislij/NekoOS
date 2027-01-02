@@ -4,6 +4,8 @@ mod gpu;
 mod nvidia;
 mod sdl;
 mod usage;
+#[cfg(target_pointer_width = "64")]
+pub mod window;
 
 use sdl::{Input, Window};
 use std::time::{Duration, Instant};

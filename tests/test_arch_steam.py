@@ -41,6 +41,34 @@ def example():
 
 
 class SteamReport(unittest.TestCase):
+    def test_one_window_needs_the_visible_controls_and_no_implicit_hardware_claim(self):
+        data = example()
+        samples = [dict(sample=dict(status='sampled', scope='steam', request=mode, presentations=0,
+                                    updates=10, activity=dict(source='none'), local=False),
+                        visible=True, mismatch='refused') for mode in ('unset', 'nvidia', 'unset')]
+        data.update(schema=qa.GPU_SCHEMA, sources=dict.fromkeys(qa.inputs(qa.GPU_SCHEMA), 'a' * 64),
+                    boots=[dict(step='done', phase='gpu', uid=1000, source='vkcube', samples=samples, cancelled=True,
+                                library_fixture=True, record_unchanged=True, client=False)])
+        summary = qa.validate(data)
+        self.assertEqual(summary['window_samples'], 3)
+        self.assertFalse(any(summary[k] for k in ('client', 'game_tested', 'physical_gpu', 'account_tested')))
+        for patch in (dict(local=True), dict(request='unset'), dict(updates=0), dict(updates=True),
+                      dict(presentations=-1), dict(scope='window'), dict(pid=1), dict(activity=dict(source='nvml-sm'))):
+            with self.subTest(patch=patch):
+                changed = deepcopy(data)
+                changed['boots'][0]['samples'][1]['sample'].update(patch)
+                with self.assertRaises((ValueError, RuntimeError)):
+                    qa.validate(changed)
+        for key, value in (('visible', 1), ('mismatch', 'allowed')):
+            changed = deepcopy(data)
+            changed['boots'][0]['samples'][2][key] = value
+            with self.assertRaises((ValueError, RuntimeError)):
+                qa.validate(changed)
+        data['sources'].pop('arch/graphics/scene/window/x11.rs')
+        with self.assertRaises((ValueError, RuntimeError)):
+            qa.validate(data)
+        self.assertTrue(personal.parse(['test-games', '--window-gpu']).window_gpu)
+
     def test_reject_raw_fields_hardware_claims_or_missing_samples(self):
         for phase, part, key, value in [(3, 'diagnostic', 'context', 'game'),
                                         (3, 'diagnostic', 'messages', ['private']),
@@ -157,7 +185,8 @@ class SteamReport(unittest.TestCase):
         self.assertTrue(only_media.storage)
         self.assertFalse(only_media.download)
         self.assertTrue(personal.parse(['test-games', '--download']).download)
-        for flags in (['--storage', '--download'], ['--storage', '--verify', 'name'],
+        for flags in (['--window-gpu', '--storage'], ['--download', '--window-gpu'],
+                      ['--storage', '--download'], ['--storage', '--verify', 'name'],
                       ['--download', '--verify', 'name'], ['--commit', 'a' * 40], ['--profile', 'my-pc']):
             with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
                 personal.parse(['test-games', *flags])

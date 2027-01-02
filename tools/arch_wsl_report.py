@@ -3,13 +3,13 @@ import re
 from statistics import median
 
 import arch_graphics_test as ui
-from arch_gpu_report import frames, XE_HELPERS
+from arch_gpu_report import frames, WINDOW_HELPERS, XE_HELPERS
 from arch_report import require, same, verify_blob
 import arch_video_report as video
 import arch_vm as vm
 
 # The same built helper and scanout as the reference for this fixed scene and Xvfb layout.
-PROBE = XE_HELPERS['64']
+PROBE = WINDOW_HELPERS['64']
 LEGACY_HELPERS = {'64': '6a314358aa7112e5286be1eacaf88cef0d86af66c9409946fc499706219987a6',
                   '32': '91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5'}
 SCANOUT = 'b6a05d28df81a5036ad655c6e773d3566868af401541f8bf01923ee77302c245'
@@ -115,6 +115,16 @@ def reviewed_helpers(sources):
     if revision == ('6a0252ecc50120b8bd64a13417f02aa5fdc5f383016058f9e9c019fe38feb31b',
                     '6d9135f8b2f1c7f4d7f419e6513b213656c5c89c90d5bf6a9c5f3fe27f3e678f'):
         return LEGACY_HELPERS
+    if revision == ('649c3d6b721bb54494c4f4b7d9cd1e93a9061bada704484811f7650e1399c242',
+                    '2db38ad7e9536b94192eb49e0cce1fea499bab3508d6691a2a6ebd02adcf6f48'):
+        paths = ('arch/graphics/probe.rs', ui.NVML, *ui.WINDOW_INPUTS)
+        expected = ('e553b5871617957543a85d436eeb26561bf6e8ac08bc38f81c72ffb9a8d9d540',
+                    'dc0ea61e3814db774af9f65103ab27ad0fd6655ad1be2f46a5e32286546274e5',
+                    '396227b81d195c2508f845154f04f0917f0dcd79619115704e3703a78d626770',
+                    'a95685758f8fd848292cc8a8899960eb079cb87fd8b08345dc99c3e89cb171ab',
+                    'c71e782bcd007d9983cea93fce5b1375ad33b294f79170f8c138ccab9160e02d')
+        require(tuple(sources.get(p) for p in paths) == expected, 'Unreviewed window observer')
+        return WINDOW_HELPERS
     require(revision == ('c927a4e4f5644cd7b110cd0735b60d6464093e2455e83f56c41eb6d9899902ba',
                          '414c6ddad1b4952bfb5660364fe9ecf4c3d634e6d5ecf3cce3f5aa3fcdcf5664'),
             'Unreviewed probe revision')
@@ -131,6 +141,7 @@ def check_platform(data, *, suite='wsl-opengl', sources=SOURCES, extra=()):
     require(set(platform) == {'kernel', 'tools', 'bridge', 'trace_version'}
             and re.fullmatch(r'[0-9.]+-microsoft-standard-WSL2', platform['kernel'])
             and re.fullmatch(r'strace -- version [0-9.]+', platform['trace_version']), 'Unknown kernel or tracer')
+    sources = ui.window_inputs(data['sources'], sources)
     for paths, keys in ((data['sources'], sources), (platform['tools'], TOOLS), (platform['bridge'], BRIDGE)):
         require(set(paths) == set(keys) and all(vm.valid_digest(value) for value in paths.values()),
                 'Missing build input or system library')
@@ -142,5 +153,5 @@ def validate(data):
 
 
 def source_check(data, commit):
-    for name in SOURCES:
+    for name in ui.window_inputs(data['sources'], SOURCES):
         verify_blob(commit, name, data['sources'][name])

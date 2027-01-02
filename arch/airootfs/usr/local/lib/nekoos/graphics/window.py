@@ -401,6 +401,146 @@ def comparison(pair):
     return grid
 
 
+class WindowCheck:
+    """One explicit, short sample. Nothing is installed or remembered."""
+
+    def __init__(self, app, appid=None, parent=None):
+        self.appid = appid
+        self.alive = True
+        self.cancel = None
+        self.timer = None
+        self.window = style(Gtk.Window(title='Видеокарта игры' if appid else 'Видеокарта окна',
+                                       icon_name='video-display'), 'graphics')
+        if parent:
+            self.window.set_transient_for(parent)
+            self.window.set_destroy_with_parent(True)
+        if app:
+            app.add_window(self.window)
+        self.window.connect('destroy', self.closed)
+        self.window.connect('key-press-event', self.keys)
+        area = geometry()
+        self.window.set_default_size(min(area.width - 34, 610), min(area.height - 70, 506 if appid else 410))
+        self.window.set_position(Gtk.WindowPosition.CENTER)
+        root = box(space=0)
+        self.window.add(root)
+        title = add(root, box(space=4, pad=15, kind='top'))
+        add(title, label('Какая видеокарта работает', 'title'))
+        add(title, label('Steam   /   AppID ' + appid if appid else 'Активное окно X11', 'dim'))
+        body = box(space=11, pad=14)
+        add(root, scroll(body), True)
+        add(body, label('Запустите игру. Нажмите «Проверить окно» и за 5 секунд переключитесь '
+                        'в неё. Останьтесь в игре ещё 3 секунды, затем вернитесь сюда.' if appid else
+                        'Нажмите «Проверить окно» и за 5 секунд переключитесь в нужную программу. '
+                        'Оставьте её активной ещё 3 секунды, затем вернитесь сюда.', width=65))
+        info = add(body, box(space=6, pad=12, kind='note'))
+        self.info = info.get_style_context()
+        self.message = add(info, label('Проверка займёт 2 секунды. Результат останется только в окне.',
+                                       width=62, selectable=True))
+        if appid:
+            instructions = add(body, box(space=7, pad=12, kind='card'))
+            add(instructions, label('NVIDIA для одной игры', 'medium'))
+            self.advice = add(instructions, label('Проверяю доступность PRIME…', width=60))
+            self.command = add(instructions, label('', 'medium', selectable=True))
+            self.command.set_no_show_all(True)
+            threading.Thread(target=self.availability, daemon=True).start()
+        add(body, label('Только для своего окна. Проверяются параметры PRIME, события X11 и показания '
+                        'драйвера для процесса. Изображение и ввод не записываются.', 'dim', 'small', width=72))
+        bar = add(root, box(False, 10, 12, 'bar'))
+        self.status = add(bar, label('Ctrl+Enter', 'small', 'dim', width=20), True)
+        self.start = add(bar, button('П_роверить окно', self.check, True))
+        add(bar, button('_Закрыть', self.window.close))
+        self.window.show_all()
+        self.start.grab_focus()
+
+    def availability(self):
+        try:
+            reason = frames.game_prime(frames.context())
+        except diagnostics.ERRORS:
+            reason = 'unknown'
+        GLib.idle_add(self.guide, reason)
+
+    def guide(self, reason):
+        if not self.alive:
+            return False
+        if not reason:
+            text = ('В свойствах игры в Steam найдите параметры запуска. Если поле пустое, вставьте строку '
+                    'ниже и перезапустите игру. Для возврата удалите строку и снова запустите игру. '
+                    'Существующие параметры оставьте без изменений.')
+            self.command.set_text(frames.PRIME_COMMAND)
+            self.command.show()
+        elif reason == 'prime-guest':
+            text = 'В виртуальной среде PRIME недоступен. Оставьте обычный запуск в Steam.'
+        else:
+            text = 'Пока оставьте обычный запуск. ' + frames.next_step(reason, 64, 'vulkan')
+        self.advice.set_text(text)
+        return False
+
+    def closed(self, *_):
+        self.alive = False
+        self.stop()
+
+    def stop(self):
+        if self.timer is not None:
+            GLib.source_remove(self.timer)
+            self.timer = None
+        if self.cancel:
+            self.cancel.set()
+            self.cancel = None
+
+    def keys(self, _, event):
+        if event.keyval == Gdk.KEY_Escape:
+            self.window.close()
+            return True
+        if (event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter)
+                and event.state & Gdk.ModifierType.CONTROL_MASK):
+            self.check()
+            return True
+        return False
+
+    def check(self):
+        if self.cancel:
+            self.stop()
+            self.ready('Проверка отменена.')
+            return
+        self.cancel = threading.Event()
+        self.start.set_label('_Отменить')
+        self.remaining = 5
+        self.info.remove_class('warning')
+        self.message.set_text('Переключитесь в нужное окно и оставайтесь в нём до конца проверки.')
+        self.status.set_text('До начала 5 с')
+        self.timer = GLib.timeout_add_seconds(1, self.tick)
+
+    def tick(self):
+        self.remaining -= 1
+        if self.remaining:
+            self.status.set_text(f'До начала {self.remaining} с')
+            return True
+        self.timer = None
+        if self.window.is_active():
+            self.ready('Проверка не началась. Переключитесь в нужное окно до конца отсчёта.', True)
+            return False
+        self.status.set_text('Проверяю окно…')
+        threading.Thread(target=self.observe, args=(self.cancel,), daemon=True).start()
+        return False
+
+    def observe(self, cancel):
+        result = frames.observe_window(self.appid, cancel)
+        GLib.idle_add(self.finish, cancel, result)
+
+    def finish(self, cancel, result):
+        if self.alive and self.cancel is cancel and not cancel.is_set():
+            self.ready(frames.window_description(result), frames.window_warning(result))
+        return False
+
+    def ready(self, message, warning=False):
+        self.cancel = None
+        if warning:
+            self.info.add_class('warning')
+        self.message.set_text(message)
+        self.status.set_text('Ctrl+Enter')
+        self.start.set_label('П_роверить окно')
+
+
 class ScenePage:
     def __init__(self, owner, offer_prime=False):
         self.owner = owner
@@ -466,6 +606,8 @@ class ScenePage:
             copy = add(buttons, button('_Копировать оба' if len(self.pair) == 2 else '_Копировать отчёт', self.copy))
             copy.set_tooltip_text('Скопировать результаты в JSON (Ctrl+Shift+C)')
             add(buttons, button('_Сохранить…', self.save)).set_tooltip_text('Сохранить отчёт в файл (Ctrl+S)')
+        inspect = add(self.page, button('Проверить окно программы', self.owner.inspect_window))
+        inspect.set_tooltip_text('Проверить активность видеокарты для текущего окна (Ctrl+K)')
         self.page.show_all()
 
     def switch(self, choice):
@@ -676,6 +818,7 @@ class Settings:
         add(footer, button('_Закрыть', self.window.close, True))
         self.page = 'overview'
         self.scene = self.video = self.task = None
+        self.observer = None
         self.stack = None
         self.busy = False
         self.alive = True
@@ -695,6 +838,8 @@ class Settings:
             self.window.close()
         elif event.keyval == Gdk.KEY_F5 or (ctrl and event.keyval in (Gdk.KEY_r, Gdk.KEY_R, Gdk.KEY_Cyrillic_ka)):
             self.request()
+        elif ctrl and event.keyval in (Gdk.KEY_k, Gdk.KEY_K, Gdk.KEY_Cyrillic_el):
+            self.inspect_window()
         elif ctrl and self.stack and event.keyval in (Gdk.KEY_1, Gdk.KEY_2, Gdk.KEY_3, Gdk.KEY_4):
             self.stack.set_visible_child_name({Gdk.KEY_1: 'overview', Gdk.KEY_2: 'plans',
                                                Gdk.KEY_3: 'scene', Gdk.KEY_4: 'video'}[event.keyval])
@@ -720,6 +865,13 @@ class Settings:
         else:
             return False
         return True
+
+    def inspect_window(self):
+        if self.busy:
+            return
+        if not self.observer or not self.observer.alive:
+            self.observer = WindowCheck(self.window.get_application(), parent=self.window)
+        self.observer.window.present()
 
     def request(self, *_):
         if self.busy:
@@ -851,11 +1003,26 @@ class Graphics:
         self.app = app
         self.card = None
         self.settings = None
+        self.game = None
         self.started = False
         app.connect('command-line', self.command)
 
     def command(self, app, command):
-        if command.get_arguments()[1:] == ['welcome']:
+        request = command.get_arguments()[1:]
+        if len(request) == 2 and request[0] == 'game':
+            try:
+                frames.number(request[1], 1, 2**32 - 1)
+            except ValueError:
+                return 2
+            self.started = True
+            if self.card:
+                self.card.destroy()
+            if self.game and self.game.alive and self.game.appid != request[1]:
+                self.game.window.destroy()
+            if not self.game or not self.game.alive:
+                self.game = WindowCheck(app, request[1])
+            self.game.window.present()
+        elif request == ['welcome']:
             if not self.started:
                 self.started = True
                 app.hold()
@@ -871,7 +1038,7 @@ class Graphics:
     def show_card(self, state):
         try:
             # The user may already have opened (and closed) settings during the check.
-            if not self.settings and state and state['cards']:
+            if not self.settings and not self.game and state and state['cards']:
                 self.card = welcome(state, self.open_settings)
                 self.app.add_window(self.card)
                 self.card.connect('destroy', self.card_closed)
@@ -900,12 +1067,25 @@ def main():
     parser.add_argument('--interactive', action='store_true', help='Ждать ввода пользователя при --render')
     parser.add_argument('--prime', action='store_true', help='Запросить NVIDIA PRIME только для --render')
     options.add_argument('--video', choices=tuple(video.TITLES), help='Показать ролик в mpv и вывести JSON')
+    options.add_argument('--window-gpu', nargs='?', const=False, metavar='APPID',
+                         help='Проверить активное окно X11 и вывести JSON. AppID ограничивает проверку игрой.')
+    options.add_argument('--game', metavar='APPID', help='Открыть проверку видеокарты игры из Steam')
     options.add_argument('--welcome', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.interactive and not args.render:
         parser.error('--interactive требует --render')
     if args.prime and not args.render:
         parser.error('--prime требует --render')
+    for identity in (args.game, None if args.window_gpu is False else args.window_gpu):
+        if identity is not None:
+            try:
+                frames.number(identity, 1, 2**32 - 1)
+            except ValueError:
+                parser.error('Укажите числовой AppID.')
+    if args.window_gpu is not None:
+        report = frames.observe_window(args.window_gpu or None)
+        print(json.dumps(report, separators=(',', ':')))
+        raise SystemExit(0 if report['status'] == 'sampled' else 1)
     if args.video:
         report = video.measure(args.video)
         print(json.dumps(report, ensure_ascii=False, separators=(',', ':')))
@@ -937,7 +1117,8 @@ def main():
     app = Gtk.Application(application_id='org.nekoos.Graphics',
                           flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
     Graphics(app)
-    raise SystemExit(app.run(['neko-graphics', 'welcome' if args.welcome else 'open']))
+    request = ['game', args.game] if args.game else ['welcome' if args.welcome else 'open']
+    raise SystemExit(app.run(['neko-graphics', *request]))
 
 
 if __name__ == '__main__':

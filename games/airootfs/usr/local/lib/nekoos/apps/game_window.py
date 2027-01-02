@@ -313,7 +313,8 @@ class GameWindow(Gtk.ApplicationWindow):
                        Gdk.KEY_h: self.instructions, Gdk.KEY_d: self.space}
             if self.record:
                 actions.update({Gdk.KEY_1: lambda: self.trial('linux'), Gdk.KEY_2: lambda: self.trial('proton'),
-                                Gdk.KEY_m: self.settings})
+                                Gdk.KEY_m: self.settings, Gdk.KEY_k: self.gpu,
+                                Gdk.KEY_Cyrillic_el: self.gpu})
             action = actions.get(Gdk.keyval_to_lower(event.keyval))
             if action:
                 action()
@@ -527,10 +528,20 @@ class GameWindow(Gtk.ApplicationWindow):
             add(action, label('Сначала попробуйте штатный запуск. Можно записать настройку для возврата.', 'sub'))
         row = add(action, box(True))
         add(row, button('Как выбрать в Steam', self.settings, True))
+        add(row, button('Видеокарта', self.gpu)).set_tooltip_text('Проверить видеокарту этой игры   Ctrl+K')
         if record['previous']:
             add(row, button('Как вернуть', lambda: self.settings(True)))
         add(self.body, label('Отзывы относятся к другим компьютерам. Личные отметки сохраняются только здесь. '
                              'Проверка платформ отправляет в Steam один AppID.', 'sub', 84))
+
+    def gpu(self):
+        if not self.record:
+            return
+        try:
+            Gio.Subprocess.new(['/usr/local/bin/neko-graphics', '--game', self.record['appid']],
+                               Gio.SubprocessFlags.NONE)
+        except GLib.Error:
+            self.notice.set_text('Не удалось открыть «Графику NekoOS». Проверьте игровой профиль.')
 
     def online(self, widget):
         record = deepcopy(self.record)

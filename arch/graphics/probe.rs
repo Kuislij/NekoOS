@@ -301,6 +301,10 @@ fn main() {
         std::process::exit(scene::main(&args));
     }
     #[cfg(target_pointer_width = "64")]
+    if args.first().is_some_and(|s| s == "--window-gpu") {
+        std::process::exit(scene::window::main(&args));
+    }
+    #[cfg(target_pointer_width = "64")]
     if args.len() == 1 && args[0] == "--outputs" {
         for line in outputs::inventory(Path::new("/")) {
             println!("{line}");

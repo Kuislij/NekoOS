@@ -175,6 +175,24 @@ impl Monitor {
     /// An error or unsupported counters end the optional observation. A missing
     /// sample can be retried while the same process keeps drawing.
     pub fn read(&self) -> Result<Option<u32>, ()> {
+        self.read_pid(std::process::id())
+    }
+
+    /// The caller checks that the same local X11 client owns the focused
+    /// window at both samples. Never wake an unused card just to query it.
+    #[cfg(target_pointer_width = "64")]
+    pub(super) fn for_window() -> Option<Self> {
+        let (_, id) = card(Path::new("/sys/bus/pci/devices"), None)?;
+        Self::open(&Adapter {
+            class: "discrete",
+            pci: Some((VENDOR, id)),
+            gl_device: None,
+            name: String::new(),
+            version: String::new(),
+        })
+    }
+
+    pub(super) fn read_pid(&self, pid: u32) -> Result<Option<u32>, ()> {
         let mut rows = vec![Sample::default(); 512];
         let mut count = rows.len() as u32;
         let status =
@@ -183,7 +201,7 @@ impl Monitor {
             NOT_FOUND => Ok(None),
             0 if count as usize <= rows.len() => Ok(positive(
                 &rows[..count as usize],
-                std::process::id(),
+                pid,
                 self.start,
                 clock().ok_or(())?,
             )),

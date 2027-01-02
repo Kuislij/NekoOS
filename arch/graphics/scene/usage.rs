@@ -145,7 +145,7 @@ fn parse(data: &str) -> Option<(Engine, Counter)> {
 pub struct Sample(BTreeMap<Engine, Counter>);
 
 impl Sample {
-    fn add(&mut self, data: &str) {
+    pub(super) fn add(&mut self, data: &str) {
         if let Some((key, count)) = parse(data) {
             // A duplicated fd for one DRM client must count once.
             self.0
@@ -162,6 +162,54 @@ impl Sample {
             }
         }
         sample
+    }
+    /// A window has no in-process renderer query. Attribute activity only
+    /// if every advancing graphics counter points to one known device.
+    #[cfg(target_pointer_width = "64")]
+    pub(super) fn active_device(
+        &self,
+        after: &Self,
+        root: &Path,
+    ) -> Result<Option<((u16, u16), String, Counter)>, ()> {
+        let mut active = BTreeSet::new();
+        for (engine, first) in &self.0 {
+            if after
+                .0
+                .get(engine)
+                .and_then(|last| last.delta(*first))
+                .is_some()
+            {
+                active.insert((&engine.bus, &engine.driver));
+            }
+        }
+        if active.is_empty() {
+            return Ok(None);
+        }
+        if active.len() != 1 {
+            return Err(());
+        }
+        let (bus, driver) = *active.first().ok_or(())?;
+        let path = root.join(bus);
+        let id = |name| {
+            number(&path, name)
+                .and_then(|raw| u16::try_from(raw).ok())
+                .filter(|value| *value != 0 && *value != u16::MAX)
+                .ok_or(())
+        };
+        let pci = (id("vendor")?, id("device")?);
+        let kernel = leaf(&path.join("driver"));
+        if !matches!(
+            (pci.0, kernel.as_str(), driver.as_str()),
+            (0x8086, "i915", "i915")
+                | (0x8086, "xe", "xe")
+                | (0x1002, "amdgpu", "amdgpu")
+                | (0x10de, "nouveau", "nouveau")
+                | (0x10de, "nvidia", "nvidia" | "nvidia-drm")
+        ) {
+            return Err(());
+        }
+        let (_, counter) = self.match_at(after, Some(pci), root).ok_or(())?;
+        Ok(Some((pci, kernel, counter)))
     }
     pub(super) fn matched(
         &self,
@@ -346,6 +394,8 @@ mod tests {
         let mut last = Sample::default();
         last.add(&two);
         assert_eq!(first.match_at(&last, id, &root), None);
+        #[cfg(target_pointer_width = "64")]
+        assert!(first.active_device(&last, &root).is_err());
         symlink("../../drivers/xe", card.join("driver")).unwrap();
         let expected = Some((
             "xe".to_string(),
@@ -356,6 +406,28 @@ mod tests {
             },
         ));
         assert_eq!(first.match_at(&last, id, &root), expected);
+        #[cfg(target_pointer_width = "64")]
+        {
+            assert_eq!(
+                first.active_device(&last, &root),
+                Ok(Some((
+                    id.unwrap(),
+                    String::from("xe"),
+                    Counter::Xe {
+                        busy: 8,
+                        total: 15,
+                        capacity: 1
+                    }
+                )))
+            );
+            assert_eq!(first.active_device(&first, &root), Ok(None));
+            let (mut a, mut b) = (Sample::default(), Sample::default());
+            for bus in ["02:00.0", "01:00.0"] {
+                a.add(&one.replace("01:00.0", bus));
+                b.add(&two.replace("01:00.0", bus));
+            }
+            assert!(a.active_device(&b, &root).is_err());
+        }
         last.add(&two);
         last.add(&xe(102, 804));
         assert_eq!(first.match_at(&last, id, &root), expected);

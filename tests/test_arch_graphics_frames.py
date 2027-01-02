@@ -290,3 +290,68 @@ class Frames(unittest.TestCase):
         self.assertEqual([r['reason'] for r in result['cases']], ['changed'] * 4)
         self.assertIs(result['physical_verified'], False)
         self.assertNotIn('frame_ns', str(result))
+
+
+class FocusedWindow(unittest.TestCase):
+    def setUp(self):
+        self.hardware = dict(deepcopy(SYSTEM), nvidia_module='615.71.09',
+                             packages={'nvidia-utils': '615.71.09-1', 'lib32-nvidia-utils': '615.71.09-1',
+                                       'nvidia-prime': '1.0-6'})
+
+    def test_command_is_available_only_with_a_single_compatible_card_and_matching_wrapper(self):
+        with patch.object(frames, 'prime_environment', return_value=frames.OFFLOAD) as ask:
+            self.assertEqual(frames.game_prime(self.hardware), '')
+            self.assertEqual(frames.PRIME_COMMAND, 'prime-run %command%')
+            self.assertEqual(frames.game_prime(dict(self.hardware, environment='kvm')), 'prime-guest')
+            self.assertEqual(frames.game_prime(dict(self.hardware, cards=SYSTEM['cards'][:1])), 'prime-card')
+            self.assertEqual(frames.game_prime(dict(self.hardware, cards=SYSTEM['cards'] * 2)), 'prime-many')
+            self.assertEqual(frames.game_prime(dict(self.hardware, nvidia_module='older')), 'prime-driver')
+            missing = self.hardware['packages'].copy()
+            del missing['lib32-nvidia-utils']
+            self.assertEqual(frames.game_prime(dict(self.hardware, packages=missing)), 'prime-abi')
+            ask.assert_called_once_with()
+            ask.return_value = None
+            self.assertEqual(frames.game_prime(self.hardware), 'prime-tool')
+
+    def test_request_presentation_and_activity_are_separate(self):
+        data = b'WINDOW1 steam nvidia 0 42 none - - 0\n'
+        row = frames.window_result(data, 0, True, self.hardware)
+        self.assertIn('показ', frames.window_description(row))
+        self.assertEqual(row['activity'], {'source': 'none'})
+        self.assertEqual(row['updates'], 42)
+        self.assertEqual(row['presentations'], 0)
+        data = b'WINDOW1 steam nvidia 55 42 drm-ns 8086:9a68 i915 8400\n'
+        row = frames.window_result(data, 0, True, self.hardware)
+        self.assertIn('другой карте', frames.window_description(row))
+        self.assertTrue(frames.window_warning(row))
+        self.assertFalse(frames.window_warning(dict(row, request='unset')))
+        self.assertTrue(frames.window_warning(dict(status='unavailable')))
+        self.assertEqual(row['activity']['driver'], 'i915')
+        self.assertEqual(row['presentations'], 55)
+        self.assertTrue(row['local'])
+        for changes in (dict(environment='kvm'), dict(environment='wsl'), dict(complete=False),
+                        dict(cards=SYSTEM['cards'] * 2), dict(cards=SYSTEM['cards'][1:]),
+                        dict(cards=[dict(SYSTEM['cards'][0], driver='xe')])):
+            row = frames.window_result(data, 0, True, dict(self.hardware, **changes))
+            self.assertEqual(row['activity'], {'source': 'uncertain'})
+            self.assertNotIn('8086:', str(row))
+
+    def test_reject_wrong_app_and_untrusted_output(self):
+        self.assertEqual(frames.window_result(b'UNAVAILABLE appid\n', 1, True, {}),
+                         {'status': 'unavailable', 'reason': 'appid'})
+        for value in ('0', '0620', '4294967296', ' ', '', '1;', '-7', '1\n', 620):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                frames.observe_window(value)
+        sample = b'WINDOW1 window unset 130 40 nvml-sm 10de:25a2 nvidia 65\n'
+        self.assertEqual(frames.window_result(sample, 0, False, self.hardware)['activity']['value'], 65)
+        for value in (sample.replace(b'window', b'steam'), sample + b'private', sample * 2,
+                      sample.replace(b'65', b'0'), sample.replace(b'65', b'105'),
+                      sample.replace(b'40', b'-1'), sample.replace(b'10de:', b'8086:'),
+                      sample.replace(b'nvml-sm', b'xe-cycles'), sample.replace(b'nvidia', b'my-name'),
+                      sample.replace(b'nvml-sm', b'none'), b'UNAVAILABLE appid\n'):
+            with self.subTest(invalid=value), self.assertRaises(ValueError):
+                frames.window_result(value, 0, False, self.hardware)
+        cancelled = threading.Event()
+        cancelled.set()
+        with patch.object(subprocess, 'Popen', side_effect=AssertionError):
+            self.assertEqual(frames.observe_window('620', cancelled)['reason'], 'cancelled')

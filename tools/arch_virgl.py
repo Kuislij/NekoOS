@@ -346,7 +346,7 @@ def main(description, suite, names, sources, prepare, exercise, validate, *, boo
     args = parser.parse_args()
 
     def check_sources(data):
-        for name in sources:
+        for name in ui.window_inputs(data['sources'], sources):
             verify_blob(args.commit, name, data['sources'][name])
 
     try:

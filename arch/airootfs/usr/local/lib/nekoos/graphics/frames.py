@@ -412,6 +412,7 @@ def next_step(reason, bits, api):
         'virtual': 'Для проверки ускорения загрузите Live GPU на самом компьютере.',
         'cancelled': 'Проверка отменена. Запустите её ещё раз.',
         'prime-card': 'Проверьте, видна ли NVIDIA в списке видеокарт.',
+        'prime-many': 'Обнаружено несколько карт NVIDIA. Однозначно выбрать одну не удалось.',
         'prime-driver': 'Проверьте загрузку модуля NVIDIA и совпадение версии с nvidia-utils.',
         'prime-tool': 'Проверьте prime-run из пакета nvidia-prime.',
         'prime-abi': 'Сверьте версии nvidia-utils и lib32-nvidia-utils.',
@@ -472,3 +473,127 @@ def feedback(system, runs):
     if returning:
         result.update(return_observed=counts['return'], matched_auto=matched)
     return result
+
+
+# The active-window check is deliberately separate from the labelled test scenes.
+# A driver's per-process reading is not itself a GPU binding or a frame rate.
+WINDOW_ERRORS = {'display', 'owner', 'process', 'focus', 'changed', 'appid', 'core-limit', 'xcb-library',
+                 'xcb-symbol', 'extension', 'xcb-event', 'xcb-reply', 'selection', 'overflow'}
+WINDOW_DRIVERS = {'i915': '8086', 'xe': '8086', 'nvidia': '10de', 'nouveau': '10de', 'amdgpu': '1002'}
+PRIME_COMMAND = 'prime-run %command%'
+
+
+def game_prime(system):
+    reason = prime_blocker(system)
+    if reason:
+        return reason
+    if sum(c['pci'].startswith('10de:') for c in system['cards']) != 1:
+        return 'prime-many'
+    if system['packages'].get('lib32-nvidia-utils') != system['packages']['nvidia-utils']:
+        return 'prime-abi'
+    return '' if prime_environment() == OFFLOAD else 'prime-tool'
+
+
+def window_result(raw, code, game, system):
+    require(type(raw) is bytes and 0 < len(raw) <= 256 and raw.count(b'\n') == 1 and raw.endswith(b'\n'))
+    fields = raw[:-1].decode('ascii').split(' ')
+    if code == 1 and len(fields) == 2 and fields[0] == 'UNAVAILABLE' and fields[1] in WINDOW_ERRORS:
+        return dict(status='unavailable', reason=fields[1])
+    require(code == 0 and len(fields) == 9)
+    version, scope, request, shown, changed, unit, pci, driver, amount = fields
+    require(version == 'WINDOW1' and scope == ('steam' if game else 'window')
+            and request in ('nvidia', 'unset', 'custom'))
+    shown, changed = number(shown, 0, 100000), number(changed, 0, 1000)
+    if unit in ('none', 'uncertain'):
+        require((pci, driver, amount) == ('-', '-', '0'))
+    else:
+        require(unit in ('drm-ns', 'xe-cycles', 'nvml-sm') and driver in WINDOW_DRIVERS
+                and PCI.fullmatch(pci) and pci[:4] == WINDOW_DRIVERS[driver] and pci[5:] not in ('0000', 'ffff'))
+        require((unit != 'xe-cycles' or driver == 'xe') and (unit != 'nvml-sm' or driver == 'nvidia'))
+        number(amount, 1, 100 if unit == 'nvml-sm' else 2**63 - 1)
+    local = (system['environment'] == 'none' and system['complete'] is True and bool(system['cards'])
+             and not any(card['branch'] == 'virtual' for card in system['cards']))
+    signal = dict(source=unit)
+    if unit not in ('none', 'uncertain'):
+        cards = [c for c in system['cards'] if c['pci'] == pci]
+        if not local or len(cards) != 1 or cards[0]['driver'] != driver:
+            signal = dict(source='uncertain')
+        else:
+            signal.update(pci=pci, driver=driver, value=int(amount))
+    return dict(status='sampled', scope=scope, request=request, presentations=shown, updates=changed,
+                local=local, activity=signal)
+
+
+def observe_window(appid=None, cancel=None):
+    """Observe for two seconds. A requested SteamAppId must be present in this process."""
+    if appid is not None:
+        require(type(appid) is str)
+        number(appid, 1, 2**32 - 1)
+    try:
+        if cancel and cancel.is_set():
+            return dict(status='unavailable', reason='cancelled')
+        cmd = [probe(64), '--window-gpu'] + ([appid] if appid else [])
+        env = {k: os.environ[k] for k in ('DISPLAY', 'XAUTHORITY', 'HOME') if k in os.environ}
+        with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, env=env) as proc:
+            try:
+                end = time.monotonic() + 9
+                while time.monotonic() < end:
+                    if cancel and cancel.is_set():
+                        return dict(status='unavailable', reason='cancelled')
+                    try:
+                        raw, _ = proc.communicate(timeout=.2)
+                        break
+                    except subprocess.TimeoutExpired:
+                        pass
+                else:
+                    return dict(status='unavailable', reason='timeout')
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+        return window_result(raw, proc.returncode, bool(appid), context() if not proc.returncode else {})
+    except diagnostics.ERRORS:
+        return dict(status='unavailable', reason='invalid-output')
+
+
+def window_description(row):
+    if row['status'] != 'sampled':
+        return {
+            'appid': 'У окна другой AppID или он не указан. Переключитесь в игру, запущенную из Steam.',
+            'focus': 'Нет постоянного фокуса. Переключитесь в нужное окно до конца отсчёта.',
+            'changed': 'Окно или процесс сменился. Повторите на стабильной сцене.',
+            'owner': 'X11 не подтвердил локального владельца окна.',
+            'process': 'Процесс недоступен. Не меняйте права доступа ради проверки.',
+            'cancelled': 'Проверка отменена.',
+        }.get(row['reason'], 'Не удалось проверить окно X11. Повторите в обычном сеансе NekoOS.')
+    parts = []
+    signal = row['activity']
+    if not row['local']:
+        parts.append('В этом окружении нельзя подтвердить физическую видеокарту.')
+    elif 'pci' not in signal:
+        parts.append('Не удалось определить активную карту процесса.')
+    else:
+        vendor = {'8086': 'Intel', '1002': 'AMD', '10de': 'NVIDIA'}[signal['pci'][:4]]
+        detail = 'Нагрузка вычислительных блоков' if signal['source'] == 'nvml-sm' else 'Графическая активность'
+        parts.append(f"{detail} процесса на {vendor} ({signal['pci']}, {signal['driver']}).")
+        if row['request'] == 'nvidia' and vendor != 'NVIDIA':
+            parts.append('Запрошена NVIDIA, но активность видна на другой карте.')
+    if row['scope'] == 'steam':
+        parts.append('AppID процесса совпал.')
+    parts.append({'nvidia': 'Процесс получил параметры NVIDIA PRIME.',
+                  'custom': 'В процессе нестандартные параметры NVIDIA.',
+                  'unset': 'Параметров NVIDIA PRIME в процессе нет.'}[row['request']])
+    if row['presentations']:
+        parts.append(f"X11 подтвердил показы кадров за 2 с — {row['presentations']}.")
+    elif row['updates']:
+        parts.append('Окно обновлялось. Подтверждений показа кадра от X11 нет.')
+    else:
+        parts.append('Изменений окна и показов кадра не обнаружено.')
+    return ' '.join(parts)
+
+
+def window_warning(row):
+    """Missing or conflicting evidence deserves the same caution as a failed check."""
+    return (row['status'] != 'sampled' or 'pci' not in row['activity']
+            or row['request'] == 'nvidia' and not row['activity']['pci'].startswith('10de:'))

@@ -216,7 +216,7 @@ def main():
     args = parser.parse_args(args)
 
     def check_sources(data):
-        for name in suite.SOURCES:
+        for name in vg.ui.window_inputs(data['sources'], suite.SOURCES):
             verify_blob(args.commit, name, data['sources'][name])
 
     try:

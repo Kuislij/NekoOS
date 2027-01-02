@@ -37,7 +37,7 @@ VALVE = {
 
 
 def expected(sources=None):
-    pair = wsl.reviewed_helpers(sources) if sources is not None else wsl.XE_HELPERS
+    pair = wsl.reviewed_helpers(sources) if sources is not None else wsl.WINDOW_HELPERS
     probes = {'probe': pair['64'], 'probe32': pair['32']}
     return dict(inputs={k: dict(size=n, sha256=h) for k, (_, n, h) in INPUTS.items()},
                 bases={name: dict(size=n, sha256=h) for name, (n, h) in bases.BASESETS.items()},

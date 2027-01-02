@@ -52,6 +52,19 @@ xdotool windowfocus "$id"
 xdotool key ctrl+3
 timeout 5 xdotool search --onlyvisible --sync --name '^Графика NekoOS — Кадры$'
 test "$(xdotool search --onlyvisible --name '^Графика NekoOS.*$')" = "$id"
+xdotool key ctrl+k
+check=$(timeout 7 xdotool search --onlyvisible --sync --name '^Видеокарта окна$')
+xdotool windowfocus "$check"
+xdotool key ctrl+Return
+xdotool key ctrl+Return
+xdotool key Escape
+timeout 7 "$PYTHON" -IB window.py --game 620
+game=$(timeout 7 xdotool search --onlyvisible --sync --name '^Видеокарта игры$')
+timeout 7 "$PYTHON" -IB window.py --game 620
+test "$(xdotool search --onlyvisible --name '^Видеокарта игры$')" = "$game"
+xdotool windowfocus "$game"
+xdotool key Escape
+xdotool windowfocus "$id"
 xdotool key ctrl+4
 timeout 5 xdotool search --onlyvisible --sync --name '^Графика NekoOS — Видео$'
 test "$(xdotool search --onlyvisible --name '^Графика NekoOS.*$')" = "$id"
@@ -116,6 +129,29 @@ page.copy()
 saved = json.loads(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text())
 assert saved == {'auto': auto, 'nvidia-prime': prime, 'return': again}
 page.page.destroy()
+window.GLib = GLib
+# No selector in the VM. UI preview with a local mock never alters Steam or starts a process.
+from unittest.mock import patch
+with patch.object(window.frames, 'context', return_value=system), \
+        patch.object(window.frames, 'game_prime', return_value='prime-guest'):
+    check = window.WindowCheck(None, '620')
+    GLib.timeout_add(260, Gtk.main_quit)
+    Gtk.main()
+    assert not check.command.get_visible() and 'виртуальной' in check.advice.get_text()
+    assert check.window.get_size()[0] <= 800 and check.window.get_size()[1] <= 600
+    check.guide('')
+    assert check.command.get_visible() and check.command.get_text() == 'prime-run %command%'
+    check.start.clicked()
+    token = check.cancel
+    assert token and check.timer and not token.is_set()
+    check.start.clicked()
+    assert token.is_set() and check.cancel is None
+    check.finish(token, {'status': 'unavailable', 'reason': 'appid'})
+    assert 'отменена' in check.message.get_text()
+    check.start.clicked()
+    token = check.cancel
+    check.window.destroy()
+    assert not check.alive and token.is_set()
 parent = Gtk.Window()
 parent.set_default_size(600, 400)
 parent.set_position(Gtk.WindowPosition.CENTER)

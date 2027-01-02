@@ -15,7 +15,7 @@ SOURCES = tuple(dict.fromkeys((*venus.SOURCES, *build.SOURCES, 'tools/arch_wsl_f
 PROFILE = dict(venus.PROFILE, surface='x11', staging='memfd', queue_limit=1, host_visible_mib=128)
 MODES = {'window': ('disabled', 'roundtrip', 'selective'), 'cube': ('selective',)}
 TARGETS = ('intel', 'nvidia')
-HELPER = 'a24a95ccbb897902c3936480dbf1f17845d076f5e190b83712afadb43f7e4c70'
+HELPER = vg.wsl.WINDOW_HELPERS['32']
 KITS = {
     'window': (kit.NAMES + ('lib32-sdl3',), 64, 101573610,
                '7ed39a6b51de5ef91ae8670162510d04f27b6e9d42d6ab87e8567d79dfa99262'),
@@ -45,12 +45,12 @@ def matrix(kind, mode):
     return [(target, size) for target in TARGETS for size in bits]
 
 
-def check_kit(medium, kind):
+def check_kit(medium, kind, expected=HELPER):
     _, count, size, digest = KITS[kind]
     require(set(medium) == {'sha256', 'size', 'plan', 'bridge', 'helper', 'build'}
             and same(medium['build'], build.BUILD) and vm.valid_digest(medium['sha256'])
             and type(medium['size']) is int and size < medium['size'] < size + 5 * 1024**2
-            and medium['helper'] == (HELPER if kind == 'window' else None)
+            and medium['helper'] == (expected if kind == 'window' else None)
             and len(medium['plan']['packages']) == count and kit.digest(medium['plan']) == digest,
             'Wrong guest package plan, helper or renderer build')
     venus.dzn.check_plan(medium['bridge'])
@@ -191,7 +191,7 @@ def validate(data, kind):
     ui.digests(data['images'], vm.IMAGE_NAMES)
     require(same(data['after'], data['images']) and data['images']['packages.lock'] == vg.wsl.video.BASE
             and data['kit_after'] == data['kit']['sha256'], 'Template, package set or test volume changed')
-    check_kit(data['kit'], kind)
+    check_kit(data['kit'], kind, vg.wsl.reviewed_helpers(data['sources'])['32'])
     boots = data['boots']
     require(type(boots) is list and len(boots) == len(MODES[kind]), 'Missing boot')
     ids, timings, results = set(), set(), {}

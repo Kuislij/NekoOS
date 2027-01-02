@@ -67,7 +67,8 @@ def note_hashes(number):
 
 
 def source_check(data, commit):
-    names = VIDEO_SOURCES if data['schema'] == 4 else ui.sources(data['sources']) + INPUTS
+    names = (ui.window_inputs(data['sources'], VIDEO_SOURCES) if data['schema'] == 4
+             else ui.sources(data['sources']) + INPUTS)
     for name in names:
         verify_blob(commit, name, data['sources'][name])
 
@@ -217,7 +218,7 @@ def validate(data, *, video=False):
             'Not the offline virtio control')
     paths = ui.sources(data['sources'])
     require(paths != ui.PRE_SCENE, 'Missing the frame test')
-    hashes(data['sources'], VIDEO_SOURCES if video else paths + INPUTS)
+    hashes(data['sources'], ui.window_inputs(data['sources'], VIDEO_SOURCES) if video else paths + INPUTS)
     hashes(data['images'], vm.IMAGE_NAMES)
     require(data['after'] == data['images'], 'Desktop template changed')
     releases(data, 603 if paths == ui.PRE_VIDEO else 609)

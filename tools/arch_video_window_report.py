@@ -21,7 +21,7 @@ PLATFORM = dict(environment='wsl2', screen=[1280, 800], video=[0, 40, 1280, 720]
 
 
 def sources(data, commit):
-    for name in SOURCES:
+    for name in ui.window_inputs(data['inputs'], SOURCES):
         verify_blob(commit, name, data['inputs'][name])
 
 

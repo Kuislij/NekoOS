@@ -40,8 +40,21 @@ class WSLFrames(unittest.TestCase):
 
     def test_xe_and_prior_helpers_are_bound_to_matching_probe_sources(self):
         names = ('arch/graphics/scene.rs', 'arch/graphics/scene/usage.rs')
-        current = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in names}
-        self.assertEqual(report.reviewed_helpers(current), report.XE_HELPERS)
+        inputs = (*names, 'arch/graphics/probe.rs', report.ui.NVML, *report.ui.WINDOW_INPUTS)
+        current = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in inputs}
+        self.assertEqual(report.reviewed_helpers(current), report.WINDOW_HELPERS)
+        self.assertEqual(report.WINDOW_HELPERS['64'], report.PROBE)
+        xe = json.loads((VALIDATION / 'render-return-2027-01-02.json').read_bytes())['sources']
+        self.assertEqual(report.reviewed_helpers(xe), report.XE_HELPERS)
+        for key in inputs:
+            for replacement in (None, 'f' * 64):
+                changed = dict(current)
+                if replacement:
+                    changed[key] = replacement
+                else:
+                    del changed[key]
+                with self.subTest(key=key, replacement=replacement), self.assertRaises(ValueError):
+                    report.reviewed_helpers(changed)
         self.assertEqual(report.reviewed_helpers(self.data['sources']), report.LEGACY_HELPERS)
         self.assertNotEqual(report.PROBE, self.data['probe'])
         for name in names:

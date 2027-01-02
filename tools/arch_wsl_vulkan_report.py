@@ -133,5 +133,5 @@ def validate(data):
 
 
 def source_check(data, commit):
-    for name in SOURCES:
+    for name in wsl.ui.window_inputs(data['sources'], SOURCES):
         verify_blob(commit, name, data['sources'][name])

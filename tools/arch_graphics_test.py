@@ -40,7 +40,9 @@ GUEST += VIDEO_FILES
 SOURCES += ('arch/video/lighthouse.rs', 'arch/packages.x86_64', *(OVERLAY + path for path in VIDEO_FILES))
 NVML = 'arch/graphics/scene/nvidia.rs'
 OUTPUTS = 'arch/graphics/outputs.rs'
-SOURCES += (NVML, OUTPUTS)
+WINDOW_INPUTS = ('arch/graphics/scene/window.rs', 'arch/graphics/scene/window/client.rs',
+                 'arch/graphics/scene/window/x11.rs')
+SOURCES += (NVML, OUTPUTS, *WINDOW_INPUTS)
 OVERVIEW = 'Графика NekoOS'
 DRIVERS = OVERVIEW + ' — Драйверы'
 DEVICES = {'bios': ('1af4:1050', 'virtio', 'virtio_gpu', 'virtio_gpu'),
@@ -81,12 +83,24 @@ def validate_inventory(row, firmware, *, live=False):
             'Виртуальный экран должен подтвердить программную отрисовку')
 
 
+def window_inputs(record, names):
+    # Only already-published main modules were built without the X11 observer.
+    if record.get('arch/graphics/probe.rs') in (
+            'b325baa76e82b09464c6a0d8ff3a0da72eee727d8081fe4375df2665676cbbfc',
+            '40f3379abbfee5657dd4563dd51a344b088875d377d3b2343230b2d68c071fe1',
+            '132b7c713c141c7246c0e50fece72626a3ee1bf55b0bf9f251d6470f7f952d28',
+            'd724067039a905a19845f2855996952774082b20674275aa2e1e4d1b99ba5898'):
+        return tuple(path for path in names if path not in WINDOW_INPUTS)
+    return names
+
+
 def digests(mapping, names):
-    require(set(mapping) == set(names) and all(vm.valid_digest(v) for v in mapping.values()),
+    require(set(mapping) == set(window_inputs(mapping, names)) and all(vm.valid_digest(v) for v in mapping.values()),
             'Неверный состав контрольных сумм')
 
 
 def scene_sources(record, names):
+    names = window_inputs(record, names)
     # Older, published probes did not inspect DRM connectors.
     if record.get('arch/graphics/probe.rs') in (
             '40f3379abbfee5657dd4563dd51a344b088875d377d3b2343230b2d68c071fe1',

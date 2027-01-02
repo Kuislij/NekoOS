@@ -33,8 +33,37 @@ FILES = (*seat.FILES, 'tools/arch_steam_test.py', 'tools/arch_steam_guest.py', '
          'arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py')
 
 
-def sources(root):
-    return {f: vm.sha256_file(root / f) for f in sorted(set(FILES))}
+GPU_SCHEMA = 'neko-steam-window-1'
+
+
+def inputs(schema):
+    if schema == GPU_SCHEMA:
+        import arch_graphics_test as ui
+        return set(FILES).union(ui.SOURCES)
+    return set(FILES)
+
+
+def sources(root, schema=None):
+    return {f: vm.sha256_file(root / f) for f in sorted(inputs(schema))}
+
+
+def validate_gpu(row):
+    require(type(row) is dict and type(row.get('samples')) is list and len(row['samples']) == 3,
+            'Missing GPU checks')
+    trials = []
+    for trial, mode in zip(row['samples'], ('unset', 'nvidia', 'unset'), strict=True):
+        require(type(trial) is dict and type(trial.get('sample')) is dict, 'Invalid GPU check')
+        sample = trial['sample']
+        frames = sample.get('presentations')
+        updates = sample.get('updates')
+        require(type(frames) is int and 0 <= frames <= 100000 and type(updates) is int
+                and 0 <= updates <= 1000 and frames + updates > 0, 'No visible changes')
+        trials.append(dict(sample=dict(status='sampled', scope='steam', request=mode, presentations=frames,
+                                       updates=updates, local=False, activity=dict(source='none')),
+                           mismatch='refused', visible=True))
+    require(report.same(row, dict(step='done', phase='gpu', uid=1000, client=False, source='vkcube',
+                                  samples=trials, cancelled=True, library_fixture=True, record_unchanged=True)),
+            'Unexpected per-window evidence or guest data')
 
 
 def validate_phase(row, phase, schema='neko-steam-3'):
@@ -154,12 +183,17 @@ def validate(data):
     if media:
         fields.add('media')
     require(set(data) == fields
-            and (media or data['schema'] in ('neko-steam-1', 'neko-steam-2', 'neko-steam-3')) and data['result'] == 'passed'
+            and (media or data['schema'] in (GPU_SCHEMA, 'neko-steam-1', 'neko-steam-2', 'neko-steam-3')) and data['result'] == 'passed'
             and data['document_unchanged'] is True and data['inventory'] == personal.GAMES_PACKAGES
-            and set(data['sources']) == set(FILES)
+            and set(data['sources']) == inputs(data['schema'])
             and all(re.fullmatch('[a-f0-9]{64}', value)
                     for value in [*data['sources'].values(), data['template']]), 'Unexpected gaming profile')
     boots = data['boots']
+    if data['schema'] == GPU_SCHEMA:
+        require(type(boots) is list and len(boots) == 1, 'Expected one offline window check')
+        validate_gpu(boots[0])
+        return dict(result='passed', boots=1, client=False, library_fixture=True, account_tested=False,
+                    game_tested=False, physical_gpu=False, window_samples=3, restored_request=True)
     if media:
         hashes = data['media']
         require(type(boots) is list and len(boots) == len(VOLUMES) and type(hashes) is list and
@@ -186,7 +220,7 @@ def validate(data):
 
 
 def verify_sources(data, commit):
-    for name in sorted(set(FILES)):
+    for name in sorted(inputs(data['schema'])):
         report.verify_blob(commit, name, data['sources'][name])
 
 
@@ -237,12 +271,16 @@ def read_result(work, manager, phase):
                         'choice', 'manifest', 'log', 'runtime', 'close', 'command', 'unexpected', 'other',
                         'usb', 'usb-device', 'usb-id', 'usb-flags', 'usb-mount', 'usb-detached', 'usb-choice',
                         'usb-home', 'usb-list', 'usb-unmount', 'space-dialog', 'space-local',
-                        'space-external', 'space-detached'):
+                        'space-external', 'space-detached', 'gpu-dialog', 'gpu-probe', 'gpu-focus', 'gpu-mismatch',
+                        'gpu-selector', 'gpu-guest', 'gpu-motion', 'gpu-target', 'gpu-visible', 'gpu-request',
+                        'gpu-activity', 'gpu-cancel', 'gpu-saved'):
             code = 'incomplete'
         if code == 'unexpected' and type(row.get('line')) is int and 0 < row['line'] < 1000:
             code += ' at guest line ' + str(row['line'])
         raise RuntimeError(f'Steam QA failed at {phase} ({code})')
-    if phase in VOLUMES:
+    if phase == 'gpu':
+        validate_gpu(row)
+    elif phase in VOLUMES:
         validate_volume(row, phase)
     else:
         validate_phase(row, phase)
@@ -271,7 +309,8 @@ def run(root, args):
         return
     logs = vm.safe_directory(root / 'build/logs', create=True)
     code = vm.read_regular(root / 'tools/arch_steam_guest.py')
-    data = dict(schema='neko-steam-3', sources=sources(root), inventory=personal.GAMES_PACKAGES, boots=[])
+    schema = GPU_SCHEMA if args.window_gpu else 'neko-steam-storage-2' if args.storage else 'neko-steam-3'
+    data = dict(schema=schema, sources=sources(root, schema), inventory=personal.GAMES_PACKAGES, boots=[])
     with vm.file_lock(root / 'build/arch/.test-personal.lock'), \
             vm.file_lock(root / 'build/arch/.build.lock', shared=True), seat.laboratory(root, games=True) as work:
         images, hashes = personal.verified_template(work, games=True)
@@ -288,8 +327,8 @@ def run(root, args):
         original = seat.document(manager)
         install_test(work, manager, code)
         if args.storage:
-            data.update(schema='neko-steam-storage-2', media=[library_image(work)])
-        phases = VOLUMES if args.storage else PHASES if args.download else PHASES[:2]
+            data['media'] = [library_image(work)]
+        phases = ('gpu',) if args.window_gpu else VOLUMES if args.storage else PHASES if args.download else PHASES[:2]
         for phase in phases:
             if phase in ('space', 'offline'):
                 size_trial(work, manager, small=phase == 'space')
@@ -301,10 +340,10 @@ def run(root, args):
                 data['media'].append(current)
             require(seat.document(manager) == original, 'Changed personal document')
         seat.verify_configuration(manager, secret)
-        require(hashes == personal.verified_template(work, games=True)[1] and data['sources'] == sources(root),
+        require(hashes == personal.verified_template(work, games=True)[1] and data['sources'] == sources(root, schema),
                 'Template or inputs changed during test')
         data.update(document_unchanged=True, result='passed')
         result = validate(data)
-    suffix = 'storage' if args.storage else 'client' if args.download else 'offline'
+    suffix = 'window' if args.window_gpu else 'storage' if args.storage else 'client' if args.download else 'offline'
     update.atomic_json(logs / f'arch-steam-{suffix}.json', data)
     print('NEKO_STEAM_PASSED', json.dumps(result, sort_keys=True))

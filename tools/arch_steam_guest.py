@@ -478,11 +478,102 @@ def storage(phase):
          unavailable_after=True, client=False, space=space)
 
 
+def gpu_check():
+    """Exercise the ordinary Steam card in a new, offline profile. No Steam client or game."""
+    import gi
+    gi.require_version('Gtk', '3.0')
+    gi.require_version('Gdk', '3.0')
+    from gi.repository import Gdk, Gtk
+    sys.path.insert(0, '/usr/local/lib/nekoos/apps')
+    import game_choice as choices
+    check(os.listdir('/sys/class/net') == ['lo'] and not os.path.lexists(DATA), 'offline')
+    clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+    graphics = '/usr/local/bin/neko-graphics'
+    title = 'Версия игры — Steam'
+    dialog = 'Видеокарта игры'
+    find_card()
+    key(CARD, 'ctrl+g')
+    wait(lambda: active() == title, 30, 'choice')
+    library_card(title)
+    key(title, 'ctrl+k')
+    wait(lambda: active() == dialog, 20, 'gpu-dialog')
+    owner = call('xdotool', 'getactivewindow')
+    check(owner.isdecimal(), 'gpu-dialog')
+
+    def visible():
+        # The result is a selectable label just before the action bar on a virtual GPU.
+        clipboard.set_text('', -1)
+        key(dialog, 'shift+Tab')
+        key(dialog, 'ctrl+a')
+        key(dialog, 'ctrl+c')
+        value = clipboard.wait_for_text() or ''
+        clipboard.set_text('', -1)
+        key(dialog, 'Tab')
+        return value
+
+    def observe(*args):
+        process = subprocess.run([graphics, '--window-gpu', *args], timeout=20, capture_output=True)
+        check(process.returncode in (0, 1) and len(process.stdout) < 512, 'gpu-probe')
+        return process.returncode, json.loads(process.stdout)
+
+    def launch(prime):
+        # The selector on llvmpipe is deliberately a negative control. It cannot prove offload.
+        command = (['/usr/bin/prime-run'] if prime else []) + ['/usr/bin/vkcube', '--wsi', 'xcb']
+        hint = 'nvidia' if prime else 'unset'
+        key(dialog, 'ctrl+Return')
+        with subprocess.Popen(command, env=dict(os.environ, SteamAppId='620'), start_new_session=True,
+                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL) as cube:
+            try:
+                wait(lambda: (win := call('xdotool', 'getactivewindow', optional=True))
+                     and win != owner and win.isdecimal(), 4, 'gpu-focus', .1)
+                time.sleep(.5)
+                check(observe('621') == (1, dict(status='unavailable', reason='appid')), 'gpu-mismatch')
+                code, sample = observe('620')
+                check(code == 0 and sample.get('request') == hint and sample.get('scope') == 'steam',
+                      'gpu-selector')
+                check(sample['local'] is False and sample['activity'] == dict(source='none'), 'gpu-guest')
+                check(sample['presentations'] or sample['updates'], 'gpu-motion')
+                time.sleep(6)
+                check(cube.poll() is None, 'gpu-target')
+                call('xdotool', 'windowactivate', '--sync', owner)
+                wait(lambda: active() == dialog, 8, 'gpu-dialog')
+                summary = visible()
+                check('AppID процесса совпал.' in summary, 'gpu-visible')
+                check(('Процесс получил параметры NVIDIA PRIME.' if prime else
+                       'Параметров NVIDIA PRIME в процессе нет.') in summary, 'gpu-request')
+                check('нельзя подтвердить физическую видеокарту.' in summary and
+                      ('Окно обновлялось.' in summary or 'показы кадров' in summary), 'gpu-activity')
+                return dict(sample=sample, mismatch='refused', visible=True)
+            finally:
+                if cube.poll() is None:
+                    os.killpg(cube.pid, signal.SIGTERM)
+                    try:
+                        cube.wait(6)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(cube.pid, signal.SIGKILL)
+
+    key(dialog, 'ctrl+Return')
+    key(dialog, 'ctrl+Return')
+    check(visible() == 'Проверка отменена.', 'gpu-cancel')
+    samples = [launch(prime) for prime in (False, True, False)]
+    key(dialog, 'Escape')
+    wait(lambda: active() == title, 10, 'choice')
+    key(title, 'Escape')
+    wait(lambda: active() == CARD, 10, 'choice')
+    check(not os.path.lexists(DATA) and not running('steam') and
+          choices.read('620') == (choices.blank('620'), None), 'gpu-saved')
+    save('done', phase='gpu', uid=os.geteuid(), client=False, source='vkcube', samples=samples,
+         cancelled=True, library_fixture=True, record_unchanged=True)
+
+
 def exercise(phase):
     check(os.getuid() == os.geteuid() == 1000 and Path.home() == HOME and
           Path('/usr/share/nekoos/steam-profile').is_file(), 'identity')
-    check(phase in ('offline', 'download', 'reopen', 'space', 'external', 'detached', 'reattached'), 'phase')
+    check(phase in ('offline', 'download', 'reopen', 'space', 'external', 'detached', 'reattached', 'gpu'), 'phase')
     check(not running('steam') and not running('steamwebhelper'), 'already-open')
+    if phase == 'gpu':
+        return gpu_check()
     if phase in ('external', 'detached', 'reattached'):
         return storage(phase)
     if phase == 'download':

@@ -125,7 +125,7 @@ def validate(data):
           ('host', 'images', 'sources', 'kit', 'boots', 'after', 'kit_after'), 'Wind VirGL report')
     vg.verify_host(data['host'])
     baseline = wind.windows()
-    require(wind.digests(data['sources'], SOURCES) and data['sources'][wind.WINDOWS_PATH] == wind.WINDOWS
+    require(wind.digests(data['sources'], vg.ui.window_inputs(data['sources'], SOURCES)) and data['sources'][wind.WINDOWS_PATH] == wind.WINDOWS
             and wind.digests(data['images'], vm.IMAGE_NAMES) and same(data['after'], data['images'])
             and data['images']['boot-mode.txt'] == ref.sha(b'grub\n') and data['images']['packages.lock'] == wind.BASE,
             'Invalid source, disk or package inventory')
@@ -169,5 +169,5 @@ def validate(data):
 
 
 def sources(data, commit):
-    for path in SOURCES:
+    for path in vg.ui.window_inputs(data['sources'], SOURCES):
         verify_blob(commit, path, data['sources'][path])
