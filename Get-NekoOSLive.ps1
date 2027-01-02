@@ -2,6 +2,7 @@
 [CmdletBinding(DefaultParameterSetName='Window')]
 param(
     [string]$Branch = 'main',
+    [switch]$Gpu,
     [Parameter(Mandatory, ParameterSetName='Info')][switch]$InfoOnly,
     [Parameter(Mandatory, ParameterSetName='Download')][string]$Destination,
     [Parameter(ParameterSetName='Download')][switch]$NoExplorer
@@ -21,9 +22,10 @@ function Show-NekoLiveDialog($Form) {
 }
 
 function Format-NekoLiveOffer($Offer) {
-    if ($Offer.State -eq 'none') { return "В ветке $($Offer.Branch) успешных сборок пока нет." }
+    $edition = if ($Offer.Profile -ceq 'live-gpu') { 'Live GPU' } else { 'Live' }
+    if ($Offer.State -eq 'none') { return "В ветке $($Offer.Branch) успешных сборок $edition пока нет." }
     $created = $Offer.Created.ToLocalTime().ToString('dd.MM.yyyy HH:mm')
-    $headline = "Сборка №$($Offer.Number) от $created  ·  $($Offer.Commit.Substring(0,12))"
+    $headline = "$edition   ·   Сборка №$($Offer.Number) от $created  ·  $($Offer.Commit.Substring(0,12))"
     if ($Offer.State -eq 'missing') { return "$headline`r`nАрхива на GitHub уже нет. Можно запустить новую сборку вручную." }
     $size = '{0:N2} ГиБ' -f ($Offer.Bytes / 1GB)
     $expires = $Offer.Expires.ToLocalTime().ToString('dd.MM.yyyy HH:mm')
@@ -57,8 +59,10 @@ function Show-NekoLiveWindow {
         return $item
     }
 
-    $title = Add-LiveControl Label 'NekoOS Live   /   x86_64' 24 20 590 36
+    $title = Add-LiveControl Label 'NekoOS Live   /   x86_64' 24 20 305 36
     $title.Font = [Drawing.Font]::new('Segoe UI', 16, [Drawing.FontStyle]::Bold)
+    $gpuToggle = Add-LiveControl CheckBox 'Live GPU   ·   Intel и NVIDIA' 356 22 266 30
+    $gpuToggle.Checked = $Gpu.IsPresent
     $null = Add-LiveControl Label 'Ветка' 24 71 63 26
     $ref = Add-LiveControl TextBox $Branch 88 68 367 29
     $ref.AccessibleName = 'Ветка GitHub'
@@ -114,14 +118,14 @@ function Show-NekoLiveWindow {
         if ($job.active) { return }
         $job.active = $true
         $job.cancel = $false
-        foreach ($control in @($ref, $lookup, $choose, $save, $manual, $details)) { $control.Enabled = $false }
+        foreach ($control in @($ref, $gpuToggle, $lookup, $choose, $save, $manual, $details)) { $control.Enabled = $false }
         $cancel.Text = 'Отменить'
         $feedback.ForeColor = $win.ForeColor
         try {
             if (!$Download) {
                 Reset-LiveOffer
                 $null = & $progress 'Ищем последнюю успешную сборку…' 0 0
-                $job.offer = Get-NekoLiveOffer -Branch $ref.Text.Trim() -Progress $progress
+                $job.offer = Get-NekoLiveOffer -Branch $ref.Text.Trim() -Gpu:$gpuToggle.Checked -Progress $progress
                 $summary.Text = Format-NekoLiveOffer $job.offer
                 $details.Visible = $null -ne $job.offer.Run
                 if ($job.offer.State -eq 'ready') {
@@ -142,7 +146,7 @@ function Show-NekoLiveWindow {
         } finally {
             $bar.Style = 'Continuous'
             $bar.Value = if ($job.saved) { 100 } else { 0 }
-            foreach ($control in @($ref, $lookup, $choose, $manual, $details)) { $control.Enabled = $true }
+            foreach ($control in @($ref, $gpuToggle, $lookup, $choose, $manual, $details)) { $control.Enabled = $true }
             $save.Enabled = $null -ne $job.offer -and $job.offer.State -eq 'ready'
             $cancel.Text = 'Закрыть'
             $job.active = $false
@@ -151,10 +155,14 @@ function Show-NekoLiveWindow {
 
     $win.Add_Shown({ Invoke-LiveAction $false })
     $ref.Add_TextChanged({ Reset-LiveOffer })
+    $gpuToggle.Add_CheckedChanged({ Reset-LiveOffer })
     $lookup.Add_Click({ Invoke-LiveAction $false })
     $save.Add_Click({ Invoke-LiveAction $true })
     $details.Add_LinkClicked({ if ($job.offer) { Start-Process -FilePath $job.offer.Url } })
-    $manual.Add_LinkClicked({ Start-Process -FilePath 'https://github.com/Kuislij/NekoOS/actions/workflows/live-iso.yml' })
+    $manual.Add_LinkClicked({
+        $file = if ($gpuToggle.Checked) { 'live-gpu-iso.yml' } else { 'live-iso.yml' }
+        Start-Process -FilePath "https://github.com/Kuislij/NekoOS/actions/workflows/$file"
+    })
     $choose.Add_Click({
         $dialog = [Windows.Forms.FolderBrowserDialog]::new()
         $dialog.Description = 'Выберите папку. Для этой сборки будет создана новая подпапка.'
@@ -181,9 +189,9 @@ function Show-NekoLiveWindow {
 }
 
 if ($MyInvocation.InvocationName -eq '.') { return }
-if ($InfoOnly) { Get-NekoLiveOffer -Branch $Branch; return }
+if ($InfoOnly) { Get-NekoLiveOffer -Branch $Branch -Gpu:$Gpu; return }
 if ($Destination) {
-    $selected = Get-NekoLiveOffer -Branch $Branch
+    $selected = Get-NekoLiveOffer -Branch $Branch -Gpu:$Gpu
     if ($selected.State -ne 'ready') {
         throw ((Format-NekoLiveOffer $selected) + [Environment]::NewLine + $selected.Workflow)
     }

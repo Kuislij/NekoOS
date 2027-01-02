@@ -27,6 +27,7 @@ jobs:
           ./scripts/check-launchers.ps1
           ./tests/Test-NekoLive.ps1
           ./tests/Test-NekoLiveDownload.ps1
+          ./tests/Test-NekoLiveDownload.ps1 -Gpu
       - name: Verify the local testing catalog
         run: bash os arch update check-release
       - name: Check the GPU inventory and software rendering on a separate display

@@ -5,7 +5,7 @@ Import-Module (Join-Path $PSScriptRoot 'NekoLive.psm1') -Scope Local
 Add-Type -AssemblyName System.IO.Compression
 
 $script:Repository = 'Kuislij/NekoOS'
-$script:Workflow = 'https://github.com/Kuislij/NekoOS/actions/workflows/live-iso.yml'
+$script:WorkflowRoot = 'https://github.com/Kuislij/NekoOS/actions/workflows/'
 $script:ImageName = 'nekoos-live-x86_64.iso'
 $script:Files = @($script:ImageName, 'packages.lock', 'build-info.json', 'archiso-version.txt', 'boot-modes.txt', 'SHA256SUMS')
 $script:Reserve = 64MB
@@ -119,22 +119,25 @@ function ConvertTo-NekoUtc($Date) {
 
 function Get-NekoLiveOffer {
     [CmdletBinding()]
-    param([string]$Branch = 'main', [scriptblock]$Progress)
+    param([string]$Branch = 'main', [scriptblock]$Progress, [switch]$Gpu)
     Test-NekoBranchName $Branch
+    $workflowFile = if ($Gpu) { 'live-gpu-iso.yml' } else { 'live-iso.yml' }
+    $profile = if ($Gpu) { 'live-gpu' } else { 'live' }
     $ref = [Uri]::EscapeDataString($Branch)
-    $query = "actions/workflows/live-iso.yml/runs?branch=$ref&status=success&event=workflow_dispatch&per_page=1"
+    $query = "actions/workflows/$workflowFile/runs?branch=$ref&status=success&event=workflow_dispatch&per_page=1"
     $reply = Invoke-NekoLiveApi -Endpoint $query -Progress $Progress
     $runs = @($reply.workflow_runs)
     $result = [PSCustomObject]@{
-        State = 'none'; Branch = $Branch; Workflow = $script:Workflow; Run = $null; Number = $null
-        Commit = $null; Created = $null; Url = $script:Workflow
+        State = 'none'; Branch = $Branch; Profile = $profile; Run = $null; Number = $null
+        Workflow = $script:WorkflowRoot + $workflowFile
+        Commit = $null; Created = $null; Url = $script:WorkflowRoot + $workflowFile
         Artifact = $null; Bytes = $null; Expires = $null; Digest = $null
     }
     if ($runs.Count -eq 0) { return $result }
     $run = $runs[0]
     if ($runs.Count -ne 1 -or $run.head_branch -cne $Branch -or $run.conclusion -cne 'success' -or
         $run.event -cne 'workflow_dispatch' -or $run.status -cne 'completed' -or
-        $run.path -cne '.github/workflows/live-iso.yml' -or $run.repository.full_name -ne $script:Repository -or
+        $run.path -cne ".github/workflows/$workflowFile" -or $run.repository.full_name -ne $script:Repository -or
         $run.head_repository.full_name -ne $script:Repository -or $run.head_sha -cnotmatch '\A[0-9a-f]{40}\z' -or
         [long]$run.id -le 0 -or [long]$run.run_number -le 0) { throw 'Не удалось подтвердить источник и ветку сборки.' }
     $result.Run = [long]$run.id
@@ -142,7 +145,7 @@ function Get-NekoLiveOffer {
     $result.Commit = $run.head_sha
     $result.Url = "https://github.com/$script:Repository/actions/runs/$($result.Run)"
     $result.Created = ConvertTo-NekoUtc $run.created_at
-    $name = "nekoos-live-x86_64-$($result.Number)"
+    $name = "nekoos-${profile}-x86_64-$($result.Number)"
     $query = "actions/runs/$($result.Run)/artifacts?name=$name"
     $reply = Invoke-NekoLiveApi -Endpoint $query -Progress $Progress
     $items = @($reply.artifacts)
@@ -180,7 +183,8 @@ function Assert-NekoLiveDirectory([string]$Directory) {
 }
 
 function Expand-NekoLiveFiles {
-    param([string]$Directory, [string]$Archive, [string]$Commit, [scriptblock]$Progress)
+    param([string]$Directory, [string]$Archive, [string]$Commit, [scriptblock]$Progress,
+          [ValidateSet('live', 'live-gpu')][string]$Profile = 'live')
     $stream = [IO.File]::Open($Archive, 'Open', 'Read', 'Read')
     try {
         $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Read, $true)
@@ -228,6 +232,20 @@ function Expand-NekoLiveFiles {
     $bundle = Get-NekoLiveContents -IsoDirectory $Directory
     if ($isoHash -cne $bundle.Sha256) { throw 'SHA-256 образа не совпала с манифестом.' }
     $info = $bundle.Info
+    # The first standard images predate the profile field. A GPU selection
+    # always requires an explicit match and the corresponding package set.
+    $actualProfile = 'live'
+    if ($info.PSObject.Properties['profile']) { $actualProfile = $info.profile }
+    if ($actualProfile -isnot [string] -or $actualProfile -cne $Profile) { throw 'Профиль ISO не совпадает с выбранной сборкой.' }
+    $lock = [IO.File]::ReadAllText((Join-Path $Directory 'packages.lock'))
+    if ($Profile -ceq 'live-gpu') {
+        foreach ($package in 'nvidia-open', 'nvidia-prime', 'nvidia-utils', 'lib32-nvidia-utils',
+                 'vulkan-intel', 'lib32-vulkan-intel', 'lib32-sdl3') {
+            if ([regex]::Matches($lock, "(?m)^$package [^\s]+\r?$").Count -ne 1) {
+                throw "В списке Live GPU отсутствует или повторяется пакет $package."
+            }
+        }
+    } elseif ($lock -cmatch '(?m)^nvidia-open ') { throw 'Неверный список пакетов обычного Live ISO.' }
     if ($info.git_commit -cne $Commit -or $info.source_dirty -isnot [bool] -or $info.source_dirty -or
         $info.profile_sha256 -cnotmatch '\A[a-f0-9]{64}\z' -or $info.snapshot -cnotmatch '\A\d{4}/\d\d/\d\d\z' -or
         $info.archiso -cnotmatch '\A[0-9.]+-[0-9]+\z' -or $info.secure_boot -isnot [bool] -or $info.secure_boot) {
@@ -254,14 +272,17 @@ function Save-NekoLiveOffer {
     param([Parameter(Mandatory)]$Offer, [Parameter(Mandatory)][string]$Directory, [scriptblock]$Progress)
     if ($Offer.State -cne 'ready') { throw 'Нет доступной сборки для загрузки.' }
     # Re-read by branch, do not trust a stale row or an archive URL from the UI.
-    $actual = Get-NekoLiveOffer -Branch $Offer.Branch -Progress $Progress
-    foreach ($field in 'State', 'Branch', 'Run', 'Number', 'Commit', 'Artifact', 'Digest', 'Bytes', 'Expires') {
+    if ($Offer.Profile -isnot [string] -or $Offer.Profile -cnotin @('live', 'live-gpu')) { throw 'Неизвестный профиль Live ISO.' }
+    $gpu = $Offer.Profile -ceq 'live-gpu'
+    $actual = Get-NekoLiveOffer -Branch $Offer.Branch -Gpu:$gpu -Progress $Progress
+    foreach ($field in 'State', 'Branch', 'Profile', 'Workflow', 'Run', 'Number', 'Commit', 'Artifact', 'Digest', 'Bytes', 'Expires') {
         if ($actual.$field -cne $Offer.$field) { throw 'Сборка изменилась или истёк срок хранения. Обновите список.' }
     }
     if ($actual.Expires -le [DateTimeOffset]::UtcNow) { throw 'Срок хранения архива истёк.' }
     $parent = (Get-Item -LiteralPath $Directory -ErrorAction Stop).FullName
     Assert-NekoLiveDirectory $parent
-    $label = 'NekoOS-Live-' + $actual.Number + '-' + $actual.Commit.Substring(0, 12)
+    $prefix = if ($gpu) { 'NekoOS-Live-GPU-' } else { 'NekoOS-Live-' }
+    $label = $prefix + $actual.Number + '-' + $actual.Commit.Substring(0, 12)
     $final = Join-Path $parent $label
     if (Test-Path -LiteralPath $final) { throw 'Такая сборка уже есть в папке. Выберите другое расположение.' }
     if ((Get-NekoLiveSpace $parent) -lt (2 * [long]$actual.Bytes + $script:Reserve)) {
@@ -285,7 +306,7 @@ function Save-NekoLiveOffer {
         } finally { $stream.Dispose() }
         if ($download.Bytes -ne $actual.Bytes) { throw 'Загрузка прервалась. Архив получен не полностью.' }
         if ($download.Hash -cne $actual.Digest) { throw 'SHA-256 архива не совпала с данными GitHub.' }
-        $sha = Expand-NekoLiveFiles -Directory $temp -Archive $archive -Commit $actual.Commit -Progress $Progress
+        $sha = Expand-NekoLiveFiles -Directory $temp -Archive $archive -Commit $actual.Commit -Profile $actual.Profile -Progress $Progress
         Assert-NekoLiveDirectory $temp
         [IO.File]::Delete($archive)
         if ([IO.Directory]::GetFileSystemEntries($temp).Length -ne $script:Files.Count) {
@@ -297,7 +318,7 @@ function Save-NekoLiveOffer {
         }
         [IO.Directory]::Move($temp, $final)
         $created = $false
-        return [PSCustomObject]@{ Path = Join-Path $final $script:ImageName; Sha256 = $sha; Commit = $actual.Commit; Run = $actual.Run }
+        return [PSCustomObject]@{ Path = Join-Path $final $script:ImageName; Sha256 = $sha; Commit = $actual.Commit; Run = $actual.Run; Profile = $actual.Profile }
     } finally {
         if ($created -and [IO.Directory]::Exists($temp)) {
             Assert-NekoLiveDirectory $temp

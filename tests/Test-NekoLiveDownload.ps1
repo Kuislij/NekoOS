@@ -1,6 +1,6 @@
 ﻿# Windows PowerShell 5.1 and pwsh on Linux/Windows. Network, login and large files are optional.
 [CmdletBinding()]
-param([string]$LocalIsoDirectory, [string]$Scratch)
+param([string]$LocalIsoDirectory, [string]$Scratch, [switch]$Gpu)
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -24,7 +24,10 @@ $tag = 'neko-download-' + [Guid]::NewGuid().ToString('N')
 $work = Join-Path $base $tag
 $target = Join-Path $work 'образы [1]'
 $archive = Join-Path $work 'fixture.zip'
-$label = 'NekoOS-Live-23-' + $commit.Substring(0, 12)
+$edition = if ($Gpu) { 'live-gpu' } else { 'live' }
+$otherEdition = if ($Gpu) { 'live' } else { 'live-gpu' }
+$prefix = if ($Gpu) { 'NekoOS-Live-GPU-23-' } else { 'NekoOS-Live-23-' }
+$label = $prefix + $commit.Substring(0, 12)
 $published = Join-Path $target $label
 $seen = 0
 
@@ -53,8 +56,22 @@ function New-DownloadFixture([string]$Fault = '') {
             snapshot = '2026/09/29'; archiso = '90-1'; git_commit = $commit; source_dirty = $false }
         if ($Fault -eq 'dirty') { $meta.source_dirty = $true }
         if ($Fault -eq 'commit') { $meta.git_commit = '0' * 40 }
+        # No profile field is the legacy standard image format.
+        if ($Gpu -and $Fault -ne 'no-profile') { $meta.profile = 'live-gpu' }
+        if ($Fault -eq 'profile') { $meta.profile = $otherEdition }
+        if ($Fault -eq 'array') { $meta.profile = @($edition) }
         $payload['build-info.json'] = $utf8.GetBytes(($meta | ConvertTo-Json -Compress))
-        $payload['packages.lock'] = $utf8.GetBytes("linux 6.0-1`n")
+        $packages = "linux 6.0-1`n"
+        if ($Gpu -and $Fault -ne 'packages') {
+            foreach ($package in 'nvidia-open', 'nvidia-prime', 'nvidia-utils', 'lib32-nvidia-utils',
+                     'vulkan-intel', 'lib32-vulkan-intel', 'lib32-sdl3') {
+                $packages += "$package 1-1`n"
+            }
+        }
+        if ($Fault -eq 'duplicate-driver' -or (!$Gpu -and $Fault -eq 'packages')) {
+            $packages += "nvidia-open 1-2`n"
+        }
+        $payload['packages.lock'] = $utf8.GetBytes($packages)
         $payload['archiso-version.txt'] = $utf8.GetBytes("archiso 90-1`n")
         $payload['boot-modes.txt'] = $utf8.GetBytes("bios-cd`nuefi-cd`nbios-usb`nuefi-usb`n")
         if ($Fault -eq 'oversized') { $payload['boot-modes.txt'] = [byte[]]::new(65537) }
@@ -99,16 +116,16 @@ function New-DownloadFixture([string]$Fault = '') {
 # Intercept only the API and capacity. The ZIP reader, hashes and output paths are real.
 $run = @{
     head_branch = 'linux/live'; head_sha = $commit; event = 'workflow_dispatch'; conclusion = 'success'
-    status = 'completed'; path = '.github/workflows/live-iso.yml'; id = 456; run_number = 23
+    status = 'completed'; path = ".github/workflows/$edition-iso.yml"; id = 456; run_number = 23
     repository = @{full_name = 'Kuislij/NekoOS'; id = 123}; head_repository = @{full_name = 'Kuislij/NekoOS'}
     created_at = '2026-10-01T04:05:06Z'
 }
 $data = @{
     workflow_run = @{id = 456; head_sha = $commit; head_branch = $run.head_branch; repository_id = 123}
-    name = 'nekoos-live-x86_64-23'; id = 789; expired = $false
+    name = "nekoos-$edition-x86_64-23"; id = 789; expired = $false
     expires_at = [DateTime]::UtcNow.AddDays(1).ToString('yyyy-MM-ddTHH:mm:ssZ')
 }
-$mock = @{run = $run; item = $data; mode = ''; path = $archive; downloads = 0}
+$mock = @{edition = $edition; run = $run; item = $data; mode = ''; path = $archive; downloads = 0}
 & $module {
     param($State)
     $script:mockApi = $State
@@ -120,12 +137,13 @@ $mock = @{run = $run; item = $data; mode = ''; path = $archive; downloads = 0}
     function script:Invoke-NekoLiveApi {
         param($Endpoint, $Destination, $Count, $Progress)
         $api = $script:mockApi
-        if ($Endpoint -ceq 'actions/workflows/live-iso.yml/runs?branch=linux%2Flive&status=success&event=workflow_dispatch&per_page=1') {
+        $choice = $api.edition
+        if ($Endpoint -ceq "actions/workflows/$choice-iso.yml/runs?branch=linux%2Flive&status=success&event=workflow_dispatch&per_page=1") {
             if ($api.mode -eq 'none') { return @{workflow_runs = @()} }
             if ($api.mode -eq 'no-login') { throw 'Нужен вход в GitHub CLI. Выполните gh auth login.' }
             return @{workflow_runs = @($api.run)}
         }
-        if ($Endpoint -ceq 'actions/runs/456/artifacts?name=nekoos-live-x86_64-23') {
+        if ($Endpoint -ceq "actions/runs/456/artifacts?name=nekoos-$choice-x86_64-23") {
             if ($api.mode -eq 'missing') { return @{total_count = 0; artifacts = @()} }
             if ($api.mode -eq 'ambiguous') { return @{total_count = 2; artifacts = @($api.item, $api.item)} }
             return @{total_count = 1; artifacts = @($api.item)}
@@ -137,7 +155,7 @@ $mock = @{run = $run; item = $data; mode = ''; path = $archive; downloads = 0}
         finally { $sourceFile.Dispose() }
     }
 } $mock
-function Read-Offer { Get-NekoLiveOffer -Branch 'linux/live' }
+function Read-Offer { Get-NekoLiveOffer -Branch 'linux/live' -Gpu:$Gpu }
 function Save-Fixture { Save-NekoLiveOffer -Offer (Read-Offer) -Directory $target }
 
 if (Test-Path -LiteralPath $work) { throw 'Scratch directory exists.' }
@@ -166,6 +184,15 @@ try {
         $run.head_repository.full_name = 'unrelated/NekoOS'
         Test-Refusal { Read-Offer } 'источник'
         $run.head_repository.full_name = 'Kuislij/NekoOS'
+        $run.path = ".github/workflows/$otherEdition-iso.yml"
+        Test-Refusal { Read-Offer } 'источник'
+        $run.path = ".github/workflows/$edition-iso.yml"
+        $data.name = "nekoos-$otherEdition-x86_64-23"
+        Test-Refusal { Read-Offer } 'не относится'
+        $data.name = "nekoos-$edition-x86_64-23"
+        $changed = Read-Offer
+        $changed.Profile = 'other'
+        Test-Refusal { Save-NekoLiveOffer -Directory $target -Offer $changed } 'Неизвестный профиль'
         $before = Read-Offer
         $data.id++
         Test-Refusal { Save-NekoLiveOffer -Directory $target -Offer $before } 'изменилась'
@@ -188,6 +215,7 @@ try {
         $data.digest = 'sha256:' + '0' * 64
         Test-Refusal { Save-Fixture } 'SHA-256 архива'
         foreach ($case in @(
+            @('profile', 'Профиль ISO'), @('array', 'Unknown Live ISO profile'), @('packages', 'спис'),
             @('traversal', 'путь'), @('link', 'ссылка'), @('duplicate', 'путь'),
             @('missing', 'пять файлов'), @('oversized', 'размер файла'),
             @('checksum', 'SHA-256 образа'), @('sidecar', 'Checksum mismatch'),
@@ -195,6 +223,12 @@ try {
         )) {
             New-DownloadFixture $case[0]
             Test-Refusal { Save-Fixture } $case[1]
+        }
+        if ($Gpu) {
+            New-DownloadFixture 'no-profile'
+            Test-Refusal { Save-Fixture } 'Профиль ISO'
+            New-DownloadFixture 'duplicate-driver'
+            Test-Refusal { Save-Fixture } 'повторяется пакет'
         }
         Assert-DownloadCheck (!(Test-Path -LiteralPath (Join-Path $work 'escaped'))) 'escaped'
         New-DownloadFixture
@@ -206,6 +240,7 @@ try {
     $offer = Read-Offer
     Assert-DownloadCheck ($offer.State -ceq 'ready' -and $offer.Commit -ceq $commit -and $offer.Run -eq 456) 'metadata'
     $saved = Save-NekoLiveOffer -Offer $offer -Directory ($target + [IO.Path]::DirectorySeparatorChar)
+    Assert-DownloadCheck ($offer.Profile -ceq $edition -and $saved.Profile -ceq $edition) 'profile'
     Assert-DownloadCheck ($saved.Path -ceq (Join-Path $published $iso)) 'output name'
     Assert-DownloadCheck ([IO.Directory]::GetFileSystemEntries($published).Count -eq 6) 'six files'
     Assert-DownloadCheck ($saved.Sha256 -eq (Get-FileHash -LiteralPath $saved.Path).Hash) 'image digest'

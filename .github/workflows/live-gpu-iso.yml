@@ -1,0 +1,10 @@
+name: Build NekoOS Live GPU ISO
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-gpu:
+    uses: ./.github/workflows/live-iso.yml
+    with:
+      gpu: true

@@ -3,9 +3,10 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'Get-NekoOSLive.ps1')
 $probe = @{ state = 'missing'; selected = ''; transfers = 0; stop = $false }
 
-function Get-NekoLiveOffer([string]$Branch, [scriptblock]$Progress) {
+function Get-NekoLiveOffer([string]$Branch, [scriptblock]$Progress, [switch]$Gpu) {
     $null = & $Progress 'Metadata' 0 0
     return [PSCustomObject]@{
+        Profile = $(if ($Gpu) { 'live-gpu' } else { 'live' })
         State = $probe.state; Commit = ('0' * 40); Created = [DateTimeOffset]::UtcNow
         Branch = $Branch; Run = 42; Number = 7; Bytes = 2GB; Expires = [DateTimeOffset]::UtcNow.AddDays(1)
     }
@@ -26,6 +27,13 @@ function Show-NekoLiveDialog($Form) {
     if (!$save.Enabled -or $summary.Text -notmatch '000000000000' -or $feedback.Text -notmatch 'ГиБ') {
         throw "Offer $($feedback.Text)"
     }
+    if ($gpuToggle.Checked -or $job.offer.Profile -cne 'live') { throw 'Wrong default profile.' }
+    $gpuToggle.Checked = $true
+    if ($save.Enabled -or $job.offer -or $summary.Text) { throw 'Stale selection retained after profile change.' }
+    Invoke-LiveAction $false
+    if (!$save.Enabled -or $job.offer.Profile -cne 'live-gpu' -or $summary.Text -notmatch 'Live GPU') {
+        throw 'Missing Live GPU offer.'
+    }
     $ref.Text = 'preview'
     if ($save.Enabled -or $job.offer) { throw 'Stale selection retained after branch change.' }
     Invoke-LiveAction $false
@@ -41,6 +49,12 @@ function Show-NekoLiveDialog($Form) {
     }
     Invoke-LiveAction $true
     if ($probe.transfers -ne 2) { throw 'Revealing the saved file downloaded it again.' }
+    $gpuToggle.Checked = $false
+    if ($job.saved -or $save.Enabled -or $job.offer -or $bar.Value) { throw 'Stale download after profile change.' }
+    Invoke-LiveAction $false
+    if (!$save.Enabled -or $job.offer.Profile -cne 'live' -or $summary.Text -match 'Live GPU') {
+        throw 'Missing standard Live offer after returning.'
+    }
     Write-Output 'NEKO_LIVE_WINDOW_PASSED'
 }
 Show-NekoLiveWindow
