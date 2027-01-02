@@ -41,6 +41,15 @@ def example():
 
 
 class SteamReport(unittest.TestCase):
+    def test_recorded_window_reports_share_one_profile_but_only_umu_runs_the_game(self):
+        folder = ROOT / 'docs/validation'
+        steam = json.loads((folder / 'steam-window-2027-01-02.json').read_bytes())
+        umu = json.loads((folder / 'umu-window-2027-01-02.json').read_bytes())
+        self.assertEqual(steam['template'], umu['template'])
+        result = qa.validate(steam)
+        self.assertFalse(result['physical_gpu'] or result['client'] or result['game_tested'])
+        self.assertTrue(result['restored_request'])
+
     def test_one_window_needs_the_visible_controls_and_no_implicit_hardware_claim(self):
         data = example()
         samples = [dict(sample=dict(status='sampled', scope='steam', request=mode, presentations=0,

@@ -147,17 +147,16 @@ class RecordedProton(unittest.TestCase):
         self.assertFalse(summary['physical_linux'] or summary['steam_library'])
 
     def test_xres_owner_and_motion_required_without_steam_or_local_card_claims(self):
-        data = json.loads(self.raw)
-        data.update(schema=report.SCHEMA, sources=dict.fromkeys(report.SOURCES, 'a' * 64))
-        sample = dict(status='sampled', request='unset', scope='window', activity=dict(source='none'),
-                      local=False, updates=45, presentations=0)
-        for boot in data['boots']:
-            boot['guest']['game']['observer'] = dict(sample=deepcopy(sample), xres_owner=True,
-                                                       steam_request='refused')
+        folder = ROOT / 'docs/validation'
+        data = json.loads((folder / 'umu-window-2027-01-02.json').read_bytes())
+        sample = data['boots'][1]['guest']['game']['observer']['sample']
+        image = (folder / 'umu-window-return-2027-01-02.png').read_bytes()
+        self.assertEqual(hashlib.sha256(image).hexdigest(),
+                         data['boots'][2]['frames']['continued']['sha256'])
         result = report.validate(data)
         self.assertEqual((result['window_samples'], result['mismatched_appids_refused']), (3, 3))
         for change in (dict(steam_request='accepted'), dict(xres_owner=1), dict(pid=42),
-                       dict(sample=dict(sample, updates=0)), dict(sample=dict(sample, local=True)),
+                       dict(sample=dict(sample, updates=0, presentations=0)), dict(sample=dict(sample, local=True)),
                        dict(sample=dict(sample, scope='steam')), dict(sample=dict(sample, request='nvidia'))):
             with self.subTest(change=change):
                 trial = deepcopy(data)

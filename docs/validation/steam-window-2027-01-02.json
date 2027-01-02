@@ -1,0 +1,134 @@
+{
+  "boots": [
+    {
+      "cancelled": true,
+      "client": false,
+      "library_fixture": true,
+      "phase": "gpu",
+      "record_unchanged": true,
+      "samples": [
+        {
+          "mismatch": "refused",
+          "sample": {
+            "activity": {
+              "source": "none"
+            },
+            "local": false,
+            "presentations": 0,
+            "request": "unset",
+            "scope": "steam",
+            "status": "sampled",
+            "updates": 46
+          },
+          "visible": true,
+          "xres_owner": true
+        },
+        {
+          "mismatch": "refused",
+          "sample": {
+            "activity": {
+              "source": "none"
+            },
+            "local": false,
+            "presentations": 0,
+            "request": "nvidia",
+            "scope": "steam",
+            "status": "sampled",
+            "updates": 45
+          },
+          "visible": true,
+          "xres_owner": true
+        },
+        {
+          "mismatch": "refused",
+          "sample": {
+            "activity": {
+              "source": "none"
+            },
+            "local": false,
+            "presentations": 0,
+            "request": "unset",
+            "scope": "steam",
+            "status": "sampled",
+            "updates": 46
+          },
+          "visible": true,
+          "xres_owner": true
+        }
+      ],
+      "source": "vkcube",
+      "step": "done",
+      "uid": 1000
+    }
+  ],
+  "document_unchanged": true,
+  "inventory": "12e2f58bfaa1e40c7d7b827fac5f57330f33b424e785f2af1ff30c7d0bbfe28f",
+  "result": "passed",
+  "schema": "neko-steam-window-1",
+  "sources": {
+    "arch/airootfs/etc/mpv/mpv.conf": "eeab9ed73bcfb9be8370c629944b9537cea1123f49c32e0dd36b33178fd26a9c",
+    "arch/airootfs/etc/skel/.config/autostart/neko-desktop-defaults.desktop": "e0ff38645e0b7e7d14269ca76f977210fcb10453b4dc2db901135a3a4d718753",
+    "arch/airootfs/etc/xdg/mimeapps.list": "bbd14cbe9368615d0e99e1abde174078afeca8dd9c977ea96f4233beb049424a",
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "arch/airootfs/usr/local/bin/neko-graphics": "7ab7d1de615fd3469ad837e6d404b0d0ad8b9d0dd7f88877d5bf0e1a08669131",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "c1be5f9f29a263e94b8bbc0eafcd1855725017809839ff808b690d11a26b3efa",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "36b3b1921161061cbc129df269dd43bada3c878367cc7dfdd87464aef0818ccf",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "4cda69616c0a11e095fba68f9424ca9b08e72f9da6bfd90f683cc3486a64a9c2",
+    "arch/airootfs/usr/local/lib/nekoos/desktop-first-login.sh": "2d08b3e85e7396fc3037600021383a22689ef493e6872e897e578b557df79749",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/catalog.json": "5dcda12387c57db0b656004886b95eb9d0a5f6dfb3c7bb8569baa9b16f514436",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/diagnostics.py": "fc5389debb9463a43a871b271eeec211fe8699797734537061a98ab82f650cfd",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/frames.py": "7885e74d774749497917d00d18d25b62d0a130a404cde77cc275dd46e679ec7f",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/nvidia.ids": "7839ac9304558fc04bd16676662a907683cce5e9f71b67c8c57c5cfedcdfcc08",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/renderer.py": "e3a7e34f43c787e24ae20b0b25992afd3df18a79017d99cf3274ccc1babb0d3b",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/video.py": "135f1d30b3fe267254facf6381c68c228c4b55419664daa3ccfcdb212544b71d",
+    "arch/airootfs/usr/local/lib/nekoos/graphics/window.py": "cee4d4bbb79677fd68447fae80100c34d618b84751c266cb1e1f1948a79ee745",
+    "arch/airootfs/usr/local/lib/nekoos/setup-desktop.sh": "b7375777d9c38233562fee1ef44eb476a8de8053e6a41d8c35d027eaa8d6e947",
+    "arch/airootfs/usr/share/applications/neko-graphics.desktop": "50daa384c4b4117f26b821c257603f9cb189cc570851c6079b5972cfe77c20e8",
+    "arch/graphics/build.sh": "7a729a5a9edd44ded5efc678c260b375fb15fca3dacc55e7005d0c65df56b3f0",
+    "arch/graphics/outputs.rs": "b3e4ecfaa5cc84749333907244e1de93668fdfe10a5974bd9133de25b151c479",
+    "arch/graphics/probe.rs": "e553b5871617957543a85d436eeb26561bf6e8ac08bc38f81c72ffb9a8d9d540",
+    "arch/graphics/scene.rs": "649c3d6b721bb54494c4f4b7d9cd1e93a9061bada704484811f7650e1399c242",
+    "arch/graphics/scene/draw.rs": "309f9a2bcda77d6f278a6f0cd45b4af4842a7d98e63b37cced127c08b9e725bd",
+    "arch/graphics/scene/gpu.rs": "57fda15e7f382ac1d1ee8aee3e8854ef5be0b03621e56b4117c3e56ae08899ab",
+    "arch/graphics/scene/nvidia.rs": "dc0ea61e3814db774af9f65103ab27ad0fd6655ad1be2f46a5e32286546274e5",
+    "arch/graphics/scene/sdl.rs": "7088052f8776679d98de81de0947eff5441e24cd50c83a3c8ad0ae8c62bb0262",
+    "arch/graphics/scene/usage.rs": "2db38ad7e9536b94192eb49e0cce1fea499bab3508d6691a2a6ebd02adcf6f48",
+    "arch/graphics/scene/window.rs": "396227b81d195c2508f845154f04f0917f0dcd79619115704e3703a78d626770",
+    "arch/graphics/scene/window/client.rs": "a95685758f8fd848292cc8a8899960eb079cb87fd8b08345dc99c3e89cb171ab",
+    "arch/graphics/scene/window/x11.rs": "c71e782bcd007d9983cea93fce5b1375ad33b294f79170f8c138ccab9160e02d",
+    "arch/packages.x86_64": "990be242aa32f5128e775b9dba8f2299765731b5a4c7bc0193ef7e80b5f4ac0d",
+    "arch/releases/testing.approval.json": "210dbce2d4a6935c510d14531b336005a7cf5b47ee8d083c8b9a5fc556ab3cb6",
+    "arch/releases/testing.json": "e057716cbf88536169b067cfa5ca9e22aeb521da56b012d920158495f9c3a70a",
+    "arch/trust/testing.json": "53c9c347de1666a9d485f5a3b20fe0b4b238999848df2ac368572bc0cafbda1b",
+    "arch/video/lighthouse.rs": "fed7e69cbc7949a2fe03b441c1caffc8025b4d47bfd4ab80f1e4580bb781891c",
+    "games/airootfs/usr/local/lib/nekoos/apps/client_catalog.py": "b10e12b6aa6aafa45125d3b4ae210f7169efbf8686f927255498d11e4a3e72a2",
+    "games/airootfs/usr/local/lib/nekoos/apps/discord_client.py": "a0e1931c88b259db9e0aed04c55d4bdc0123476a1ce8ea5d023eba14eae37555",
+    "games/airootfs/usr/local/lib/nekoos/apps/game_choice.py": "57531452c3b093e408d2769229da8535c5e876ed73555ae7c99d3590ee031b32",
+    "games/airootfs/usr/local/lib/nekoos/apps/game_sources.py": "7c835e4fabe28abeca1fd871bc0bf2f7f4060e7c1425113f5cde2f996174508d",
+    "games/airootfs/usr/local/lib/nekoos/apps/game_window.py": "aca95c7f1027ada5899f9d99e06fbe011598a8993eb74667d55a6ebebe59f87a",
+    "games/airootfs/usr/local/lib/nekoos/apps/steam_client.py": "9b41e1f9aaa7211f1fbc112aade48b691b30112c1e7f1fea9679c4dc6bdfebb5",
+    "games/airootfs/usr/share/nekoos/steam-profile": "8700b5de6bf204c8d72a44a391ac1a0cb4759a8a6840d9f0145a7c4c7fe5f288",
+    "games/frame_log.rs": "ec19a5a254dd67da8843f3440bc20ab1c9fe86e1264c12d5aad4ad7ca922b1e3",
+    "games/packages.x86_64": "fb4bf42efbe54c61e43d23cd79cf1a6c51cd8859fd7aa76b236c7065d2ae91cb",
+    "live/packages.gpu.x86_64": "8cdb25129745dfb8b68624e7e1e7e89395297aa76925efc9bed31f24003edd41",
+    "personal/seat.rs": "bff8ef5479ecdd161e102d8f6a2ad4e8c38862f0e35c75ca5b44362bee9a41b8",
+    "scripts/arch-build-root.sh": "8c2fb295b01e636034c5b8f711894c45e388c6b334ebbcaeab3a788825d8d754",
+    "scripts/arch-build.sh": "80abdc47ad442d5d69fb213255d593ea50522b3fb2b93c4851502b33905137ae",
+    "scripts/arch-profile.sh": "a214d77a94e517aa2eca42428fbfcfec465f56697c53a7beb6d7bb72a80f6ffb",
+    "scripts/arch.sh": "55b07e0102e08dcc451cfecd61b4f45c77b3d30c231ba308d0fd84a16b1bbbb5",
+    "tools/arch_graphics_test.py": "c531208d553033bc19f157ee93d75e9766b88e83c2185e92a86120d652c906a3",
+    "tools/arch_input.py": "376c1b9cf58e952788b89de35c4cfab5451bfa7396747dd0ac49a62bbdc5856a",
+    "tools/arch_inventories.py": "50ce8244546e1adad71063c61e387258866240f86f8cadaa154c5349c6462410",
+    "tools/arch_personal.py": "6621034416cc52d3213affe0f69a719723fc009148383a0271f296cbb9e5d60b",
+    "tools/arch_personal_test.py": "edfe84d780134d94e2f8ba7d0585ac4315998d0adb12ae3d938aeafd3cbe3c3d",
+    "tools/arch_personal_vm.py": "ec65b4269384d0277a3b044bb4b1a3061ef9548c85bc0e7d12aeaa9e705d61b6",
+    "tools/arch_release.py": "e8d89849016854b99d72c888fa50d35ea0129de2633575079e85941b05eef786",
+    "tools/arch_report.py": "19a2c88d6535b76d8f7693cfd74cc304526d06005abe34f1d4e1aac17b2ac1f6",
+    "tools/arch_steam_guest.py": "eda9930e02798e126b2a04466c3b7ed2ac42824372bd05b06a7e924b4bc2d357",
+    "tools/arch_steam_packages.py": "53e99de2c9f7ea5984fc2f9aece023549ef2a66ef2b645b02853aa097ba885f7",
+    "tools/arch_steam_test.py": "ecf8665caa8b5509a93137520c469124b18987f7d5086aa220d234f6933a3aaf",
+    "tools/arch_update.py": "f1ec6a83f5f190c6878ad17ef38b44f9cdf1f92a30cd91ae7ba5ad1b87f42772",
+    "tools/arch_vm.py": "e3ba1821dc79775288a669ae4dfd5103cd82b2586615d740a0098e8a03cba3f0"
+  },
+  "template": "c26ef77c002ebd81db63ac3fbfe484099bcb7fd32a5ca3fcfa71552c63095709"
+}
