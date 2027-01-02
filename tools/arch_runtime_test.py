@@ -74,7 +74,9 @@ def receive(work, manager, phase, suite=report):
         if details not in ('identity', 'geometry', 'client', 'profile', 'archive', 'bases', 'helper', 'valve',
                            'command', 'file', 'game', 'abi', 'draw', 'container', 'desktop', 'focus', 'task',
                            'render', 'namespace', 'launch', 'play', 'close', 'changed', 'save', 'unexpected',
-                           'launcher', 'proton', 'audio', 'device', 'driver', 'rollback', 'version'):
+                           'launcher', 'proton', 'audio', 'device', 'driver', 'rollback', 'version',
+                           'gpu-probe', 'gpu-guest', 'gpu-motion', 'gpu-display', 'gpu-mismatch', 'gpu-focus',
+                           'gpu-owner'):
             details = 'incomplete'
         if details == 'unexpected' and type(record.get('line')) is int and 0 < record['line'] <= 999:
             details += ' at line ' + str(record['line'])

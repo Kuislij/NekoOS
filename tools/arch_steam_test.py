@@ -47,20 +47,26 @@ def sources(root, schema=None):
     return {f: vm.sha256_file(root / f) for f in sorted(inputs(schema))}
 
 
+def virtual_window(sample, scope, request):
+    require(type(sample) is dict, 'Missing window sample')
+    frames = sample.get('presentations')
+    updates = sample.get('updates')
+    require(type(frames) is int and 0 <= frames <= 100000 and type(updates) is int
+            and 0 <= updates <= 1000 and frames + updates > 0, 'No visible changes')
+    expected = dict(status='sampled', scope=scope, request=request, presentations=frames,
+                    updates=updates, local=False, activity=dict(source='none'))
+    require(report.same(sample, expected), 'Unexpected window information or physical GPU claim')
+    return expected
+
+
 def validate_gpu(row):
     require(type(row) is dict and type(row.get('samples')) is list and len(row['samples']) == 3,
             'Missing GPU checks')
     trials = []
     for trial, mode in zip(row['samples'], ('unset', 'nvidia', 'unset'), strict=True):
-        require(type(trial) is dict and type(trial.get('sample')) is dict, 'Invalid GPU check')
-        sample = trial['sample']
-        frames = sample.get('presentations')
-        updates = sample.get('updates')
-        require(type(frames) is int and 0 <= frames <= 100000 and type(updates) is int
-                and 0 <= updates <= 1000 and frames + updates > 0, 'No visible changes')
-        trials.append(dict(sample=dict(status='sampled', scope='steam', request=mode, presentations=frames,
-                                       updates=updates, local=False, activity=dict(source='none')),
-                           mismatch='refused', visible=True, xres_owner=True))
+        require(type(trial) is dict, 'Invalid GPU check')
+        sample = virtual_window(trial.get('sample'), 'steam', mode)
+        trials.append(dict(sample=sample, mismatch='refused', visible=True, xres_owner=True))
     require(report.same(row, dict(step='done', phase='gpu', uid=1000, client=False, source='vkcube',
                                   samples=trials, cancelled=True, library_fixture=True, record_unchanged=True)),
             'Unexpected per-window evidence or guest data')

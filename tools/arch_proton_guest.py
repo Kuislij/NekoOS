@@ -15,7 +15,8 @@ import tempfile
 import time
 import zipfile
 
-from arch_steam_guest import DATA, HOME, Failure, active, call, check, plan, running, save, wait
+from arch_steam_guest import (DATA, HOME, Failure, active, call, check, confirm_focus, observe_focus,
+                              plan, running, save, wait)
 
 GAME = HOME / 'openttd-16.0-windows-win64'
 EXE = GAME / 'openttd.exe'
@@ -197,6 +198,18 @@ def driver(raw):
     return results
 
 
+def observe_game(pid):
+    # UMU runs outside Steam. A real foreground window does not satisfy a SteamAppId check.
+    confirm_focus(pid)
+    check(observe_focus('620') == (1, dict(status='unavailable', reason='appid')), 'gpu-mismatch')
+    code, sample = observe_focus()
+    confirm_focus(pid)
+    check(code == 0 and sample['scope'] == 'window' and sample['request'] == 'unset', 'gpu-probe')
+    check(sample['local'] is False and sample['activity'] == dict(source='none'), 'gpu-guest')
+    check(sample['presentations'] or sample['updates'], 'gpu-motion')
+    return dict(sample=sample, xres_owner=True, steam_request='refused')
+
+
 def run_game(root, phase):
     variant = phase == 'opengl'
     env = dict(os.environ, PROTONPATH=str(root), UMU_RUNTIME_UPDATE='0', GAMEID='umu-0',
@@ -227,6 +240,9 @@ def run_game(root, phase):
                 time.sleep(1.6)
                 check(active() == 'OpenTTD 16.0' and game.poll() is None, 'focus')
                 pid, source = identity(root, variant)
+                save('observer')
+                observer = observe_game(pid)
+                check((pid, source) == identity(root, variant), 'gpu-owner')
                 save('playing')
                 audio = play(game, pid)
             finally:
@@ -240,7 +256,7 @@ def run_game(root, phase):
             check(pipe.wait(timeout=10) == 0, 'driver')
             trace.seek(0)
             source['gl'] = driver(trace.read(1024**2).decode('utf-8', 'replace'))
-    return dict(process=source, window_ms=elapsed, code=0, audio=audio, switched=True)
+    return dict(process=source, window_ms=elapsed, code=0, audio=audio, switched=True, observer=observer)
 
 
 def exercise(phase):

@@ -130,7 +130,13 @@ class RecordedRuntime(unittest.TestCase):
                     receive(current, report)
         umu = json.loads((ROOT / 'docs/validation/umu-proton-2027-01-02.json').read_bytes())
         for boot in umu['boots']:
-            self.assertEqual(receive(boot['guest'], proton), boot['guest'])
+            with self.assertRaises(ValueError):
+                receive(boot['guest'], proton)
+            current = deepcopy(boot['guest'])
+            current['game']['observer'] = dict(xres_owner=True, steam_request='refused',
+                sample=dict(status='sampled', request='unset', scope='window', activity=dict(source='none'),
+                            local=False, updates=45, presentations=0))
+            self.assertEqual(receive(current, proton), current)
 
     def test_validate_offline(self):
         with patch.object(trial.sp, 'Popen', side_effect=AssertionError('no external program')):

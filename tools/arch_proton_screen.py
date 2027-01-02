@@ -151,7 +151,7 @@ def play(session, screen, phase, end, folder):
         game.write(target, image)
         frames[name] = dict(sha256=vm.sha256_file(target), **info)
 
-    def shot(name):
+    def shot(name, *, save=True):
         print('NEKO_PROTON_GAME', phase, name, flush=True)
         deadline = min(end, time.monotonic() + (255 if not frames else 23))
         image = None
@@ -159,7 +159,8 @@ def play(session, screen, phase, end, folder):
             image = screen.screen()
             info = locate(image, checks[name], phase)
             if info is not None:
-                record(name, image, info)
+                if save:
+                    record(name, image, info)
                 return info['shift']
             # On the return to DXVK a 773-line menu may be stretched to 800.
             # Only act on this exact game screen. Require a crisp menu afterwards.
@@ -193,6 +194,9 @@ def play(session, screen, phase, end, folder):
         chord(qmp, 'alt', 'ret')
         time.sleep(1.2)
     move()
+    shot('menu', save=False)
+    # Let the guest take a two-second X11 sample before the first settings change.
+    time.sleep(4)
     shift = shot('menu')
     click(632, 451 + shift)
     click(453, 158 + shift)
