@@ -135,6 +135,19 @@ def audio_stream(pid):
     return stream
 
 
+def stop_audio(reader):
+    # A full stdout pipe can prevent parec from flushing and handling SIGTERM.
+    # Discard the tail. It must not count towards the in-game samples.
+    if reader.poll() is None:
+        reader.terminate()
+    try:
+        reader.communicate(timeout=5)
+    except sp.TimeoutExpired:
+        reader.kill()
+        reader.wait(timeout=5)
+        raise Failure('audio-close') from None
+
+
 def play(game, pid):
     stream = wait(lambda: audio_stream(pid), 10, 'audio')
     # Capture only the identified stream on a disposable VM's *output*. Never select a microphone.
@@ -172,9 +185,7 @@ def play(game, pid):
                                 peaks[i] = max(peaks[i], max(channel), -min(channel))
                                 active_frames[i] += sum(abs(n) >= 100 for n in channel)
         finally:
-            if reader.poll() is None:
-                reader.terminate()
-            reader.wait(timeout=5)
+            stop_audio(reader)
     check(game.wait(timeout=25) == 0 and not running('openttd.exe'), 'close')
     check(min(peaks) >= 100 and min(active_frames) >= 50, 'audio')
     check(switch == 2, 'focus')

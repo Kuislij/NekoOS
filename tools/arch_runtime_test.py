@@ -74,7 +74,7 @@ def receive(work, manager, phase, suite=report):
         if details not in ('identity', 'geometry', 'client', 'profile', 'archive', 'bases', 'helper', 'valve',
                            'command', 'file', 'game', 'abi', 'draw', 'container', 'desktop', 'focus', 'task',
                            'render', 'namespace', 'launch', 'play', 'close', 'changed', 'save', 'unexpected',
-                           'launcher', 'proton', 'audio', 'device', 'driver', 'rollback', 'version',
+                           'launcher', 'proton', 'audio', 'audio-close', 'device', 'driver', 'rollback', 'version',
                            'gpu-probe', 'gpu-guest', 'gpu-motion', 'gpu-display', 'gpu-mismatch', 'gpu-focus',
                            'gpu-owner'):
             details = 'incomplete'

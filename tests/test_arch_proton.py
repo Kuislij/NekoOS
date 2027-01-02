@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +39,36 @@ class IsolatedProton(unittest.TestCase):
                 kit.runtime.prepare(work, cache, inputs=kit.INPUTS)
             self.assertFalse(any(work.iterdir()))
             fetch.assert_not_called()
+
+    @unittest.skipUnless(sys.platform == 'linux', 'POSIX signal test')
+    def test_stop_drains_the_output_even_if_the_child_flushes_more_than_a_pipe(self):
+        # Synthetic silence only. No audio or graphical session.
+        code = """import os
+import signal
+def finish(*_):
+    os.write(1, bytes(512 * 1024))
+    raise SystemExit(0)
+signal.signal(signal.SIGTERM, finish)
+os.write(1, b'R')
+signal.pause()"""
+        with guest.sp.Popen([sys.executable, '-IBc', code], stdout=guest.sp.PIPE) as reader:
+            try:
+                self.assertEqual(reader.stdout.read(1), b'R')
+                guest.stop_audio(reader)
+                self.assertEqual(reader.returncode, 0)
+            finally:
+                if reader.poll() is None:
+                    reader.kill()
+
+    def test_unresponsive_reader_is_reaped_and_the_trial_fails(self):
+        reader = Mock()
+        reader.poll.return_value = None
+        reader.communicate.side_effect = guest.sp.TimeoutExpired('reader', 5)
+        with self.assertRaisesRegex(guest.Failure, 'audio-close'):
+            guest.stop_audio(reader)
+        reader.terminate.assert_called_once_with()
+        reader.kill.assert_called_once_with()
+        reader.wait.assert_called_once_with(timeout=5)
 
     def test_game_and_renderer_must_share_the_wine_pid(self):
         path = '012c:0130:trace:loaddll:build_module Loaded L"X:\\\\portable\\\\openttd.exe" at 0: native\n'
