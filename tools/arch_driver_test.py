@@ -230,7 +230,7 @@ def exercise(args, logs, previews, work):
     print('NEKO_DRIVERS_KIT', flush=True)
     medium, metadata = kit.prepare(work, ROOT / 'build/arch/rootfs', args.packages, args.toolchain32)
     report.check_kit(metadata)
-    data = dict(schema=2, sources=sources, platform=config, images=images[1], kit=metadata,
+    data = dict(schema=3, sources=sources, platform=config, images=images[1], kit=metadata,
                 result='incomplete', boots=[], catalogs={}, verified={}, documents={}, selections={}, screens={})
     m = trial.DriverManager(work, args.timeout, medium, metadata, data)
     try:

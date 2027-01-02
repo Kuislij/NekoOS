@@ -16,7 +16,8 @@ NAMES = {kit.BASE: 'before', kit.NEXT: 'after'}
 INSTALL = 'tools/arch_driver_install.py'
 GUARD = 'tools/arch_driver_guard.py'
 XCONF = '/etc/X11/xorg.conf.d/99-neko-driver-qa.conf'
-FAILURES = ('module', 'firmware', 'library32', 'library64', 'initramfs-file', 'adapters')
+PREVIOUS_FAILURES = ('module', 'firmware', 'library32', 'library64', 'initramfs-file', 'adapters')
+FAILURES = (*PREVIOUS_FAILURES[:4], 'nvml32', 'intel-dri64', 'intel-gallium32', 'prime-layer', *PREVIOUS_FAILURES[4:])
 OBSERVE = r'''test "$(id -u)" = 1000
 cards=$(/usr/bin/python3 -IB /usr/local/lib/nekoos/graphics/diagnostics.py --driver-group)
 printf 'NEKO_DRIVER_GROUP %s\n' "$cards"
@@ -49,7 +50,7 @@ def bind_profile(profile, report):
     if graphics.OUTPUTS in report['sources']:
         for name in ('renderer.py', 'video.py'):
             inputs[name] = report['sources']['arch/airootfs' + update.DRIVER_ROOT + '/' + name]
-        return dict(profile, schema=3, adapters=report['adapters']['seed'], inputs=inputs,
+        return dict(profile, schema=4 if report['schema'] == 3 else 3, adapters=report['adapters']['seed'], inputs=inputs,
                     launcher=report['sources']['arch/airootfs/usr/local/bin/neko-graphics'])
     return dict(profile, schema=2, adapters=report['adapters']['seed'], inputs=inputs)
 
@@ -83,6 +84,10 @@ def expected_failures(guest, profile):
               ('firmware', unique('/gsp_ga10x.bin'), None),
               ('library32', unique('/lib32' + lib), unique('/lib' + lib)),
               ('library64', unique('/lib' + lib), unique('/lib32' + lib)),
+              ('nvml32', unique('/lib32/libnvidia-ml.so.' + profile['version']), None),
+              ('intel-dri64', unique('/lib/dri/libdril_dri.so'), unique('/lib32/dri/libdril_dri.so')),
+              ('intel-gallium32', unique('/lib32/libgallium-26.2.3-arch1.2.so'), None),
+              ('prime-layer', unique('/nvidia_layers.json'), None),
               ('initramfs-file', '/boot/initramfs-linux.img', '/var/tmp/driver-previous.img')]
     for reason, path, replacement in faults:
         # Keep the original file safe. A bind mount simulates a library of

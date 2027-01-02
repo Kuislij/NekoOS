@@ -92,6 +92,20 @@ def tracked(kernel):
     return result
 
 
+def update_files(stamp):
+    """Inspect both halves of PRIME, including code loaded through Mesa's DRI shim."""
+    result = tracked(PROFILES[stamp]['kernel'])
+    # These are regular files in the exact signed Mesa builds. The iris and
+    # NVML symlinks are checked separately on the installed candidate.
+    release = {BASE: '1', NEXT: '2'}[stamp]
+    for prefix, folder in (('', 'usr/lib/'), ('lib32-', 'usr/lib32/')):
+        result[prefix + 'nvidia-utils'].append(folder + 'libnvidia-ml.so.' + COMMON)
+        result[prefix + 'mesa'] += [folder + 'dri/libdril_dri.so',
+                                    folder + f'libgallium-26.2.3-arch1.{release}.so']
+    result['nvidia-utils'].append('usr/share/vulkan/implicit_layer.d/nvidia_layers.json')
+    return result
+
+
 def file_digests(mtree, paths):
     result = {}
     for line in mtree.decode('utf-8').splitlines():
@@ -148,7 +162,7 @@ def signed_archives(root, work, output, cache, mirrors, unique):
             folder = Path(name_dir)
             render.stage(folder / name, routes, sha, entry['download'], source)
             audit.inspect(root, folder, name, entry, signature)
-            tracked_files = tracked(PROFILES[stamp]['kernel']).get(name)
+            tracked_files = update_files(stamp).get(name)
             hashes = {}
             if tracked_files:
                 mtree = audit.sandbox(root, folder, 'bsdtar', '-xOf', name, '.MTREE')
@@ -186,7 +200,7 @@ def prepare(work, root, cache=None, toolchain=None):
         folder = destination / stamp.replace('/', '-')
         (folder / 'plan.json').write_bytes(encode(plan))
         hashes = {path: h for row in plan['packages'].values() for path, h in files[row['sha256']].items()}
-        require(set(hashes) == {path for paths in tracked(spec['kernel']).values() for path in paths},
+        require(set(hashes) == {path for paths in update_files(stamp).values() for path in paths},
                 'Boot verification set differs from signed files')
         profiles[stamp] = dict(schema=1, snapshot=stamp, plan=spec['plan'], kernel=spec['kernel'],
                                version=COMMON, files=hashes, repos=plan['repos'], probe32=helper,

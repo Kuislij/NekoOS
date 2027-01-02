@@ -27,6 +27,16 @@ INVENTORIES = {
 }
 FILES = {kit.BASE: '563f11622319e96411fb6b3b374650737e56901392d5641bb9f7bacb3f05f843',
          kit.NEXT: '046c3750c64fe206c3c73a4bfe1fffa2288b9e9c3ca4373ae786d9c1c6fb2b5d'}
+# Live GPU still uses FILES and its own three additional entries.
+UPDATE_FILES = {kit.BASE: 'a681a774dd113d5205b28bdaa174a6cf81811b946a30f34b855457e0e272a344',
+                kit.NEXT: '00293778aa935457890e43bbf0d0dca443aa65d28ca967719b71c71b7cb4f001'}
+# Earlier reports do not establish that the additional files were checked.
+PREVIOUS_GUARDS = {
+    '03839046899175f74af62a927273d4bd1ee2e7d9fccf1efbdbb0961c31ced6a6':
+        '97ac304aff5871831782341cde9a310e2b8853e875943037f1220d3f7b123057',
+    '3d87114f2fc8cb25f1b675ea51666a8f0fa1ea5c6371753ef416a905d43e6482':
+        '62a66f2cce95da0d96a08b1b6893bd99a0309f98fba6ce1abb2f58f403473896',
+}
 NOTES = {
     'Маяк 01.txt': 'Маяк на острове\n\nГотовы эскизы башни. Следующий шаг — свет.\n',
     'Маяк 02.txt': 'Маяк на острове\n\nДобавил два источника света и отражение в воде.\n',
@@ -62,17 +72,18 @@ def hashes(values, names):
             'Wrong set of hashes')
 
 
-def check_kit(medium):
+def check_kit(medium, schema=3):
+    digests = UPDATE_FILES if schema == 3 else FILES
     require(set(medium) == {'sha256', 'size', 'profiles', 'plans'} and vm.valid_digest(medium['sha256'])
             and type(medium['size']) is int and 1334319995 < medium['size'] < 1400 * 1024**2
             and set(medium['plans']) == set(medium['profiles']) == set(FILES), 'Wrong offline kit')
     helper = medium['profiles'][kit.BASE]['probe32']
     require(vm.valid_digest(helper), 'Invalid helper digest')
-    for stamp, expected in FILES.items():
+    for stamp, expected in digests.items():
         plan = medium['plans'][stamp]
         spec = kit.validate(plan, stamp)
         profile = medium['profiles'][stamp]
-        require(digest(kit.encode(profile['files'])) == expected and len(profile['files']) == 36,
+        require(digest(kit.encode(profile['files'])) == expected and len(profile['files']) == (43 if schema == 3 else 36),
                 'Wrong signed files or firmware')
         wanted = dict(schema=1, snapshot=stamp, plan=spec['plan'], kernel=spec['kernel'], version=kit.COMMON,
                       files=profile['files'], repos=plan['repos'], probe32=helper,
@@ -84,13 +95,13 @@ def releases(data, installed):
     approved = INVENTORIES[installed]
     require(data['images']['packages.lock'] == approved[0], 'Different driver trial base')
     medium = data['kit']
-    check_kit(medium)
+    check_kit(medium, data['schema'])
     require(medium['sha256'] == data['kit_after'] and set(data['catalogs']) == set(data['verified'])
             == set(trial.NAMES.values()), 'Changed medium or missing generation')
     for sequence, (stamp, key) in enumerate(trial.NAMES.items(), 1):
         spec = kit.PROFILES[stamp]
         profile = medium['profiles'][stamp]
-        if data['schema'] == 2:
+        if data['schema'] >= 2:
             profile = trial.bind_profile(profile, data)
         entry = data['catalogs'][key]
         release = dict(format=1, architecture='x86_64', channel='testing', snapshot=stamp,
@@ -107,7 +118,7 @@ def releases(data, installed):
                 and info['guard'] == data['sources'][trial.GUARD] and info['profile'] == digest(kit.encode(profile)),
                 'Changed first-boot guard')
         require(same(verified, dict(graphics=info, facts=dict(KERNEL=spec['kernel'], PACKAGES=facts['PACKAGES']),
-                                    archive_count=spec['packages'], installed=installed, checked=36)),
+                                    archive_count=spec['packages'], installed=installed, checked=len(profile['files']))),
                 'Wrong package or file inventory')
     old, new = (data['verified'][k] for k in ('before', 'after'))
     require(old['graphics']['initrd'] != new['graphics']['initrd']
@@ -132,7 +143,7 @@ def boots(rows):
 
 
 def controls(data):
-    expected = trial.FAILURES if data['schema'] == 2 else trial.FAILURES[:-1]
+    expected = {1: trial.PREVIOUS_FAILURES[:-1], 2: trial.PREVIOUS_FAILURES, 3: trial.FAILURES}[data['schema']]
     require(same(data['refused'], list(expected)), 'Missing staging control')
     negative = data['incomplete']
     hashes(negative['before'], ('active', 'previous', 'home'))
@@ -166,8 +177,11 @@ def validate(data):
     required = ('schema sources platform images after kit kit_after result boots catalogs verified documents '
                 'selections screens refused incomplete acceleration xorg history').split()
     require(isinstance(data, dict) and type(data.get('schema')) is int
-            and data['schema'] in (1, 2), 'Unknown managed driver report')
+            and data['schema'] in (1, 2, 3), 'Unknown managed driver report')
     if data['schema'] == 2:
+        require(PREVIOUS_GUARDS.get(data['sources'][trial.GUARD]) == data['sources']['tools/arch_driver_trial.py'],
+                'Missing extended runtime checks')
+    if data['schema'] >= 2:
         required.append('adapters')
         group = data['adapters']
         expected = {key: ['1af4:1050=virtual'] for key in ('seed', 'before', 'incomplete', 'after')}

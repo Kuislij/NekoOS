@@ -10,6 +10,7 @@ import stat
 import subprocess as sp
 import sys
 import tempfile
+import time
 
 GRAPHICS = Path('/usr/local/lib/nekoos/graphics')
 LAUNCHER = Path('/usr/local/bin/neko-graphics')
@@ -45,6 +46,15 @@ def category(path):
         return 'kernel' if path.endswith('/vmlinuz') else 'module'
     if '/firmware/' in path:
         return 'firmware'
+    abi = '32' if path.startswith('usr/lib32/') else '64'
+    if '/libnvidia-ml.so.' in path:
+        return 'nvml' + abi
+    if path.endswith('/dri/libdril_dri.so'):
+        return 'intel-dri' + abi
+    if '/libgallium-' in path:
+        return 'intel-gallium' + abi
+    if path.endswith('/nvidia_layers.json'):
+        return 'prime-layer'
     if path.startswith('usr/lib32/'):
         return 'library32'
     return 'library64' if path.startswith('usr/lib/') else 'configuration'
@@ -57,7 +67,7 @@ def inspect_files(profile, root=Path('/')):
         problem = category(name)
         path = root / name
         require(checksum(path, problem) == sha, problem)
-        if re.search(r'^usr/lib(?:32)?/[^/]+\.so(?:\.|$)', name):
+        if re.search(r'^usr/lib(?:32)?/(?:dri/)?[^/]+\.so(?:\.|$)', name):
             with path.open('rb') as f:
                 header = f.read(20)
             bits32 = name.startswith('usr/lib32/')
@@ -94,12 +104,13 @@ def modules(profile):
             'firmware-list')
 
 
-def library_links(version):
-    for directory in ('/usr/lib', '/usr/lib32'):
-        for name in ('libGLX_nvidia', 'libEGL_nvidia'):
-            link = Path(directory) / (name + '.so.0')
-            require(link.resolve() == Path(directory) / (name + '.so.' + version), 'library-link')
-    icd = Path('/usr/share/vulkan/icd.d/nvidia_icd.json')
+def library_links(version, root=Path('/')):
+    for directory in (root / 'usr/lib', root / 'usr/lib32'):
+        for name, suffix in (('libGLX_nvidia', '0'), ('libEGL_nvidia', '0'), ('libnvidia-ml', '1')):
+            link = directory / (name + '.so.' + suffix)
+            require(link.resolve() == directory / (name + '.so.' + version), 'library-link')
+        require((directory / 'dri/iris_dri.so').resolve() == directory / 'dri/libdril_dri.so', 'library-link')
+    icd = root / 'usr/share/vulkan/icd.d/nvidia_icd.json'
     require(json.loads(icd.read_bytes())['ICD']['library_path'] == 'libGLX_nvidia.so.0', 'icd')
 
 
@@ -207,7 +218,8 @@ def check_renderers(profile, data, requirement):
     """The presence of an Xfce session or an NVIDIA package never satisfies the GPU check."""
     require(requirement in ('frames', 'nvidia'), 'policy')
     system = data['system']
-    require(data['interactive'] is False and system['complete'] is True
+    require(type(data['schema']) is int and data['schema'] == 1 and data['physical_verified'] is False
+            and data['interactive'] is False and system['complete'] is True
             and system['kernel'] == profile['kernel'] and system['helpers'].get('32') == profile['probe32'],
             'environment')
     require_group(profile, [c['pci'] + '=' + c['branch'] for c in system['cards']])
@@ -221,25 +233,63 @@ def check_renderers(profile, data, requirement):
                 'frames')
     if requirement == 'nvidia':
         check_nvidia(profile, data)
+    else:
+        require('requested' not in data, 'unexpected-offload')
     return ','.join(r['mode'] for r in data['cases'])
+
+
+def automatic(profile, data):
+    """Check all ordinary processes, including each ABI, independently of PRIME."""
+    import frames
+    check_renderers(profile, data, 'frames')
+    system = data['system']
+    selection = []
+    for row in data['cases']:
+        require(row['mode'] == 'observed' and frames.classify(system, row) == 'observed', 'automatic')
+        # An application can prefer a discrete Vulkan device even with no override.
+        # Record its own baseline instead of guessing the GPU from the display cable.
+        intel = row['pci'].startswith('8086:') and row['driver'] in ('i915', 'xe')
+        require(intel or frames.on_nvidia(row), 'automatic')
+        kind = 'integrated' if intel else 'discrete'
+        require(row['class'] == ('accelerated' if row['api'] == 'opengl' else kind), 'automatic')
+        selection.append((row['pci'], row['driver']))
+    return selection
+
+
+def measure(deadline, prime=False):
+    command = [str(LAUNCHER), '--render']
+    if prime:
+        command.append('--prime')
+    remaining = deadline - time.monotonic()
+    require(remaining > 0, 'frames')
+    response = sp.run(command, stdout=sp.PIPE, check=False, timeout=remaining, stdin=sp.DEVNULL)
+    require(response.returncode == 0 and 0 < len(response.stdout) < 65536, 'frames')
+    return json.loads(response.stdout)
 
 
 def desktop(profile, requirement):
     require(os.geteuid() == 1000 and os.uname().release == profile['kernel'], 'kernel')
-    command = [str(LAUNCHER), '--render']
-    if offload(profile, requirement):
-        command.append('--prime')
-    response = sp.run(command, stdout=sp.PIPE, check=False, timeout=190, stdin=sp.DEVNULL)
-    require(response.returncode == 0 and 0 < len(response.stdout) < 65536, 'frames')
-    data = json.loads(response.stdout)
+    # One shared timeout. A slow or failed check cannot extend first-boot recovery.
+    deadline = time.monotonic() + 190
+    hybrid = offload(profile, requirement)
+    if hybrid:
+        before = measure(deadline)
+        previous = automatic(profile, before)
+    data = measure(deadline, hybrid)
     print('NEKO_DRIVER_RENDER', ','.join(r['mode'] for r in data['cases']), flush=True)
     check_renderers(profile, data, requirement)
+    if hybrid:
+        require(data['system'] == before['system'], 'changed')
+        restored = measure(deadline)
+        current = automatic(profile, restored)
+        require(restored['system'] == before['system'] and current == previous, 'offload-return')
+        print('NEKO_DRIVER_OFFLOAD_RETURN', len(current), flush=True)
     print('NEKO_DRIVER_DESKTOP', profile['kernel'], requirement, flush=True)
 
 
 def main(action, value):
     profile = json.loads((GRAPHICS / 'driver-profile.json').read_bytes())
-    require(profile['schema'] == 3 and profile['version'] == '615.71.09', 'profile')
+    require(profile['schema'] == 4 and len(profile['files']) == 43 and profile['version'] == '615.71.09', 'profile')
     require(set(profile['inputs']) == {'probe', 'diagnostics.py', 'catalog.json', 'frames.py', 'window.py',
                                        'renderer.py', 'video.py'} and
             checksum(LAUNCHER, 'inputs') == profile['launcher'], 'inputs')

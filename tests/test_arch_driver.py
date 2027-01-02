@@ -86,6 +86,32 @@ class RecoveryEvidence(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.validate(old)
 
+    def test_signed_hybrid_stack_and_independent_fifth_recovery_run(self):
+        path = self.evidence.with_name('driver-hybrid-2027-01-02.json')
+        data = json.loads(path.read_bytes())
+        self.assertEqual(report.validate(data), dict(boots=20, desktop_checks=12, recoveries=2,
+                                                    controls=10, documents=3, archives=113,
+                                                    physical=False, accelerated=False))
+        earlier = [self.evidence.with_name(f'driver-{tag}-2026-12-30.json')
+                   for tag in ('update', 'video', 'group', 'outputs')]
+        series = [json.loads(p.read_bytes()) for p in earlier] + [data]
+        self.assertEqual(len({boot['boot'] for r in series for boot in r['boots']}), 100)
+        self.assertEqual(data['refused'][4:8], ['nvml32', 'intel-dri64', 'intel-gallium32', 'prime-layer'])
+        for profile in data['kit']['profiles'].values():
+            self.assertEqual(len(profile['files']), 43)
+        for label, digest in data['screens'].items():
+            image = path.with_name(f'driver-hybrid-{label}-2027-01-02.png')
+            self.assertEqual(sha256(image.read_bytes()).hexdigest(), digest)
+        for modify in (
+                lambda d: d['refused'].pop(4),
+                lambda d: d.update(schema=2),
+                lambda d: d['kit']['profiles'][kit.NEXT]['files'].pop('usr/lib/dri/libdril_dri.so'),
+                lambda d: d['kit']['profiles'].update(series[-2]['kit']['profiles'])):
+            changed = deepcopy(data)
+            modify(changed)
+            with self.assertRaises(ValueError):
+                report.validate(changed)
+
     def test_incomplete_or_exaggerated_results_fail_replay(self):
         trial = json.loads(self.evidence.read_bytes())
         fake = '0' * 64
@@ -183,7 +209,8 @@ class GraphicsRequirements(unittest.TestCase):
             with self.subTest(group=group), self.assertRaisesRegex(guard.Rejected, '^adapters$'):
                 guard.require_group(dict(adapters=sorted(group)), group)
 
-    def test_hybrid_boot_checks_the_panel_and_offloaded_process_in_both_abis(self):
+    @staticmethod
+    def hybrid():
         trial = json.loads((ROOT / 'docs/validation/render-2026-12-30.json').read_bytes())['boots'][2]
         data = trial['measurement']
         data['requested'] = 'nvidia-prime'
@@ -200,15 +227,19 @@ class GraphicsRequirements(unittest.TestCase):
         for row in data['cases']:
             row.update(pci='10de:25a2', renderer='GPU', mode='observed', engine_ns=0, driver='nvidia', nvml_sm_percent=7)
             row['class'] = 'discrete' if row['api'] == 'vulkan' else 'accelerated'
-        with patch.object(guard.os, 'geteuid', return_value=1000), patch.object(guard.os, 'uname') as host, \
-                patch.object(guard.sp, 'run') as command, patch('builtins.print'):
-            host.return_value.release = profile['kernel']
-            command.return_value.returncode = 0
-            command.return_value.stdout = json.dumps(data).encode()
-            guard.desktop(profile, 'nvidia')
-            self.assertEqual(command.call_args.args[0], [str(guard.LAUNCHER), '--render', '--prime'])
-            self.assertFalse(guard.offload(profile, 'frames'))
+        auto = deepcopy(data)
+        del auto['requested']
+        for row in auto['cases']:
+            row.update(pci='8086:9a68', renderer='Intel', engine_ns=860, driver='i915')
+            row['class'] = 'integrated' if row['api'] == 'vulkan' else 'accelerated'
+            del row['nvml_sm_percent']
+        return profile, auto, data
+
+    def test_hybrid_boot_checks_the_panel_and_offloaded_process_in_both_abis(self):
+        profile, _, data = self.hybrid()
+        self.assertFalse(guard.offload(profile, 'frames'))
         self.assertFalse(guard.offload(dict(adapters=['10de:25a2=615']), 'nvidia'))
+        guard.check_renderers(profile, data, 'nvidia')
         for value in (0, 101, True, 0.1, '1', None):
             wrong = deepcopy(data)
             wrong['cases'][3]['nvml_sm_percent'] = value
@@ -232,6 +263,57 @@ class GraphicsRequirements(unittest.TestCase):
             change(wrong)
             with self.assertRaises(guard.Rejected):
                 guard.check_renderers(profile, wrong, 'nvidia')
+
+    def test_hybrid_checks_ordinary_apps_before_and_after_prime(self):
+        profile, auto, prime = self.hybrid()
+        # The app can independently select NVIDIA for one Vulkan ABI.
+        auto['cases'][1] = deepcopy(prime['cases'][1])
+        with patch.object(guard.os, 'geteuid', return_value=1000), patch.object(guard.os, 'uname') as host, \
+                patch.object(guard.sp, 'run') as command, patch('builtins.print') as output:
+            host.return_value.release = profile['kernel']
+
+            def provide(*records):
+                command.reset_mock()
+                output.reset_mock()
+                command.side_effect = [guard.sp.CompletedProcess([], 0, json.dumps(d).encode()) for d in records]
+
+            provide(auto, prime, auto)
+            guard.desktop(profile, 'nvidia')
+            normal = [str(guard.LAUNCHER), '--render']
+            self.assertEqual([x.args[0] for x in command.call_args_list], [normal, normal + ['--prime'], normal])
+            times = [x.kwargs['timeout'] for x in command.call_args_list]
+            self.assertTrue(190 >= times[0] >= times[1] >= times[2] > 0)
+            output.assert_called_with('NEKO_DRIVER_DESKTOP', profile['kernel'], 'nvidia', flush=True)
+            for index in (0, 2):
+                for change in (
+                        lambda a: a.update(requested='nvidia-prime'),
+                        lambda a: a.update(physical_verified=True),
+                        lambda a: a['cases'][2].update(renderer='llvmpipe'),
+                        lambda a: a['cases'][3].update(engine_ns=0),
+                        lambda a: a['cases'][0].update(mode='unknown'),
+                        lambda a: a['cases'][1].update(nvml_sm_percent=0),
+                        lambda a: a['system']['outputs']['ports'][0].update(state='off'),
+                        lambda a: a['system']['packages'].update(mesa='changed'),
+                        lambda a: a['cases'][3].update({'class': 'discrete'})):
+                    records = [deepcopy(auto), prime, deepcopy(auto)]
+                    change(records[index])
+                    provide(*records)
+                    with self.subTest(index=index, change=change), self.assertRaises(guard.Rejected):
+                        guard.desktop(profile, 'nvidia')
+                    self.assertNotIn('NEKO_DRIVER_DESKTOP', [x.args[0] for x in output.call_args_list])
+            changed = deepcopy(auto)
+            changed['cases'][2] = deepcopy(prime['cases'][2])
+            provide(auto, prime, changed)
+            with self.assertRaisesRegex(guard.Rejected, 'offload-return'):
+                guard.desktop(profile, 'nvidia')
+            provide(auto, prime, auto)
+            with patch.object(guard.time, 'monotonic', side_effect=[0, 1, 120, 191]):
+                with self.assertRaisesRegex(guard.Rejected, 'frames'):
+                    guard.desktop(profile, 'nvidia')
+            self.assertEqual(command.call_count, 2)
+            provide(auto)
+            guard.desktop(profile, 'frames')
+            self.assertEqual(command.call_count, 1)
 
     def test_inspection_requires_an_unprivileged_complete_read(self):
         required = '1af4:1050=virtual'
@@ -278,6 +360,32 @@ class GraphicsRequirements(unittest.TestCase):
             with self.assertRaisesRegex(guard.Rejected, 'path'):
                 guard.inspect_files({'files': {'usr/../outside': '0'*64}}, root)
 
+    def test_both_abis_resolve_the_same_signed_libraries(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            icd = root / 'usr/share/vulkan/icd.d/nvidia_icd.json'
+            icd.parent.mkdir(parents=True)
+            icd.write_text(json.dumps({'ICD': {'library_path': 'libGLX_nvidia.so.0'}}))
+            for folder in ('usr/lib', 'usr/lib32'):
+                directory = root / folder
+                (directory / 'dri').mkdir(parents=True)
+                for lib, abi in (('libGLX_nvidia', '0'), ('libEGL_nvidia', '0'), ('libnvidia-ml', '1')):
+                    target = lib + '.so.' + kit.COMMON
+                    (directory / target).touch()
+                    (directory / (lib + '.so.' + abi)).symlink_to(target)
+                (directory / 'dri/libdril_dri.so').touch()
+                (directory / 'dri/iris_dri.so').symlink_to('libdril_dri.so')
+            guard.library_links(kit.COMMON, root)
+            for path in ('usr/lib32/libnvidia-ml.so.1', 'usr/lib/dri/iris_dri.so'):
+                link = root / path
+                target = link.readlink()
+                link.unlink()
+                link.symlink_to('old.so')
+                with self.assertRaisesRegex(guard.Rejected, 'library-link'):
+                    guard.library_links(kit.COMMON, root)
+                link.unlink()
+                link.symlink_to(target)
+
     def test_initramfs_must_contain_all_early_and_late_files_and_one_kernel(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
@@ -319,6 +427,25 @@ class DriverKits(unittest.TestCase):
                 self.assertEqual(files['lib32-' + name], paths)
             with self.assertRaises(ValueError):
                 kit.validate(dict(snapshot=stamp, packages={}, repos={}), stamp)
+
+    def test_updated_kit_covers_the_intel_stack_nvml_and_optimus(self):
+        for stamp in (kit.BASE, kit.NEXT):
+            files = kit.update_files(stamp)
+            self.assertEqual(len(set(sum(files.values(), []))), 43)
+            for lib, bits in (('lib', '64'), ('lib32', '32')):
+                names = {p for rows in files.values() for p in rows if p.startswith('usr/' + lib + '/')}
+                categories = {guard.category(p) for p in names}
+                for problem in ('intel-dri', 'intel-gallium', 'nvml'):
+                    self.assertIn(problem + bits, categories)
+                self.assertIn(f'usr/{lib}/libnvidia-ml.so.{kit.COMMON}', names)
+            self.assertIn('usr/share/vulkan/implicit_layer.d/nvidia_layers.json', files['nvidia-utils'])
+        old = json.loads((ROOT / 'docs/validation/driver-outputs-2026-12-30.json').read_bytes())
+        report.check_kit(old['kit'], 2)
+        with self.assertRaises(ValueError):
+            report.check_kit(old['kit'])
+        old['schema'] = 3
+        with self.assertRaises(ValueError):
+            report.validate(old)
 
     def test_signed_tree_rejects_missing_or_ambiguous_checksums(self):
         raw = b'./usr/lib/libGLX.so.0.0.0 time=123 size=42 sha256digest=' + b'c'*64 + b'\n'
