@@ -478,6 +478,45 @@ def storage(phase):
          unavailable_after=True, client=False, space=space)
 
 
+def confirm_focus(pid):
+    """Check the input resource independently via libXRes. Never export its PID or XID."""
+    import ctypes as c
+
+    class Spec(c.Structure):
+        _fields_ = [('client', c.c_ulong), ('mask', c.c_uint)]
+
+    x, res = c.CDLL('libX11.so.6'), c.CDLL('libXRes.so.1')
+    ptr = c.c_void_p
+    x.XOpenDisplay.argtypes = [c.c_char_p]
+    x.XOpenDisplay.restype = ptr
+    x.XCloseDisplay.argtypes = [ptr]
+    x.XGetInputFocus.argtypes = [ptr, c.POINTER(c.c_ulong), c.POINTER(c.c_int)]
+    res.XResQueryClientIds.argtypes = [ptr, c.c_long, c.POINTER(Spec), c.POINTER(c.c_long), c.POINTER(ptr)]
+    res.XResGetClientPid.argtypes = [ptr]
+    res.XResClientIdsDestroy.argtypes = [c.c_long, ptr]
+    res.XResClientIdsDestroy.restype = None
+    display = x.XOpenDisplay(None)
+    check(display, 'gpu-display')
+    count, ids, window, revert = c.c_long(), ptr(), c.c_ulong(), c.c_int()
+    try:
+        x.XGetInputFocus(display, c.byref(window), c.byref(revert))
+        check(window.value > 1, 'gpu-focus')
+        spec = Spec(window.value, 2)
+        res.XResQueryClientIds(display, 1, c.byref(spec), c.byref(count), c.byref(ids))
+        check(ids and count.value == 1 and res.XResGetClientPid(ids) == int(pid), 'gpu-owner')
+    finally:
+        if ids:
+            res.XResClientIdsDestroy(count, ids)
+        x.XCloseDisplay(display)
+
+
+def observe_focus(*args):
+    process = subprocess.run(['/usr/local/bin/neko-graphics', '--window-gpu', *args], timeout=20,
+                             stdin=subprocess.DEVNULL, capture_output=True)
+    check(process.returncode in (0, 1) and len(process.stdout) < 512, 'gpu-probe')
+    return process.returncode, json.loads(process.stdout)
+
+
 def gpu_check():
     """Exercise the ordinary Steam card in a new, offline profile. No Steam client or game."""
     import gi
@@ -488,7 +527,6 @@ def gpu_check():
     import game_choice as choices
     check(os.listdir('/sys/class/net') == ['lo'] and not os.path.lexists(DATA), 'offline')
     clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
-    graphics = '/usr/local/bin/neko-graphics'
     title = 'Версия игры — Steam'
     dialog = 'Видеокарта игры'
     find_card()
@@ -511,11 +549,6 @@ def gpu_check():
         key(dialog, 'Tab')
         return value
 
-    def observe(*args):
-        process = subprocess.run([graphics, '--window-gpu', *args], timeout=20, capture_output=True)
-        check(process.returncode in (0, 1) and len(process.stdout) < 512, 'gpu-probe')
-        return process.returncode, json.loads(process.stdout)
-
     def launch(prime):
         # The selector on llvmpipe is deliberately a negative control. It cannot prove offload.
         command = (['/usr/bin/prime-run'] if prime else []) + ['/usr/bin/vkcube', '--wsi', 'xcb']
@@ -528,8 +561,12 @@ def gpu_check():
                 wait(lambda: (win := call('xdotool', 'getactivewindow', optional=True))
                      and win != owner and win.isdecimal(), 4, 'gpu-focus', .1)
                 time.sleep(.5)
-                check(observe('621') == (1, dict(status='unavailable', reason='appid')), 'gpu-mismatch')
-                code, sample = observe('620')
+                pid = call('pgrep', '-u', '1000', '-x', 'vkcube')
+                check(pid.isdecimal() and os.getpgid(int(pid)) == cube.pid, 'gpu-target')
+                confirm_focus(pid)
+                check(observe_focus('621') == (1, dict(status='unavailable', reason='appid')), 'gpu-mismatch')
+                code, sample = observe_focus('620')
+                confirm_focus(pid)
                 check(code == 0 and sample.get('request') == hint and sample.get('scope') == 'steam',
                       'gpu-selector')
                 check(sample['local'] is False and sample['activity'] == dict(source='none'), 'gpu-guest')
@@ -544,7 +581,7 @@ def gpu_check():
                        'Параметров NVIDIA PRIME в процессе нет.') in summary, 'gpu-request')
                 check('нельзя подтвердить физическую видеокарту.' in summary and
                       ('Окно обновлялось.' in summary or 'показы кадров' in summary), 'gpu-activity')
-                return dict(sample=sample, mismatch='refused', visible=True)
+                return dict(sample=sample, mismatch='refused', visible=True, xres_owner=True)
             finally:
                 if cube.poll() is None:
                     os.killpg(cube.pid, signal.SIGTERM)

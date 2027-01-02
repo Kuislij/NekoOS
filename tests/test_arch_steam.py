@@ -45,7 +45,7 @@ class SteamReport(unittest.TestCase):
         data = example()
         samples = [dict(sample=dict(status='sampled', scope='steam', request=mode, presentations=0,
                                     updates=10, activity=dict(source='none'), local=False),
-                        visible=True, mismatch='refused') for mode in ('unset', 'nvidia', 'unset')]
+                        visible=True, xres_owner=True, mismatch='refused') for mode in ('unset', 'nvidia', 'unset')]
         data.update(schema=qa.GPU_SCHEMA, sources=dict.fromkeys(qa.inputs(qa.GPU_SCHEMA), 'a' * 64),
                     boots=[dict(step='done', phase='gpu', uid=1000, source='vkcube', samples=samples, cancelled=True,
                                 library_fixture=True, record_unchanged=True, client=False)])
@@ -59,7 +59,7 @@ class SteamReport(unittest.TestCase):
                 changed['boots'][0]['samples'][1]['sample'].update(patch)
                 with self.assertRaises((ValueError, RuntimeError)):
                     qa.validate(changed)
-        for key, value in (('visible', 1), ('mismatch', 'allowed')):
+        for key, value in (('visible', 1), ('mismatch', 'allowed'), ('xres_owner', False)):
             changed = deepcopy(data)
             changed['boots'][0]['samples'][2][key] = value
             with self.assertRaises((ValueError, RuntimeError)):

@@ -60,7 +60,7 @@ def validate_gpu(row):
                 and 0 <= updates <= 1000 and frames + updates > 0, 'No visible changes')
         trials.append(dict(sample=dict(status='sampled', scope='steam', request=mode, presentations=frames,
                                        updates=updates, local=False, activity=dict(source='none')),
-                           mismatch='refused', visible=True))
+                           mismatch='refused', visible=True, xres_owner=True))
     require(report.same(row, dict(step='done', phase='gpu', uid=1000, client=False, source='vkcube',
                                   samples=trials, cancelled=True, library_fixture=True, record_unchanged=True)),
             'Unexpected per-window evidence or guest data')
@@ -273,7 +273,7 @@ def read_result(work, manager, phase):
                         'usb-home', 'usb-list', 'usb-unmount', 'space-dialog', 'space-local',
                         'space-external', 'space-detached', 'gpu-dialog', 'gpu-probe', 'gpu-focus', 'gpu-mismatch',
                         'gpu-selector', 'gpu-guest', 'gpu-motion', 'gpu-target', 'gpu-visible', 'gpu-request',
-                        'gpu-activity', 'gpu-cancel', 'gpu-saved'):
+                        'gpu-activity', 'gpu-cancel', 'gpu-saved', 'gpu-owner', 'gpu-display'):
             code = 'incomplete'
         if code == 'unexpected' and type(row.get('line')) is int and 0 < row['line'] < 1000:
             code += ' at guest line ' + str(row['line'])
