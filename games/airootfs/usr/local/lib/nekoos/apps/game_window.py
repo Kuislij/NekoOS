@@ -529,7 +529,7 @@ class GameWindow(Gtk.ApplicationWindow):
         chooser.destroy()
         if result == Gtk.ResponseType.ACCEPT and filename:
             try:
-                choice.add_run(record, mode, choice.analyze(filename))
+                choice.add_run(record, mode, choice.analyze(filename, record=record))
                 refresh()
             except ValueError as exc:
                 warn(parent, str(exc))

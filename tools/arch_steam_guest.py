@@ -242,6 +242,42 @@ def game_card():
     check(game_sources.local_games() == ([], False), 'manifest')
 
 
+def check_imports(choices, source, stats):
+    """Reuse real frame times. Only the two negative renderer headers are synthetic."""
+    data = source.read_bytes()
+    check(len(data) <= choices.LIMIT and data.endswith(b'\n'), 'log')
+    normalized = data.replace(b'\r\n', b'\n')
+    record = choices.blank('620')
+    choices.add_run(record, 'linux', stats)
+    # No note, no raw lines and no launch setting are written to the game profile.
+    copy = source.with_name('line-breaks.csv')
+    with copy.open('xb') as f:
+        f.write(normalized.replace(b'\n', b'\r\n'))
+    check(choices.analyze(copy) == stats, 'log')
+    try:
+        choices.add_run(record, 'proton', choices.analyze(copy, record=record))
+    except ValueError as exc:
+        check('уже учтён' in str(exc), 'log')
+    else:
+        raise RuntimeError('log')
+    check(not record['trials']['proton']['runs'], 'log')
+    first, _, rest = normalized.split(b'\n', 2)
+    for name, gpu, reason in [('virtual', b'virgl (D3D12 (NVIDIA))', 'виртуальная'),
+                              ('missing', b'unknown', 'модели GPU')]:
+        case = source.with_name(name + '.csv')
+        with case.open('xb') as f:
+            f.write(first + b'\nNekoOS,cpu,' + gpu + b',ram,kernel,driver,default\n' + rest)
+        try:
+            choices.analyze(case)
+        except ValueError as exc:
+            check(reason in str(exc), 'log')
+        else:
+            raise RuntimeError('log')
+    check(source.read_bytes() == data, 'log')
+    return dict(line_endings='same', duplicate='refused', virtual_header='refused',
+                missing_gpu='refused', source_unchanged=True)
+
+
 def demo():
     import game_choice as choices
     folder = HOME / 'qa-mango'
@@ -266,7 +302,7 @@ def demo():
     check(stats['software'] and 30 <= stats['seconds'] <= 45, 'log')
     # Not a benchmark. Prove real per-frame samples went through the installed parser.
     return dict(tool='vkcube', source='MangoHud', frames=stats['frames'], seconds=stats['seconds'],
-                renderer='software')
+                renderer='software', imports=check_imports(choices, logs[0], stats))
 
 
 def system_info():

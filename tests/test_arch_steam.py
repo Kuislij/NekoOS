@@ -88,6 +88,30 @@ class SteamReport(unittest.TestCase):
         with self.assertRaises(ValueError):
             qa.validate(data)
 
+    def test_import_evidence_needs_original_csv_and_every_negative_control(self):
+        data = example()
+        del data['boots'][2:]
+        data['schema'] = 'neko-steam-3'
+        data['boots'][1]['folders'] = dict(extra=True, selection='local', duplicate='merged',
+                                           conflict='skipped', cleaned=True)
+        with self.assertRaises(ValueError):
+            qa.validate(data)
+        demo = data['boots'][1]['demo']
+        demo['imports'] = dict(line_endings='same', duplicate='refused', virtual_header='refused',
+                               missing_gpu='refused', source_unchanged=True)
+        result = qa.validate(data)
+        self.assertTrue(result['frame_imports'] and result['library_fixture'])
+        self.assertFalse(any(result[k] for k in ('client', 'game_tested', 'physical_gpu')))
+        for change in (dict(missing_gpu='ok'), dict(duplicate='accepted'), dict(source_unchanged=1),
+                       dict(virtual_header=True), dict(line_endings='changed'), dict(absolute_path='private')):
+            altered = deepcopy(data)
+            altered['boots'][1]['demo']['imports'].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                qa.validate(altered)
+        data['schema'] = 'neko-steam-2'
+        with self.assertRaises(ValueError):
+            qa.validate(data)
+
     def test_replay_actual_offline_selection_and_previous_sign_in_screen(self):
         path = ROOT / 'docs/validation/steam-libraries-2027-01-02.json'
         data = json.loads(path.read_bytes())

@@ -189,6 +189,52 @@ class Decision(unittest.TestCase):
             row['over50'] = 20
         self.assertIsNone(game.recommend(self.note)[0])
 
+    @patch.object(game.subprocess, 'run')
+    @patch.object(source, 'read_file')
+    def test_one_recording_with_both_line_endings_and_old_hashes(self, read, parser):
+        sample = b'fields\nNekoOS,test,card,ram,kernel,driver,freq\nframe\ntime\n'
+        windows = sample.replace(b'\n', b'\r\n')
+        mixed = sample.replace(b'frame\n', b'frame\r\n')
+        result = frame('test')
+        for field in ('file', 'system'):
+            del result[field]
+        parser.return_value.returncode = 0
+        parser.return_value.stdout = json.dumps(result).encode()
+        raw = []
+        for data in (sample, windows, mixed):
+            read.return_value = data
+            run = game.analyze('copy.csv')
+            self.assertEqual(parser.call_args.kwargs['input'], data)
+            self.assertEqual(run['file'], hashlib.sha256(sample).hexdigest())
+            self.assertEqual(run['system'], hashlib.sha256(sample.splitlines()[1]).hexdigest())
+            raw.append(run)
+        self.assertEqual(raw[0], raw[1])
+        self.assertEqual(raw[0], raw[2])
+        for old in (sample, windows):
+            note = game.blank('620')
+            game.add_run(note, 'proton', dict(run, file=hashlib.sha256(old).hexdigest()))
+            saved = deepcopy(note)
+            for data in (windows, sample, mixed):
+                read.return_value = data
+                with self.assertRaisesRegex(ValueError, 'уже учтён'):
+                    game.analyze('another.csv', record=note)
+                self.assertEqual(note, saved)
+            read.return_value = sample + b'new\n'
+            game.add_run(note, 'linux', game.analyze('second.csv', record=note))
+            self.assertEqual(len(note['trials']['linux']['runs']), 1)
+            game.validate(note, '620')
+
+    @patch.object(game.subprocess, 'run')
+    @patch.object(source, 'read_file', return_value=b'test')
+    def test_rejected_frame_context_gives_only_known_explanations(self, read, parser):
+        parser.return_value.returncode = 1
+        for reason, words in [(b'virtual', 'виртуальная'), (b'adapter', 'модели GPU'),
+                              (b'sampling', 'интервал|log_interval'), (b'private', 'полный CSV')]:
+            parser.return_value.stderr = reason
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, words):
+                game.analyze('private.csv', record=self.note)
+            self.assertEqual(self.note, game.blank('620'))
+
     def test_same_csv_not_both_versions(self):
         self.record('linux')
         with self.assertRaises(ValueError):

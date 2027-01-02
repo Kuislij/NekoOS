@@ -37,7 +37,7 @@ def sources(root):
     return {f: vm.sha256_file(root / f) for f in sorted(set(FILES))}
 
 
-def validate_phase(row, phase, schema='neko-steam-2'):
+def validate_phase(row, phase, schema='neko-steam-3'):
     # Explicit, closed field lists. Steam configuration, environment, paths, raw
     # graphics reports and identifiers must not make it into the published file.
     require(type(row) is dict and type(row.get('free_mib')) is int and
@@ -53,12 +53,16 @@ def validate_phase(row, phase, schema='neko-steam-2'):
             require(type(demo) is dict and type(demo.get('frames')) is int and 120 <= demo['frames'] <= 120000
                     and type(demo.get('seconds')) in (int, float) and 30 <= demo['seconds'] <= 45,
                     'Expected per-frame MangoHud data')
-            if schema == 'neko-steam-2':
+            if schema in ('neko-steam-2', 'neko-steam-3'):
                 expected['folders'] = dict(extra=True, selection='local', duplicate='merged', conflict='skipped',
                                            cleaned=True)
             expected.update(comparison='cancelled', manifest='fixture',
                             demo=dict(tool='vkcube', source='MangoHud', frames=demo['frames'],
                                       seconds=demo['seconds'], renderer='software'))
+            if schema == 'neko-steam-3':
+                expected['demo']['imports'] = dict(line_endings='same', duplicate='refused',
+                                                    virtual_header='refused', missing_gpu='refused',
+                                                    source_unchanged=True)
     else:
         require(row.get('window') in ('sign-in', 'client') and type(row.get('library')) is bool,
                 'Missing stable Steam window')
@@ -135,7 +139,7 @@ def validate(data):
     if media:
         fields.add('media')
     require(set(data) == fields
-            and (media or data['schema'] in ('neko-steam-1', 'neko-steam-2')) and data['result'] == 'passed'
+            and (media or data['schema'] in ('neko-steam-1', 'neko-steam-2', 'neko-steam-3')) and data['result'] == 'passed'
             and data['document_unchanged'] is True and data['inventory'] == personal.GAMES_PACKAGES
             and set(data['sources']) == set(FILES)
             and all(re.fullmatch('[a-f0-9]{64}', value)
@@ -156,10 +160,13 @@ def validate(data):
     require(type(boots) is list and len(boots) in (2, 4), 'Expected two or four checks')
     for row, phase in zip(boots, PHASES):
         validate_phase(row, phase, data['schema'])
-    return dict(result='passed', boots=len(boots), client=len(boots) == 4,
-                library_fixture=data['schema'] == 'neko-steam-2',
-                sign_in_windows=sum(row.get('window') == 'sign-in' for row in boots),
-                account_tested=False, game_tested=False, physical_gpu=False)
+    result = dict(result='passed', boots=len(boots), client=len(boots) == 4,
+                  library_fixture=data['schema'] in ('neko-steam-2', 'neko-steam-3'),
+                  sign_in_windows=sum(row.get('window') == 'sign-in' for row in boots),
+                  account_tested=False, game_tested=False, physical_gpu=False)
+    if data['schema'] == 'neko-steam-3':
+        result['frame_imports'] = True
+    return result
 
 
 def verify_sources(data, commit):
@@ -247,7 +254,7 @@ def run(root, args):
         return
     logs = vm.safe_directory(root / 'build/logs', create=True)
     code = vm.read_regular(root / 'tools/arch_steam_guest.py')
-    data = dict(schema='neko-steam-2', sources=sources(root), inventory=personal.GAMES_PACKAGES, boots=[])
+    data = dict(schema='neko-steam-3', sources=sources(root), inventory=personal.GAMES_PACKAGES, boots=[])
     with vm.file_lock(root / 'build/arch/.test-personal.lock'), \
             vm.file_lock(root / 'build/arch/.build.lock', shared=True), seat.laboratory(root, games=True) as work:
         images, hashes = personal.verified_template(work, games=True)

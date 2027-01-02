@@ -18,6 +18,58 @@ struct Run {
     software: bool,
 }
 
+// MangoHud 0.8.4 writes unquoted system names. A virtual adapter may
+// include the real host model, and a renderer may itself contain a comma.
+// Use negative evidence across the line, never infer a physical device.
+fn software_or_unsupported(system: &str) -> Result<bool, &'static str> {
+    let lower = system.to_lowercase();
+    let contains = |names: &[&str]| names.iter().any(|name| lower.contains(name));
+    if contains(&[
+        "llvmpipe",
+        "lavapipe",
+        "softpipe",
+        "swiftshader",
+        "software rasterizer",
+        "software renderer",
+        "microsoft basic render driver",
+    ]) {
+        // Retain CPU measurements for local diagnostics. The comparison
+        // rejects them explicitly, even on a VM or with a real host GPU.
+        return Ok(true);
+    }
+    if contains(&[
+        "virgl",
+        "virtio",
+        "venus (",
+        "venus(",
+        "svga3d",
+        "vmware",
+        "virtualbox",
+        "vbox",
+        "parallels",
+        "virtual gpu",
+        "hyper-v",
+        "qxl",
+        "wsl2",
+        "wslg",
+        "d3d12",
+        "dozen (",
+    ]) {
+        return Err("virtual");
+    }
+    // A blank, ambiguous or placeholder adapter cannot establish that two
+    // traces even describe the same setup. Do not guess column boundaries.
+    if lower.matches(',').count() != 6
+        || matches!(
+            lower.split(',').nth(2).unwrap_or_default().trim(),
+            "" | "-" | "?" | "unknown" | "none" | "n/a" | "null" | "not available"
+        )
+    {
+        return Err("adapter");
+    }
+    Ok(false)
+}
+
 fn parse(csv: &str) -> Result<Run, &'static str> {
     if csv.len() > LIMIT || !csv.ends_with('\n') {
         return Err("size");
@@ -34,17 +86,7 @@ fn parse(csv: &str) -> Result<Run, &'static str> {
     {
         return Err("format");
     }
-    // A name can contain a comma. Never split the header into assumed fixed hardware IDs.
-    let lower = system.to_lowercase();
-    let software = [
-        "llvmpipe",
-        "lavapipe",
-        "softpipe",
-        "swiftshader",
-        "software rasterizer",
-    ]
-    .iter()
-    .any(|token| lower.contains(token));
+    let software = software_or_unsupported(system)?;
     let mut frames = Vec::new();
     let mut peak_rss = 0.0_f64;
     let mut first = 0_u64;
@@ -173,6 +215,37 @@ mod tests {
                 .unwrap()
                 .software
         );
+    }
+
+    #[test]
+    fn separate_virtual_paths_from_software_and_local_candidates() {
+        let data = log(1600, 20_000_000);
+        for name in [
+            "virgl (D3D12 (NVIDIA GeForce RTX 3050 Laptop GPU))",
+            "Virtio-GPU",
+            "Venus (Intel UHD Graphics)",
+            "SVGA3D; build: RELEASE;",
+            "VMware Virtual GPU",
+            "VirtualBox",
+            "QXL",
+            "D3D12 (INTEL)",
+            "Dozen (NVIDIA)",
+        ] {
+            let input = data.replace(",gpu,4G", &format!(",{name},4G"));
+            assert_eq!(parse(&input).unwrap_err(), "virtual");
+        }
+        let wsl = data.replace("4G,kernel", "4G,6.6.87.2-microsoft-standard-WSL2");
+        assert_eq!(parse(&wsl).unwrap_err(), "virtual");
+        let cpu = wsl.replace(",gpu,4G", ",llvmpipe (LLVM 22.1, 256 bits),4G");
+        assert!(parse(&cpu).unwrap().software);
+        for name in ["", "UNKNOWN", " - ", "N/A", "Intel, AMD"] {
+            let input = data.replace(",gpu,4G", &format!(",{name},4G"));
+            assert_eq!(parse(&input).unwrap_err(), "adapter");
+        }
+        for name in ["Intel UHD", "NVIDIA GeForce RTX", "AMD Radeon (RADV)"] {
+            let input = data.replace(",gpu,4G", &format!(",{name},4G"));
+            assert!(!parse(&input).unwrap().software);
+        }
     }
 
     #[test]

@@ -147,7 +147,12 @@ def remember(record, method, setting):
         record['previous'], record['current'] = record['current'], choice
 
 
-def analyze(path):
+def check_unused(record, digests):
+    if any(old['file'] in digests for item in record['trials'].values() for old in item['runs']):
+        raise ValueError('Этот журнал уже учтён. Для повтора нужна другая запись.')
+
+
+def analyze(path, *, record=None):
     data = sources.read_file(path, LIMIT)
     try:
         result = subprocess.run([str(ANALYZER)], input=data, capture_output=True, timeout=5,
@@ -156,20 +161,30 @@ def analyze(path):
         raise ValueError('Не удалось запустить анализ кадров в этом профиле.') from None
     if result.returncode:
         message = {b'short': 'Нужны хотя бы 30 секунд и 120 кадров. Запишите 45 секунд после прогрева.',
-                   b'sampling': 'В журнале пропущены кадры. Для записи нужен log_interval=0.'}
+                   b'sampling': 'В журнале пропущены кадры. Для записи нужен log_interval=0.',
+                   b'virtual': 'В журнале видна виртуальная графика или WSL. Запишите сцену на самом ноутбуке.',
+                   b'adapter': 'В заголовке нет однозначной модели GPU. Проверьте исходный журнал MangoHud.'}
         raise ValueError(message.get(result.stderr.strip(), 'Выберите полный CSV MangoHud 0.8.4 без суффикса _summary.'))
     run = json.loads(result.stdout)
-    header = data.split(b'\n', 2)[1].rstrip(b'\r')
+    # The parser accepts both LF and CRLF. Normalize only the fingerprint,
+    # after checking the original bytes. The source file stays untouched.
+    canonical = data.replace(b'\r\n', b'\n')
+    start = canonical.index(b'\n') + 1
+    header = canonical[start:canonical.index(b'\n', start)]
     run['system'] = hashlib.sha256(header).hexdigest()
-    run['file'] = hashlib.sha256(data).hexdigest()
+    run['file'] = hashlib.sha256(canonical).hexdigest()
+    if record is not None and any(t['runs'] for t in record['trials'].values()):
+        # Older releases stored the hash of the raw bytes. Recognize files
+        # already imported on either platform without rewriting saved notes.
+        check_unused(record, {run['file'], hashlib.sha256(data).hexdigest(),
+                              hashlib.sha256(canonical.replace(b'\n', b'\r\n')).hexdigest()})
     validate_run(run)
     return run
 
 
 def add_run(record, mode, run):
     validate_run(run)
-    if any(run['file'] == old['file'] for item in record['trials'].values() for old in item['runs']):
-        raise ValueError('Этот журнал уже учтён. Для повтора нужна другая запись.')
+    check_unused(record, {run['file']})
     trial = record['trials'][mode]
     if len(trial['runs']) >= 3:
         raise ValueError('Уже есть три записи. Перед новой серией уберите старые замеры.')
