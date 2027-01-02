@@ -164,6 +164,62 @@ def exercise():
     assert app.record['appid'] == '621' and not app.local and '125' not in app.notice.get_text()
     assert not any(isinstance(w, Gtk.Dialog) and w.get_visible() for w in Gtk.Window.list_toplevels())
     assert read('620') == previous and read('621')[1] is None
+    # Capacity checks are independent of AppID and of the manifest picker.
+    provider = Gtk.CssProvider()
+    provider.load_from_data(ui.CSS)
+    Gtk.StyleContext.add_provider_for_screen(ui.Gdk.Screen.get_default(), provider,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    available = dict(name='Основная', free=10 * 1024**3, state='ok', shared=None)
+    other = dict(name='~/Каталог' + 'я' * 180, free=1024**3, state='readonly', shared=None)
+    current = [available, other]
+    ui.sources.library_space = lambda: (current, False)
+    app.space_button.clicked()
+    pump(lambda: not app.reading_space)
+    storage = next(w for w in Gtk.Window.list_toplevels() if isinstance(w, ui.SpaceDialog) and w.get_visible())
+    status = lambda: [label.get_text() for _, label in storage.rows]
+    assert storage.get_size()[0] <= 800 and storage.get_size()[1] <= 600
+    assert storage.get_focus() == storage.size and storage.refresh.get_sensitive()
+    assert status() == ['Свободно 10 ГиБ', 'Свободно 1 ГиБ  ·  Только чтение']
+    storage.size.set_text('8,5')
+    assert status()[0].endswith('Останется 1,5 ГиБ') and status()[1].endswith('Только чтение')
+    storage.size.set_text('10')
+    assert status()[0].endswith('Без запаса')
+    storage.size.set_text('12.3')
+    assert status()[0].endswith('Не хватает 2,3 ГиБ')
+    storage.units.set_active_id('ГБ')
+    assert status()[0] == 'Свободно 10,73 ГБ  ·  Не хватает 1,57 ГБ'
+    storage.size.set_text('12e-1')
+    assert 'Введите положительное' in storage.tip.get_text() and status()[0] == 'Свободно 10,73 ГБ'
+    storage.size.set_text('12')
+    current[1] = dict(other, free=None, state='missing')
+    storage.refresh.clicked()
+    assert not status() and not storage.refresh.get_sensitive()
+    pump(lambda: not app.reading_space)
+    assert 'Нет доступа' in status()[1] and 'Свободно' not in status()[1]
+    assert storage.size.get_text() == '12' and storage.units.get_active_id() == 'ГБ'
+    current[1] = dict(available, shared=1)
+    storage.scan()
+    pump(lambda: not app.reading_space)
+    assert any('Общее место' in w.get_text() for w in children(storage) if isinstance(w, Gtk.Label))
+    ui.sources.library_space = lambda: ([], True)
+    storage.scan()
+    pump(lambda: not app.reading_space)
+    assert not status() and storage.note.get_visible()
+    started.clear()
+    release.clear()
+    ui.sources.library_space = delayed
+    storage.scan()
+    pump(started.is_set)
+    storage.scan()
+    storage.close()
+    pump(lambda: not storage.live)
+    assert app.live and not app.space_button.get_sensitive()
+    app.space()
+    assert calls == ['disk', 'disk']
+    release.set()
+    pump(lambda: not app.reading_space)
+    assert app.space_button.get_sensitive() and app.record['appid'] == '621'
+    assert read('620') == previous and read('621')[1] is None
     assert not (Path.home() / '.local/share/Steam').exists()
     started.clear()
     release.clear()

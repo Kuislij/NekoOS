@@ -353,7 +353,62 @@ def volume():
     return dev
 
 
-def choose_from_card(expected):
+def capacity_from_card(parent, clipboard, dev):
+    """Read the visible answers for a large and small request. Never export clipboard text."""
+    title = 'Место для игры'
+    key(parent, 'ctrl+d')
+    wait(lambda: active() == title, 12, 'space-dialog')
+    number = r'([0-9]{1,3}(?:,[0-9]{1,2})?) ГиБ'
+
+    def next_answer():
+        key(title, 'Tab')
+        clipboard.set_text('', -1)
+        key(title, 'ctrl+a')
+        key(title, 'ctrl+c')
+        text = clipboard.wait_for_text() or ''
+        clipboard.set_text('', -1)
+        return text
+
+    def hundredths(value):
+        whole, _, part = value.partition(',')
+        return int(whole) * 100 + int(part.ljust(2, '0'))
+
+    def observe(size, word, mounted):
+        key(title, 'ctrl+a')
+        call('xdotool', 'type', '--clearmodifiers', str(size))
+        key(title, 'Tab')  # Units
+        answer = next_answer()
+        match = re.fullmatch('Свободно ' + number + '  ·  ' + word + ' ' + number, answer)
+        check(match, 'space-local')
+        free, difference = map(hundredths, match.groups())
+        fs = os.statvfs(DATA / 'steamapps')
+        actual = fs.f_bavail * fs.f_frsize * 100 // 1024**3
+        check(abs(actual - free) <= 1, 'space-local')
+        answer = next_answer()
+        other = None
+        if mounted:
+            match = re.fullmatch('Свободно ' + number + '  ·  Только чтение', answer)
+            check(match, 'space-external')
+            other = hundredths(match[1])
+            fs = os.statvfs(MEDIA / 'Library/steamapps')
+            check(other == fs.f_bavail * fs.f_frsize * 100 // 1024**3, 'space-external')
+        else:
+            check(answer == 'Нет доступа. Проверьте подключение диска и права на папку', 'space-detached')
+        return free, difference, other
+
+    large, missing, other = observe(40, 'Не хватает', dev is not None)
+    if dev:
+        call('udisksctl', 'unmount', '--block-device', str(dev), '--no-user-interaction', timeout=20)
+        wait(lambda: not MEDIA.is_mount(), 10, 'usb-unmount')
+    key(title, 'F5')
+    small, left, disconnected = observe(1, 'Останется', False)
+    key(title, 'Escape')
+    wait(lambda: active() == parent, 10, 'space-dialog')
+    return dict(unit='GiB/100', free_first=large, short_40=missing, external_read_only=other,
+                free_after_refresh=small, remaining_1=left, external_after_refresh=disconnected)
+
+
+def choose_from_card(expected, dev):
     # This isolated Xfce desktop has neither a real account nor a host clipboard.
     import gi
     gi.require_version('Gtk', '3.0')
@@ -374,8 +429,14 @@ def choose_from_card(expected):
     key(title, 'ctrl+c')
     check(clipboard.wait_for_text() == expected, 'usb-choice')
     clipboard.set_text('', -1)
+    space = capacity_from_card(title, clipboard, dev)
+    key(title, 'ctrl+l')
+    key(title, 'ctrl+c')
+    check(clipboard.wait_for_text() == expected, 'usb-choice')
+    clipboard.set_text('', -1)
     key(title, 'Escape')
     wait(lambda: active() == CARD, 10, 'choice')
+    return space
 
 
 def storage(phase):
@@ -406,18 +467,15 @@ def storage(phase):
     extra = [dict(id='620', name='A External', build='7')]
     entries = extra + base if attached else base
     check(game_sources.local_games() == (entries, not attached), 'usb-list')
-    choose_from_card(entries[0]['id'])
+    space = choose_from_card(entries[0]['id'], dev if attached else None)
     check(all(file.read_bytes() == raw for file, raw in expected), 'usb-home')
-    if attached:
-        call('udisksctl', 'unmount', '--block-device', str(dev), '--no-user-interaction', timeout=20)
-        wait(lambda: not MEDIA.is_mount(), 10, 'usb-unmount')
-        check(game_sources.local_games() == (base, True), 'usb-detached')
+    check(game_sources.local_games() == (base, True), 'usb-detached')
     check(not running('steam'), 'already-open')
     boot = Path('/proc/sys/kernel/random/boot_id').read_bytes()
     save('done', phase=phase, boot=hashlib.sha256(boot).hexdigest(), uid=os.geteuid(),
          removable=attached, separate_device=attached, read_only=attached, mounted=attached, unmounted=attached,
          count=len(entries), selected='external' if attached else 'local', local_unchanged=True,
-         unavailable_after=True, client=False)
+         unavailable_after=True, client=False, space=space)
 
 
 def exercise(phase):

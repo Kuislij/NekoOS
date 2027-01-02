@@ -197,6 +197,30 @@ class SteamReport(unittest.TestCase):
             with self.assertRaises(ValueError):
                 qa.validate(changed)
 
+    def test_capacity_requires_current_visible_free_space_on_both_media(self):
+        data = json.loads((ROOT / 'docs/validation/steam-volume-2027-01-02.json').read_bytes())
+        self.assertFalse(qa.validate(data)['measured_space'])
+        data['schema'] = 'neko-steam-storage-2'
+        with self.assertRaises(ValueError):
+            qa.validate(data)
+        for row in data['boots']:
+            row['space'] = dict(unit='GiB/100', free_first=2912, short_40=1088,
+                                external_read_only=2 if row['mounted'] else None,
+                                free_after_refresh=2911, remaining_1=2811, external_after_refresh=None)
+        self.assertTrue(qa.validate(data)['measured_space'])
+        for index, wrong in ((0, dict(external_read_only=None)), (2, dict(external_read_only=True)),
+                             (1, dict(external_read_only=0)), (0, dict(external_after_refresh=2)),
+                             (2, dict(short_40=1089)), (1, dict(remaining_1=2812)),
+                             (1, dict(free_first=2912.0)), (0, dict(free_after_refresh=0)),
+                             (2, dict(unit='GB')), (1, dict(path='unwanted'))):
+            changed = deepcopy(data)
+            changed['boots'][index]['space'].update(wrong)
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                qa.validate(changed)
+        data['schema'] = 'neko-steam-storage-1'
+        with self.assertRaises(ValueError):
+            qa.validate(data)
+
     def test_external_disk_rejects_existing_output_and_non_lab_directory(self):
         with tempfile.TemporaryDirectory() as name, patch.object(qa.subprocess, 'run') as command:
             root = Path(name)

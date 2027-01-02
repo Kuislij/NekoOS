@@ -119,6 +119,148 @@ def setting_text(item):
     return choice.SETTINGS[item['method']] + suffix
 
 
+SPACE_ISSUES = {
+    'readonly': 'Только чтение',
+    'noexec': 'Запуск запрещён на этом диске',
+    'denied': 'Нет прав на запись или вход в папку',
+    'noinodes': 'Нет места для новых файлов',
+    'unprepared': 'Библиотека ещё не создана. Откройте Steam',
+    'missing': 'Нет доступа. Проверьте подключение диска и права на папку',
+}
+
+
+def space_result(row, need, unit):
+    free = row['free']
+    if free is None:
+        return SPACE_ISSUES[row['state']], 'alert'
+    message = 'Свободно ' + sources.space_amount(free, unit)
+    if row['state'] != 'ok':
+        return message + '  ·  ' + SPACE_ISSUES[row['state']], 'alert'
+    if not free:
+        return message + '  ·  Диск заполнен', 'alert'
+    if need is None:
+        return message, 'head'
+    if free < need:
+        return message + '  ·  Не хватает ' + sources.space_amount(need - free, unit, shortage=True), 'alert'
+    if free - need < 1:
+        return message + '  ·  Без запаса', 'alert'
+    return message + '  ·  Останется ' + sources.space_amount(free - need, unit), 'head'
+
+
+class SpaceDialog(Gtk.Dialog):
+    """Refresh only on request. Closing the window never waits for a removable drive."""
+
+    def __init__(self, parent):
+        super().__init__(title='Место для игры', transient_for=parent, modal=True, destroy_with_parent=True)
+        self.owner = parent
+        self.live = True
+        self.rows = []
+        self.connect('destroy', self.closed)
+        self.connect('key-press-event', self.keys)
+        style(self, 'games')
+        self.set_default_size(580, min(444, max(320, parent.get_allocated_height() - 12)))
+        self.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
+        self.refresh = self.add_button('Обновить (F5)', Gtk.ResponseType.APPLY)
+        self.add_button('Закрыть', Gtk.ResponseType.CLOSE)
+        self.connect('response', self.respond)
+        content = page(self.get_content_area(), 14)
+        line = add(content, box(True))
+        add(line, label('Нужно на диске', 'head'), True)
+        self.size = add(line, Gtk.Entry(width_chars=14, placeholder_text='Например, 12,5'))
+        self.units = add(line, combo({k: k for k in sources.SPACE_UNITS}, 'ГиБ'))
+        self.units.set_tooltip_text('1 ГиБ = 1024 МиБ. 1 ГБ = 1000 МБ.')
+        self.size.connect('changed', self.render)
+        self.units.connect('changed', self.render)
+        self.tip = add(content, label(''))
+        self.cards = add(content, box())
+        self.note = add(content, label('', 'alert'))
+        add(content, label('Выберите диск в Steam и оставьте запас на обновления. В виртуальной машине '
+                           'проверьте также свободное место на компьютере.', 'sub'))
+        self.show_all()
+        self.size.grab_focus()
+        self.scan()
+
+    def respond(self, _, response):
+        if response == Gtk.ResponseType.APPLY:
+            self.scan()
+        else:
+            self.destroy()
+
+    def closed(self, *_):
+        self.live = False
+
+    def keys(self, _, event):
+        if event.keyval == Gdk.KEY_F5:
+            self.scan()
+            return True
+        return False
+
+    def scan(self):
+        if self.owner.reading_space:
+            return
+        self.owner.reading_space = True
+        self.owner.space_button.set_sensitive(False)
+        self.refresh.set_sensitive(False)
+        self.size.grab_focus_without_selecting()
+        self.rows.clear()
+        for child in self.cards.get_children():
+            child.destroy()
+        self.note.set_text('Проверяю диски…')
+        self.note.show()
+        self.render()
+
+        def read():
+            try:
+                rows, skipped = sources.library_space()
+            except sources.LOCAL_ERRORS:
+                rows, skipped = [], True
+            GLib.idle_add(self.finish, rows, skipped)
+
+        threading.Thread(target=read, daemon=True).start()
+
+    def finish(self, rows, skipped):
+        self.owner.reading_space = False
+        if not self.owner.live:
+            return False
+        self.owner.space_button.set_sensitive(not self.owner.fetching)
+        if not self.live:
+            return False
+        self.refresh.set_sensitive(True)
+        self.note.set_text('Не удалось прочитать все библиотеки Steam.' if skipped else '')
+        self.note.set_visible(skipped)
+        for index, row in enumerate(rows, 1):
+            card = add(self.cards, box(gap=5, kind='card'))
+            name = add(card, Gtk.Label(label=f"{index}  ·  {row['name']}", xalign=0,
+                                       ellipsize=Pango.EllipsizeMode.MIDDLE, max_width_chars=55))
+            name.set_tooltip_text(row['name'])
+            status = add(card, label(''))
+            status.set_selectable(True)
+            self.rows.append((row, status))
+            if row['shared']:
+                add(card, label(f"Общее место с библиотекой {row['shared']}. Объёмы не складываются.", 'sub'))
+        self.render()
+        self.cards.show_all()
+        return False
+
+    def render(self, *_):
+        unit = self.units.get_active_id()
+        try:
+            need = sources.required_space(self.size.get_text(), unit)
+        except ValueError:
+            need = None
+            self.tip.set_text('Введите положительное число с точностью до трёх знаков после запятой.')
+            style(self.tip, 'alert')
+        else:
+            self.tip.set_text('Введите размер установки из Steam. Загрузка может быть меньше.')
+            self.tip.get_style_context().remove_class('alert')
+        for row, label in self.rows:
+            message, kind = space_result(row, need, unit)
+            for css in ('head', 'alert'):
+                label.get_style_context().remove_class(css)
+            style(label, kind)
+            label.set_text(message)
+
+
 class GameWindow(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=TITLE, icon_name='steam')
@@ -141,6 +283,9 @@ class GameWindow(Gtk.ApplicationWindow):
         tag = add(intro, box(gap=3), True)
         add(tag, label('Как запустить игру', 'title'))
         add(tag, label('Приложения NekoOS   /   Steam', 'sub'))
+        self.reading_space = False
+        self.space_button = add(intro, button('Место на диске', self.space))
+        self.space_button.set_tooltip_text('Проверить место в библиотеках Steam   Ctrl+D')
         add(intro, button('Как сравнить', self.instructions))
         outer = add(root, box(pad=14, gap=6))
         row = add(outer, box(True))
@@ -165,7 +310,7 @@ class GameWindow(Gtk.ApplicationWindow):
             return True
         if event.state & Gdk.ModifierType.CONTROL_MASK:
             actions = {Gdk.KEY_l: self.focus_query, Gdk.KEY_r: self.lookup, Gdk.KEY_i: self.pick,
-                       Gdk.KEY_h: self.instructions}
+                       Gdk.KEY_h: self.instructions, Gdk.KEY_d: self.space}
             if self.record:
                 actions.update({Gdk.KEY_1: lambda: self.trial('linux'), Gdk.KEY_2: lambda: self.trial('proton'),
                                 Gdk.KEY_m: self.settings})
@@ -205,6 +350,11 @@ class GameWindow(Gtk.ApplicationWindow):
         self.fetching = active
         self.library.set_sensitive(not active)
         self.fetch.set_sensitive(not active)
+        self.space_button.set_sensitive(not active and not self.reading_space)
+
+    def space(self):
+        if not self.fetching and not self.reading_space:
+            SpaceDialog(self)
 
     def pick(self):
         if self.fetching:

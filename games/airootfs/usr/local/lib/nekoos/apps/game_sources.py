@@ -1,6 +1,7 @@
 """Read a local Steam manifest or request advertised platforms for one explicit, public AppID."""
 from contextlib import contextmanager
 from datetime import date
+from fractions import Fraction
 import http.client
 import json
 import os
@@ -232,6 +233,88 @@ def steamapps(home, library):
     with owned_directory(root, data.relative_to(root).as_posix(), volume=device,
                          stay_on_device=library != home / STEAM) as folder:
         yield folder
+
+
+SPACE_UNITS = {'ГиБ': 1024**3, 'ГБ': 1000**3, 'МиБ': 1024**2, 'МБ': 1000**2}
+
+
+def required_space(text, unit):
+    """Keep the typed amount exact until the final display rounding."""
+    if len(text) > 24:
+        raise ValueError
+    text = text.strip()
+    if not text:
+        return None
+    if not re.fullmatch(r'[0-9]{1,6}(?:[.,][0-9]{1,3})?', text):
+        raise ValueError
+    whole, _, part = text.replace(',', '.').partition('.')
+    value = int(whole) * 1000 + int(part.ljust(3, '0'))
+    if not value:
+        raise ValueError
+    return Fraction(value * SPACE_UNITS[unit], 1000)
+
+
+def space_amount(size, unit, *, shortage=False):
+    """Never round up free space or understate a shortage."""
+    scale = SPACE_UNITS[unit]
+    value = -(-size * 100 // scale) if shortage else size * 100 // scale
+    if size and not value:
+        return f'< 0,01 {unit}'
+    whole, part = divmod(value, 100)
+    number = f'{whole},{part:02}'.rstrip('0').rstrip(',')
+    return f'{number} {unit}'
+
+
+def _space(home, path):
+    with steamapps(home, path) as folder:
+        info = os.fstat(folder)
+        fs = os.fstatvfs(folder)
+        if fs.f_frsize <= 0 or fs.f_bavail > fs.f_blocks:
+            raise ValueError
+        free = max(0, fs.f_bavail) * fs.f_frsize
+        state = 'ok'
+        if fs.f_flag & os.ST_RDONLY:
+            state = 'readonly'
+        elif fs.f_flag & os.ST_NOEXEC:
+            state = 'noexec'
+        elif not os.access('.', os.W_OK | os.X_OK, dir_fd=folder, effective_ids=True):
+            state = 'denied'
+        elif fs.f_files > 0 and fs.f_favail == 0:
+            state = 'noinodes'
+        # An unplugged volume can stay alive through an open descriptor.
+        # Check the registered name again before showing this measurement.
+        with steamapps(home, path) as current:
+            if not os.path.samestat(info, os.fstat(current)):
+                raise ValueError
+        return info.st_dev, state, free
+
+
+def library_space(home=None):
+    """One local snapshot. Do not visit game files or substitute HOME for missing media."""
+    home = home or Path.home()
+    paths, skipped = library_paths(home)
+    rows, volumes = [], {}
+    for number, path in enumerate(paths, 1):
+        if number == 1:
+            name = 'Основная'
+        elif path.is_relative_to(home):
+            name = '~/' + str(path.relative_to(home))
+        else:
+            name = str(path)
+        # Only the local dialog receives the name. Never persist these measurements.
+        row = dict(name=name, state='missing', free=None, shared=None)
+        try:
+            device, state, free = _space(home, path)
+        except FileNotFoundError:
+            if number == 1:
+                row['state'] = 'unprepared'
+        except LOCAL_ERRORS:
+            pass
+        else:
+            row.update(state=state, free=free, shared=volumes.get(device))
+            volumes.setdefault(device, number)
+        rows.append(row)
+    return rows, skipped
 
 
 def local_games(home=None):

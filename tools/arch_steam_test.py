@@ -122,9 +122,24 @@ def connect_library(work, qmp, digest):
                                'serial': 'NEKOQA65', 'removable': True})
 
 
-def validate_volume(row, phase):
+def validate_volume(row, phase, schema='neko-steam-storage-2'):
     attached = phase != 'detached'
+    require(type(row) is dict, 'Invalid storage result')
     boot = row.get('boot')
+    if schema == 'neko-steam-storage-2':
+        row = dict(row)
+        space = row.pop('space', None)
+        require(type(space) is dict, 'Missing space test')
+        large = space.get('free_first')
+        small = space.get('free_after_refresh')
+        other = space.get('external_read_only')
+        require(all(type(free) is int and 2400 < free < 3200 for free in (large, small))
+                and abs(large - small) <= 1
+                and (type(other) is int and 0 < other < 4 if attached else other is None)
+                and report.same(space, dict(unit='GiB/100', free_first=large, short_40=4000 - large,
+                                            external_read_only=other, free_after_refresh=small,
+                                            remaining_1=small - 100, external_after_refresh=None)),
+                'Unexpected visible library capacity')
     require(phase in VOLUMES and type(boot) is str and re.fullmatch('[a-f0-9]{64}', boot) and
             report.same(row, dict(step='done', phase=phase, boot=boot, uid=1000, removable=attached,
                                   separate_device=attached, read_only=attached, mounted=attached, unmounted=attached,
@@ -135,7 +150,7 @@ def validate_volume(row, phase):
 
 def validate(data):
     fields = {'schema', 'result', 'sources', 'template', 'inventory', 'boots', 'document_unchanged'}
-    media = data['schema'] == 'neko-steam-storage-1'
+    media = data['schema'] in ('neko-steam-storage-1', 'neko-steam-storage-2')
     if media:
         fields.add('media')
     require(set(data) == fields
@@ -152,11 +167,12 @@ def validate(data):
                                                      for h in hashes) and len(set(hashes)) == 1,
                 'Changed or incomplete test medium')
         for row, phase in zip(boots, VOLUMES, strict=True):
-            validate_volume(row, phase)
+            validate_volume(row, phase, data['schema'])
         require(len({b['boot'] for b in boots}) == len(VOLUMES), 'Repeated login session')
         return dict(result='passed', boots=len(boots), client=False, library_fixture=True, sign_in_windows=0,
                     account_tested=False, game_tested=False, physical_gpu=False, physical_usb=False,
-                    virtual_ext4=True, reconnected=True, media_unchanged=True)
+                    virtual_ext4=True, reconnected=True, media_unchanged=True,
+                    measured_space=data['schema'] == 'neko-steam-storage-2')
     require(type(boots) is list and len(boots) in (2, 4), 'Expected two or four checks')
     for row, phase in zip(boots, PHASES):
         validate_phase(row, phase, data['schema'])
@@ -220,7 +236,8 @@ def read_result(work, manager, phase):
                         'blocked', 'cancel', 'dialog', 'bootstrap', 'window', 'unstable', 'client-files',
                         'choice', 'manifest', 'log', 'runtime', 'close', 'command', 'unexpected', 'other',
                         'usb', 'usb-device', 'usb-id', 'usb-flags', 'usb-mount', 'usb-detached', 'usb-choice',
-                        'usb-home', 'usb-list', 'usb-unmount'):
+                        'usb-home', 'usb-list', 'usb-unmount', 'space-dialog', 'space-local',
+                        'space-external', 'space-detached'):
             code = 'incomplete'
         if code == 'unexpected' and type(row.get('line')) is int and 0 < row['line'] < 1000:
             code += ' at guest line ' + str(row['line'])
@@ -271,7 +288,7 @@ def run(root, args):
         original = seat.document(manager)
         install_test(work, manager, code)
         if args.storage:
-            data.update(schema='neko-steam-storage-1', media=[library_image(work)])
+            data.update(schema='neko-steam-storage-2', media=[library_image(work)])
         phases = VOLUMES if args.storage else PHASES if args.download else PHASES[:2]
         for phase in phases:
             if phase in ('space', 'offline'):
