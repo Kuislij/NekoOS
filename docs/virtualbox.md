@@ -128,10 +128,10 @@ pwsh -NoProfile -File .\tools\Test-NekoLiveInput.ps1 -IsoDirectory .\out\Live-dc
 Видеокарта ноутбука в неё не передаётся.
 
 Чтобы подключить проверенный комплект из шести файлов, укажите папку
-с ним. Для этого примера она называется `out\Live-GPU-f59d4ec`.
+с ним. Для этого примера она называется `out\Live-GPU-1679c21`.
 
 ```powershell
-.\Setup-NekoOSVirtualBox.ps1 -IsoDirectory .\out\Live-GPU-f59d4ec -Preview -ShortcutDirectory .\out
+.\Setup-NekoOSVirtualBox.ps1 -IsoDirectory .\out\Live-GPU-1679c21 -Preview -ShortcutDirectory .\out
 ```
 
 По метке `live-gpu` в проверенном комплекте пускатель выбирает отдельное
@@ -141,7 +141,18 @@ Preview сохраняют свои DVD и ярлыки. ISO остаётся в
 сеанс через меню Xfce. У этой VM нет жёсткого диска. Данные в домашней
 папке и в гостевом буфере обмена пропадут при выключении.
 
-2 января к выключенной машине **NekoOS Live GPU** подключили
+Ярлык `out\NekoOS Live GPU.lnk` открывает [сборку 1679c21](live-gpu.md#возврат-после-prime).
+Для возврата укажите `.\out\Live-GPU-f59d4ec`. В [отдельной VM](validation/virtualbox-gpu-return-2027-01-02.json)
+без сети проверены ввод, сохранение документа, смена разрешения, оба
+запуска автовыбора с отказом PRIME между ними и экспорт из окна 800×600.
+[После PRIME](validation/virtualbox-gpu-return-2027-01-02.png) видны ещё
+четыре сцены на CPU. Виртуальная видеокарта не подтверждает ускорение.
+
+```powershell
+pwsh -NoProfile -File .\tools\Test-NekoLiveInput.ps1 -IsoDirectory .\out\Live-GPU-1679c21 -Graphics -Frames -AfterPrime -BuildInfo -BootTimeout 600
+```
+
+Ранее 2 января к выключенной машине **NekoOS Live GPU** подключили
 [`f59d4ec`](validation-xe-2027-01-02.md). Сохранили предыдущие образы,
 параметры устройств и идентификатор машины. Для возврата выключите VM
 и в той же команде укажите `.\out\Live-GPU-0821473`.

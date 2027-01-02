@@ -8,6 +8,7 @@ param(
     [switch]$Network,
     [switch]$Graphics,
     [switch]$Frames,
+    [switch]$AfterPrime,
     [switch]$Video,
     [ValidateSet('ac97','hda')][string]$AudioController = 'ac97',
     [switch]$BuildInfo,
@@ -19,6 +20,9 @@ Import-Module (Join-Path $root 'scripts\NekoLive.psm1') -Force
 $bundle = Get-NekoLiveBundle -IsoDirectory (Get-Item -LiteralPath $IsoDirectory).FullName
 if ((Get-FileHash -LiteralPath $bundle.Path).Hash -ne $bundle.Sha256 -or $bundle.Path.StartsWith('\\')) {
     throw 'Expected a verified, Windows-local Live ISO.'
+}
+if ($AfterPrime -and (!$Frames -or $bundle.Info.profile -cne 'live-gpu')) {
+    throw 'Use -AfterPrime with -Frames and a Live GPU ISO with return measurements.'
 }
 $manager = Join-Path (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Oracle\VirtualBox').InstallDir 'VBoxManage.exe'
 $stage = Join-Path $root 'out\input'
@@ -216,19 +220,13 @@ function Test-InputBuild {
     Write-Host "NEKO_VBOX_BUILD $($copy.commit)"
 }
 
-function Test-InputFrames {
-    $report.phase = 'frames'
-    Send-InputKeys '1d 04 84 9d'
-    [void](Wait-InputGuest gpu-window {param($p) $p.page -eq 'frames' -and ($p.screen -join 'x') -eq '800x600'})
-    Send-InputKeys '1d 1c 9c 9d'
-    $gpuProfile = $bundle.Info.profile -ceq 'live-gpu'
+function Test-InputSceneSeries([bool]$GpuProfile, [string]$Prefix, $Scenes) {
     $modes = if ($gpuProfile) { 'opengl64','vulkan64','opengl32','vulkan32' } else { 'opengl64' }
-    $scenes = [ordered]@{}
     foreach ($mode in $modes) {
         $scene = Wait-InputGuest gpu-frame {
             param($p) $p.colors -eq 5 -and "$($p.api)$($p.bits)" -ceq $mode
         } 40
-        $file = if ($gpuProfile) { "frame-$mode" } else { 'frame' }
+        $file = if ($gpuProfile) { "frame-$Prefix$mode" } else { 'frame' }
         Save-InputScreen $file
         $scenes[$mode] = [ordered]@{
             scene = $scene
@@ -244,8 +242,18 @@ function Test-InputFrames {
         } else {
             Send-InputKeys '39 b9'
         }
-        Write-Host "NEKO_VBOX_FRAME_VISIBLE $mode"
+        Write-Host "NEKO_VBOX_FRAME_VISIBLE $Prefix$mode"
     }
+}
+
+function Test-InputFrames {
+    $report.phase = 'frames'
+    Send-InputKeys '1d 04 84 9d'
+    [void](Wait-InputGuest gpu-window {param($p) $p.page -eq 'frames' -and ($p.screen -join 'x') -eq '800x600'})
+    Send-InputKeys '1d 1c 9c 9d'
+    $gpuProfile = $bundle.Info.profile -ceq 'live-gpu'
+    $scenes = [ordered]@{}
+    Test-InputSceneSeries $gpuProfile '' $scenes
     $table = Wait-InputGuest gpu-window {param($p) $p.page -eq 'results' -and ($p.screen -join 'x') -eq '800x600'} 40
     Send-InputMouse 8 80
     if ($gpuProfile) {
@@ -255,6 +263,28 @@ function Test-InputFrames {
         Send-InputKeys '1d 2a 2e ae aa 9d'
         $data = Wait-InputGuest gpu-comparison {param($p) $p.auto.cases.Count -eq 4}
         Save-InputScreen frame-comparison
+        if ($AfterPrime) {
+            $initial = $data
+            $returnScenes = [ordered]@{}
+            Send-InputKeys '1d 1c 9c 9d'
+            Test-InputSceneSeries $true 'return-' $returnScenes
+            $after = Wait-InputGuest gpu-window {
+                param($p) $p.page -eq 'comparison' -and ($p.screen -join 'x') -eq '800x600'
+            } 40
+            Send-InputMouse 8 80
+            Send-InputKeys '1d 2a 2e ae aa 9d'
+            $data = Wait-InputGuest gpu-comparison {param($p) $p.'return'.cases.Count -eq 4}
+            foreach ($key in 'auto','nvidia-prime') {
+                if (($initial.$key | ConvertTo-Json -Compress -Depth 10) -cne
+                    ($data.$key | ConvertTo-Json -Compress -Depth 10)) { throw "Original run changed ($key)" }
+            }
+            Save-InputScreen frame-return
+            $report.afterPrime = [ordered]@{
+                scenes = $returnScenes; table = $after
+                screenshot = (Get-FileHash -LiteralPath (Join-Path $work 'frame-return.png')).Hash.ToLowerInvariant()
+            }
+            Write-Host 'NEKO_VBOX_FRAME_RETURN software=4 retained=2'
+        }
         Send-InputKeys '1d 1f 9f 9d'
         $dialog = Wait-InputGuest gpu-window {
             param($p) $p.page -eq 'save' -and ($p.screen -join 'x') -eq '800x600' -and $p.button.Count -eq 2

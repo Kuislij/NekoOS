@@ -143,6 +143,28 @@ class Export(unittest.TestCase):
         self.data['runs']['return'] = last
         return auto, prime, last
 
+    def test_verified_three_run_export_needs_its_own_image_and_fresh_timing(self):
+        raw = (VALIDATION / 'live-gpu-return-usb-2027-01-02.json').read_bytes()
+        record = json.loads(raw)
+        self.assertEqual(record['schema'], 2)
+        parsed = review.stream_export(io.BytesIO(raw), None)
+        self.assertEqual(parsed['commit'], '1679c210d54513e311891c0a7a8869fe3aa78fcc')
+        self.assertFalse(parsed['physical_verified'])
+        self.assertEqual((parsed['auto_observed'], parsed['prime_observed'],
+                          parsed['return_observed'], parsed['matched_auto']), (0, 0, 0, 0))
+        self.assertIn('после PRIME 0/4', parsed['summary'])
+        self.assertEqual(set(parsed['runs']), {'auto', 'nvidia-prime', 'return'})
+        self.assertEqual(len(parsed['problems']), 12)
+        self.assertEqual(parsed['output'], 'Виртуальный экран → virtio_gpu 1af4:1050')
+        for other in review.REFERENCES[:-1]:
+            with self.assertRaises(ValueError):
+                review.compare(record, review.reference(other))
+        for index in range(4):
+            altered = json.loads(raw)
+            altered['runs']['return']['cases'][index] = altered['runs']['auto']['cases'][index]
+            with self.assertRaisesRegex(ValueError, 'Повторён прежний замер'):
+                review.compare(altered, None)
+
     def test_return_is_checked_per_api_against_initial_selection(self):
         auto, prime, last = self.return_data()
         # Automatic Vulkan can select NVIDIA even without a PRIME request.

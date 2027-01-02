@@ -114,6 +114,22 @@ class InputEvidence(unittest.TestCase):
             with self.subTest(key=key, index=index), self.assertRaises(RuntimeError):
                 guest.software_pair(wrong)
 
+        repeat = deepcopy(auto)
+        for row in repeat['cases']:
+            row['frame_ns'][:2] = [4900000, 5100000]
+            row['max_ns'] = 5100000
+        data['return'] = repeat
+        self.assertIs(guest.software_pair(data), data)
+        for change in (lambda d: d.update(system=dict(system, environment='none')),
+                       lambda d: d.update(requested='nvidia-prime'),
+                       lambda d: d['cases'].__setitem__(0, auto['cases'][0]),
+                       lambda d: d['cases'][2].update(input='keyboard'),
+                       lambda d: d['cases'][3].update(mode='observed')):
+            wrong = deepcopy(data)
+            change(wrong['return'])
+            with self.assertRaises(RuntimeError):
+                guest.software_pair(wrong)
+
     def test_visible_action_can_be_inside_the_shadowed_window(self):
         def sample(x, y):
             return (37, 125, 219) if 7 <= x < 116 and 29 <= y < 63 else (233, 233, 233)
@@ -121,6 +137,33 @@ class InputEvidence(unittest.TestCase):
         for empty in ((37, 125, 219), (215, 215, 215)):
             with self.assertRaises(RuntimeError):
                 guest.primary_button(lambda x, y: empty, 800, 33)
+
+    def test_virtualbox_live_gpu_return_keeps_both_runs_and_exports_all_three(self):
+        import arch_gpu_report as review
+        import arch_live_gpu as gpu
+        iso = REPORTS / 'live-gpu-return-2027-01-02.json'
+        ref = review.reference(iso)
+        data = json.loads((REPORTS / 'virtualbox-gpu-return-2027-01-02.json').read_bytes())
+        self.assertEqual((data['result'], data['unregistered'], data['physical']), ('passed', True, False))
+        self.assertEqual((data['commit'], data['iso']), (ref['stamp']['commit'], json.loads(iso.read_bytes())['iso_sha256']))
+        probe.verify_points(data['points'], live=True)
+        comparison, repeat = data['comparison'], data['afterPrime']
+        runs = guest.software_pair(comparison['runs'])
+        self.assertEqual(comparison['export']['build'], ref['stamp'])
+        self.assertEqual(comparison['export']['sha256'], gpu.export_digest(ref['stamp'], runs))
+        result = review.compare(dict(schema=2, kind='neko-gpu', physical_verified=False, build=ref['stamp'],
+                                     runs=runs), ref)
+        self.assertEqual(result['environment'], 'oracle')
+        for field in ('auto_observed', 'prime_observed', 'return_observed', 'matched_auto'):
+            self.assertEqual(result[field], 0)
+        self.assertEqual(repeat['table']['page'], 'comparison')
+        for bits, api in guest.FRAME_CASES:
+            scene = repeat['scenes'][api + str(bits)]['scene']
+            self.assertEqual((scene['bits'], scene['api'], scene['colors']), (bits, api, 5))
+            self.assertEqual(scene['screen'], [800, 600])
+        self.assertEqual(data['saveTarget']['target'], comparison['dialog']['button'])
+        screen = REPORTS / 'virtualbox-gpu-return-2027-01-02.png'
+        self.assertEqual(sha256(screen.read_bytes()).hexdigest(), repeat['screenshot'])
 
     def test_virtualbox_live_gpu_uses_the_same_iso_and_saves_from_the_small_display(self):
         import arch_gpu_report as review

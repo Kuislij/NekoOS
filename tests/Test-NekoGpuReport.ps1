@@ -54,10 +54,16 @@ try {
     }
 } finally { $view.Close() }
 
-# Exercise the three-column layout without a physical-GPU claim or another file.
-$xe.runs | Add-Member -NotePropertyName 'return' -NotePropertyValue $xe.runs.auto
-$view = New-NekoGpuWindow $xe
+# Use the actual third measurement, including the case where PRIME is unavailable.
+$triplet = Read-NekoGpuExport (Join-Path $root 'docs\validation\live-gpu-return-usb-2027-01-02.json')
+$view = New-NekoGpuWindow $triplet
 try {
+    if ($triplet.commit -cne '1679c210d54513e311891c0a7a8869fe3aa78fcc' -or
+        $triplet.physical_verified -or $triplet.return_observed -ne 0 -or $triplet.matched_auto -ne 0 -or
+        $view.FindName('Build').Text -notmatch '1679c21.+Пример' -or
+        $view.FindName('Summary').Text -notmatch 'после PRIME 0/4') {
+        throw 'Incorrect GPU report after a fresh automatic run'
+    }
     $panel = $view.Content
     $panel.Measure([Windows.Size]::new(884,1000))
     $panel.Arrange([Windows.Rect]::new(0,0,884,[Math]::Ceiling($panel.DesiredSize.Height)))
@@ -68,7 +74,7 @@ try {
     $row = $view.FindName('Rows').ItemContainerGenerator.ContainerFromIndex(0)
     $grid = [Windows.Media.VisualTreeHelper]::GetChild([Windows.Media.VisualTreeHelper]::GetChild($row,0),0)
     if ($grid.ColumnDefinitions[3].ActualWidth -lt 135 -or $rows[0].Returned.Title -cne $rows[0].Auto.Title -or
-        $rows[3].Returned.Detail -cne $rows[3].Auto.Detail -or
+        $rows[3].Returned.Detail -cne (Format-NekoGpuCase $triplet.runs.'return'.vulkan32).Detail -or
         $view.FindName('ReturnHeader').ActualWidth -lt 135 -or $panel.ActualHeight -gt 630) {
         throw 'Missing column after PRIME'
     }
@@ -106,11 +112,11 @@ try {
         $refused = $false
         try { $null = Read-NekoGpuExport $file }
         catch {
-            if ($_.Exception.Message -notmatch 'Нужен целый отчёт|Размер отчёта') { throw }
+            if ($_.Exception.Message -notmatch 'Нужен полный отчёт|Размер отчёта') { throw }
             $refused = $true
         }
         if (!$refused) { throw 'Invalid measurement accepted' }
     }
 } finally { Remove-Item -LiteralPath $file }
 if ((Get-FileHash -LiteralPath $sample).Hash -cne $sha) { throw 'Changed reference' }
-Write-Output 'GPU Report verified. Four rows, two vendors, two invalid inputs, literal Unicode path.'
+Write-Output 'GPU Report verified. Four builds, including automatic selection after PRIME, two vendors, two invalid inputs, literal Unicode path.'

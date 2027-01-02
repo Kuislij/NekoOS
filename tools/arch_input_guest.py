@@ -251,7 +251,8 @@ def software_frames(data):
 
 def software_pair(data):
     """The GPU profile must draw all four scenes and refuse PRIME under VMSVGA."""
-    require(set(data) == {'auto', 'nvidia-prime'}, 'Both results required')
+    require(set(data) in ({'auto', 'nvidia-prime'}, {'auto', 'nvidia-prime', 'return'}),
+            'Automatic, PRIME and optional fresh automatic run required')
     auto = data['auto']
     frame_system(auto)
     system = auto['system']
@@ -268,6 +269,13 @@ def software_pair(data):
         blocked.append(dict(bits=bits, api=api, status='unavailable', reason='prime-guest'))
     require(data['nvidia-prime'] == dict(auto, requested='nvidia-prime', cases=blocked),
             'PRIME must not be silently replaced with a second automatic run')
+    if 'return' in data:
+        repeat = data['return']
+        frame_system(repeat)
+        require(repeat == dict(auto, cases=repeat['cases']), 'Changed display or host after PRIME')
+        for (bits, api), original, row in zip(FRAME_CASES, auto['cases'], repeat['cases'], strict=True):
+            software_scene(row, bits, api, 'pointer' if api == 'opengl' else 'keyboard')
+            require(row['frame_ns'] != original['frame_ns'], 'Stale frame timings after PRIME')
     return data
 
 
@@ -365,7 +373,7 @@ def copied_frames(page='results'):
     from gi.repository import Gdk, Gtk
     require(graphics_window()['page'] == page, 'Expected results')
     text = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
-    require(text and len(text) <= 30000, 'No copied frame report')
+    require(text and len(text) <= (40000 if page == 'comparison' else 30000), 'No copied frame report')
     check = {'video-results': software_video, 'results': software_frames, 'comparison': software_pair}
     return check[page](json.loads(text))
 
@@ -379,8 +387,9 @@ def saved_comparison():
     meta = json.loads(raw)
     require(meta['profile'] == 'live-gpu' and meta['source_dirty'] is False, 'Unexpected Live profile')
     stamp = dict(commit=meta['git_commit'], sha256=hashlib.sha256(raw).hexdigest())
-    expected = dict(schema=1, kind='neko-gpu', physical_verified=False, build=stamp,
-                    runs=copied_frames('comparison'))
+    runs = copied_frames('comparison')
+    expected = dict(schema=2 if 'return' in runs else 1, kind='neko-gpu', physical_verified=False,
+                    build=stamp, runs=runs)
     payload = path.read_bytes()
     require(payload == (json.dumps(expected, ensure_ascii=False, sort_keys=True, indent=2,
                                    allow_nan=False) + '\n').encode(), 'Different saved results')
