@@ -16,6 +16,9 @@ from arch_report import replay, replay_bytes, require, same
 
 REFERENCE = ROOT / 'docs/validation/live-gpu-2026-12-30.json'
 REFERENCES = (REFERENCE, ROOT / 'docs/validation/live-gpu-outputs-2026-12-30.json')
+# Only these reviewed binaries can have emitted a scene3 row in an exported report.
+XE_HELPERS = {'64': '0b65326733a74330dedde3d490eef29f20d6abc3be2e923fa14cd942f6b3b728',
+              '32': 'a24a95ccbb897902c3936480dbf1f17845d076f5e190b83712afadb43f7e4c70'}
 MODES = {'observed': 'есть показания процесса', 'software': 'на процессоре',
          'virtual': 'виртуальная среда', 'unknown': 'GPU не подтверждён'}
 REASONS = {'prime-guest': 'нет доступа к физической NVIDIA',
@@ -61,11 +64,18 @@ def scene(row, bits, api, system):
     require(isinstance(row['frame_ns'], list) and len(row['frame_ns']) == 120
             and row['sdl'] == 3004016 and row['video'] == 'x11', 'Неполный замер сцены')
     telemetry = 'nvml_sm_percent' in row
-    values = ['scene2' if telemetry else 'scene1', bits, api, row['sdl'], row['video'], row['renderer'],
+    ticks = 'drm_cycles' in row
+    if ticks:
+        require(not telemetry and same(system['helpers'], XE_HELPERS) and frames.counter(system, row),
+                'Показания тактов Xe не соответствуют модулю проверки или сцене')
+    tag = 'scene3' if ticks else 'scene2' if telemetry else 'scene1'
+    values = [tag, bits, api, row['sdl'], row['video'], row['renderer'],
               row['version'], row['class'], row['pci'] or '-', row['driver'] or '-', row['engine_ns'],
               row['input'], row['vsync'], row['first_us'], row['cpu_us'], row['wall_ns'],
               ','.join(map(str, row['frame_ns']))]
-    if telemetry:
+    if ticks:
+        values.extend(row['drm_cycles'][k] for k in ('busy', 'total', 'capacity'))
+    elif telemetry:
         values.append(row['nvml_sm_percent'])
     parsed = frames.parse('\t'.join(map(str, values)) + '\n', 0, bits, api, True, system)
     require(same(row, parsed), 'Измерения, режим или статистика кадров не согласуются')
@@ -73,7 +83,7 @@ def scene(row, bits, api, system):
     if parsed['mode'] == 'observed':
         if frames.on_nvidia(parsed):
             require(system['nvidia_module'] != '-', 'Нет модуля NVIDIA для измеренного ускорения')
-        result['evidence'] = 'NVML' if telemetry else 'DRM'
+        result['evidence'] = 'DRM Xe' if ticks else 'NVML' if telemetry else 'DRM'
     return result
 
 

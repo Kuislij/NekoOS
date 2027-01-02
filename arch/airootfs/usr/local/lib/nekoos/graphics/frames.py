@@ -66,11 +66,25 @@ def nvml_evidence(system, row):
             and (row['bits'] == 64 or packages.get('lib32-nvidia-utils') == library))
 
 
+def xe_activity(row):
+    """Linux Xe counts active and elapsed GPU ticks per RCS client, not nanoseconds."""
+    sample = row['drm_cycles']
+    if (type(sample) is not dict or set(sample) != {'engine', 'busy', 'total', 'capacity'}
+            or sample['engine'] != 'rcs' or row['driver'] != 'xe' or not (row['pci'] or '').startswith('8086:')
+            or row['class'] not in ('accelerated', 'integrated', 'discrete')):
+        return False
+    busy, total, capacity = (sample[k] for k in ('busy', 'total', 'capacity'))
+    return (all(type(v) is int and 0 < v <= 2**63 - 1 for v in (busy, total, capacity))
+            and capacity < 2**32 and busy <= total * capacity)
+
+
 def counter(system, row):
     """Each probe record carries exactly one kind of per-process activity."""
     engine = row['engine_ns']
     if type(engine) is not int:
         return False
+    if 'drm_cycles' in row:
+        return engine == 0 and 'nvml_sm_percent' not in row and xe_activity(row)
     if 'nvml_sm_percent' in row:
         return engine == 0 and nvml_evidence(system, row)
     return engine > 0
@@ -105,16 +119,23 @@ def parse(text, code, bits, api, interactive, system):
     if tag == 'error1':
         require(code == 1 and len(values) == 1)
         return outcome(bits, api, values[0])
-    require(tag in ('scene1', 'scene2') and code == 0)
-    sm = number(values.pop(), 1, 100) if tag == 'scene2' and len(values) == 15 else None
-    require(len(values) == 14 and (tag == 'scene1' or sm is not None))
+    require(code == 0 and len(values) == {'scene1': 14, 'scene2': 15, 'scene3': 17}.get(tag))
+    sm, cycles = None, None
+    if tag == 'scene2':
+        sm = number(values.pop(), 1, 100)
+    elif tag == 'scene3':
+        cycles = dict(engine='rcs', busy=number(values[14], 1), total=number(values[15], 1),
+                      capacity=number(values[16], 1, 2**32 - 1))
+        values = values[:14]
     sdl, video, renderer, version, kind, pci, driver, active, key, vsync, first, cpu, elapsed, samples = values
     require(key in (('keyboard', 'pointer') if interactive else ('synthetic',)))
     require(kind in CLASSES[api] and re.fullmatch('[a-z0-9_-]{1,24}', video))
     require(pci == '-' or PCI.fullmatch(pci))
     require(re.fullmatch('[a-zA-Z0-9_-]{1,48}', driver))
     active = number(active)
-    if sm is None:
+    if cycles is not None:
+        require(active == 0)
+    elif sm is None:
         require((active > 0) == (driver != '-') and (not active or pci != '-'))
     else:
         require(active == 0 and driver == 'nvidia' and pci.startswith('10de:')
@@ -133,6 +154,9 @@ def parse(text, code, bits, api, interactive, system):
     if sm is not None:
         result['nvml_sm_percent'] = sm
     result['class'] = kind
+    if cycles is not None:
+        result['drm_cycles'] = cycles
+        require(xe_activity(result))
     result['mode'] = classify(system, result)
     return result
 

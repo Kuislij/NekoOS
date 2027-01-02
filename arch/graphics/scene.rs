@@ -189,21 +189,33 @@ fn run(api: Api, auto: bool) -> Checked<()> {
     {
         return Err("adapter-changed");
     }
-    let (mut driver, active) = counters
-        .matched(&after, adapter.pci)
-        .unwrap_or(("-".into(), 0));
-    let mut extra = String::new();
-    if active == 0 {
-        if let Some((id, sm)) = observe(&window, api, &adapter)? {
-            if adapter.gl_device.is_some() {
-                adapter.class = "accelerated";
-                adapter.pci = Some(id);
+    let (tag, driver, active, extra) = match counters.matched(&after, adapter.pci) {
+        Some((driver, usage::Counter::Time(ns))) => ("scene1", driver, ns, String::new()),
+        Some((
+            driver,
+            usage::Counter::Xe {
+                busy,
+                total,
+                capacity,
+            },
+        )) => (
+            "scene3",
+            driver,
+            0,
+            format!("\t{busy}\t{total}\t{capacity}"),
+        ),
+        None => {
+            if let Some((id, sm)) = observe(&window, api, &adapter)? {
+                if adapter.gl_device.is_some() {
+                    adapter.class = "accelerated";
+                    adapter.pci = Some(id);
+                }
+                ("scene2", "nvidia".into(), 0, format!("\t{sm}"))
+            } else {
+                ("scene1", "-".into(), 0, String::new())
             }
-            driver = "nvidia".into();
-            extra = format!("\t{sm}");
         }
-    }
-    let tag = if extra.is_empty() { "scene1" } else { "scene2" };
+    };
     let pci = adapter
         .pci
         .map(|(v, d)| format!("{v:04x}:{d:04x}"))

@@ -24,7 +24,6 @@ INPUTS = {
     'sound': (bases.ORIGIN + bases.INPUTS[3][0], *bases.INPUTS[3][1:3]),
 }
 PROGRAM = '276d5b698a6b706154f3af588f6f885b3aebe518f4ecc8f869abf71383b1904c'
-HELPERS = {'probe': wsl.PROBE, 'probe32': '91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5'}
 VALVE = {
     'run': '0bd13d6b0f342d5d2980c0ba6d4cca2422a799bb96c79cfef623be829543284b',
     'VERSIONS.txt': '4f24792cf0342f416a5d37087c2b448a41d25fb6412c02db5e109b2f0b9a3c1f',
@@ -37,10 +36,12 @@ VALVE = {
 }
 
 
-def expected():
+def expected(sources=None):
+    pair = wsl.reviewed_helpers(sources) if sources is not None else wsl.XE_HELPERS
+    probes = {'probe': pair['64'], 'probe32': pair['32']}
     return dict(inputs={k: dict(size=n, sha256=h) for k, (_, n, h) in INPUTS.items()},
                 bases={name: dict(size=n, sha256=h) for name, (n, h) in bases.BASESETS.items()},
-                program=PROGRAM, helpers=HELPERS, valve=VALVE, version=VERSION)
+                program=PROGRAM, helpers=probes, valve=VALVE, version=VERSION)
 
 
 def prepare(work, cache, *, inputs=INPUTS):

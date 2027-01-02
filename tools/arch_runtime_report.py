@@ -25,12 +25,12 @@ PROFILE = dict(vg.PROFILE, vcpus=4, memory_mb=4096, firmware='uefi', runtime='sn
 DEVICES = {'intel': ('Intel(R) UHD Graphics', '4.1'), 'nvidia': ('NVIDIA GeForce RTX 3050 Laptop GPU', '4.2')}
 
 
-def check_render(guest, gpu):
+def check_render(guest, gpu, helpers):
     """The driver at the VM boundary comes from NekoOS, SDL in the process comes from Valve."""
     system = dict(kernel=live.KERNEL, nvidia_module='-', complete=True, environment='kvm',
                   cards=[dict(branch='virtual', pci='1af4:1050', module='virtio_gpu', driver='virtio_gpu')],
                   outputs=scenes.VIRTIO_OUTPUTS, packages=live.versions(),
-                  helpers={'32': kit.HELPERS['probe32'], '64': kit.HELPERS['probe']})
+                  helpers={'32': helpers['probe32'], '64': helpers['probe']})
     require(same(guest['system'], system), 'Unexpected virtual adapter or multilib packages')
     name, level = DEVICES[gpu]
     renderer = 'virgl (D3D12 (' + name + '))'
@@ -56,11 +56,11 @@ def check_render(guest, gpu):
             'Valve tools and the running probes disagree')
 
 
-def check_guest(guest, gpu):
+def check_guest(guest, gpu, helpers):
     require(set(guest) == {'phase', 'step', 'libraries', 'system', 'cases', 'direct', 'inside', 'game'}
             and guest['step'] == 'done' and guest['phase'] == gpu and same(guest['libraries'], steam.LIBS),
             'Missing bootstrap libraries, wrong boot or extra information')
-    check_render(guest, gpu)
+    check_render(guest, gpu, helpers)
     session = guest['game']
     files = session['files']
     require(set(files) == ({'northroad'} if gpu == 'intel' else {'northroad', 'onward'}),
@@ -75,7 +75,7 @@ def check_guest(guest, gpu):
 def validate(data):
     require(set(data) == {'schema', 'profile', 'inputs', 'template', 'inventory', 'result', 'host', 'sources',
                           'boots', 'document_unchanged', 'template_unchanged'}
-            and data['schema'] == SCHEMA and same(data['profile'], PROFILE) and same(data['inputs'], kit.expected())
+            and data['schema'] == SCHEMA and same(data['profile'], PROFILE) and same(data['inputs'], kit.expected(data['sources']))
             and vm.valid_digest(data['template']) and data['inventory'] == personal.GAMES_PACKAGES
             and data['result'] == 'passed' and data['document_unchanged'] is data['template_unchanged'] is True
             and type(data['boots']) is list and len(data['boots']) == 2, 'Unexpected runtime test')
@@ -87,7 +87,7 @@ def validate(data):
                 and row['poweroff'] is True and same(row['exit_code'], 0)
                 and same(row['scanout'], {a + str(b): 9 for b, a in scenes.CASES}),
                 'Wrong GPU, interactive pattern or shutdown')
-        check_guest(row['guest'], gpu)
+        check_guest(row['guest'], gpu, data['inputs']['helpers'])
         view.verify(row['frames'], gpu)
     a, b = data['boots']
     before, after = a['guest']['game']['files'], b['guest']['game']['files']

@@ -45,7 +45,7 @@ def snapshot(folder, root, *, suite='wsl-opengl', sources=report.SOURCES):
     vm.safe_regular(binary)
     helper = vm.sha256_file(binary)
     require(helper == vm.sha256_file(folder / 'graphics-probe') == report.PROBE,
-            'Use the same probe as the reviewed render-outputs trial')
+            'Rebuild with the current reviewed graphics probe')
     for name in ('frames.py', 'diagnostics.py', 'renderer.py'):
         path = render.BASE + name
         vm.safe_regular(root / path[1:])

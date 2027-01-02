@@ -375,6 +375,9 @@ def table(report):
             detail = row.get('renderer', row.get('reason', ''))
             if row.get('nvml_sm_percent'):
                 detail += f"\nNVML · активность процесса {row['nvml_sm_percent']}% в отдельной пробе"
+            elif row.get('drm_cycles'):
+                ticks = row['drm_cycles']
+                detail += f"\nDRM Xe · такты отрисовки {ticks['busy']}, интервал {ticks['total']}, движков {ticks['capacity']}"
             elif row.get('engine_ns'):
                 detail += '\nDRM · работа графического движка ' + ms(row['engine_ns'] / 1e6)
             cell.set_tooltip_text(detail)

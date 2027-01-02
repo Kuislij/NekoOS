@@ -158,6 +158,38 @@ class Export(unittest.TestCase):
             with self.subTest(bits=bits, reason=reason), self.assertRaisesRegex(ValueError, 'разрядностью'):
                 review.scene(row, bits, 'opengl', self.ref['system'])
 
+    def test_xe_cycles_require_both_new_helpers_and_one_source_of_telemetry(self):
+        auto, _ = self.simulated_hybrid()
+        system = auto['system']
+        system['cards'][0].update(pci='8086:56a0', driver='xe', module='xe')
+        system['outputs']['ports'][0].update(pci='8086:56a0', driver='xe')
+        for row in auto['cases']:
+            row.update(pci='8086:56a0', driver='xe', engine_ns=0,
+                       drm_cycles=dict(engine='rcs', busy=13, total=20, capacity=1))
+            if row['api'] == 'vulkan':
+                row['class'] = 'discrete'
+        old = system['helpers'].copy()
+        with self.assertRaises(ValueError):
+            review.compare(self.data, self.ref)
+        for bits in ('32', '64'):
+            system['helpers'] = self.ref['system']['helpers'] = {**review.XE_HELPERS, bits: old[bits]}
+            with self.assertRaises(ValueError):
+                review.compare(self.data, self.ref)
+        system['helpers'] = self.ref['system']['helpers'] = review.XE_HELPERS.copy()
+        result = review.compare(self.data, self.ref)
+        self.assertEqual(result['auto_observed'], 4)
+        self.assertEqual(result['prime_observed'], 4)
+        self.assertFalse(result['physical_verified'])
+        self.assertTrue(all(v['evidence'] == 'DRM Xe' for v in result['runs']['auto'].values()))
+        for wrong in (dict(engine_ns=5), dict(nvml_sm_percent=4), dict(drm_cycles={}),
+                      dict(drm_cycles=dict(auto['cases'][0]['drm_cycles'], total=12)),
+                      dict(drm_cycles=dict(auto['cases'][0]['drm_cycles'], busy=True)),
+                      dict(drm_cycles=dict(auto['cases'][0]['drm_cycles'], pid='x'))):
+            data = copy.deepcopy(self.data)
+            data['runs']['auto']['cases'][0].update(wrong)
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                review.compare(data, self.ref)
+
     def test_incomplete_display_does_not_imply_a_working_screen(self):
         auto, prime = self.simulated_hybrid()
         auto['system']['outputs'] = dict(complete=False, ports=[])

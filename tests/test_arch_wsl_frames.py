@@ -38,6 +38,22 @@ class WSLFrames(unittest.TestCase):
         old = json.loads((VALIDATION / 'render-outputs-2026-12-30.json').read_bytes())
         self.assertEqual(old['probe'], self.data['probe'])
 
+    def test_xe_and_prior_helpers_are_bound_to_matching_probe_sources(self):
+        names = ('arch/graphics/scene.rs', 'arch/graphics/scene/usage.rs')
+        current = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in names}
+        self.assertEqual(report.reviewed_helpers(current), report.XE_HELPERS)
+        self.assertEqual(report.reviewed_helpers(self.data['sources']), report.LEGACY_HELPERS)
+        self.assertNotEqual(report.PROBE, self.data['probe'])
+        for name in names:
+            altered = deepcopy(self.data)
+            altered['sources'][name] = current[name]
+            with self.assertRaises(ValueError):
+                report.validate(altered)
+        altered = deepcopy(self.data)
+        altered['probe'] = report.PROBE
+        with self.assertRaises(ValueError):
+            report.validate(altered)
+
     def test_only_successful_submissions_on_dxg(self):
         raw = (b'[pid  1234] ioctl(5</dev/dxg>, 0xc180470f, 0x7ab) = 0\n'
                b'ioctl(8</dev/dxg>, 0xc0384734, 0x7ac)    = 0\n'

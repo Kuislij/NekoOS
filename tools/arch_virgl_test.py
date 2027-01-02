@@ -68,12 +68,13 @@ def validate(data):
     lab.verify_host(data['host'])
     ui.digests(data['sources'], SOURCES)
     ui.digests(data['images'], vm.IMAGE_NAMES)
+    helpers = wsl.reviewed_helpers(data['sources'])
     require(same(data['after'], data['images']) and data['images']['packages.lock'] == wsl.video.BASE
-            and data['probe'] == wsl.PROBE, 'Changed template, package set or scene')
+            and data['probe'] == helpers['64'], 'Changed template, package set or scene')
     medium = data['kit']
     require(set(medium) == {'plan', 'size', 'helper', 'sha256'} and type(medium['size']) is int
             and 105395850 < medium['size'] < 128 * 1024**2 and vm.valid_digest(medium['helper'])
-            and medium['helper'] != data['probe'] and medium['sha256'] == data['kit_after']
+            and medium['helper'] == helpers['32'] and medium['sha256'] == data['kit_after']
             and vm.valid_digest(medium['sha256']), 'Invalid read-only graphics kit')
     kit.verify_plan(medium['plan'])
     versions = {k: medium['plan']['packages'][k]['version'] for k in reference.ADDED}

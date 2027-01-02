@@ -172,6 +172,42 @@ class Frames(unittest.TestCase):
         with self.assertRaises(ValueError):
             frames.parse('scene2\t64\topengl\n', 0, 64, 'opengl', False, system)
 
+    def test_xe_render_clock_both_abis_and_apis(self):
+        system = dict(SYSTEM, cards=[dict(driver='xe', pci='8086:56a0', branch='intel')])
+
+        def read(sys=system, bits=64, api='opengl', ticks='17\t20\t1', **changes):
+            fields = dict(tag='scene3', driver='xe', pci='8086:56a0', active=0, bits=bits,
+                          api=api, kind='accelerated' if api == 'opengl' else 'discrete')
+            raw = scene(**{**fields, **changes}).rstrip('\n') + '\t' + ticks + '\n'
+            return frames.parse(raw, 0, bits, api, True, sys)
+
+        for bits, api in frames.CASES:
+            row = read(bits=bits, api=api)
+            self.assertEqual(row['mode'], 'observed')
+            self.assertEqual(row['drm_cycles'], dict(engine='rcs', busy=17, total=20, capacity=1))
+            self.assertEqual(row['engine_ns'], 0)
+            self.assertNotIn('nvml_sm_percent', row)
+            self.assertFalse(frames.on_nvidia(row))
+        self.assertEqual(read(ticks='35\t20\t2')['mode'], 'observed')
+        self.assertEqual(read(api='vulkan', kind='integrated')['mode'], 'observed')
+        self.assertEqual(read(name='llvmpipe')['mode'], 'software')
+        self.assertEqual(read(dict(system, environment='kvm'))['mode'], 'virtual')
+        for change in (dict(complete=False), dict(environment='unknown'), dict(cards=system['cards'] * 2),
+                       dict(cards=[dict(driver='i915', pci='8086:56a0', branch='intel')])):
+            self.assertEqual(read(dict(system, **change))['mode'], 'unknown')
+        for fields in (dict(driver='i915'), dict(pci='10de:25a2'), dict(pci='-'),
+                       dict(active=1), dict(kind='cpu'), dict(tag='scene2'), dict(tag='scene1')):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                read(**fields)
+        for ticks in ('0\t5\t1', '7\t0\t1', '5\t10\t0', '21\t10\t2', '1\t1\t4294967296', '1\t-1\t1',
+                      '1\t1\t1\t7', '1\t3', '4 ns\t9\t1', '18446744073709551616\t9\t1'):
+            with self.subTest(ticks=ticks), self.assertRaises(ValueError):
+                read(ticks=ticks)
+        for fields in (dict(engine_ns=3), dict(nvml_sm_percent=9), dict(drm_cycles={}),
+                       dict(drm_cycles=dict(row['drm_cycles'], engine='ccs')),
+                       dict(drm_cycles=dict(row['drm_cycles'], busy=True))):
+            self.assertFalse(frames.counter(system, dict(row, **fields)))
+
     def test_graphics_time_and_renderer_are_correlated(self):
         row = self.read()
         self.assertEqual(row['mode'], 'observed')

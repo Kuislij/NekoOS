@@ -3,13 +3,15 @@ import re
 from statistics import median
 
 import arch_graphics_test as ui
-from arch_gpu_report import frames
+from arch_gpu_report import frames, XE_HELPERS
 from arch_report import require, same, verify_blob
 import arch_video_report as video
 import arch_vm as vm
 
 # The same built helper and scanout as the reference for this fixed scene and Xvfb layout.
-PROBE = '6a314358aa7112e5286be1eacaf88cef0d86af66c9409946fc499706219987a6'
+PROBE = XE_HELPERS['64']
+LEGACY_HELPERS = {'64': '6a314358aa7112e5286be1eacaf88cef0d86af66c9409946fc499706219987a6',
+                  '32': '91fda2e58d4f2f55c6232f8c5c30e8e31618e81cc259deedb10b295fa7edfff5'}
 SCANOUT = 'b6a05d28df81a5036ad655c6e773d3566868af401541f8bf01923ee77302c245'
 TOOLS = ('bwrap', 'strace', 'xauth', 'Xvfb')
 BRIDGE = ('libdxcore.so', 'libd3d12.so', 'libd3d12core.so')
@@ -107,12 +109,24 @@ def experiment(data, *, api='opengl', profiles=PROFILES, order=RUNS, scanout=SCA
                 median={k: metrics(v) for k, v in times.items()})
 
 
+def reviewed_helpers(sources):
+    """Match both binaries to an exact revision, including when replaying old logs."""
+    revision = (sources.get('arch/graphics/scene.rs'), sources.get('arch/graphics/scene/usage.rs'))
+    if revision == ('6a0252ecc50120b8bd64a13417f02aa5fdc5f383016058f9e9c019fe38feb31b',
+                    '6d9135f8b2f1c7f4d7f419e6513b213656c5c89c90d5bf6a9c5f3fe27f3e678f'):
+        return LEGACY_HELPERS
+    require(revision == ('c927a4e4f5644cd7b110cd0735b60d6464093e2455e83f56c41eb6d9899902ba',
+                         '414c6ddad1b4952bfb5660364fe9ecf4c3d634e6d5ecf3cce3f5aa3fcdcf5664'),
+            'Unreviewed probe revision')
+    return XE_HELPERS
+
+
 def check_platform(data, *, suite='wsl-opengl', sources=SOURCES, extra=()):
     require(set(data) == {'schema', 'suite', 'sources', 'platform', 'network', 'physical_linux',
                           'host_display', 'runs', 'probe', 'packages', *extra} and same(data['schema'], 1)
             and data['suite'] == suite and all(data[k] is False for k in
                 ('network', 'physical_linux', 'host_display')) and data['packages'] == video.BASE
-            and data['probe'] == PROBE, 'Wrong platform or template')
+            and data['probe'] == reviewed_helpers(data['sources'])['64'], 'Wrong platform or template')
     platform = data['platform']
     require(set(platform) == {'kernel', 'tools', 'bridge', 'trace_version'}
             and re.fullmatch(r'[0-9.]+-microsoft-standard-WSL2', platform['kernel'])
