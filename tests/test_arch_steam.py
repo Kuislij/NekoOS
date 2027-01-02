@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -128,8 +128,13 @@ class SteamReport(unittest.TestCase):
 
     def test_online_opt_in_and_no_profile_argument(self):
         self.assertFalse(personal.parse(['test-games']).download)
+        self.assertFalse(personal.parse(['test-games']).storage)
+        only_media = personal.parse(['test-games', '--storage'])
+        self.assertTrue(only_media.storage)
+        self.assertFalse(only_media.download)
         self.assertTrue(personal.parse(['test-games', '--download']).download)
-        for flags in (['--download', '--verify', 'name'], ['--commit', 'a' * 40], ['--profile', 'my-pc']):
+        for flags in (['--storage', '--download'], ['--storage', '--verify', 'name'],
+                      ['--download', '--verify', 'name'], ['--commit', 'a' * 40], ['--profile', 'my-pc']):
             with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
                 personal.parse(['test-games', *flags])
 
@@ -140,3 +145,71 @@ class SteamReport(unittest.TestCase):
             with self.assertRaises(ValueError):
                 qa.disk_tool(root, manager, 'debugfs', '-w')
             command.assert_not_called()
+
+    def test_replay_three_independent_boots_with_one_virtual_ext4_drive(self):
+        folder = ROOT / 'docs/validation'
+        data = json.loads((folder / 'steam-volume-2027-01-02.json').read_bytes())
+        offline = json.loads((folder / 'steam-libraries-2027-01-02.json').read_bytes())
+        self.assertEqual(data['template'], offline['template'])
+        result = qa.validate(data)
+        self.assertEqual(result['boots'], 3)
+        self.assertTrue(result['virtual_ext4'] and result['media_unchanged'] and result['reconnected'])
+        self.assertFalse(any(result[k] for k in ('client', 'game_tested', 'account_tested',
+                                                 'physical_gpu', 'physical_usb')))
+        for mutation in (lambda d: d['boots'].pop(),
+                         lambda d: d['boots'][0].update(read_only=1),
+                         lambda d: d['boots'][0].update(separate_device=False),
+                         lambda d: d['boots'][0].update(unmounted=False),
+                         lambda d: d['boots'][1].update(selected='external'),
+                         lambda d: d['boots'][1].update(count=2),
+                         lambda d: d['boots'][2].update(boot=d['boots'][0]['boot']),
+                         lambda d: d['boots'][2].update(local_unchanged=False),
+                         lambda d: d['boots'][2].update(path='unexpected'),
+                         lambda d: d['media'].__setitem__(3, '0' * 64),
+                         lambda d: d['media'].pop(),
+                         lambda d: d.update(schema='neko-steam-2')):
+            changed = deepcopy(data)
+            mutation(changed)
+            with self.assertRaises(ValueError):
+                qa.validate(changed)
+
+    def test_external_disk_rejects_existing_output_and_non_lab_directory(self):
+        with tempfile.TemporaryDirectory() as name, patch.object(qa.subprocess, 'run') as command:
+            root = Path(name)
+            with self.assertRaises(ValueError):
+                qa.library_image(root)
+            lab = root / 'pc-private'
+            lab.mkdir(mode=0o700)
+            target = lab / 'test-library.img'
+            target.write_bytes(b'keep')
+            with self.assertRaises(FileExistsError):
+                qa.library_image(lab)
+            command.assert_not_called()
+            self.assertEqual(target.read_bytes(), b'keep')
+
+    def test_hotplug_requires_a_fixed_unchanged_read_only_file(self):
+        with tempfile.TemporaryDirectory(prefix='pc-') as name:
+            folder = Path(name)
+            qmp = Mock()
+            path = folder / 'test-library.img'
+            with patch.object(qa, 'USB_BYTES', 16):
+                path.write_bytes(b'0' * 16)
+                digest = qa.vm.sha256_file(path)
+                path.chmod(0o600)
+                with self.assertRaises(ValueError):
+                    qa.connect_library(folder, qmp, digest)
+                path.chmod(0o400)
+                with self.assertRaises(ValueError):
+                    qa.connect_library(folder, qmp, 'a' * 64)
+                qmp.execute.assert_not_called()
+                qa.connect_library(folder, qmp, digest)
+                add, attach = qmp.execute.call_args_list
+                self.assertEqual(add.args[0], 'blockdev-add')
+                options = add.args[1]
+                self.assertEqual(options['driver'], 'raw')
+                self.assertTrue(options['read-only'] and options['file']['read-only'])
+                self.assertEqual(options['file']['filename'], str(path))
+                self.assertEqual(attach.args[0], 'device_add')
+                self.assertEqual(attach.args[1]['driver'], 'usb-storage')
+                self.assertTrue(attach.args[1]['removable'])
+                self.assertEqual(attach.args[1]['drive'], options['node-name'])

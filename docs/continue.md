@@ -390,6 +390,9 @@ NekoPad через реальный дочерний MSI, дополнитель
 выбрали запись из второй папки. Прогон без входа и загрузки клиента —
 `bash os arch personal test-games --timeout 720`. В отчёте `library_fixture`
 показывает наличие тестовых папок. Для №65 всё ещё нужна настоящая игра.
+Для отдельного тома используйте `bash os arch personal test-games --storage`.
+В [трёх загрузках](validation-steam-libraries-2027-01-02.md#отдельный-виртуальный-usb-диск)
+с одним HOME прошли выбор, отключение и повторное подключение в Xfce.
 В [Sniper](validation-steam-runtime-2026-12-31.md) проверены 16 сравнений
 Valve, восемь интерактивных сцен и сохранение игры между Intel и RTX.
 `bash os arch test-render --wsl-runtime --verify docs/validation/steam-runtime-2026-12-31.json`

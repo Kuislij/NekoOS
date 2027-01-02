@@ -280,6 +280,7 @@ def parse(argv=None):
         if name == 'test-games':
             mode = sub.add_mutually_exclusive_group()
             mode.add_argument('--download', action='store_true', help='Скачать клиент Valve в одноразовой VM')
+            mode.add_argument('--storage', action='store_true', help='Проверить библиотеку на виртуальном USB-диске')
             mode.add_argument('--verify', type=Path, help='Сверить сохранённый результат без запуска VM')
             sub.add_argument('--commit')
         elif name not in ('test', 'test-window', 'test-lock'):

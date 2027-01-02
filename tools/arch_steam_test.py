@@ -78,14 +78,81 @@ def validate_phase(row, phase, schema='neko-steam-2'):
     require(report.same(expected, row), 'Unconfirmed Steam action or unexpected guest fields')
 
 
+VOLUMES = ('external', 'detached', 'reattached')
+USB_BYTES = 32 * 1024**2
+
+
+def library_image(work):
+    """Build a bounded file in the disposable lab. Never format or mount a host device."""
+    folder = vm.safe_directory(work)
+    info = folder.stat()
+    require(folder.name.startswith('pc-') and info.st_uid == os.getuid() and
+            not info.st_mode & 0o077, 'Expected a private test tree')
+    seed = folder / 'source-usb'
+    apps = seed / 'Library/steamapps'
+    apps.mkdir(parents=True, mode=0o755)
+    name = 'appmanifest_620.acf'
+    (apps / name).write_bytes(b'"AppState"\n{\n"appid" "620"\n"name" "A External"\n"buildid" "7"\n}\n')
+    path = folder / 'test-library.img'
+    with path.open('xb') as f:
+        f.truncate(USB_BYTES)
+    cfg = dict(cwd=folder, timeout=30, check=True, capture_output=True, env={**os.environ, 'LC_ALL': 'C'})
+    subprocess.run(['mkfs.ext4', '-q', '-O', '^has_journal', '-L', 'NEKOSTEAM', '-d', str(seed),
+                    '-E', 'root_owner=0:0', str(path)], **cfg)
+    # The unprivileged user in this image has uid 1000, independently of the builder.
+    for entry in ('/Library', '/Library/steamapps', '/Library/steamapps/' + name):
+        subprocess.run(['debugfs', '-w', '-R', 'set_inode_field ' + entry + ' uid 1000', str(path)], **cfg)
+    subprocess.run(['e2fsck', '-fn', str(path)], **cfg)
+    path.chmod(0o400)
+    return vm.sha256_file(path)
+
+
+def connect_library(work, qmp, digest):
+    path = work / 'test-library.img'
+    info = vm.safe_regular(path, writable=True)
+    require(work.name.startswith('pc-') and info.st_size == USB_BYTES and info.st_uid == os.getuid()
+            and info.st_mode & 0o777 == 0o400 and vm.sha256_file(path) == digest, 'Unexpected test medium')
+    qmp.execute('blockdev-add', {'driver': 'raw', 'node-name': 'qa-library', 'read-only': True,
+                                 'file': {'driver': 'file', 'filename': str(path), 'read-only': True}})
+    qmp.execute('device_add', {'driver': 'usb-storage', 'id': 'qa-volume', 'drive': 'qa-library',
+                               'serial': 'NEKOQA65', 'removable': True})
+
+
+def validate_volume(row, phase):
+    attached = phase != 'detached'
+    boot = row.get('boot')
+    require(phase in VOLUMES and type(boot) is str and re.fullmatch('[a-f0-9]{64}', boot) and
+            report.same(row, dict(step='done', phase=phase, boot=boot, uid=1000, removable=attached,
+                                  separate_device=attached, read_only=attached, mounted=attached, unmounted=attached,
+                                  count=2 if attached else 1, selected='external' if attached else 'local',
+                                  local_unchanged=True, unavailable_after=True, client=False)),
+            'Unexpected external Steam library result')
+
+
 def validate(data):
-    require(set(data) == {'schema', 'result', 'sources', 'template', 'inventory', 'boots', 'document_unchanged'}
-            and data['schema'] in ('neko-steam-1', 'neko-steam-2') and data['result'] == 'passed'
+    fields = {'schema', 'result', 'sources', 'template', 'inventory', 'boots', 'document_unchanged'}
+    media = data['schema'] == 'neko-steam-storage-1'
+    if media:
+        fields.add('media')
+    require(set(data) == fields
+            and (media or data['schema'] in ('neko-steam-1', 'neko-steam-2')) and data['result'] == 'passed'
             and data['document_unchanged'] is True and data['inventory'] == personal.GAMES_PACKAGES
             and set(data['sources']) == set(FILES)
             and all(re.fullmatch('[a-f0-9]{64}', value)
                     for value in [*data['sources'].values(), data['template']]), 'Unexpected gaming profile')
     boots = data['boots']
+    if media:
+        hashes = data['media']
+        require(type(boots) is list and len(boots) == len(VOLUMES) and type(hashes) is list and
+                len(hashes) == 1 + len(boots) and all(type(h) is str and re.fullmatch('[a-f0-9]{64}', h)
+                                                     for h in hashes) and len(set(hashes)) == 1,
+                'Changed or incomplete test medium')
+        for row, phase in zip(boots, VOLUMES, strict=True):
+            validate_volume(row, phase)
+        require(len({b['boot'] for b in boots}) == len(VOLUMES), 'Repeated login session')
+        return dict(result='passed', boots=len(boots), client=False, library_fixture=True, sign_in_windows=0,
+                    account_tested=False, game_tested=False, physical_gpu=False, physical_usb=False,
+                    virtual_ext4=True, reconnected=True, media_unchanged=True)
     require(type(boots) is list and len(boots) in (2, 4), 'Expected two or four checks')
     for row, phase in zip(boots, PHASES):
         validate_phase(row, phase, data['schema'])
@@ -144,20 +211,27 @@ def read_result(work, manager, phase):
         if code not in ('identity', 'phase', 'already-open', 'address', 'source', 'launcher', 'client',
                         'ready', 'abi', 'offline', 'sink', 'render', 'space', 'catalog', 'card', 'focus',
                         'blocked', 'cancel', 'dialog', 'bootstrap', 'window', 'unstable', 'client-files',
-                        'choice', 'manifest', 'log', 'runtime', 'close', 'command', 'unexpected', 'other'):
+                        'choice', 'manifest', 'log', 'runtime', 'close', 'command', 'unexpected', 'other',
+                        'usb', 'usb-device', 'usb-id', 'usb-flags', 'usb-mount', 'usb-detached', 'usb-choice',
+                        'usb-home', 'usb-list', 'usb-unmount'):
             code = 'incomplete'
         if code == 'unexpected' and type(row.get('line')) is int and 0 < row['line'] < 1000:
             code += ' at guest line ' + str(row['line'])
         raise RuntimeError(f'Steam QA failed at {phase} ({code})')
-    validate_phase(row, phase)
+    if phase in VOLUMES:
+        validate_volume(row, phase)
+    else:
+        validate_phase(row, phase)
     return row
 
 
-def exercise(work, manager, secret, phase, timeout):
+def exercise(work, manager, secret, phase, timeout, digest=None):
     print('NEKO_STEAM_BOOT', phase, flush=True)
     with manager.selected(uefi=True, login=True, offline=phase != 'download') as session:
         seat.sign_in_at_greeter(session, 'frost', secret, lambda *_: None, phase)
         seat.launch(session.qmp, 'python3 -IB /home/qa.py ' + phase)
+        if phase in ('external', 'reattached'):
+            connect_library(work, session.qmp, digest)
         # The guest powers off via Xfce. Never send input to an unknown window.
         end = time.monotonic() + min(timeout, 1050 if phase == 'download' else 480)
         while session.process.poll() is None and time.monotonic() < end:
@@ -189,15 +263,24 @@ def run(root, args):
         seat.verify_configuration(manager, secret)
         original = seat.document(manager)
         install_test(work, manager, code)
-        for phase in PHASES if args.download else PHASES[:2]:
+        if args.storage:
+            data.update(schema='neko-steam-storage-1', media=[library_image(work)])
+        phases = VOLUMES if args.storage else PHASES if args.download else PHASES[:2]
+        for phase in phases:
             if phase in ('space', 'offline'):
                 size_trial(work, manager, small=phase == 'space')
-            data['boots'].append(exercise(work, manager, secret, phase, args.timeout))
+            digest = data['media'][0] if args.storage else None
+            data['boots'].append(exercise(work, manager, secret, phase, args.timeout, digest))
+            if args.storage:
+                current = vm.sha256_file(work / 'test-library.img')
+                require(current == digest, 'External fixture was changed')
+                data['media'].append(current)
             require(seat.document(manager) == original, 'Changed personal document')
         seat.verify_configuration(manager, secret)
         require(hashes == personal.verified_template(work, games=True)[1] and data['sources'] == sources(root),
                 'Template or inputs changed during test')
         data.update(document_unchanged=True, result='passed')
         result = validate(data)
-    update.atomic_json(logs / ('arch-steam-client.json' if args.download else 'arch-steam-offline.json'), data)
+    suffix = 'storage' if args.storage else 'client' if args.download else 'offline'
+    update.atomic_json(logs / f'arch-steam-{suffix}.json', data)
     print('NEKO_STEAM_PASSED', json.dumps(result, sort_keys=True))

@@ -294,11 +294,103 @@ def system_info():
                 renderer='llvmpipe', tool_sha256=digests[0], i386_vulkan_sha256=digests[1])
 
 
+MEDIA = Path('/run/media/frost/NEKOSTEAM')
+VOLUME = Path('/dev/disk/by-label/NEKOSTEAM')
+
+
+def volume():
+    """Only the disposable, read-only virtual USB fixture may be mounted by this user."""
+    wait(VOLUME.exists, 35, 'usb')
+    dev = VOLUME.resolve(strict=True)
+    check(dev.parent == Path('/dev') and dev.is_block_device(), 'usb-device')
+    props = call('udevadm', 'info', '-q', 'property', '-n', str(dev)).splitlines()
+    check({'ID_BUS=usb', 'ID_SERIAL_SHORT=NEKOQA65', 'ID_FS_TYPE=ext4', 'ID_FS_LABEL=NEKOSTEAM'}
+          .issubset(props), 'usb-id')
+    flags = call('lsblk', '-dnro', 'TYPE,RM,RO', str(dev)).split()
+    check(flags == ['disk', '1', '1'], 'usb-flags')
+    if not MEDIA.is_mount():
+        call('udisksctl', 'mount', '--block-device', str(dev), '--no-user-interaction',
+             '--options', 'ro,noexec', timeout=20, optional=True)
+    wait(MEDIA.is_mount, 10, 'usb-mount')
+    check(MEDIA.stat().st_dev == dev.stat().st_rdev != HOME.stat().st_dev and
+          os.statvfs(MEDIA).f_flag & os.ST_RDONLY, 'usb-mount')
+    return dev
+
+
+def choose_from_card(expected):
+    # This isolated Xfce desktop has neither a real account nor a host clipboard.
+    import gi
+    gi.require_version('Gtk', '3.0')
+    gi.require_version('Gdk', '3.0')
+    from gi.repository import Gdk, Gtk
+    clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+    find_card()
+    title = 'Версия игры — Steam'
+    key(CARD, 'ctrl+g')
+    wait(lambda: active() == title, 30, 'choice')
+    key(title, 'ctrl+i')
+    dialog = 'Записи Steam на диске'
+    wait(lambda: active() == dialog, 10, 'choice')
+    key(dialog, 'Return')
+    wait(lambda: active() == title, 10, 'choice')
+    clipboard.set_text('', -1)
+    key(title, 'ctrl+l')
+    key(title, 'ctrl+c')
+    check(clipboard.wait_for_text() == expected, 'usb-choice')
+    clipboard.set_text('', -1)
+    key(title, 'Escape')
+    wait(lambda: active() == CARD, 10, 'choice')
+
+
+def storage(phase):
+    sys.path.insert(0, '/usr/local/lib/nekoos/apps')
+    import game_sources
+    import vdf
+    attached = phase != 'detached'
+    check(os.listdir('/sys/class/net') == ['lo'] and not running('steam'), 'offline')
+    if attached:
+        dev = volume()
+    else:
+        check(not VOLUME.exists() and not MEDIA.is_mount(), 'usb-detached')
+
+    primary = DATA / 'steamapps'
+    registry = primary / 'libraryfolders.vdf'
+    other = primary / 'appmanifest_621.acf'
+    paths = dict(libraryfolders={'0': {'path': str(DATA)}, '1': {'path': str(MEDIA / 'Library')}})
+    local = dict(AppState=dict(appid='621', name='Z Local', buildid='2'))
+    expected = ((registry, vdf.dumps(paths, pretty=True).encode()), (other, vdf.dumps(local, pretty=True).encode()))
+    if phase == 'external':
+        check(not os.path.lexists(DATA), 'manifest')
+        primary.mkdir(mode=0o700, parents=True)
+        for file, raw in expected:
+            with file.open('xb') as stream:
+                stream.write(raw)
+    check(all(file.read_bytes() == raw for file, raw in expected), 'usb-home')
+    base = [dict(id='621', name='Z Local', build='2')]
+    extra = [dict(id='620', name='A External', build='7')]
+    entries = extra + base if attached else base
+    check(game_sources.local_games() == (entries, not attached), 'usb-list')
+    choose_from_card(entries[0]['id'])
+    check(all(file.read_bytes() == raw for file, raw in expected), 'usb-home')
+    if attached:
+        call('udisksctl', 'unmount', '--block-device', str(dev), '--no-user-interaction', timeout=20)
+        wait(lambda: not MEDIA.is_mount(), 10, 'usb-unmount')
+        check(game_sources.local_games() == (base, True), 'usb-detached')
+    check(not running('steam'), 'already-open')
+    boot = Path('/proc/sys/kernel/random/boot_id').read_bytes()
+    save('done', phase=phase, boot=hashlib.sha256(boot).hexdigest(), uid=os.geteuid(),
+         removable=attached, separate_device=attached, read_only=attached, mounted=attached, unmounted=attached,
+         count=len(entries), selected='external' if attached else 'local', local_unchanged=True,
+         unavailable_after=True, client=False)
+
+
 def exercise(phase):
     check(os.getuid() == os.geteuid() == 1000 and Path.home() == HOME and
           Path('/usr/share/nekoos/steam-profile').is_file(), 'identity')
-    check(phase in ('offline', 'download', 'reopen', 'space'), 'phase')
+    check(phase in ('offline', 'download', 'reopen', 'space', 'external', 'detached', 'reattached'), 'phase')
     check(not running('steam') and not running('steamwebhelper'), 'already-open')
+    if phase in ('external', 'detached', 'reattached'):
+        return storage(phase)
     if phase == 'download':
         wait(lambda: plan()['address'], 45, 'address', 2)
     state = plan()
