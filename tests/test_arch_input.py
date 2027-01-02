@@ -18,6 +18,36 @@ REPORTS = ROOT / 'docs/validation'
 
 
 class InputEvidence(unittest.TestCase):
+    def test_virtual_editor_report_cannot_carry_clipboard_data_or_an_offload_claim(self):
+        prefix = ('В этом окружении нельзя подтвердить физическую видеокарту. '
+                  'Параметров NVIDIA PRIME в процессе нет. ')
+        update = prefix + 'Окно обновлялось. Подтверждений показа кадра от X11 нет.'
+        shown = prefix + 'X11 подтвердил показы кадров за 2 с — 9.'
+        self.assertEqual(guest.observer_summary(update), dict(physical=False, request='unset', signal='updates'))
+        self.assertEqual(guest.observer_summary(shown), dict(physical=False, request='unset', signal='present', count=9))
+        for value in (None, '', update + ' private', 'AppID процесса совпал. ' + update, prefix,
+                      shown.replace('9.', '0.'), shown.replace('9.', '100001.'), shown.replace('нет.', 'есть.')):
+            with self.assertRaises(RuntimeError):
+                guest.observer_summary(value)
+
+    def test_editor_focus_and_private_fields_are_checked_twice(self):
+        row = dict(status='sampled', scope='window', request='unset', local=False, updates=5,
+                   presentations=0, activity=dict(source='none'))
+
+        def observe(data, last='42'):
+            with mock.patch.object(guest, 'windows', return_value={'mousepad': '42'}), \
+                    mock.patch.object(guest, 'x', side_effect=['1001', '42', '1001', last]), \
+                    mock.patch.object(guest.Path, 'resolve', return_value=Path('/usr/bin/mousepad')), \
+                    mock.patch.object(guest, 'command', return_value=json.dumps(data)):
+                return guest.observe('gpu-editor')
+
+        self.assertEqual(observe(row)['updates'], 5)
+        for change in (dict(local=True), dict(pid=5), dict(updates=True), dict(scope='steam')):
+            with self.assertRaises(RuntimeError):
+                observe(dict(row, **change))
+        with self.assertRaises(RuntimeError):
+            observe(row, '43')
+
     def test_monitor_reads_the_marker_and_rejects_occluded_or_out_of_range_cells(self):
         def read(frame, caps=True, dark=46):
             def color(x, y):

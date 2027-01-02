@@ -9,6 +9,7 @@ param(
     [switch]$Graphics,
     [switch]$Frames,
     [switch]$AfterPrime,
+    [switch]$WindowGpu,
     [switch]$Video,
     [ValidateSet('ac97','hda')][string]$AudioController = 'ac97',
     [switch]$BuildInfo,
@@ -246,6 +247,53 @@ function Test-InputSceneSeries([bool]$GpuProfile, [string]$Prefix, $Scenes) {
     }
 }
 
+function Test-InputWindowGpu {
+    $report.phase = 'window-gpu'
+    Send-InputKeys '1d 04 84 9d'
+    [void](Wait-InputGuest gpu-window {param($p) $p.page -eq 'frames'})
+    Send-InputKeys '1d 25 a5 9d'
+    [void](Wait-InputGuest gpu-window {param($p) $p.page -eq 'observer' -and ($p.screen -join 'x') -eq '800x600'})
+    Send-InputKeys '1d 1c 9c 9d'
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    Send-InputKeys '38 0f 8f b8'
+    Start-Sleep -Milliseconds 360
+    if ((Read-InputGuest view).active -ne 'mousepad') {
+        # Xfwm may put the parent of the transient window first.
+        if ((Read-InputGuest gpu-window).page -ne 'frames') { throw 'Unexpected first task on Alt+Tab' }
+        Send-InputKeys '38 0f 8f 0f 8f b8'
+    }
+    [void](Wait-InputGuest view {param($p) $p.active -eq 'mousepad'} 4)
+    if ($watch.ElapsedMilliseconds -gt 4400) { throw 'Missed the activation interval' }
+    # Move the caret in the known document without saving or changing its text.
+    while ($watch.ElapsedMilliseconds -lt 8700) {
+        Send-InputKeys 'e0 48 e0 c8'
+        Send-InputKeys 'e0 50 e0 d0'
+    }
+    $editor = Read-InputGuest gpu-editor
+    Send-InputKeys '38 0f 8f b8'
+    $page = Wait-InputGuest gpu-window {param($p) $p.page -in @('frames','observer')}
+    if ($page.page -eq 'frames') { Send-InputKeys '1d 25 a5 9d' }
+    $dialog = Wait-InputGuest gpu-window {param($p) $p.page -eq 'observer'}
+    Send-InputMouse 8 80
+    Save-InputScreen window-gpu
+    Send-InputKeys '2a 0f 8f aa'
+    Send-InputKeys '1d 1e 9e 9d'
+    Send-InputKeys '1d 2e ae 9d'
+    $summary = Read-InputGuest gpu-observer
+    Send-InputKeys '01 81'
+    [void](Wait-InputGuest gpu-window {param($p) $p.page -eq 'frames'})
+    $note = Read-InputGuest saved
+    if ($note.sha256 -ne $report.points.saved.sha256 -or $editor.physical -ne $false -or
+        $summary.physical -ne $false -or $summary.signal -notin @('updates','present')) {
+        throw 'Unexpected editor activity or change to the test document'
+    }
+    $report.windowProbe = [ordered]@{
+        window = $dialog; editor = $editor; summary = $summary; note = $note.sha256
+        screenshot = (Get-FileHash -LiteralPath (Join-Path $work 'window-gpu.png')).Hash.ToLowerInvariant()
+    }
+    Write-Host "NEKO_VBOX_WINDOW_GPU mousepad $($summary.signal) physical=unconfirmed"
+}
+
 function Test-InputFrames {
     $report.phase = 'frames'
     Send-InputKeys '1d 04 84 9d'
@@ -388,6 +436,7 @@ function Test-InputGraphics {
     Send-InputKeys '1d 03 83 9d'
     $drivers = Wait-InputGuest gpu-window {param($p) $p.page -eq 'drivers'}
     Save-InputScreen graphics-drivers
+    if ($WindowGpu) { Test-InputWindowGpu }
     if ($Frames) { Test-InputFrames }
     if ($Video) { Test-InputVideo }
     Send-InputKeys '01 81'
@@ -509,7 +558,7 @@ try {
     try {
         if (!$session.Console.Mouse.AbsoluteSupported) { throw 'VirtualBox did not expose an absolute tablet' }
         Test-InputTrace
-        if ($Graphics -or $Frames -or $Video) { Test-InputGraphics }
+        if ($Graphics -or $Frames -or $WindowGpu -or $Video) { Test-InputGraphics }
         if ($BuildInfo) { Test-InputBuild }
     } finally { $session.UnlockMachine() }
     if ($Network) {

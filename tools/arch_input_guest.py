@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -167,7 +168,7 @@ def graphics_window():
     title = x('getwindowname', active)
     if title == 'Поиск приложений':
         return dict(page='finder')
-    pages = {'Графика NekoOS': 'overview', 'Графика NekoOS — Драйверы': 'drivers',
+    pages = {'Видеокарта окна': 'observer', 'Графика NekoOS': 'overview', 'Графика NekoOS — Драйверы': 'drivers',
              'Графика NekoOS — Кадры': 'frames', 'Графика NekoOS — Результаты': 'results',
              'Графика NekoOS — Сравнение': 'comparison', 'Сохранить отчёт о графике': 'save',
              'Графика NekoOS — Видео': 'video', 'Графика NekoOS — Результаты видео': 'video-results'}
@@ -366,6 +367,39 @@ def software_video(data):
     return data
 
 
+def observer_summary(text):
+    """Recognize only the expected virtual VM result. Never return clipboard content."""
+    prefix = ('В этом окружении нельзя подтвердить физическую видеокарту. '
+              'Параметров NVIDIA PRIME в процессе нет. ')
+    require(isinstance(text, str) and text.startswith(prefix), 'Expected a virtual window observation')
+    evidence = text[len(prefix):]
+    if evidence == 'Окно обновлялось. Подтверждений показа кадра от X11 нет.':
+        return dict(physical=False, request='unset', signal='updates')
+    match = re.fullmatch(r'X11 подтвердил показы кадров за 2 с — ([1-9][0-9]{0,5})\.', evidence)
+    require(match and int(match[1]) <= 100000, 'No visible changes on the observed window')
+    return dict(physical=False, request='unset', signal='present', count=int(match[1]))
+
+
+def editor_sample():
+    """Only sample the disposable editor window, with a second check of its owner."""
+    def editor():
+        wid = windows()['mousepad']
+        pid = x('getwindowpid', wid)
+        require(pid.isdecimal() and x('getactivewindow') == wid and
+                Path('/proc', pid, 'exe').resolve() == Path('/usr/bin/mousepad'), 'Wrong editor')
+        return wid, pid
+
+    target = editor()
+    value = json.loads(command('/usr/local/bin/neko-graphics', '--window-gpu'))
+    require(editor() == target, 'Editor focus changed')
+    ticks = value.get('updates')
+    frames = value.get('presentations')
+    require(type(ticks) is int and 0 <= ticks <= 1000 and type(frames) is int and 0 <= frames <= 100000
+            and value.get('local') is False and value == dict(status='sampled', scope='window', request='unset',
+            local=False, updates=ticks, presentations=frames, activity=dict(source='none')), 'Unexpected editor result')
+    return dict(editor='mousepad', request='unset', updates=ticks, presentations=frames, physical=False)
+
+
 def copied_frames(page='results'):
     import gi
     gi.require_version('Gtk', '3.0')
@@ -374,6 +408,8 @@ def copied_frames(page='results'):
     require(graphics_window()['page'] == page, 'Expected results')
     text = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
     require(text and len(text) <= (40000 if page == 'comparison' else 30000), 'No copied frame report')
+    if page == 'observer':
+        return observer_summary(text)
     check = {'video-results': software_video, 'results': software_frames, 'comparison': software_pair}
     return check[page](json.loads(text))
 
@@ -427,6 +463,10 @@ def observe(action):
         return virtual_graphics(json.loads(command('/usr/local/bin/neko-graphics', '--json')))
     if action == 'gpu-window':
         return graphics_window()
+    if action == 'gpu-editor':
+        return editor_sample()
+    if action == 'gpu-observer':
+        return copied_frames('observer')
     if action == 'gpu-frame':
         return visible_frame()
     if action == 'gpu-copied':
