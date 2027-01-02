@@ -116,11 +116,22 @@ function New-NekoGpuWindow($Data) {
         $window.FindName('Display').Text = $Data.output
         $window.FindName('Display').Visibility = 'Visible'
     }
+    $extra = $Data.runs.PSObject.Properties['return']
+    $returnWidth = [Windows.GridLength]::new(0)
+    if ($extra) {
+        $returnWidth = [Windows.GridLength]::new(1, [Windows.GridUnitType]::Star)
+        $window.Width = 912
+    }
+    $window.FindName('ReturnColumn').Width = $returnWidth
+    if (!$extra) { $window.FindName('ReturnHeader').Visibility = 'Collapsed' }
     $rows = foreach ($bits in 64,32) {
         foreach ($api in 'OpenGL','Vulkan') {
             $key = $api.ToLowerInvariant() + $bits
+            $returned = if ($extra) { Format-NekoGpuCase $extra.Value.$key }
             [PSCustomObject]@{
                 Mode="$api  $bits"
+                ReturnWidth=$returnWidth
+                Returned=$returned
                 Auto=(Format-NekoGpuCase $Data.runs.auto.$key)
                 Prime=(Format-NekoGpuCase $Data.runs.'nvidia-prime'.$key)
             }

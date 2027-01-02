@@ -132,6 +132,94 @@ class Export(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 review.compare(bad, self.ref)
 
+    def return_data(self):
+        auto, prime = self.simulated_hybrid()
+        last = copy.deepcopy(auto)
+        # Reorder the artificial times without changing their summary statistics.
+        for row in last['cases']:
+            row['frame_ns'].reverse()
+        self.ref['return_supported'] = True
+        self.data.update(schema=2)
+        self.data['runs']['return'] = last
+        return auto, prime, last
+
+    def test_return_is_checked_per_api_against_initial_selection(self):
+        auto, prime, last = self.return_data()
+        # Automatic Vulkan can select NVIDIA even without a PRIME request.
+        auto['cases'][1] = copy.deepcopy(prime['cases'][1])
+        last['cases'][1] = copy.deepcopy(prime['cases'][1])
+        last['cases'][1]['frame_ns'].reverse()
+        result = review.compare(self.data, self.ref)
+        self.assertEqual((result['return_observed'], result['matched_auto']), (4, 4))
+        self.assertEqual(result['summary'], review.frames.comparison_summary(self.data['runs']))
+        self.assertFalse(result['physical_verified'])
+        self.assertEqual(result['problems'], [])
+        last['cases'][2] = copy.deepcopy(prime['cases'][2])
+        last['cases'][2]['frame_ns'].reverse()
+        result = review.compare(self.data, self.ref)
+        self.assertEqual((result['return_observed'], result['matched_auto']), (4, 3))
+        self.assertEqual(result['problems'], [dict(run='return', bits=32, api='opengl', reason='not-restored')])
+        self.assertIn('После PRIME · OpenGL 32', result['summary'])
+        self.assertIn('другая карта', result['summary'])
+        self.assertEqual(result['summary'], review.frames.comparison_summary(self.data['runs']))
+
+    def test_return_rejects_reuse_mixed_screens_and_old_images(self):
+        self.return_data()
+        with self.assertRaises(ValueError):
+            review.compare(self.data, dict(self.ref, return_supported=False))
+        for modify in (
+                lambda d: d.update(schema=1),
+                lambda d: d.update(schema=True),
+                lambda d: d['runs'].pop('return'),
+                lambda d: d['runs']['return'].update(requested='nvidia-prime'),
+                lambda d: d['runs']['return']['cases'].__setitem__(1, d['runs']['auto']['cases'][1]),
+                lambda d: d['runs']['return']['system']['outputs'].update(ports=[]),
+                lambda d: d['runs']['return']['cases'][0].update(p95_ns=1)):
+            data = copy.deepcopy(self.data)
+            modify(data)
+            with self.subTest(line=modify.__code__.co_firstlineno), self.assertRaises(ValueError):
+                review.compare(data, self.ref)
+
+    def test_return_keeps_original_failures_and_a_new_prime_uses_latest_automatic(self):
+        cpu = copy.deepcopy(self.data['runs']['auto']['cases'][2])
+        auto, prime, last = self.return_data()
+        auto['cases'][2] = cpu
+        series = {}
+        for item in (auto, prime, last):
+            series = review.frames.collect_runs(series, item)
+        self.assertIs(series['auto'], auto)
+        self.assertIs(series['return'], last)
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / 'report.json'
+            review.frames.export_report(file, series, Path(tmp) / 'missing')
+            payload = json.loads(file.read_bytes())
+            self.assertEqual(payload['schema'], 2)
+            self.assertEqual(payload['runs'], series)
+        value = review.compare(self.data, self.ref)
+        self.assertEqual((value['auto_observed'], value['return_observed'], value['matched_auto']), (3, 4, 3))
+        self.assertIn('Автовыбор · OpenGL 32', value['summary'])
+        self.assertIn('CPU', value['summary'])
+        self.assertEqual(value['summary'], review.frames.comparison_summary(series))
+        fresh = review.frames.collect_runs(series, prime)
+        self.assertEqual(list(fresh), ['auto', 'nvidia-prime'])
+        self.assertIs(fresh['auto'], last)
+        self.assertEqual(review.frames.collect_runs(series, auto), {'auto': auto})
+
+    def test_return_requires_same_context_and_order(self):
+        auto, prime = self.simulated_hybrid()
+        collect = review.frames.collect_runs
+        series = collect(collect({}, prime), auto)
+        self.assertEqual(list(series), ['nvidia-prime', 'auto'])
+        self.assertEqual(collect(series, auto), {'auto': auto})
+        pair = collect(series, prime)
+        self.assertEqual(list(pair), ['auto', 'nvidia-prime'])
+        other = copy.deepcopy(auto)
+        other['system']['outputs']['ports'] = []
+        self.assertEqual(collect(pair, other), {'auto': other})
+        self.assertEqual(collect(pair, None), {})
+        other['cases'][1] = review.frames.outcome(64, 'vulkan', 'changed')
+        self.assertEqual(collect(pair, other), {})
+
     def test_full_prime_does_not_hide_automatic_32_bit_cpu_fallback(self):
         cpu = copy.deepcopy(self.data['runs']['auto']['cases'][2])
         auto, prime = self.simulated_hybrid()

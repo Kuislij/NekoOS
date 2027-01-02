@@ -211,7 +211,8 @@ def export_report(destination, runs, stamp=Path('/usr/share/nekoos/live-build.js
         commit = meta['git_commit']
         require(re.fullmatch('[a-f0-9]{40}(?:[a-f0-9]{24})?', commit))
         build = dict(commit=commit, sha256=hashlib.sha256(raw).hexdigest())
-    data = dict(schema=1, kind='neko-gpu', build=build, runs=runs, physical_verified=False)
+    data = dict(schema=2 if 'return' in runs else 1, kind='neko-gpu', build=build,
+                runs=runs, physical_verified=False)
     payload = (json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + '\n').encode()
     fd = os.open(destination, os.O_CREAT | os.O_WRONLY | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, 'wb') as stream:
@@ -353,4 +354,121 @@ def measure(interactive=False, cancel=None, progress=None, *, prime=False):
     result = dict(schema=1, interactive=interactive, system=system, cases=cases, physical_verified=False)
     if prime:
         result['requested'] = 'nvidia-prime'
+    return result
+
+
+def collect_runs(previous, result):
+    """Keep the original automatic run for precisely one auto → PRIME → auto sequence."""
+    if not result or any(row.get('reason') == 'changed' for row in result['cases']):
+        return {}
+    if any(entry['system'] != result['system'] for entry in previous.values()):
+        previous = {}
+    if result.get('requested') == 'nvidia-prime':
+        baseline = previous.get('return', previous.get('auto'))
+        return {'auto': baseline, 'nvidia-prime': result} if baseline else {'nvidia-prime': result}
+    if tuple(previous) == ('auto', 'nvidia-prime'):
+        return {**previous, 'return': result}
+    if tuple(previous) == ('nvidia-prime',):
+        # The user started with PRIME. Allow comparison, but do not claim a return.
+        return {**previous, 'auto': result}
+    return {'auto': result}
+
+
+def comparison_summary(series):
+    rows = {key: {case['api'] + str(case['bits']): case for case in run['cases']}
+            for key, run in series.items()}
+    return feedback(series['auto']['system'], rows)['summary']
+
+
+def problem(case, prime):
+    """Distinguish a measured frame from counters on the requested adapter."""
+    if case['status'] != 'passed':
+        return case['reason']
+    if case['mode'] != 'observed':
+        return case['mode']
+    if prime and not on_nvidia(case):
+        return 'other-gpu'
+    return None
+
+
+def next_step(reason, bits, api):
+    if reason in ('loader32', 'probe32', 'probe64', 'not-executable'):
+        return f'Проверьте модуль теста и загрузчик для {bits} бит в образе Live GPU.'
+    if reason in ('sdl-library', 'sdl-symbols', 'sdl-version'):
+        return f'Проверьте библиотеку SDL3 для {bits} бит в образе Live GPU.'
+    if reason in ('renderer', 'gl-context', 'vk-device', 'vk-properties'):
+        return f'Проверьте драйвер {APIS[api]} и его библиотеки для {bits} бит.'
+    if reason in ('input-timeout', 'inject'):
+        return 'Повторите тест и нажмите пробел в окне сцены.'
+    if reason in ('window', 'display', 'resize-timeout', 'size', 'resize', 'initial-size', 'size-changed'):
+        return 'Верните обычный масштаб, освободите место для окна и повторите тест.'
+    if reason in ('pixels', 'readback', 'present', 'draw'):
+        return 'Ошибка проверки кадра. Повторите на прежней сборке и сравните этот режим.'
+    if reason in ('adapter-changed', 'backend-changed', 'changed'):
+        return 'Конфигурация изменилась. Повторите обе серии без переключения экрана.'
+    return {
+        'software': f'Кадры рисует CPU. Проверьте драйвер и библиотеки для {bits} бит.',
+        'unknown': 'Нет подтверждения по счётчику процесса. Проверьте драйвер и повторите замер.',
+        'virtual': 'Для проверки ускорения загрузите Live GPU на самом компьютере.',
+        'cancelled': 'Проверка отменена. Запустите её ещё раз.',
+        'prime-card': 'Проверьте, видна ли NVIDIA в списке видеокарт.',
+        'prime-driver': 'Проверьте загрузку модуля NVIDIA и совпадение версии с nvidia-utils.',
+        'prime-tool': 'Проверьте prime-run из пакета nvidia-prime.',
+        'prime-abi': 'Сверьте версии nvidia-utils и lib32-nvidia-utils.',
+        'not-restored': 'Выбрана другая карта. Проверьте драйверы и повторите тест без смены экрана.',
+        'other-gpu': 'Сцена выбрала другую карту. Проверьте PRIME и повторите запуск.',
+    }.get(reason, 'Повторите тест. Если сбой повторится, сохраните отчёт с кодом ошибки.')
+
+
+def feedback(system, runs):
+    """Share the same per-API advice between the desktop and the exported report."""
+    counts, problems = {}, []
+    returning = 'return' in runs
+    matched = 0
+    for key in (('auto', 'nvidia-prime', 'return') if returning else ('auto', 'nvidia-prime')):
+        count = 0
+        for bits, api in CASES:
+            slot = api + str(bits)
+            case = runs[key][slot]
+            reason = problem(case, key == 'nvidia-prime')
+            if reason is None:
+                count += 1
+                if key == 'return':
+                    prior = runs['auto'][slot]
+                    if problem(prior, False) is None:
+                        if (case['pci'], case['driver']) == (prior['pci'], prior['driver']):
+                            matched += 1
+                        else:
+                            reason = 'not-restored'
+            if reason:
+                problems.append(dict(run=key, bits=bits, api=api, reason=reason))
+        counts[key] = count
+    prefix = f"По счётчикам процесса · автовыбор {counts['auto']}/4 · NVIDIA PRIME {counts['nvidia-prime']}/4."
+    if returning:
+        prefix = prefix[:-1] + f" · после PRIME {counts['return']}/4 · совпало с автовыбором {matched}/4."
+    if system['environment'] == 'unknown':
+        action = 'Среда не определена. Повторите тест при прямой загрузке Live GPU.'
+    elif prime_blocker(system) == 'prime-guest':
+        action = 'В виртуальной среде PRIME не проверяется. Загрузите Live GPU на самом компьютере.'
+    elif problems:
+        first = problems[0]
+        api, bits, reason = first['api'], first['bits'], first['reason']
+        if reason == 'prime-card' and system['complete'] and not any(
+                c['pci'].startswith('10de:') for c in system['cards']):
+            action = 'NVIDIA не обнаружена. Запрос PRIME для неё недоступен.'
+        else:
+            mode = {'auto': 'Автовыбор', 'nvidia-prime': 'PRIME', 'return': 'После PRIME'}[first['run']]
+            action = f'{mode} · {APIS[api]} {bits}. ' + next_step(reason, bits, api)
+    elif not system.get('outputs', {}).get('complete'):
+        action = 'Подключение экрана не определено. Повторите замер в Live GPU с проверкой выходов.'
+    elif not any(p['state'] == 'active' for p in system['outputs']['ports']):
+        action = 'Активный выход не найден. Проверьте экран и повторите тест.'
+    elif returning:
+        action = 'Во всех режимах после PRIME снова выбраны исходные карты.'
+    else:
+        action = 'Повторите автовыбор после PRIME и сравните карты по каждому режиму.'
+    result = dict(auto_observed=counts['auto'], prime_observed=counts['nvidia-prime'],
+                  problems=problems, summary=f'{prefix} {action}')
+    if returning:
+        result.update(return_observed=counts['return'], matched_auto=matched)
     return result

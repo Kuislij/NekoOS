@@ -86,6 +86,36 @@ for card in group:
     assert sum(card['pci'] in row and card['model'] in row and card['branch'] in row for row in rows) == 1, rows
 assert any('32 и 64' in row for row in rows)
 view.destroy()
+# A healthy PRIME result must not hide a software-only ordinary application.
+from copy import deepcopy
+from unittest.mock import Mock
+import json
+page = window.ScenePage(Mock(alive=True), offer_prime=True)
+system = dict(environment='none', complete=True, nvidia_module='615.71.09',
+              packages={'nvidia-utils': '615.71.09-1', 'lib32-nvidia-utils': '615.71.09-1',
+                        'nvidia-prime': '1.0-6'},
+              cards=[dict(pci='8086:9a68', driver='i915', branch='intel'),
+                     dict(pci='10de:25a2', driver='nvidia', branch='615')],
+              outputs=dict(complete=True, ports=[dict(pci='8086:9a68', driver='i915', kind='panel', state='active')]))
+auto = dict(system=system, cases=[
+    dict(bits=bits, api=api, mode='observed', status='passed', pci='8086:9a68', driver='i915',
+         first_us=3551, p95_ns=15900000, cpu_percent=42)
+    for bits, api in window.frames.CASES])
+prime = dict(deepcopy(auto), requested='nvidia-prime')
+for case in prime['cases']:
+    case.update(pci='10de:25a2', driver='nvidia')
+again = deepcopy(auto)
+auto['cases'][2].update(mode='software', pci=None, driver=None)
+page.finish(auto)
+page.finish(prime)
+assert any('автовыбор 3/4' in line and 'OpenGL 32' in line and 'CPU' in line for line in labels(page.page))
+page.finish(again)
+assert page.view == 'return'
+assert any('совпало с автовыбором 3/4' in line for line in labels(page.page))
+page.copy()
+saved = json.loads(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text())
+assert saved == {'auto': auto, 'nvidia-prime': prime, 'return': again}
+page.page.destroy()
 parent = Gtk.Window()
 parent.set_default_size(600, 400)
 parent.set_position(Gtk.WindowPosition.CENTER)

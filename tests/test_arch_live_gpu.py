@@ -29,6 +29,8 @@ class LiveGPU(unittest.TestCase):
         system = manual['system']
         helper = system['helpers']['32']
         self.graphics = dict(probe=system['helpers']['64'], sources={gpu.ui.OUTPUTS: digest('connector probe')})
+        self.frames = gpu.ui.OVERLAY + gpu.ui.PROGRAM + 'frames.py'
+        self.graphics['sources'][self.frames] = '34b0ca056c15cd66370b30b33c0b79a9f44d7d93b9696df5b95e67ce5d18a3d0'
         self.stamp = dict(commit='c' * 40, sha256=digest('stamp'))
         refused = dict(schema=1, interactive=True, requested='nvidia-prime', system=system,
                        cases=[dict(bits=b, api=a, reason='prime-guest', status='unavailable')
@@ -85,6 +87,35 @@ class LiveGPU(unittest.TestCase):
         result = gpu.validate(self.record, self.graphics, self.stamp, arch_iso.MODES)
         self.assertEqual((result['software_scenes'], result['timed_frames'], result['signed_files']), (8, 960, 39))
         self.assertFalse(result['gpu_verified'])
+
+    def test_return_needs_new_frame_times_screen_and_usb_export(self):
+        self.graphics['sources'][self.frames] = digest('new frame comparison')
+        with self.assertRaises(ValueError):
+            gpu.validate(self.record, self.graphics, self.stamp, arch_iso.MODES)
+        runs = self.record['interactive']
+        last = runs['return'] = copy.deepcopy(runs['auto'])
+        for row in last['cases']:
+            row['frame_ns'].reverse()
+        self.record['screens']['return'] = digest('returned')
+        for name in gpu.scenes.SCREENS[1:-1]:
+            self.record['screens']['return-' + name] = digest('screen after ' + name)
+            self.record['scanout']['return-' + name] = 9
+        self.record['export_sha256'] = self.record['usb']['frames.json'] = gpu.export_digest(self.stamp, runs)
+        result = gpu.validate(self.record, self.graphics, self.stamp, arch_iso.MODES)
+        self.assertEqual((result['software_scenes'], result['timed_frames']), (12, 1440))
+        self.assertFalse(result['gpu_verified'])
+        for change in (
+                lambda d: d['scanout'].update({'return-opengl32': 8}),
+                lambda d: d['screens'].pop('return'),
+                lambda d: d['usb'].update({'frames.json': digest('prior export')})):
+            wrong = copy.deepcopy(self.record)
+            change(wrong)
+            with self.assertRaises(ValueError):
+                gpu.validate(wrong, self.graphics, self.stamp, arch_iso.MODES)
+        last['cases'][0] = runs['auto']['cases'][0]
+        self.record['export_sha256'] = self.record['usb']['frames.json'] = gpu.export_digest(self.stamp, runs)
+        with self.assertRaisesRegex(ValueError, 'Reused initial frame times'):
+            gpu.validate(self.record, self.graphics, self.stamp, arch_iso.MODES)
 
     def test_incomplete_or_mixed_runs_are_rejected(self):
         for keys, change in (

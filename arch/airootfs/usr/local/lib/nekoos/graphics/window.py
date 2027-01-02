@@ -418,12 +418,14 @@ class ScenePage:
         data = self.pair.get(self.view, self.report)
         card = add(self.page, box(space=8, pad=13, kind='card'))
         if data:
-            if len(self.pair) == 2:
+            if len(self.pair) >= 2:
                 header = add(card, box(False, 8))
                 add(header, label('Результаты', 'medium', width=0), True)
                 choice = add(header, Gtk.ComboBoxText())
                 for key, title in (('both', 'Сравнить'), ('auto', 'Автовыбор'), ('nvidia-prime', 'NVIDIA PRIME')):
                     choice.append(key, title)
+                if 'return' in self.pair:
+                    choice.append('return', 'После PRIME')
                 choice.set_active_id(self.view)
                 choice.connect('changed', self.switch)
             elif self.offer_prime:
@@ -431,7 +433,7 @@ class ScenePage:
                 add(card, label(title, 'medium'))
             if self.view == 'both':
                 add(card, comparison(self.pair))
-                data = self.pair['nvidia-prime']
+                data = self.pair['auto']
                 add(card, label('Время, в которое уложились 95% кадров. Прочерк означает, что замера нет.',
                                 'small', 'dim', width=72))
             else:
@@ -442,14 +444,15 @@ class ScenePage:
                     add(card, label('120 кадров после прогрева. CPU указан относительно одного ядра.', 'small', 'dim', width=72))
             add(card, label(diagnostics.output_label(data['system']['outputs']), 'small', width=72, selectable=True))
             note = add(self.page, box(pad=12, kind='note'))
-            add(note, label(guidance(data), width=72))
+            advice = frames.comparison_summary(self.pair) if self.view in ('both', 'return') else guidance(data)
+            add(note, label(advice, width=72))
         else:
             add(card, label('Проверка отрисовки', 'medium'))
             add(card, label('Одна и та же сцена откроется в OpenGL и Vulkan. Тест проверит 64-битные и 32-битные программы по отдельности.', width=65))
             note = add(self.page, box(pad=13, space=5, kind='note'))
             add(note, label('Нажмите пробел или щёлкните по коту', 'medium'))
             add(note, label('Сделайте это в каждом открывшемся окне. Сцена изменит размер и покажет 120 кадров. Esc остановит проверку.', width=65))
-            hint = ('Сначала выберите «Автоматически», затем «NVIDIA PRIME». Выбор действует только для теста.'
+            hint = ('Выберите «Автоматически», затем «NVIDIA PRIME» и снова «Автоматически». Выбор действует только для теста.'
                     if self.offer_prime else 'Тест не устанавливает пакеты. Недоступные режимы будут отмечены в таблице.')
             add(self.page, label(hint, 'dim', 'small', width=72))
         buttons = add(self.page, box(False, 8))
@@ -492,7 +495,7 @@ class ScenePage:
 
     def copy(self):
         clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
-        data = self.pair if len(self.pair) == 2 else self.report
+        data = self.pair if len(self.pair) >= 2 else self.report
         clipboard.set_text(json.dumps(data, ensure_ascii=False, indent=2), -1)
         clipboard.store()
         self.owner.status.set_text('Отчёт скопирован')
@@ -533,13 +536,8 @@ class ScenePage:
         owner.task = None
         self.report = result
         if self.offer_prime:
-            if not result or any(row.get('reason') == 'changed' for row in result['cases']):
-                self.pair.clear()
-            else:
-                if any(entry['system'] != result['system'] for entry in self.pair.values()):
-                    self.pair.clear()
-                self.pair[result.get('requested', 'auto')] = result
-        self.view = 'both' if len(self.pair) == 2 else None
+            self.pair = frames.collect_runs(self.pair, result)
+        self.view = 'return' if 'return' in self.pair else 'both' if len(self.pair) == 2 else None
         self.draw()
         owner.status.set_text('Результаты проверки' if result else 'Нет данных. Обновите сведения.')
         owner.title()
@@ -793,7 +791,7 @@ class Settings:
                 if self.task == 'scene':
                     title = ' — Проверка кадров'
                 elif self.scene.report:
-                    title = ' — Сравнение' if len(self.scene.pair) == 2 else ' — Результаты'
+                    title = ' — Сравнение' if len(self.scene.pair) >= 2 else ' — Результаты'
             self.window.set_title('Графика NekoOS' + title)
         else:
             self.window.set_title('Графика недоступна')

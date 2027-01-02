@@ -54,6 +54,26 @@ try {
     }
 } finally { $view.Close() }
 
+# Exercise the three-column layout without a physical-GPU claim or another file.
+$xe.runs | Add-Member -NotePropertyName 'return' -NotePropertyValue $xe.runs.auto
+$view = New-NekoGpuWindow $xe
+try {
+    $panel = $view.Content
+    $panel.Measure([Windows.Size]::new(884,1000))
+    $panel.Arrange([Windows.Rect]::new(0,0,884,[Math]::Ceiling($panel.DesiredSize.Height)))
+    $panel.UpdateLayout()
+    $view.Dispatcher.Invoke([Windows.Threading.DispatcherPriority]::ApplicationIdle, [Action]{})
+    $panel.UpdateLayout()
+    $rows = $view.FindName('Rows').Items
+    $row = $view.FindName('Rows').ItemContainerGenerator.ContainerFromIndex(0)
+    $grid = [Windows.Media.VisualTreeHelper]::GetChild([Windows.Media.VisualTreeHelper]::GetChild($row,0),0)
+    if ($grid.ColumnDefinitions[3].ActualWidth -lt 135 -or $rows[0].Returned.Title -cne $rows[0].Auto.Title -or
+        $rows[3].Returned.Detail -cne $rows[3].Auto.Detail -or
+        $view.FindName('ReturnHeader').ActualWidth -lt 135 -or $panel.ActualHeight -gt 630) {
+        throw 'Missing column after PRIME'
+    }
+} finally { $view.Close() }
+
 # A single failed mode must remain visible even when the offloaded run is complete.
 $current.summary = 'По счётчикам процесса · автовыбор 3/4 · NVIDIA PRIME 4/4. Автовыбор · OpenGL 32. Кадры рисует CPU. Проверьте драйвер и библиотеки для 32 бит.'
 $view = New-NekoGpuWindow $current
@@ -63,7 +83,7 @@ try {
     $panel.Arrange([Windows.Rect]::new(0,0,720,[Math]::Ceiling($panel.DesiredSize.Height)))
     $panel.UpdateLayout()
     $notice = $view.FindName('Summary')
-    if (!$notice.Text.StartsWith($current.summary) -or $notice.Text -notmatch 'нельзя подтвердить' -or
+    if ($view.FindName('ReturnHeader').ActualWidth -gt 0 -or !$notice.Text.StartsWith($current.summary) -or $notice.Text -notmatch 'нельзя подтвердить' -or
         $notice.ActualHeight -lt 24 -or $panel.ActualHeight -gt 600) {
         throw 'Missing automatic GPU failure or clipped recovery hint'
     }

@@ -121,12 +121,14 @@ nohup gio launch /usr/share/applications/neko-graphics.desktop </dev/null >"$XDG
     guest.qmp.key('ctrl-3')
     ui.focus(guest, 'Графика NekoOS — Кадры')
     capture('intro')
-    guest.qmp.key('ctrl-ret')
-    for bits, api in report.CASES:
-        name = api + str(bits)
-        title = 'OpenGL' if api == 'opengl' else 'Vulkan'
-        print('NEKO_RENDER_FRAME', name, flush=True)
-        ui.check(guest, r'''desktop_environment
+
+    def series(prefix, result_title):
+        guest.qmp.key('ctrl-ret')
+        for bits, api in report.CASES:
+            name = prefix + api + str(bits)
+            title = 'OpenGL' if api == 'opengl' else 'Vulkan'
+            print('NEKO_RENDER_FRAME', name, flush=True)
+            ui.check(guest, r'''desktop_environment
 for i in {1..120}; do
     title=$(xdotool getactivewindow getwindowname 2>/dev/null || :)
     if [[ "$title" == "Пробел или щелчок   ·   @API@ @BITS@ бит" ]]; then break; fi
@@ -134,24 +136,28 @@ for i in {1..120}; do
 done
 printf 'NEKO_WINDOW %s\n' "$title"
 [[ "$title" == "Пробел или щелчок   ·   @API@ @BITS@ бит" ]]'''
-                 .replace('@API@', title).replace('@BITS@', str(bits)))
-        screen, x, y = visible(guest, work / 'visible.ppm', read_display)
-        pixels[name] = len(POINTS)
-        capture(name)
-        if observe is not None:
-            observe(guest, name)
-        if api == 'opengl':
-            guest.qmp.key('spc')
-        else:
-            controls.pointer(guest.qmp, screen, x + 145, y + 168)
-            controls.click(guest.qmp)
-    ui.focus(guest, 'Графика NekoOS — Результаты')
-    controls.pointer(guest.qmp, screen, 12, 72)
+                     .replace('@API@', title).replace('@BITS@', str(bits)))
+            screen, x, y = visible(guest, work / 'visible.ppm', read_display)
+            pixels[name] = len(POINTS)
+            capture(name)
+            if observe is not None:
+                observe(guest, name)
+            if api == 'opengl':
+                guest.qmp.key('spc')
+            else:
+                controls.pointer(guest.qmp, screen, x + 145, y + 168)
+                controls.click(guest.qmp)
+        ui.focus(guest, 'Графика NekoOS — ' + result_title)
+        controls.pointer(guest.qmp, screen, 12, 72)
+
+    series('', 'Результаты')
     capture('results')
     if also_prime:
         guest.qmp.key('ctrl-shift-ret')
         ui.focus(guest, 'Графика NekoOS — Сравнение')
         capture('prime')
+        series('return-', 'Сравнение')
+        capture('return')
     guest.qmp.key('ctrl-shift-c')
     result = serial_json(guest, r'''observed=$(timeout 10 /usr/bin/python3 -IB - <<'PY'
 import base64, gi

@@ -32,7 +32,8 @@ def reference(path):
     def load(data):
         checked = arch_live_report.validate(data, require_gpu=True)
         return dict(stamp=dict(commit=checked['build_commit'], sha256=checked['build_sha256']),
-                    system=data['gpu_profile']['automatic']['system'])
+                    system=data['gpu_profile']['automatic']['system'],
+                    return_supported='return' in data['gpu_profile']['interactive'])
 
     return replay(path, load, None, False)
 
@@ -88,82 +89,6 @@ def scene(row, bits, api, system):
     return result
 
 
-def problem(case, prime):
-    """Distinguish a measured frame from counters on the requested adapter."""
-    if case['status'] != 'passed':
-        return case['reason']
-    if case['mode'] != 'observed':
-        return case['mode']
-    if prime and not frames.on_nvidia(case):
-        return 'other-gpu'
-    return None
-
-
-def next_step(reason, bits, api):
-    if reason in ('loader32', 'probe32', 'probe64', 'not-executable'):
-        return f'Проверьте модуль теста и загрузчик для {bits} бит в образе Live GPU.'
-    if reason in ('sdl-library', 'sdl-symbols', 'sdl-version'):
-        return f'Проверьте библиотеку SDL3 для {bits} бит в образе Live GPU.'
-    if reason in ('renderer', 'gl-context', 'vk-device', 'vk-properties'):
-        return f'Проверьте драйвер {frames.APIS[api]} и его библиотеки для {bits} бит.'
-    if reason in ('input-timeout', 'inject'):
-        return 'Повторите тест и нажмите пробел в окне сцены.'
-    if reason in ('window', 'display', 'resize-timeout', 'size', 'resize', 'initial-size', 'size-changed'):
-        return 'Верните обычный масштаб, освободите место для окна и повторите тест.'
-    if reason in ('pixels', 'readback', 'present', 'draw'):
-        return 'Ошибка проверки кадра. Повторите на прежней сборке и сравните этот режим.'
-    if reason in ('adapter-changed', 'backend-changed', 'changed'):
-        return 'Конфигурация изменилась. Повторите обе серии без переключения экрана.'
-    return {
-        'software': f'Кадры рисует CPU. Проверьте драйвер и библиотеки для {bits} бит.',
-        'unknown': 'Нет подтверждения по счётчику процесса. Проверьте драйвер и повторите замер.',
-        'virtual': 'Для проверки ускорения загрузите Live GPU на самом компьютере.',
-        'cancelled': 'Проверка отменена. Запустите её ещё раз.',
-        'prime-card': 'Проверьте, видна ли NVIDIA в списке видеокарт.',
-        'prime-driver': 'Проверьте загрузку модуля NVIDIA и совпадение версии с nvidia-utils.',
-        'prime-tool': 'Проверьте prime-run из пакета nvidia-prime.',
-        'prime-abi': 'Сверьте версии nvidia-utils и lib32-nvidia-utils.',
-        'other-gpu': 'Сцена выбрала другую карту. Проверьте PRIME и повторите запуск.',
-    }.get(reason, 'Повторите тест. Если сбой повторится, сохраните отчёт с кодом ошибки.')
-
-
-def feedback(system, runs):
-    """Only make suggestions for the selected report. Never infer a physical test."""
-    counts = {}
-    problems = []
-    for key in ('auto', 'nvidia-prime'):
-        count = 0
-        for bits, api in frames.CASES:
-            reason = problem(runs[key][api + str(bits)], key == 'nvidia-prime')
-            if reason is None:
-                count += 1
-            else:
-                problems.append(dict(run=key, bits=bits, api=api, reason=reason))
-        counts[key] = count
-    prefix = f"По счётчикам процесса · автовыбор {counts['auto']}/4 · NVIDIA PRIME {counts['nvidia-prime']}/4."
-    if system['environment'] == 'unknown':
-        action = 'Среда не определена. Повторите тест при прямой загрузке Live GPU.'
-    elif frames.prime_blocker(system) == 'prime-guest':
-        action = 'В виртуальной среде PRIME не проверяется. Загрузите Live GPU на самом компьютере.'
-    elif problems:
-        first = problems[0]
-        api, bits, reason = first['api'], first['bits'], first['reason']
-        if reason == 'prime-card' and system['complete'] and not any(
-                c['pci'].startswith('10de:') for c in system['cards']):
-            action = 'NVIDIA не обнаружена. Запрос PRIME для неё недоступен.'
-        else:
-            mode = 'Автовыбор' if first['run'] == 'auto' else 'PRIME'
-            action = f'{mode} · {frames.APIS[api]} {bits}. ' + next_step(reason, bits, api)
-    elif not system.get('outputs', {}).get('complete'):
-        action = 'Подключение экрана не определено. Повторите замер в Live GPU с проверкой выходов.'
-    elif not any(p['state'] == 'active' for p in system['outputs']['ports']):
-        action = 'Активный выход не найден. Проверьте экран и повторите тест.'
-    else:
-        action = 'Повторите автовыбор после PRIME и сравните карты по каждому режиму.'
-    return dict(auto_observed=counts['auto'], prime_observed=counts['nvidia-prime'],
-                problems=problems, summary=f'{prefix} {action}')
-
-
 def compare(data, ref):
     if ref is None:
         # Never construct a reference path from the untrusted USB file.
@@ -174,14 +99,17 @@ def compare(data, ref):
                 break
         require(ref is not None, 'Неизвестная сборка Live GPU')
     require(set(data) == {'kind', 'schema', 'build', 'runs', 'physical_verified'} and data['kind'] == 'neko-gpu'
-            and same(data['schema'], 1) and data['physical_verified'] is False
+            and (same(data['schema'], 1) or (same(data['schema'], 2) and ref.get('return_supported') is True))
+            and data['physical_verified'] is False
             and same(data['build'], ref['stamp']), 'Нужен сохранённый отчёт именно этой сборки Live GPU')
     runs = data['runs']
-    require(set(runs) == {'auto', 'nvidia-prime'}, 'Проведите обе проверки в одном окне и сохраните заново')
+    order = ('auto', 'nvidia-prime', 'return') if data['schema'] == 2 else ('auto', 'nvidia-prime')
+    require(isinstance(runs, dict) and set(runs) == set(order),
+            'Проведите все проверки в одном окне и сохраните заново')
     system = runs['auto']['system']
     identity(system, ref['system'])
     results = {}
-    for key in ('auto', 'nvidia-prime'):
+    for key in order:
         run = runs[key]
         prime = key == 'nvidia-prime'
         expected = dict(schema=1, interactive=True, physical_verified=False, system=system, cases=run['cases'])
@@ -197,9 +125,13 @@ def compare(data, ref):
             elif block in frames.PRIME_ERRORS:
                 require(prime and block == 'prime-tool', 'Пропуск PRIME не соответствует среде')
             results[key][api + str(bits)] = scene(row, bits, api, system)
+    if 'return' in runs:
+        for initial, repeat in zip(runs['auto']['cases'], runs['return']['cases'], strict=True):
+            if initial['status'] == repeat['status'] == 'passed':
+                require(initial['frame_ns'] != repeat['frame_ns'], 'Повторён прежний замер вместо нового автовыбора')
     output = diagnostics.output_label(system['outputs']) if 'outputs' in system else None
     return dict(commit=ref['stamp']['commit'], environment=system['environment'], physical_verified=False, output=output,
-                runs=results, **feedback(system, results))
+                runs=results, **frames.feedback(system, results))
 
 
 def describe(value):
@@ -237,12 +169,15 @@ def main():
         print('Live GPU ·', result['commit'][:10], '·', result['environment'])
         if result['output']:
             print(result['output'])
-        print('Режим      Автоматически                                  NVIDIA PRIME')
+        repeated = result['runs'].get('return')
+        header = 'Режим      Автоматически                                  NVIDIA PRIME'
+        print(header + ('                                   После PRIME' if repeated else ''))
         for bits, api in frames.CASES:
             key = api + str(bits)
             auto = describe(result['runs']['auto'][key])
             prime = describe(result['runs']['nvidia-prime'][key])
-            print(f"{frames.APIS[api]:6} {bits}  {auto:45}  {prime}")
+            right = f'{prime:45}  {describe(repeated[key])}' if repeated else prime
+            print(f"{frames.APIS[api]:6} {bits}  {auto:45}  {right}")
         print(result['summary'])
         print('Время указано для 95% кадров. По файлу нельзя подтвердить физический запуск.')
 

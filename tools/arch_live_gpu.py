@@ -238,6 +238,7 @@ test "$status" = 1''')
     if mode == 'uefi-usb':
         pair, screens, pixels = test.manual(guest, work, previews, also_prime=True, export=save_to_usb)
         test.check_output(guest, pair['auto'])
+        test.check_output(guest, pair['return'])
         saved = ui.line(guest, 'NEKO_GPU_EXPORT', r'''shopt -s nullglob
 files=("$HOME"/NekoOS-GPU-*.json)
 test "${#files[@]}" = 1
@@ -300,8 +301,17 @@ observed=$(grep -o 'module_blacklist=[^ ]*' /proc/cmdline)''')
     return result
 
 
+# Versions of frames.py in the three published images which stored only two runs.
+PAIR_EXPORTS = {
+    '6312776ee2a2b457fc6dd9a471e453a64facb37e583ff449f675e83fcaf5db69',
+    '34b0ca056c15cd66370b30b33c0b79a9f44d7d93b9696df5b95e67ce5d18a3d0',
+    '126a835f0c69c25c0ffbd170b1432fa62a29102de2acc3d5e0bac365afa61fac',
+}
+
+
 def export_digest(stamp, pair):
-    data = dict(schema=1, kind='neko-gpu', build=stamp, runs=pair, physical_verified=False)
+    data = dict(schema=2 if 'return' in pair else 1, kind='neko-gpu', build=stamp, runs=pair,
+                physical_verified=False)
     return hashlib.sha256((json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2,
                                       allow_nan=False) + '\n').encode()).hexdigest()
 
@@ -336,18 +346,36 @@ def validate(record, graphics, stamp, modes):
     if ui.OUTPUTS in graphics['sources']:
         system['outputs'] = scenes.VIRTIO_OUTPUTS
     pair = record['interactive']
-    require(set(pair) == {'auto', 'nvidia-prime'}, 'Both comparison results are required')
+    source = graphics['sources'].get(ui.OVERLAY + ui.PROGRAM + 'frames.py')
+    require(vm.valid_digest(source), 'Missing the source of the frame comparison')
+    repeat = source not in PAIR_EXPORTS
+    expected = {'auto', 'nvidia-prime', 'return'} if repeat else {'auto', 'nvidia-prime'}
+    require(set(pair) == expected, 'Missing the expected automatic or PRIME runs')
     count = scenes.check_measurement(record['automatic'], system, True, False)
     count += scenes.check_measurement(pair['auto'], system, True, True)
     check_refusal(record['refusal'], system, False)
     check_refusal(pair['nvidia-prime'], system, True)
+    if repeat:
+        count += scenes.check_measurement(pair['return'], system, True, True)
+        for before, after in zip(pair['auto']['cases'], pair['return']['cases'], strict=True):
+            require(before['frame_ns'] != after['frame_ns'], 'Reused initial frame times after PRIME')
     require(record['export_sha256'] == export_digest(stamp, pair), 'Saved report differs from the compared runs')
     require(same(record['usb'], {'frames.json': record['export_sha256'], 'before.txt': SENTINEL_SHA}),
             'The Live GPU export did not survive on removable media')
     names = scenes.SCREENS + ('prime', 'save', 'save-usb')
+    checks = scenes.SCREENS[1:-1]
+    if repeat:
+        other = tuple('return-' + name for name in checks)
+        checks += other
+        names += ('return', *other)
     ui.digests(record['screens'], names)
-    require(len(set(record['screens'].values())) == len(names)
-            and same(record['scanout'], {k: 9 for k in scenes.SCREENS[1:-1]}), 'Missing GPU display or input')
+    if repeat:
+        require(len({record['screens'][key] for key in (*other, 'return')}) == 5,
+                'Missing the second series of windows')
+    # The same still frame can appear both times, before the next keyboard/mouse event.
+    original = scenes.SCREENS + ('prime', 'save', 'save-usb') + (('return',) if repeat else ())
+    require(len({record['screens'][key] for key in original}) == len(original)
+            and same(record['scanout'], {k: 9 for k in checks}), 'Missing GPU display or input')
     return dict(software_scenes=count, timed_frames=120*count, gpu_verified=False, recovery_boots=2,
                 prime_refusals=2, signed_boot_files=len(EARLY), signed_files=len(FILES)+len(EXTRA),
                 usb_export_sha256=record['export_sha256'])

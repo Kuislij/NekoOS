@@ -72,10 +72,12 @@
             <Grid Margin="0,11">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="0.62*"/><ColumnDefinition/><ColumnDefinition/>
+                <ColumnDefinition x:Name="ReturnColumn" Width="0"/>
               </Grid.ColumnDefinitions>
               <TextBlock Foreground="#0A6967" FontWeight="SemiBold" Text="Режим"/>
               <TextBlock Grid.Column="1" Foreground="#0A6967" FontWeight="SemiBold" Text="Автовыбор"/>
               <TextBlock Grid.Column="2" Foreground="#0A6967" FontWeight="SemiBold" Text="NVIDIA PRIME"/>
+              <TextBlock Name="ReturnHeader" Grid.Column="3" Foreground="#0A6967" FontWeight="SemiBold" Text="После PRIME"/>
             </Grid>
             <ItemsControl Name="Rows">
               <ItemsControl.ItemTemplate>
@@ -84,10 +86,12 @@
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="0.62*"/><ColumnDefinition/><ColumnDefinition/>
+                        <ColumnDefinition Width="{Binding ReturnWidth, FallbackValue=0}"/>
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="{Binding Mode}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                       <ContentControl Grid.Column="1" Content="{Binding Auto}" ContentTemplate="{StaticResource Case}"/>
                       <ContentControl Grid.Column="2" Content="{Binding Prime}" ContentTemplate="{StaticResource Case}"/>
+                      <ContentControl Grid.Column="3" Content="{Binding Returned}" ContentTemplate="{StaticResource Case}"/>
                     </Grid>
                   </Border>
                 </DataTemplate>
