@@ -139,7 +139,7 @@ MANGOHUD_CONFIG=log_interval=0,log_duration=45,permit_upload=0,output_folder="$H
 
 ## Для разработки
 
-Для [проверки контейнера Sniper без аккаунта](validation-steam-runtime-2026-12-31.md)
+Для [проверки контейнера Sniper без аккаунта](validation-steam-runtime-2026-12-31.md#повтор-2-января-2027-года)
 используйте `bash os arch test-render --wsl-runtime`. С `--download`
 команда загружает примерно 223 МиБ тестовых архивов. С `--packages ПАПКА`
 читает их локально. Нужны собранный игровой профиль и отдельный

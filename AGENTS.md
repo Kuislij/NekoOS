@@ -120,7 +120,7 @@ Steam и NVIDIA](docs/windows-compatibility.md). Проектные решени
 входа. [Игровой профиль](docs/steam.md) отдельный. Команда
 `bash os arch personal test-games --download --timeout 1120`
 использует одноразовые диски.
-Для [Sniper 3.0](docs/validation-steam-runtime-2026-12-31.md) используйте
+Для [Sniper 3.0](docs/validation-steam-runtime-2026-12-31.md#повтор-2-января-2027-года) используйте
 `bash os arch test-render --wsl-runtime` с отдельным временным профилем.
 В двух сеансах пройдены 16 сравнений Valve и восемь интерактивных сцен.
 OpenTTD 15.3 с сайта разработчика загрузила на RTX игру, сохранённую
