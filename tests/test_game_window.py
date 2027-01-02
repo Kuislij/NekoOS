@@ -35,6 +35,7 @@ class GameWindowTest(unittest.TestCase):
 
 def exercise():
     sys.path.insert(0, str(LIB))
+    import threading
     import game_window as ui
     from game_window import GLib, Gtk
     from game_choice import read
@@ -57,9 +58,14 @@ def exercise():
 
     def prompt(open_dialog, interact, accept=True):
         errors = []
+        responded = []
 
         def respond():
-            dialog = next(d for d in Gtk.Window.list_toplevels() if isinstance(d, Gtk.Dialog) and d.get_visible())
+            dialog = next((d for d in Gtk.Window.list_toplevels()
+                           if isinstance(d, Gtk.Dialog) and d.get_visible()), None)
+            if dialog is None:
+                return True
+            responded.append(True)
             try:
                 assert dialog.get_size()[0] <= 800 and dialog.get_size()[1] <= 600
                 interact(list(children(dialog)))
@@ -70,6 +76,7 @@ def exercise():
 
         GLib.timeout_add(70, respond)
         open_dialog()
+        pump(lambda: responded and not app.fetching)
         if errors:
             raise errors[0]
 
@@ -111,8 +118,60 @@ def exercise():
     app.entry.set_text('620')
     app.select()
     assert app.record == read('620')[0]
+    previous = read('620')
+
+    def confirm(widgets):
+        window = next(w for w in widgets if isinstance(w, Gtk.Dialog))
+        assert window.get_focus() == window.get_widget_for_response(Gtk.ResponseType.ACCEPT)
+        combo = next(w for w in widgets if isinstance(w, Gtk.ComboBoxText))
+        assert len(combo.get_model()) == 1 and combo.get_active_id() == '620'
+
+    ui.sources.local_games = lambda: ([dict(id='620', name='Plan', build='123')], True)
+    prompt(app.pick, confirm, False)
+    assert 'BuildID' not in app.notice.get_text() and app.local == {}
+    prompt(app.pick, confirm)
+    assert 'BuildID на диске 123' in app.notice.get_text()
+    ui.sources.local_games = lambda: ([dict(id='620', name='Plan', build='124')], False)
+    prompt(app.pick, confirm)
+    assert 'BuildID на диске 124' in app.notice.get_text()
+    ui.sources.local_games = lambda: ([], True)
+    app.pick()
+    pump(lambda: not app.fetching)
+    assert not app.local and 'AppID' in app.notice.get_text() and read('620') == previous
+    # Even a removable disk that stalls must leave the entry and close action usable.
+    started, release = threading.Event(), threading.Event()
+    calls = []
+
+    def delayed():
+        calls.append('disk')
+        started.set()
+        if not release.wait(3):
+            raise TimeoutError
+        return [dict(id='620', name='Plan', build='125')], False
+
+    ui.sources.local_games = delayed
+    ui.sources.fetch = lambda key: calls.append('network')
+    app.library.clicked()
+    pump(started.is_set)
+    assert app.fetching and not app.library.get_sensitive() and not app.fetch.get_sensitive()
+    app.pick()
+    app.lookup()
+    app.entry.set_text('621')
+    app.select()
+    release.set()
+    pump(lambda: not app.fetching)
+    assert calls == ['disk'] and app.fetch.get_sensitive() and app.library.get_sensitive()
+    assert app.record['appid'] == '621' and not app.local and '125' not in app.notice.get_text()
+    assert not any(isinstance(w, Gtk.Dialog) and w.get_visible() for w in Gtk.Window.list_toplevels())
+    assert read('620') == previous and read('621')[1] is None
     assert not (Path.home() / '.local/share/Steam').exists()
+    started.clear()
+    release.clear()
+    app.pick()
+    pump(started.is_set)
     app.close()
+    pump(lambda: not app.live)
+    release.set()
     print('NEKO_GAME_WINDOW_OK')
 
 

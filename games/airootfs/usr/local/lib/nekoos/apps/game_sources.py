@@ -83,13 +83,19 @@ def fetch(identity):
 
 
 @contextmanager
-def owned_directory(home, relative, create=False):
+def owned_directory(home, relative, create=False, *, volume=None, stay_on_device=False):
     """Walk known components beneath the user's actual home without following links."""
     flags = os.O_DIRECTORY | os.O_RDONLY | os.O_NOFOLLOW
     fd = os.open(home, flags)
     try:
-        if os.fstat(fd).st_uid != os.getuid():
+        info = os.fstat(fd)
+        if volume is not None:
+            if (create or info.st_dev != volume or info.st_uid not in (0, os.getuid()) or info.st_mode & 0o022):
+                raise ValueError('Проверьте точку подключения библиотеки.')
+        elif info.st_uid != os.getuid():
             raise ValueError('Чужая домашняя папка.')
+        if stay_on_device:
+            volume = info.st_dev
         for component in relative.split('/'):
             if not component or component in ('.', '..'):
                 raise ValueError('Недопустимая папка.')
@@ -102,7 +108,8 @@ def owned_directory(home, relative, create=False):
             os.close(fd)
             fd = child
             info = os.fstat(fd)
-            if info.st_uid != os.getuid() or info.st_mode & 0o022:
+            if (info.st_uid != os.getuid() or info.st_mode & 0o022
+                    or volume is not None and info.st_dev != volume):
                 raise ValueError('Проверьте владельца и права доступа к папке.')
         yield fd
     finally:
@@ -136,30 +143,142 @@ def manifest(key, data):
     return dict(id=key, name=title(row['name']), build=build)
 
 
-def local_games(home=None):
-    """On request only. Skip other roots, malformed files, tools we can't identify and excessive input."""
-    found = []
-    skipped = 0
-    total = 0
+STEAM = '.local/share/Steam'
+LOCAL_ERRORS = (OSError, ValueError, SyntaxError, KeyError, TypeError, AttributeError,
+                IndexError, RecursionError, ImportError)
+MAX_LIBRARIES = 16
+
+
+def library_paths(home):
+    """Steam is the sole source of additional roots. Never look up unlisted drives."""
+    primary = home / STEAM
+    paths = [primary]
     try:
-        with owned_directory(home or Path.home(), '.local/share/Steam/steamapps') as folder:
-            with os.scandir(folder) as entries:
-                for index, entry in enumerate(entries):
-                    if index >= 8192 or len(found) + skipped >= 512 or total >= 16 * 1024**2:
-                        skipped += 1
-                        break
-                    match = MANIFEST.fullmatch(entry.name)
-                    if not match:
-                        continue
-                    try:
-                        data = read_file(entry.name, MAX_FILE, folder)
-                        total += len(data)
-                        found.append(manifest(match[1], data))
-                    except (OSError, ValueError, SyntaxError, KeyError, TypeError, AttributeError,
-                            IndexError, RecursionError, ImportError):
-                        skipped += 1
+        with owned_directory(home, STEAM + '/steamapps') as folder:
+            raw = read_file('libraryfolders.vdf', MAX_FILE, folder)
+        import vdf
+        doc = vdf.loads(raw.decode('utf-8-sig'), mapper=Unique, merge_duplicate_keys=False)
+        if len(doc) != 1 or next(iter(doc)).lower() != 'libraryfolders':
+            raise ValueError
+        records = next(iter(doc.values()))
+        if not isinstance(records, dict):
+            raise ValueError
     except FileNotFoundError:
-        pass
-    except (OSError, ValueError):
-        skipped += 1
-    return sorted(found, key=lambda x: (x['name'].casefold(), x['id'])), bool(skipped)
+        return paths, False
+    except LOCAL_ERRORS:
+        return paths, True
+    missed = False
+    for slot, item in records.items():
+        if not re.fullmatch('[0-9]+', slot):
+            continue  # older files also contain statistics
+        # Older library entries were strings. Newer clients keep a record per drive.
+        name = item.get('path') if isinstance(item, dict) else item
+        if not isinstance(name, str) or not name.isprintable() or not 1 <= len(name) <= 4096:
+            missed = True
+            continue
+        path = Path(name)
+        if path.anchor != '/' or '..' in path.parts or not 2 <= len(path.parts) <= 32:
+            missed = True
+            continue
+        if path not in paths:
+            if len(paths) == MAX_LIBRARIES:
+                missed = True
+                break
+            paths.append(path)
+    return paths, missed
+
+
+def external_volume(path):
+    """Allow only existing local mounts in the user's removable-media area or /mnt."""
+    import pwd
+    user = pwd.getpwuid(os.getuid()).pw_name
+    bases = (Path('/run/media') / user, Path('/media') / user, Path('/mnt'))
+    with open('/proc/self/mountinfo', 'rb') as stream:
+        return local_mount(path, bases, stream)
+
+
+def local_mount(path, bases, stream):
+    matches = {}
+    for index, line in enumerate(stream):
+        if index >= 4096:
+            raise ValueError
+        fields, _, tail = line.partition(b' - ')
+        row = fields.split()
+        name = os.fsdecode(row[4].replace(b'\\040', b' ').replace(b'\\134', b'\\'))
+        mount = Path(name)
+        if path.is_relative_to(mount) and any(base in mount.parents for base in bases):
+            if mount in matches:
+                raise ValueError
+            matches[mount] = (tail.split()[0], row[2])
+    if not matches:
+        raise ValueError
+    mount = max(matches, key=lambda p: len(p.parts))
+    kind, device = matches[mount]
+    if kind not in (b'ext2', b'ext3', b'ext4', b'btrfs', b'xfs', b'f2fs', b'ntfs3', b'exfat'):
+        raise ValueError
+    major, minor = device.split(b':')
+    return mount, os.makedev(int(major), int(minor))
+
+
+@contextmanager
+def steamapps(home, library):
+    data = library / 'steamapps'
+    if data.is_relative_to(home):
+        root, device = home, None
+    else:
+        root, device = external_volume(data)
+    # The registered path must not silently cross onto an unrelated filesystem.
+    # Keep the client's own Steam directory compatible with a separate data partition.
+    with owned_directory(root, data.relative_to(root).as_posix(), volume=device,
+                         stay_on_device=library != home / STEAM) as folder:
+        yield folder
+
+
+def local_games(home=None):
+    """Read only on request, with one scan budget shared by all Steam libraries."""
+    home = home or Path.home()
+    paths, skipped = library_paths(home)
+    found = {}
+    visited = set()
+    seen = scanned = total = 0
+    for path in paths:
+        if scanned > 8192 or seen >= 512 or total >= 16 * 1024**2:
+            skipped = True
+            break
+        try:
+            with steamapps(home, path) as folder:
+                info = os.fstat(folder)
+                identity = (info.st_dev, info.st_ino)
+                if identity in visited:
+                    continue
+                visited.add(identity)
+                with os.scandir(folder) as entries:
+                    for entry in entries:
+                        scanned += 1
+                        if scanned > 8192 or seen >= 512 or total >= 16 * 1024**2:
+                            skipped = True
+                            break
+                        match = MANIFEST.fullmatch(entry.name)
+                        if not match:
+                            continue
+                        seen += 1
+                        key = match[1]
+                        try:
+                            data = read_file(entry.name, min(MAX_FILE, 16 * 1024**2 - total), folder)
+                            total += len(data)
+                            item = manifest(key, data)
+                        except LOCAL_ERRORS:
+                            skipped = True
+                            continue
+                        if key in found and found[key] != item:
+                            # Never bind an old trial to a build picked by directory order.
+                            found[key] = None
+                            skipped = True
+                        else:
+                            found[key] = item
+        except FileNotFoundError:
+            skipped |= path != home / STEAM
+        except LOCAL_ERRORS:
+            skipped = True
+    games = [v for v in found.values() if v is not None]
+    return sorted(games, key=lambda x: (x['name'].casefold(), x['id'])), skipped

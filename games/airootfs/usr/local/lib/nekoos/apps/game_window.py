@@ -147,7 +147,7 @@ class GameWindow(Gtk.ApplicationWindow):
         self.entry = add(row, Gtk.Entry(max_length=1024, placeholder_text='Ссылка на игру или AppID, например 620'), True)
         self.entry.connect('activate', lambda *_: self.select())
         self.entry.connect('changed', self.edited)
-        add(row, button('Из библиотеки', self.pick))
+        self.library = add(row, button('Из библиотеки', self.pick))
         self.fetch = add(row, button('Проверить в Steam', self.lookup, True))
         self.fetch.set_tooltip_text('Запросить у магазина сведения только об этой игре   Ctrl+R')
         self.notice = add(outer, label('', 'sub', 85))
@@ -201,25 +201,66 @@ class GameWindow(Gtk.ApplicationWindow):
         self.redraw()
         return key
 
+    def busy(self, active):
+        self.fetching = active
+        self.library.set_sensitive(not active)
+        self.fetch.set_sensitive(not active)
+
     def pick(self):
-        entries, skipped = sources.local_games()
-        self.local = {item['id']: item for item in entries}
+        if self.fetching:
+            return
+        serial = self.serial
+        self.busy(True)
+        previous = self.notice.get_text()
+        self.notice.set_text('Читаю записи библиотек Steam…')
+
+        def finish(entries, skipped):
+            if not self.live:
+                return False
+            self.busy(False)
+            if serial == self.serial:
+                self.notice.set_text(previous)
+                self.choose(entries, skipped)
+            return False
+
+        def scan():
+            try:
+                entries, skipped = sources.local_games()
+            except sources.LOCAL_ERRORS:
+                entries, skipped = [], True
+            GLib.idle_add(finish, entries, skipped)
+
+        threading.Thread(target=scan, daemon=True).start()
+
+    def choose(self, entries, skipped):
         if not entries:
-            self.notice.set_text('В основной папке Steam нет доступных записей. Вставьте ссылку или AppID.')
+            self.local = {}
+            self.redraw()
+            self.notice.set_text('Не удалось прочитать все записи. Вставьте ссылку или AppID.' if skipped else
+                                 'В библиотеках Steam нет доступных записей. Вставьте ссылку или AppID.')
             return
         view, info = dialog(self, 'Записи Steam на диске', 'Выбрать', 272)
-        add(info, label('Только основная папка Steam. В списке могут быть инструменты и неполные загрузки.'))
+        add(info, label('Библиотеки Steam. В списке могут быть инструменты и неполные загрузки.'))
         items = combo({e['id']: f"{e['name'][:42]}  ·  {e['id']}" for e in entries}, entries[0]['id'])
         add(info, items)
         if skipped:
-            add(info, label('Часть записей пропущена. Можно ввести AppID вручную.', 'alert'))
+            add(info, label('Часть записей недоступна или расходится. Можно ввести AppID вручную.', 'alert'))
+        # Choosing a record only reads local notes. Settings still default to Cancel.
+        view.set_default_response(Gtk.ResponseType.ACCEPT)
         view.show_all()
+        view.get_widget_for_response(Gtk.ResponseType.ACCEPT).grab_focus()
         ok = view.run() == Gtk.ResponseType.ACCEPT
         key = items.get_active_id()
         view.destroy()
         if ok and key:
-            self.entry.set_text(key)
-            self.select()
+            self.local = {item['id']: item for item in entries}
+            # Gtk.Entry need not emit "changed" when the same AppID is selected
+            # after an update. Refresh the build without losing the store lookup.
+            if self.record and self.record['appid'] == key:
+                self.redraw()
+            else:
+                self.entry.set_text(key)
+                self.select()
 
     def lookup(self):
         if self.fetching:
@@ -228,15 +269,13 @@ class GameWindow(Gtk.ApplicationWindow):
         if not key:
             return
         serial = self.serial
-        self.fetching = True
-        self.fetch.set_sensitive(False)
+        self.busy(True)
         self.notice.set_text('Запрашиваю список платформ у магазина Steam…')
 
         def finish(game, error):
             if not self.live:
                 return False
-            self.fetching = False
-            self.fetch.set_sensitive(True)
+            self.busy(False)
             if serial != self.serial or not self.record:
                 return False
             if error:

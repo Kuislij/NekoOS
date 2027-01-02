@@ -2,6 +2,7 @@
 from contextlib import redirect_stderr
 from copy import deepcopy
 from io import StringIO
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -64,6 +65,47 @@ class SteamReport(unittest.TestCase):
         self.assertEqual(qa.validate(data)['sign_in_windows'], 1)
         data['boots'] = data['boots'][:2]
         self.assertFalse(qa.validate(data)['client'])
+
+    def test_additional_library_fixture_is_separate_from_a_real_client(self):
+        data = example()
+        del data['boots'][2:]
+        self.assertFalse(qa.validate(data)['library_fixture'])
+        data['schema'] = 'neko-steam-2'
+        with self.assertRaises(ValueError):
+            qa.validate(data)
+        data['boots'][1]['folders'] = dict(extra=True, selection='local', duplicate='merged',
+                                          conflict='skipped', cleaned=True)
+        result = qa.validate(data)
+        self.assertTrue(result['library_fixture'])
+        self.assertFalse(any(result[k] for k in ('client', 'account_tested', 'game_tested')))
+        for change in (dict(cleaned=False), dict(path='invalid'), dict(extra=1), dict(conflict='merged'),
+                       dict(selection='steam'), dict(owner='private')):
+            modified = deepcopy(data)
+            modified['boots'][1]['folders'].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                qa.validate(modified)
+        data['schema'] = 'neko-steam-1'
+        with self.assertRaises(ValueError):
+            qa.validate(data)
+
+    def test_replay_actual_offline_selection_and_previous_sign_in_screen(self):
+        path = ROOT / 'docs/validation/steam-libraries-2027-01-02.json'
+        data = json.loads(path.read_bytes())
+        expected = dict(result='passed', boots=2, client=False, library_fixture=True,
+                        account_tested=False, game_tested=False, physical_gpu=False, sign_in_windows=0)
+        self.assertEqual(qa.validate(data), expected)
+        old = json.loads(path.with_name('steam-client-2026-12-30.json').read_bytes())
+        self.assertEqual(qa.validate(old), dict(expected, boots=4, client=True, sign_in_windows=2,
+                                              library_fixture=False))
+        self.assertNotEqual(data['template'], old['template'])
+        self.assertEqual(data['inventory'], old['inventory'])
+        for mutation in (lambda r: r['boots'][1].pop('folders'),
+                         lambda r: r['boots'][1]['folders'].update(steam_id=1),
+                         lambda r: r.update(schema='neko-steam-1')):
+            changed = deepcopy(data)
+            mutation(changed)
+            with self.assertRaises(ValueError):
+                qa.validate(changed)
 
     def test_incomplete_or_private_results_blocked(self):
         for key, value in (('document_unchanged', 1), ('environment', {}), ('sources', {}),

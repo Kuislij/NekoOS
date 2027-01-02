@@ -386,6 +386,10 @@ NekoPad через реальный дочерний MSI, дополнитель
 У Steam две проверки — клиент Linux в [№65](https://github.com/Kuislij/NekoOS/issues/65)
 и запуск Windows-сборки из библиотеки в [№66](https://github.com/Kuislij/NekoOS/issues/66).
 В [игровом профиле](steam.md) проверены [четыре загрузки до окна входа](validation-steam-2026-12-30.md).
+В [автономной проверке](validation-steam-libraries-2027-01-02.md) через `Ctrl+I`
+выбрали запись из второй папки. Прогон без входа и загрузки клиента —
+`bash os arch personal test-games --timeout 720`. В отчёте `library_fixture`
+показывает наличие тестовых папок. Для №65 всё ещё нужна настоящая игра.
 В [Sniper](validation-steam-runtime-2026-12-31.md) проверены 16 сравнений
 Valve, восемь интерактивных сцен и сохранение игры между Intel и RTX.
 `bash os arch test-render --wsl-runtime --verify docs/validation/steam-runtime-2026-12-31.json`

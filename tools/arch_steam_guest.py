@@ -168,12 +168,61 @@ def frames():
     return modes
 
 
+def library_card(title):
+    """The offline fixture exists only in this fresh disposable account, before installing Steam."""
+    import game_sources
+    import tempfile
+    import vdf
+    check(not os.path.lexists(DATA) and not running('steam') and os.listdir('/sys/class/net') == ['lo'],
+          'manifest')
+    with tempfile.TemporaryDirectory(prefix='Вторая папка ', dir=HOME) as folder:
+        extra = Path(folder) / 'steamapps'
+        primary = DATA / 'steamapps'
+        DATA.mkdir(mode=0o700, parents=True)
+        for directory in (primary, extra):
+            directory.mkdir(mode=0o700)
+        folders = dict(libraryfolders={'0': {'path': str(DATA)}, '1': {'path': folder, 'apps': {'620': '12'}}})
+        doc = dict(AppState=dict(appid='620', name='Test', buildid='1', LastOwner='ignored'))
+        registry = primary / 'libraryfolders.vdf'
+        manifest = extra / 'appmanifest_620.acf'
+        raw = vdf.dumps(folders, pretty=True).encode()
+        sample = vdf.dumps(doc, pretty=True).encode()
+        registry.write_bytes(raw)
+        manifest.write_bytes(sample)
+        record = ([dict(id='620', name='Test', build='1')], False)
+        check(game_sources.local_games() == record, 'manifest')
+        dialog = 'Записи Steam на диске'
+        key(title, 'ctrl+i')
+        wait(lambda: active() == dialog, 10, 'choice')
+        key(dialog, 'Return')
+        wait(lambda: active() == title, 10, 'choice')
+        # The result action is disabled until a game is selected.
+        key(title, 'ctrl+1')
+        trial = 'Мой результат — Linux'
+        wait(lambda: active() == trial, 10, 'choice')
+        key(trial, 'Escape')
+        wait(lambda: active() == title, 10, 'choice')
+        check(registry.read_bytes() == raw and manifest.read_bytes() == sample, 'manifest')
+        duplicate = primary / manifest.name
+        duplicate.write_bytes(sample)
+        check(game_sources.local_games() == record, 'manifest')
+        doc['AppState']['buildid'] = '2'
+        duplicate.write_bytes(vdf.dumps(doc, pretty=True).encode())
+        check(game_sources.local_games() == ([], True), 'manifest')
+        duplicate.unlink()
+        registry.unlink()
+        primary.rmdir()
+        DATA.rmdir()
+    check(not os.path.lexists(DATA) and game_sources.local_games() == ([], False), 'manifest')
+
+
 def game_card():
     import game_choice as choices
     import game_sources
     title = 'Версия игры — Steam'
     key(CARD, 'ctrl+g')
     wait(lambda: active() == title, 30, 'choice')
+    library_card(title)
     key(title, 'ctrl+l')
     check(active() == title, 'focus')
     call('xdotool', 'type', '--clearmodifiers', '620')
@@ -187,7 +236,7 @@ def game_card():
     key(title, 'Escape')
     wait(lambda: active() == CARD, 10, 'choice')
     check(not DATA.exists() and choices.read('620') == (choices.blank('620'), None), 'choice')
-    # A fixture stays in memory. Parsing it never creates Steam files or an installed-game result.
+    # The independent parser check needs no folders or installed game.
     sample = b'"AppState"\n{\n"appid" "620"\n"name" "Test"\n"buildid" "1"\n"LastOwner" "unused"\n}\n'
     check(game_sources.manifest('620', sample) == dict(id='620', name='Test', build='1'), 'manifest')
     check(game_sources.local_games() == ([], False), 'manifest')
@@ -271,7 +320,8 @@ def exercise(phase):
     save('card', card=True)
     if phase == 'offline':
         game_card()
-        save('choice', comparison='cancelled', manifest='fixture')
+        save('choice', comparison='cancelled', manifest='fixture',
+             folders=dict(extra=True, selection='local', duplicate='merged', conflict='skipped', cleaned=True))
     if phase in ('space', 'offline'):
         key(CARD, 'ctrl+o')
         time.sleep(2)
