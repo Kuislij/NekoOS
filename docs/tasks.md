@@ -23,7 +23,10 @@
 проверены OpenGL 32 и 64 через VirGL на CPU, Intel и RTX 3050. Для Vulkan
 все шесть сцен программные. Отдельно в [Venus](validation-venus-2026-12-31.md) проверена
 отрисовка Vulkan без окна на Intel, RTX и CPU обеих разрядностей.
-Оконный вывод через Venus пока не работает. В [игре OpenTTD для Linux](validation-virgl-openttd-2026-12-31.md)
+В [опыте с оконным Vulkan](validation-venus-window-2027-01-02.md)
+работают собственная сцена x64 и x86 и `vkcube` x64 на обеих картах.
+Передача через memfd ограничена отдельным тестовым сервером.
+В [игре OpenTTD для Linux](validation-virgl-openttd-2026-12-31.md)
 восстановлена партия при смене Intel на RTX и записано новое сохранение
 после перезапуска NekoOS. В [Wind через WineD3D](validation-wind-virgl-2026-12-31.md)
 проверены Direct3D 9 на Intel и RTX, Direct3D 11 на RTX в обеих разрядностях.

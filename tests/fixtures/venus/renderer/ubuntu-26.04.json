@@ -1,0 +1,82 @@
+[
+  {
+    "bytes": 321480,
+    "path": "pool/main/libd/libdrm/libdrm-dev_2.4.131-1_amd64.deb",
+    "sha256": "cfec0a51730336538df6c2bbb4f5b473bdcac9281def27981edbdccec99a9be9"
+  },
+  {
+    "bytes": 131354,
+    "path": "pool/main/libe/libepoxy/libepoxy-dev_1.5.10-2build1_amd64.deb",
+    "sha256": "09348b4bf17ad0e71087cc1c0c6a556d261b4a56bbb535024bfa3606ea6ebf41"
+  },
+  {
+    "bytes": 18144,
+    "path": "pool/main/libg/libglvnd/libegl-dev_1.7.0-3_amd64.deb",
+    "sha256": "d0f96489f4937816b7e439f893e90c210290a82a5219ec16b1f13b4c3807bf85"
+  },
+  {
+    "bytes": 102558,
+    "path": "pool/main/libg/libglvnd/libgl-dev_1.7.0-3_amd64.deb",
+    "sha256": "a8abfeb7fe6bcb9e868458d2347106bbc9ab0fecb54d92a5626f3612a2d2aef8"
+  },
+  {
+    "bytes": 14116,
+    "path": "pool/main/libg/libglvnd/libglx-dev_1.7.0-3_amd64.deb",
+    "sha256": "749e75fa0f3ff4a1728f46ce7bffda7e0b9bec01987620e3befa4fb233ea6dff"
+  },
+  {
+    "bytes": 738562,
+    "path": "pool/main/libx/libx11/libx11-dev_1.8.13-1_amd64.deb",
+    "sha256": "8a10cc3e38d8f85992d3ad5b3375ebb4214d318c92062bec955e4429edbc3a00"
+  },
+  {
+    "bytes": 9712,
+    "path": "pool/main/libx/libxau/libxau-dev_1.0.11-1build2_amd64.deb",
+    "sha256": "55a7100aa12d940c41e0735212122cc835192bce385e7bbfe14b234759aad51c"
+  },
+  {
+    "bytes": 86324,
+    "path": "pool/main/libx/libxcb/libxcb1-dev_1.17.0-2ubuntu1_amd64.deb",
+    "sha256": "9be071fbb1cc4cb311d477456dbe4e1e97ae9b46468cff51b015c76700da9887"
+  },
+  {
+    "bytes": 25666,
+    "path": "pool/main/libx/libxdmcp/libxdmcp-dev_1.1.5-2_amd64.deb",
+    "sha256": "6f80b42ba84d5a55e4d3cf1850954bc2e37af585d47fc85721c8928f3c4c98e6"
+  },
+  {
+    "bytes": 9308,
+    "path": "pool/main/v/virglrenderer/virglrenderer_1.2.0-2ubuntu2.debian.tar.xz",
+    "sha256": "a156157d73334ebf52ce89ea3249a027bccbcfb8822be3c3080aed9a471327a4"
+  },
+  {
+    "bytes": 2322,
+    "path": "pool/main/v/virglrenderer/virglrenderer_1.2.0-2ubuntu2.dsc",
+    "sha256": "813c6f0a5c574c2ab04bae74403939e25c5642f99c12f395948941792246d10b"
+  },
+  {
+    "bytes": 868055,
+    "path": "pool/main/v/virglrenderer/virglrenderer_1.2.0.orig.tar.bz2",
+    "sha256": "f4f52db11297b52b35c8c2d5bf5e21b7997b52f8bfad99ea2b1c155997cff4ad"
+  },
+  {
+    "bytes": 1709730,
+    "path": "pool/main/v/vulkan-loader/libvulkan-dev_1.4.341.0-1_amd64.deb",
+    "sha256": "41d22a62e3cd03f59b54e159cd15091cf8a7535d91332b8815e114102d2db988"
+  },
+  {
+    "bytes": 607954,
+    "path": "pool/main/x/xorgproto/x11proto-dev_2025.1-1_all.deb",
+    "sha256": "a800a05f9e22011add40fe7deef712be53c721d9e23281bfd07ede46e514dd45"
+  },
+  {
+    "bytes": 66196,
+    "path": "pool/main/x/xtrans/xtrans-dev_1.6.0-1build1_all.deb",
+    "sha256": "8237f5a3911ec103734ad7636235515df9ba0f1506385f782e264d07d32757c9"
+  },
+  {
+    "bytes": 689776,
+    "path": "pool/universe/m/meson/meson_1.10.1-1ubuntu2_all.deb",
+    "sha256": "854f70286df0fa259e9e6c2c18cdfeb41276dc3afa4356f2a2605439baf31d5f"
+  }
+]

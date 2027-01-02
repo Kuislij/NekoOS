@@ -59,7 +59,9 @@ def command(screen, name, disk, base, socket, token, medium, *, observer, tracer
             opts.extend(['--setenv', key, value])
     if name == 'dzn':
         driver = disk.parent.parent / 'driver/usr'
-        wrapper = disk.parent.parent / 'trace.sh'
+        # A private overlay can be rebooted with several DZN profiles.
+        # vg.command has already validated this boot's nonce.
+        wrapper = disk.parent.parent / f'trace-{token}.sh'
         with wrapper.open('x', encoding='ascii') as f:
             f.write(TRACE)
         wrapper.chmod(0o700)

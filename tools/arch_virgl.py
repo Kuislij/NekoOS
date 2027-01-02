@@ -333,7 +333,7 @@ def run(args, suite, names, sources, prepare, exercise, validate, *, boot_vm=boo
 
 def main(description, suite, names, sources, prepare, exercise, validate, *, boot_vm=boot, profile=PROFILE):
     """The verifier accepts data only. No path or command from a report enters a test VM."""
-    compiler = suite in ('virgl', 'venus')
+    compiler = suite in ('virgl', 'venus', 'venus-window')
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--verify', type=Path, help='Read a saved report without launching a VM')

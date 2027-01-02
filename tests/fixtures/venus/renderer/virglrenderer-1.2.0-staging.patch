@@ -1,0 +1,458 @@
+--- a/src/venus/vkr_buffer.c
++++ b/src/venus/vkr_buffer.c
+@@ -7,6 +7,7 @@
+
+ #include "vkr_buffer_gen.h"
+ #include "vkr_physical_device.h"
++#include "vkr_device_memory.h"
+
+ static void
+ vkr_dispatch_vkCreateBuffer(struct vn_dispatch_context *dispatch,
+@@ -37,7 +38,20 @@
+     * vkr_physical_device_init_memory_properties as well.
+     */
+
+-   vkr_buffer_create_and_add(dispatch->data, args);
++   const VkBufferCreateInfo *info = args->pCreateInfo;
++   const VkBufferUsageFlags read_only =
++      VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT |
++      VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT |
++      VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT | VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT;
++   /* Extended usage flags and unknown usage always require full readback. */
++   const bool upload = !info->pNext && !info->flags && info->usage &&
++                       !(info->usage & ~read_only);
++   struct vkr_device *dev = vkr_device_from_handle(args->device);
++   struct vkr_buffer *obj = vkr_buffer_create(dispatch->data, args);
++   if (obj) {
++      obj->upload_only = upload;
++      vkr_device_add_object(dispatch->data, dev, &obj->base);
++   }
+ }
+
+ static void
+@@ -72,12 +86,20 @@
+ }
+
+ static void
++vkr_buffer_stage_binding(VkBuffer buffer, VkDeviceMemory memory)
++{
++   const struct vkr_buffer *obj = vkr_buffer_from_handle(buffer);
++   vkr_stage_bind(memory, obj && obj->upload_only);
++}
++
++static void
+ vkr_dispatch_vkBindBufferMemory(UNUSED struct vn_dispatch_context *dispatch,
+                                 struct vn_command_vkBindBufferMemory *args)
+ {
+    struct vkr_device *dev = vkr_device_from_handle(args->device);
+    struct vn_device_proc_table *vk = &dev->proc_table;
+
++   vkr_buffer_stage_binding(args->buffer, args->memory);
+    vn_replace_vkBindBufferMemory_args_handle(args);
+    args->ret =
+       vk->BindBufferMemory(args->device, args->buffer, args->memory, args->memoryOffset);
+@@ -90,6 +112,8 @@
+    struct vkr_device *dev = vkr_device_from_handle(args->device);
+    struct vn_device_proc_table *vk = &dev->proc_table;
+
++   for (uint32_t i = 0; i < args->bindInfoCount; ++i)
++      vkr_buffer_stage_binding(args->pBindInfos[i].buffer, args->pBindInfos[i].memory);
+    vn_replace_vkBindBufferMemory2_args_handle(args);
+    args->ret = vk->BindBufferMemory2(args->device, args->bindInfoCount, args->pBindInfos);
+ }
+--- a/src/venus/vkr_buffer.h
++++ b/src/venus/vkr_buffer.h
+@@ -10,6 +10,7 @@
+
+ struct vkr_buffer {
+    struct vkr_object base;
++   bool upload_only;
+ };
+ VKR_DEFINE_OBJECT_CAST(buffer, VK_OBJECT_TYPE_BUFFER, VkBuffer)
+
+--- a/src/venus/vkr_context.c
++++ b/src/venus/vkr_context.c
+@@ -337,7 +337,11 @@
+       }
+    }
+
+-   if (!vkr_context_import_resource_internal(ctx, res_id, blob_size, blob.type, res_fd,
++   /* This is data local to the mapped allocation, never command or ring memory.
++    * Only the proxy maps the shared file. Do not retain an importable fd here. */
++   const enum virgl_resource_fd_type resource_type =
++      blob.type == VIRGL_RESOURCE_FD_SHM ? VIRGL_RESOURCE_FD_INVALID : blob.type;
++   if (!vkr_context_import_resource_internal(ctx, res_id, blob_size, resource_type, res_fd,
+                                              NULL)) {
+       if (res_fd >= 0)
+          close(res_fd);
+--- a/src/venus/vkr_device.c
++++ b/src/venus/vkr_device.c
+@@ -87,6 +87,17 @@
+       vkr_physical_device_from_handle(args->physicalDevice);
+    struct vn_physical_device_proc_table *vk = &physical_dev->proc_table;
+
++   /* Private QA only. A single queue, one renderer ring and no sparse bindings. */
++   const char *opt = getenv("NEKO_VKR_STAGING");
++   const bool skip_uploads = opt && strcmp(opt, "selective") == 0;
++   const bool staging = skip_uploads || (opt && strcmp(opt, "roundtrip") == 0);
++   if (staging && (args->pCreateInfo->queueCreateInfoCount != 1 ||
++                   args->pCreateInfo->pQueueCreateInfos[0].queueCount != 1 ||
++                   args->pCreateInfo->pQueueCreateInfos[0].flags)) {
++      args->ret = VK_ERROR_FEATURE_NOT_PRESENT;
++      return;
++   }
++
+    /* there can be at most two members sharing a queueFamilyIndex (one
+     * protected-capable, one not), in which case their summed queueCount must
+     * be <= the family's VkQueueFamilyProperties::queueCount.
+@@ -172,6 +183,8 @@
+    }
+
+    dev->physical_device = physical_dev;
++   dev->staging = staging;
++   dev->skip_uploads = skip_uploads;
+
+    vkr_device_init_proc_table(dev, physical_dev->api_version,
+                               args->pCreateInfo->ppEnabledExtensionNames,
+@@ -324,12 +337,20 @@
+          vkr_log("vkDeviceWaitIdle(%p) failed(%d)", dev, (int32_t)result);
+    }
+
+-   mtx_destroy(&dev->object_mutex);
+-
+    if (!list_is_empty(&dev->objects)) {
+       list_for_each_entry_safe (struct vkr_object, obj, &dev->objects, track_head)
+          vkr_device_object_destroy(ctx, dev, obj);
+    }
++
++   if (dev->batches)
++      vkr_log("NEKO stage %s gpu=%04x:%04x submits=%" PRIu64 " up=%" PRIu64
++              " down=%" PRIu64 " skip=%" PRIu64 " up_ns=%" PRIu64 " down_ns=%" PRIu64,
++              dev->skip_uploads ? "selective" : "roundtrip",
++              dev->physical_device->properties.vendorID,
++              dev->physical_device->properties.deviceID,
++              dev->batches, dev->copied[0], dev->copied[1], dev->skipped,
++              dev->duration[0], dev->duration[1]);
++   mtx_destroy(&dev->object_mutex);
+
+    list_for_each_entry_safe (struct vkr_queue, queue, &dev->queues, base.track_head)
+       vkr_queue_destroy(ctx, queue);
+--- a/src/venus/vkr_device.h
++++ b/src/venus/vkr_device.h
+@@ -26,6 +26,13 @@
+
+    mtx_t object_mutex;
+    struct list_head objects;
++   bool staging;
++   bool skip_uploads;
++   uint64_t shadow_bytes;
++   uint64_t copied[2];
++   uint64_t skipped;
++   uint64_t duration[2];
++   uint64_t batches;
+ };
+ VKR_DEFINE_OBJECT_CAST(device, VK_OBJECT_TYPE_DEVICE, VkDevice)
+
+--- a/src/venus/vkr_device_memory.c
++++ b/src/venus/vkr_device_memory.c
+@@ -4,6 +4,9 @@
+  */
+
+ #include "vkr_device_memory.h"
++#include "util/anon_file.h"
++#include <sys/mman.h>
++#include <time.h>
+
+ #include "venus-protocol/vn_protocol_renderer_transport.h"
+
+@@ -51,7 +54,6 @@
+ #include <fcntl.h>
+ #include <linux/udmabuf.h>
+ #include <sys/ioctl.h>
+-#include <sys/mman.h>
+
+ static VkResult
+ vkr_udmabuf_get_fd_info_from_allocation_info(struct vkr_physical_device *physical_dev,
+@@ -281,7 +283,10 @@
+    int udmabuf_fd = -1;
+    void *gbm_bo = NULL;
+    VkExportMemoryAllocateInfo local_export_info;
+-   if ((property_flags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) && !res_info) {
++   const bool staged = (property_flags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) &&
++      (property_flags & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) &&
++      !res_info && !export_info && dev->staging;
++   if ((property_flags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) && !res_info && !staged) {
+       /* An implementation can support dma_buf import along with opaque fd export/import.
+        * If the client driver is using external memory and requesting dma_buf, without
+        * dma_buf fd export support, we must use gbm bo import path instead of forcing
+@@ -367,8 +372,10 @@
+          valid_fd_types |= 1 << VIRGL_RESOURCE_FD_DMABUF;
+    }
+
+-   struct vkr_device_memory *mem = vkr_device_memory_create_and_add(ctx, args);
++   struct vkr_device_memory *mem = vkr_device_memory_create(ctx, args);
+    if (!mem) {
++      if (!dev->staging && export_info && !might_export && !res_info)
++         vkr_log("NEKO forced-export result=%d", args->ret);
+       if (local_import_info.fd >= 0)
+          close(local_import_info.fd);
+       if (gbm_bo)
+@@ -384,6 +391,8 @@
+    mem->gbm_bo = gbm_bo;
+    mem->allocation_size = alloc_info->allocationSize;
+    mem->memory_type_index = mem_type_index;
++   mem->stage_candidate = staged;
++   vkr_device_add_object(ctx, dev, &mem->base);
+ }
+
+ static void
+@@ -490,10 +499,132 @@
+ void
+ vkr_device_memory_release(struct vkr_device_memory *mem)
+ {
++   if (mem->shadow_map) {
++      mtx_lock(&mem->device->object_mutex);
++      mem->device->proc_table.UnmapMemory(mem->device->base.handle.device,
++                                           mem->base.handle.device_memory);
++      mem->device->shadow_bytes -= mem->shadow_size;
++      munmap(mem->shadow_map, mem->shadow_size);
++      mem->shadow_map = NULL;
++      mtx_unlock(&mem->device->object_mutex);
++   }
+    if (mem->gbm_bo)
+       vkr_gbm_bo_destroy(mem->gbm_bo);
+    if (mem->udmabuf_fd >= 0)
+       close(mem->udmabuf_fd);
++}
++
++/*
++ * Temporary NekoOS test renderer, no DMA-BUF, imports or shared GPU handles.
++ * The tested guest waits for each submit and uses coherent allocations.
++ */
++static bool
++vkr_stage_export(struct vkr_device_memory *mem, uint64_t size, uint32_t flags,
++                 struct virgl_context_blob *blob)
++{
++   struct vkr_device *dev = mem->device;
++   const uint64_t cap = UINT64_C(128) << 20;
++   const uint64_t len = mem->allocation_size;
++   if (!len || len > cap || size < len || size > (len + 4095u) ||
++       (size & 4095u) || !list_is_singular(&dev->queues) ||
++       flags != VIRGL_RENDERER_BLOB_FLAG_USE_MAPPABLE || mem->might_export ||
++       !(mem->property_flags & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) {
++      vkr_log("unsupported staging map");
++      return false;
++   }
++
++   mtx_lock(&dev->object_mutex);
++   if (mem->exported || size > cap - dev->shadow_bytes) {
++      mtx_unlock(&dev->object_mutex);
++      return false;
++   }
++
++   int fd = os_create_anonymous_file(size, "neko-venus");
++   if (fd < 0)
++      goto fail;
++   void *shadow = mmap(NULL, size, PROT_WRITE | PROT_READ, MAP_SHARED, fd, 0);
++   if (shadow == MAP_FAILED) {
++      close(fd);
++      goto fail;
++   }
++   void *host = NULL;
++   VkResult ret = dev->proc_table.MapMemory(dev->base.handle.device, mem->base.handle.device_memory,
++                                             0, len, 0, &host);
++   if (ret != VK_SUCCESS) {
++      vkr_log("staging MapMemory failed %d", ret);
++      munmap(shadow, size);
++      close(fd);
++      goto fail;
++   }
++
++   mem->shadow_size = size;
++   mem->shadow_map = shadow;
++   mem->host_map = host;
++   mem->exported = true;
++   dev->shadow_bytes += size;
++
++   *blob = (struct virgl_context_blob){
++      .type = VIRGL_RESOURCE_FD_SHM,
++      .u.fd = fd,
++      .map_info = VIRGL_RENDERER_MAP_CACHE_CACHED,
++   };
++
++   mtx_unlock(&dev->object_mutex);
++   return true;
++
++fail:
++   mtx_unlock(&dev->object_mutex);
++   return false;
++}
++
++void
++vkr_stage_bind(VkDeviceMemory memory, bool upload)
++{
++   struct vkr_device_memory *mem = vkr_device_memory_from_handle(memory);
++   if (!mem || !mem->stage_candidate || !mem->device->skip_uploads)
++      return;
++   struct vkr_device *dev = mem->device;
++   mtx_lock(&dev->object_mutex);
++   mem->bound = true;
++   /* Once bound to a possible writer, keep copying for the entire allocation. */
++   mem->may_write |= !upload;
++   mtx_unlock(&dev->object_mutex);
++}
++
++static uint64_t
++vkr_stage_time(void)
++{
++   struct timespec ts = { 0 };
++   clock_gettime(CLOCK_MONOTONIC, &ts);
++   return (uint64_t)ts.tv_sec * UINT64_C(1000000000) + ts.tv_nsec;
++}
++
++void
++vkr_stage_sync(struct vkr_device *dev, bool readback)
++{
++   mtx_lock(&dev->object_mutex);
++   if (dev->shadow_bytes) {
++      const uint64_t start = vkr_stage_time();
++      list_for_each_entry (struct vkr_object, obj, &dev->objects, track_head) {
++         if (obj->type != VK_OBJECT_TYPE_DEVICE_MEMORY)
++            continue;
++         struct vkr_device_memory *mem = (struct vkr_device_memory *)obj;
++         if (!mem->shadow_map)
++            continue;
++         if (readback && mem->bound && !mem->may_write) {
++            dev->skipped += mem->allocation_size;
++            continue;
++         }
++         dev->copied[readback] += mem->allocation_size;
++         if (readback)
++            memcpy(mem->shadow_map, mem->host_map, mem->allocation_size);
++         else
++            memcpy(mem->host_map, mem->shadow_map, mem->allocation_size);
++      }
++      dev->duration[readback] += vkr_stage_time() - start;
++      dev->batches += readback;
++   }
++   mtx_unlock(&dev->object_mutex);
+ }
+
+ bool
+@@ -511,6 +642,9 @@
+       vkr_log("mem has been exported");
+       return false;
+    }
++
++   if (mem->stage_candidate)
++      return vkr_stage_export(mem, blob_size, blob_flags, out_blob);
+
+    uint32_t map_info = VIRGL_RENDERER_MAP_CACHE_NONE;
+    if (blob_flags & VIRGL_RENDERER_BLOB_FLAG_USE_MAPPABLE) {
+--- a/src/venus/vkr_device_memory.h
++++ b/src/venus/vkr_device_memory.h
+@@ -30,8 +30,22 @@
+    uint32_t memory_type_index;
+
+    bool exported;
++
++   /* NekoOS controlled one-queue Vulkan transport experiment. */
++   bool stage_candidate;
++   bool bound;
++   bool may_write;
++   void *host_map;
++   void *shadow_map;
++   uint64_t shadow_size;
+ };
+ VKR_DEFINE_OBJECT_CAST(device_memory, VK_OBJECT_TYPE_DEVICE_MEMORY, VkDeviceMemory)
++
++void
++vkr_stage_bind(VkDeviceMemory memory, bool upload);
++
++void
++vkr_stage_sync(struct vkr_device *dev, bool readback);
+
+ void
+ vkr_context_init_device_memory_dispatch(struct vkr_context *ctx);
+--- a/src/venus/vkr_image.c
++++ b/src/venus/vkr_image.c
+@@ -7,6 +7,7 @@
+
+ #include "vkr_image_gen.h"
+ #include "vkr_physical_device.h"
++#include "vkr_device_memory.h"
+
+ static void
+ vkr_dispatch_vkCreateImage(struct vn_dispatch_context *dispatch,
+@@ -100,6 +101,7 @@
+    struct vkr_device *dev = vkr_device_from_handle(args->device);
+    struct vn_device_proc_table *vk = &dev->proc_table;
+
++   vkr_stage_bind(args->memory, false);
+    vn_replace_vkBindImageMemory_args_handle(args);
+    args->ret =
+       vk->BindImageMemory(args->device, args->image, args->memory, args->memoryOffset);
+@@ -112,6 +114,8 @@
+    struct vkr_device *dev = vkr_device_from_handle(args->device);
+    struct vn_device_proc_table *vk = &dev->proc_table;
+
++   for (uint32_t i = 0; i < args->bindInfoCount; ++i)
++      vkr_stage_bind(args->pBindInfos[i].memory, false);
+    vn_replace_vkBindImageMemory2_args_handle(args);
+    args->ret = vk->BindImageMemory2(args->device, args->bindInfoCount, args->pBindInfos);
+ }
+--- a/src/venus/vkr_queue.c
++++ b/src/venus/vkr_queue.c
+@@ -8,6 +8,7 @@
+ #include "venus-protocol/vn_protocol_renderer_queue.h"
+
+ #include "vkr_context.h"
++#include "vkr_device_memory.h"
+ #include "vkr_physical_device.h"
+ #include "vkr_queue_gen.h"
+
+@@ -376,8 +377,15 @@
+    vn_replace_vkQueueSubmit_args_handle(args);
+
+    mtx_lock(&queue->vk_mutex);
++   if (queue->device->staging)
++      vkr_stage_sync(queue->device, false);
+    args->ret =
+       vk->QueueSubmit(args->queue, args->submitCount, args->pSubmits, args->fence);
++   if (queue->device->staging && args->ret == VK_SUCCESS) {
++      args->ret = vk->QueueWaitIdle(args->queue);
++      if (args->ret == VK_SUCCESS)
++         vkr_stage_sync(queue->device, true);
++   }
+    mtx_unlock(&queue->vk_mutex);
+ }
+
+@@ -388,6 +396,11 @@
+    TRACE_FUNC();
+    struct vkr_queue *queue = vkr_queue_from_handle(args->queue);
+    struct vn_device_proc_table *vk = &queue->device->proc_table;
++
++   if (queue->device->staging) {
++      args->ret = VK_ERROR_FEATURE_NOT_PRESENT;
++      return;
++   }
+
+    vn_replace_vkQueueBindSparse_args_handle(args);
+
+@@ -417,9 +430,16 @@
+    vn_replace_vkQueueSubmit2_args_handle(args);
+
+    mtx_lock(&queue->vk_mutex);
++   if (queue->device->staging)
++      vkr_stage_sync(queue->device, false);
+    args->ret =
+       vk->QueueSubmit2(args->queue, args->submitCount, args->pSubmits, args->fence);
++   if (queue->device->staging && args->ret == VK_SUCCESS) {
++      args->ret = vk->QueueWaitIdle(args->queue);
++      if (args->ret == VK_SUCCESS)
++         vkr_stage_sync(queue->device, true);
++   }
+    mtx_unlock(&queue->vk_mutex);
+ }
+
+ static void

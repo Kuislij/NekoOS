@@ -211,7 +211,12 @@ WinForms. [Проект CuePad](windows-cues.md) сохранён перед п�
 идёт отдельно. Для сверки сохранённого результата используйте
 `bash os arch test-render --wsl-venus --verify docs/validation/venus-2026-12-31.json`
 и `--commit` с коммитом добавления отчёта, если исходники уже изменились.
-Для [Direct3D в VirGL](validation-wind-virgl-2026-12-31.md) используйте
+В [оконном опыте](validation-venus-window-2027-01-02.md) проверяйте
+`--wsl-venus-window` и `--wsl-venus-cube` отдельно. Первый сравнивает
+отказ принудительного экспорта, полное и выборочное копирование, второй
+проверяет вращение куба из готового пакета Arch. Оба используют
+одноразовые копии. Этот сервер не годится для произвольных игр и не должен
+подключаться к рабочей машине. Для [Direct3D в VirGL](validation-wind-virgl-2026-12-31.md) используйте
 `bash os arch test-wind --guest build/wind-04 --packages build/wind-cache --download --virgl`.
 В №69 сохраняйте исходный кадр при ошибке цвета, проверяйте процесс окна
 и штатное выключение. Два отказа Direct3D 11 на Intel в этом отчёте
