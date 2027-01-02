@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise a pinned Steam Linux Runtime in the disposable gaming profile, without an account."""
+"""Exercise a pinned runtime in the disposable gaming profile, without a Steam account."""
 import argparse
 import json
 import os
@@ -59,7 +59,7 @@ def launcher(work, manager, screen, gpu):
     return command
 
 
-def receive(work, manager, gpu):
+def receive(work, manager, phase, suite=report):
     with manager.locked_state():
         path = '/frost/steam-qa.json'
         info = steam.disk_tool(work, manager, 'debugfs', '-R', 'stat ' + path)
@@ -73,12 +73,13 @@ def receive(work, manager, gpu):
         details = record.get('error', '')
         if details not in ('identity', 'geometry', 'client', 'profile', 'archive', 'bases', 'helper', 'valve',
                            'command', 'file', 'game', 'abi', 'draw', 'container', 'desktop', 'focus', 'task',
-                           'render', 'namespace', 'launch', 'play', 'close', 'changed', 'save', 'unexpected'):
+                           'render', 'namespace', 'launch', 'play', 'close', 'changed', 'save', 'unexpected',
+                           'launcher', 'proton', 'audio', 'device', 'driver', 'rollback', 'version'):
             details = 'incomplete'
         if details == 'unexpected' and type(record.get('line')) is int and 0 < record['line'] <= 999:
             details += ' at line ' + str(record['line'])
-        raise RuntimeError(f'Runtime guest failed on {gpu} ({details})')
-    report.check_guest(record, gpu)
+        raise RuntimeError(f'Runtime guest failed on {phase} ({details})')
+    suite.check_guest(record, phase)
     return record
 
 
@@ -113,9 +114,10 @@ def interact(session, screen, end):
     return result
 
 
-def exercise(work, manager, secret, gpu, previews, timeout):
-    print('NEKO_RUNTIME_BOOT', gpu, flush=True)
-    view_dir = work / ('view-' + gpu)
+def exercise(work, manager, secret, phase, previews, timeout, suite=report):
+    gpu = phase if suite is report else suite.GPU
+    print('NEKO_RUNTIME_BOOT', gpu, phase, flush=True)
+    view_dir = work / ('view-' + phase)
     view_dir.mkdir(mode=0o700)
     failure = None
     with vg.display.private(view_dir) as screen:
@@ -125,11 +127,14 @@ def exercise(work, manager, secret, gpu, previews, timeout):
                 manager.selected(uefi=True, login=True, offline=True) as session:
             seat.sign_in_at_greeter(session, 'frost', secret, lambda *_: None, gpu)
             vg.align(screen, view_dir)
-            seat.launch(session.qmp, 'python3 -IB /home/qa.py ' + gpu)
+            seat.launch(session.qmp, 'python3 -IB /home/qa.py ' + phase)
             end = time.monotonic() + timeout
             try:
-                scanout = interact(session, screen, end)
-                frames = view.play(session, screen, gpu, end, previews)
+                if suite is report:
+                    scanout = interact(session, screen, end)
+                    frames = view.play(session, screen, phase, end, previews)
+                else:
+                    frames = suite.view.play(session, screen, phase, end, previews)
             except (ValueError, RuntimeError) as err:
                 failure = err
                 end = min(end, time.monotonic() + 8)
@@ -139,27 +144,29 @@ def exercise(work, manager, secret, gpu, previews, timeout):
                 raise failure
             require(session.process.poll() is not None, 'No clean exit after the runtime test')
             session.poweroff()
-    guest = receive(work, manager, gpu)
+    guest = receive(work, manager, phase, suite)
     if failure is not None:
         raise failure
-    return dict(gpu=gpu, selectors=vg.selection(gpu), guest=guest, scanout=scanout, frames=frames,
-                exit_code=0, poweroff=True)
+    record = dict(gpu=gpu, selectors=vg.selection(gpu), guest=guest, frames=frames, exit_code=0, poweroff=True)
+    if suite is report:
+        record['scanout'] = scanout
+    return record
 
 
-def run(args):
+def run(args, suite=report):
     folder, _ = vg.preflight()
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
     previews = vm.safe_directory(ROOT / 'out/previews', create=True)
-    sources = {n: vm.sha256_file(ROOT / n) for n in report.SOURCES}
-    data = dict(schema=report.SCHEMA, sources=sources, profile=report.PROFILE,
-                inventory=personal.GAMES_PACKAGES, inputs=kit.expected(), host=vg.host(), boots=[])
+    sources = {n: vm.sha256_file(ROOT / n) for n in suite.SOURCES}
+    data = dict(schema=suite.SCHEMA, sources=sources, profile=suite.PROFILE,
+                inventory=personal.GAMES_PACKAGES, inputs=suite.kit.expected(), host=vg.host(), boots=[])
     with vm.file_lock(folder / '.test-personal.lock'), vm.file_lock(folder / '.build.lock', shared=True), \
             seat.laboratory(ROOT, games=True) as work:
         images, hashes = personal.verified_template(work, games=True)
         stamp = sp.check_output(['bash', 'scripts/arch-profile.sh', 'games'], cwd=ROOT, timeout=60)
         require(stamp == vm.read_regular(images / 'snapshot.txt'), 'Rebuild the games template first')
         data['template'] = hashes['system-template.img']
-        kit.prepare(work, args.packages)
+        kit.prepare(work, args.packages, inputs=suite.kit.INPUTS)
         secret = secrets.token_hex(10)
         setup = personal.parse(['create', '--games', '--user', 'frost', '--role', 'standard',
                                 '--locale', 'ru_RU.UTF-8', '--timeout', str(args.timeout)])
@@ -168,50 +175,59 @@ def run(args):
         require(manager.games_profile(), 'Wrong gaming profile')
         seat.verify_configuration(manager, secret)
         original = seat.document(manager)
-        steam.install_test(work, manager, kit.program(ROOT))
-        kit.install(work, manager)
-        for gpu in report.ORDER:
-            data['boots'].append(exercise(work, manager, secret, gpu, previews, args.timeout))
+        steam.install_test(work, manager, suite.kit.program(ROOT))
+        kit.install(work, manager, inputs=suite.kit.INPUTS)
+        for phase in suite.ORDER:
+            data['boots'].append(exercise(work, manager, secret, phase, previews, args.timeout, suite))
             require(seat.document(manager) == original, 'The unrelated test document changed')
         seat.verify_configuration(manager, secret)
         require(hashes == personal.verified_template(work, games=True)[1] and data['host'] == vg.host()
                 and all(vm.sha256_file(ROOT / p) == h for p, h in sources.items()), 'Changed test inputs')
         data.update(result='passed', document_unchanged=True, template_unchanged=True)
-        summary = report.validate(data)
-    output = logs / 'arch-steam-runtime.json'
+        summary = suite.validate(data)
+    output = logs / ('arch-steam-runtime.json' if suite is report else 'arch-umu-proton.json')
     update.atomic_json(output, data)
     return dict(report_sha256=vm.sha256_file(output), **summary)
 
 
 def main():
+    args = sys.argv[1:]
+    proton = args[:1] == ['--wsl-proton']
+    if proton:
+        import arch_proton_report as suite
+    else:
+        suite = report
+    if proton or args[:1] == ['--wsl-runtime']:
+        args = args[1:]
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--verify', type=Path, help='Validate a saved report without running a VM')
-    mode.add_argument('--download', action='store_true', help='Fetch the pinned public runtime and Linux game')
-    mode.add_argument('--packages', type=Path, help='Read all four pinned archives from a Linux directory')
+    mode.add_argument('--download', action='store_true', help=('Fetch umu, UMU-Proton, steamrt4 and OpenTTD for Windows' if proton
+                             else 'Fetch the pinned public runtime and Linux game'))
+    mode.add_argument('--packages', type=Path, help='Read the pinned archives from a Linux directory')
     parser.add_argument('--timeout', type=int, help='Maximum guest test time per desktop, seconds')
     parser.add_argument('--commit', help='Source commit for --verify')
 
-    args = parser.parse_args()
+    args = parser.parse_args(args)
 
     def check_sources(data):
-        for name in report.SOURCES:
+        for name in suite.SOURCES:
             verify_blob(args.commit, name, data['sources'][name])
 
     try:
         if args.verify:
             if args.timeout is not None:
                 parser.error('No VM timeout with --verify')
-            result = replay(args.verify, report.validate, check_sources, args.commit is not None)
+            result = replay(args.verify, suite.validate, check_sources, args.commit is not None)
         else:
             if args.timeout is None:
                 args.timeout = 540
             if args.commit is not None or not 90 <= args.timeout <= 1800:
                 parser.error('Timeout range 90..1800 seconds, --commit needs --verify')
-            result = run(args)
+            result = run(args, suite)
     except (OSError, RuntimeError, TypeError, KeyError, ValueError, sp.SubprocessError) as err:
-        raise SystemExit('Steam Linux Runtime QA failed: ' + str(err))
-    print('NEKO_STEAM_RUNTIME_PASSED', json.dumps(result, sort_keys=True))
+        raise SystemExit('Runtime QA failed: ' + str(err))
+    print('NEKO_UMU_PROTON_PASSED' if proton else 'NEKO_STEAM_RUNTIME_PASSED', json.dumps(result, sort_keys=True))
 
 
 if __name__ == '__main__':

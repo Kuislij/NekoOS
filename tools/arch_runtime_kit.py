@@ -43,11 +43,11 @@ def expected():
                 program=PROGRAM, helpers=HELPERS, valve=VALVE, version=VERSION)
 
 
-def prepare(work, cache):
+def prepare(work, cache, *, inputs=INPUTS):
     if cache is not None:
         cache = vm.safe_directory(cache)
         require(not str(cache).startswith('/mnt/') and cache != Path('/'), 'Use a local Linux package cache')
-    for key, (url, size, digest) in INPUTS.items():
+    for key, (url, size, digest) in inputs.items():
         name = Path(url).name
         source = cache / name if cache else None
         if source is not None:
@@ -60,19 +60,23 @@ def prepare(work, cache):
 
 
 def program(root):
+    return guest_zip(root, 'arch_runtime_guest', expected())
+
+
+def guest_zip(root, entry, record):
     """Use -I and a self-contained zip application instead of importing from a user directory."""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, 'w') as bundle:
-        for module, name in (('arch_runtime_guest', '__main__'), ('arch_steam_guest', 'arch_steam_guest')):
+        for module, name in ((entry, '__main__'), ('arch_steam_guest', 'arch_steam_guest')):
             bundle.writestr(zipfile.ZipInfo(name + '.py'), vm.read_regular(root / f'tools/{module}.py'))
-        bundle.writestr(zipfile.ZipInfo('expected.json'), json.dumps(expected(), sort_keys=True))
+        bundle.writestr(zipfile.ZipInfo('expected.json'), json.dumps(record, sort_keys=True))
     return buffer.getvalue()
 
 
-def install(work, manager):
+def install(work, manager, *, inputs=INPUTS):
     """Only copy to the never-booted temporary HOME, before the first graphical sign-in."""
     with manager.locked_state():
-        for key, (_, size, digest) in INPUTS.items():
+        for key, (_, size, digest) in inputs.items():
             src = work / key
             require(vm.safe_regular(src, writable=True).st_size == size and vm.sha256_file(src) == digest,
                     'Test archive changed before transfer')

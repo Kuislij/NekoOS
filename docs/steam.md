@@ -139,6 +139,13 @@ MANGOHUD_CONFIG=log_interval=0,log_duration=45,permit_upload=0,output_folder="$H
 `run` проверяет среду игры. Покупки, загрузка из библиотеки и вход в
 Steam здесь не выполняются.
 
+[Проверка Windows-игры вне Steam](validation-umu-proton-2027-01-02.md)
+запускается отдельно через `bash os arch test-render --wsl-proton --packages ПАПКА`.
+Вариант с `--download` загружает примерно 677 МиБ. На одном временном HOME
+OpenTTD 16.0 проходит три сеанса с DXVK, WineD3D и снова DXVK.
+Проверяются сохранения, переключение в Thunar и обратно, звук и выход.
+Системные переменные, игры владельца и настройки Steam не меняются.
+
 Из Linux-копии на файловой системе Ubuntu
 
 ```bash
