@@ -56,6 +56,9 @@ class Export(unittest.TestCase):
             raw = (VALIDATION / name).read_bytes()
             parsed = review.stream_export(io.BytesIO(raw), None)
             self.assertEqual(parsed['output'], output)
+            self.assertEqual((parsed['auto_observed'], parsed['prime_observed']), (0, 0))
+            self.assertEqual(len(parsed['problems']), 8)
+            self.assertIn('виртуальной среде', parsed['summary'])
             self.assertFalse(parsed['physical_verified'])
         record = json.loads(raw)
         with self.assertRaises(ValueError):
@@ -68,7 +71,7 @@ class Export(unittest.TestCase):
         with self.assertRaises(ValueError):
             review.compare(record, None)
 
-    def test_simulated_intel_and_nvidia_need_corresponding_process_activity(self):
+    def simulated_hybrid(self):
         auto, prime = (self.data['runs'][key] for key in ('auto', 'nvidia-prime'))
         system = copy.deepcopy(auto['system'])
         system.update(environment='none', nvidia_module=gpu.kit.COMMON,
@@ -88,7 +91,14 @@ class Export(unittest.TestCase):
                     row['nvml_sm_percent'] = 7
                 else:
                     row['engine_ns'] = 35440
+        return auto, prime
+
+    def test_simulated_intel_and_nvidia_need_corresponding_process_activity(self):
+        self.simulated_hybrid()
         result = review.compare(self.data, self.ref)
+        self.assertEqual(result['problems'], [])
+        self.assertEqual(result['auto_observed'], 4)
+        self.assertIn('Повторите автовыбор', result['summary'])
         self.assertEqual(result['output'], 'Встроенный экран → Intel 8086:9a68')
         for value in (dict(driver='nvidia'), dict(pci='10de:25a2'), dict(kind='panel-1'), dict(serial='private')):
             wrong = copy.deepcopy(self.data)
@@ -105,6 +115,57 @@ class Export(unittest.TestCase):
             bad['runs']['nvidia-prime']['cases'][1][field] = value
             with self.subTest(field=field), self.assertRaises(ValueError):
                 review.compare(bad, self.ref)
+
+    def test_full_prime_does_not_hide_automatic_32_bit_cpu_fallback(self):
+        cpu = copy.deepcopy(self.data['runs']['auto']['cases'][2])
+        auto, prime = self.simulated_hybrid()
+        auto['cases'][2] = cpu
+        value = review.compare(self.data, self.ref)
+        self.assertEqual((value['auto_observed'], value['prime_observed']), (3, 4))
+        self.assertEqual(value['problems'], [dict(run='auto', bits=32, api='opengl', reason='software')])
+        self.assertIn('OpenGL 32', value['summary'])
+        self.assertIn('CPU', value['summary'])
+        self.assertIn('библиотеки', value['summary'])
+        prime['cases'][1] = copy.deepcopy(auto['cases'][1])
+        value = review.compare(self.data, self.ref)
+        self.assertEqual(value['prime_observed'], 3)
+        self.assertEqual(value['problems'][1], dict(run='nvidia-prime', bits=64, api='vulkan', reason='other-gpu'))
+        self.assertFalse(value['physical_verified'])
+        self.data['summary'] = 'fake'
+        with self.assertRaises(ValueError):
+            review.compare(self.data, self.ref)
+
+    def test_unavailable_missing_counter_and_failed_input_give_distinct_actions(self):
+        auto, prime = self.simulated_hybrid()
+        for reason, words in (('loader32', 'загрузчик'), ('probe32', 'модуль теста'),
+                              ('input-timeout', 'пробел'), ('vk-device', 'драйвер Vulkan'),
+                              ('sdl-library', 'SDL3'), ('pixels', 'кадра'), ('cancelled', 'отменена')):
+            with self.subTest(reason=reason):
+                prime['cases'][3] = review.frames.outcome(32, 'vulkan', reason)
+                result = review.compare(self.data, self.ref)
+                self.assertIn('PRIME · Vulkan 32', result['summary'])
+                self.assertIn(words, result['summary'])
+                self.assertEqual(result['prime_observed'], 3)
+        auto['cases'][0].update(mode='unknown', engine_ns=0, driver=None)
+        value = review.compare(self.data, self.ref)
+        self.assertEqual(value['problems'][0]['reason'], 'unknown')
+        self.assertIn('счётчику', value['summary'])
+        self.assertNotIn('CPU', value['summary'])
+
+    def test_wrong_abi_must_not_suggest_an_unrelated_package(self):
+        for bits, reason in ((64, 'loader32'), (32, 'probe64'), (64, 'probe32')):
+            row = review.frames.outcome(bits, 'opengl', reason)
+            with self.subTest(bits=bits, reason=reason), self.assertRaisesRegex(ValueError, 'разрядностью'):
+                review.scene(row, bits, 'opengl', self.ref['system'])
+
+    def test_incomplete_display_does_not_imply_a_working_screen(self):
+        auto, prime = self.simulated_hybrid()
+        auto['system']['outputs'] = dict(complete=False, ports=[])
+        result = review.compare(self.data, self.ref)
+        self.assertIn('не определено', result['summary'])
+        self.assertFalse(result['physical_verified'])
+        auto['system']['outputs'] = dict(complete=True, ports=[])
+        self.assertIn('Активный выход', review.compare(self.data, self.ref)['summary'])
 
     def test_inventory_and_screens_match_the_same_live_build(self):
         table = (VALIDATION / 'live-gpu-packages-2026-12-30.tsv').read_text(encoding='utf-8')

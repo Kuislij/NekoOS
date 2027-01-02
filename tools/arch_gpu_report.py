@@ -54,6 +54,8 @@ def identity(system, baseline):
 def scene(row, bits, api, system):
     """Reuse the live parser for ranges, calculated statistics and counter attribution."""
     if row['status'] != 'passed':
+        if row['reason'] in ('loader32', 'probe32', 'probe64'):
+            require(row['reason'].endswith(str(bits)), 'Причина пропуска не совпадает с разрядностью')
         require(same(row, frames.outcome(bits, api, row['reason'])), 'Не совпадает причина пропуска')
         return dict(status=row['status'], reason=row['reason'])
     require(isinstance(row['frame_ns'], list) and len(row['frame_ns']) == 120
@@ -73,6 +75,82 @@ def scene(row, bits, api, system):
             require(system['nvidia_module'] != '-', 'Нет модуля NVIDIA для измеренного ускорения')
         result['evidence'] = 'NVML' if telemetry else 'DRM'
     return result
+
+
+def problem(case, prime):
+    """Distinguish a measured frame from counters on the requested adapter."""
+    if case['status'] != 'passed':
+        return case['reason']
+    if case['mode'] != 'observed':
+        return case['mode']
+    if prime and not frames.on_nvidia(case):
+        return 'other-gpu'
+    return None
+
+
+def next_step(reason, bits, api):
+    if reason in ('loader32', 'probe32', 'probe64', 'not-executable'):
+        return f'Проверьте модуль теста и загрузчик для {bits} бит в образе Live GPU.'
+    if reason in ('sdl-library', 'sdl-symbols', 'sdl-version'):
+        return f'Проверьте библиотеку SDL3 для {bits} бит в образе Live GPU.'
+    if reason in ('renderer', 'gl-context', 'vk-device', 'vk-properties'):
+        return f'Проверьте драйвер {frames.APIS[api]} и его библиотеки для {bits} бит.'
+    if reason in ('input-timeout', 'inject'):
+        return 'Повторите тест и нажмите пробел в окне сцены.'
+    if reason in ('window', 'display', 'resize-timeout', 'size', 'resize', 'initial-size', 'size-changed'):
+        return 'Верните обычный масштаб, освободите место для окна и повторите тест.'
+    if reason in ('pixels', 'readback', 'present', 'draw'):
+        return 'Ошибка проверки кадра. Повторите на прежней сборке и сравните этот режим.'
+    if reason in ('adapter-changed', 'backend-changed', 'changed'):
+        return 'Конфигурация изменилась. Повторите обе серии без переключения экрана.'
+    return {
+        'software': f'Кадры рисует CPU. Проверьте драйвер и библиотеки для {bits} бит.',
+        'unknown': 'Нет подтверждения по счётчику процесса. Проверьте драйвер и повторите замер.',
+        'virtual': 'Для проверки ускорения загрузите Live GPU на самом компьютере.',
+        'cancelled': 'Проверка отменена. Запустите её ещё раз.',
+        'prime-card': 'Проверьте, видна ли NVIDIA в списке видеокарт.',
+        'prime-driver': 'Проверьте загрузку модуля NVIDIA и совпадение версии с nvidia-utils.',
+        'prime-tool': 'Проверьте prime-run из пакета nvidia-prime.',
+        'prime-abi': 'Сверьте версии nvidia-utils и lib32-nvidia-utils.',
+        'other-gpu': 'Сцена выбрала другую карту. Проверьте PRIME и повторите запуск.',
+    }.get(reason, 'Повторите тест. Если сбой повторится, сохраните отчёт с кодом ошибки.')
+
+
+def feedback(system, runs):
+    """Only make suggestions for the selected report. Never infer a physical test."""
+    counts = {}
+    problems = []
+    for key in ('auto', 'nvidia-prime'):
+        count = 0
+        for bits, api in frames.CASES:
+            reason = problem(runs[key][api + str(bits)], key == 'nvidia-prime')
+            if reason is None:
+                count += 1
+            else:
+                problems.append(dict(run=key, bits=bits, api=api, reason=reason))
+        counts[key] = count
+    prefix = f"По счётчикам процесса · автовыбор {counts['auto']}/4 · NVIDIA PRIME {counts['nvidia-prime']}/4."
+    if system['environment'] == 'unknown':
+        action = 'Среда не определена. Повторите тест при прямой загрузке Live GPU.'
+    elif frames.prime_blocker(system) == 'prime-guest':
+        action = 'В виртуальной среде PRIME не проверяется. Загрузите Live GPU на самом компьютере.'
+    elif problems:
+        first = problems[0]
+        api, bits, reason = first['api'], first['bits'], first['reason']
+        if reason == 'prime-card' and system['complete'] and not any(
+                c['pci'].startswith('10de:') for c in system['cards']):
+            action = 'NVIDIA не обнаружена. Запрос PRIME для неё недоступен.'
+        else:
+            mode = 'Автовыбор' if first['run'] == 'auto' else 'PRIME'
+            action = f'{mode} · {frames.APIS[api]} {bits}. ' + next_step(reason, bits, api)
+    elif not system.get('outputs', {}).get('complete'):
+        action = 'Подключение экрана не определено. Повторите замер в Live GPU с проверкой выходов.'
+    elif not any(p['state'] == 'active' for p in system['outputs']['ports']):
+        action = 'Активный выход не найден. Проверьте экран и повторите тест.'
+    else:
+        action = 'Повторите автовыбор после PRIME и сравните карты по каждому режиму.'
+    return dict(auto_observed=counts['auto'], prime_observed=counts['nvidia-prime'],
+                problems=problems, summary=f'{prefix} {action}')
 
 
 def compare(data, ref):
@@ -110,7 +188,7 @@ def compare(data, ref):
             results[key][api + str(bits)] = scene(row, bits, api, system)
     output = diagnostics.output_label(system['outputs']) if 'outputs' in system else None
     return dict(commit=ref['stamp']['commit'], environment=system['environment'], physical_verified=False, output=output,
-                prime_observed=sum(frames.on_nvidia(c) for c in results['nvidia-prime'].values()), runs=results)
+                runs=results, **feedback(system, results))
 
 
 def describe(value):
@@ -154,7 +232,7 @@ def main():
             auto = describe(result['runs']['auto'][key])
             prime = describe(result['runs']['nvidia-prime'][key])
             print(f"{frames.APIS[api]:6} {bits}  {auto:45}  {prime}")
-        print(f"Показания NVIDIA при запросе PRIME в {result['prime_observed']} из 4 режимов.")
+        print(result['summary'])
         print('Время указано для 95% кадров. По файлу нельзя подтвердить физический запуск.')
 
 

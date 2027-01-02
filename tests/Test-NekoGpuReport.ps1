@@ -7,7 +7,8 @@ $sample = Join-Path $root 'docs\validation\live-gpu-usb-2026-12-30.json'
 $sha = (Get-FileHash -LiteralPath $sample).Hash
 $record = Read-NekoGpuExport $sample
 if ($record.report_sha256 -ne $sha -or $record.environment -cne 'kvm' -or
-    $record.prime_observed -ne 0 -or $record.physical_verified) { throw 'Incorrect reference measurement' }
+    $record.auto_observed -ne 0 -or $record.prime_observed -ne 0 -or
+    $record.problems.Count -ne 8 -or $record.physical_verified) { throw 'Incorrect reference measurement' }
 
 $view = New-NekoGpuWindow $record
 try {
@@ -38,6 +39,21 @@ try {
         $view.FindName('Display').Text -cne 'Виртуальный экран → virtio_gpu 1af4:1050' -or
         $view.FindName('Build').Text -notmatch 'Пример' -or $panel.ActualHeight -gt 600) {
         throw 'Missing or clipped display route'
+    }
+} finally { $view.Close() }
+
+# A single failed mode must remain visible even when the offloaded run is complete.
+$current.summary = 'По счётчикам процесса · автовыбор 3/4 · NVIDIA PRIME 4/4. Автовыбор · OpenGL 32. Кадры рисует CPU. Проверьте драйвер и библиотеки для 32 бит.'
+$view = New-NekoGpuWindow $current
+try {
+    $panel = $view.Content
+    $panel.Measure([Windows.Size]::new(720,1000))
+    $panel.Arrange([Windows.Rect]::new(0,0,720,[Math]::Ceiling($panel.DesiredSize.Height)))
+    $panel.UpdateLayout()
+    $notice = $view.FindName('Summary')
+    if (!$notice.Text.StartsWith($current.summary) -or $notice.Text -notmatch 'нельзя подтвердить' -or
+        $notice.ActualHeight -lt 24 -or $panel.ActualHeight -gt 600) {
+        throw 'Missing automatic GPU failure or clipped recovery hint'
     }
 } finally { $view.Close() }
 

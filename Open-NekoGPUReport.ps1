@@ -125,11 +125,12 @@ function New-NekoGpuWindow($Data) {
         }
     }
     $window.FindName('Rows').ItemsSource = $rows
-    $window.FindName('Summary').Text = if ($Data.runs.'nvidia-prime'.opengl64.reason -eq 'prime-guest') {
-        'В виртуальной среде нет прямого доступа к NVIDIA. Для проверки PRIME загрузите Live GPU на самом компьютере.'
+    $summary = if ($Data.summary -is [string] -and $Data.summary) {
+        $Data.summary
     } else {
-        "При запросе PRIME показания NVIDIA получены в $($Data.prime_observed) из 4 режимов. По файлу нельзя подтвердить физический запуск."
+        'Обновите рабочую копию NekoOS в Ubuntu WSL, чтобы получить подсказку по результату.'
     }
+    $window.FindName('Summary').Text = "$summary По файлу нельзя подтвердить физический запуск."
     $window.FindName('Again').Add_Click({ param($sender, $eventArgs)
         [Windows.Window]::GetWindow($sender).DialogResult = $true
     })
