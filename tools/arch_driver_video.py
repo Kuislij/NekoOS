@@ -60,13 +60,20 @@ def validate(data):
     for tag in TAGS:
         item, entry = sessions[tag], boots[tag]
         extended = tag != 'repeat'
-        desktop.boot(item, entry['firmware'], 2, extended=extended)
-        require(entry['shutdown'] is True and same(item['system'], dict(first['system'], boot=entry['boot'])),
+        cpus = data['platform']['playback_cpus']
+        stamp = data['selections'][tag]['snapshot']
+        # The signed update also changes Firefox and WirePlumber. Only take
+        # their versions from the pinned transaction validated by releases().
+        packages = data['kit']['profiles'][stamp]['packages']
+        versions = {key: packages.get(key, version) for key, version in desktop.SYSTEM.items()}
+        desktop.boot(item, entry['firmware'], cpus, extended=extended, versions=versions)
+        expected = dict(first['system'], boot=entry['boot'], versions=versions)
+        require(entry['shutdown'] is True and same(item['system'], expected),
                 'Changed video, boot, audio output, player or file association')
         require((item['before'] != first['before']) == (tag == 'first-update'),
                 'Wrong system configuration after switching generation')
         if extended:
-            checks[tag] = desktop.playback(item, 2, 'paused')
+            checks[tag] = desktop.playback(item, cpus, 'paused')
             require(item['graphics']['high10']['sha256'] == first['graphics']['high10']['sha256'],
                     'High 10 source changed')
             # An identical stream of wall-clock observations cannot establish another run.

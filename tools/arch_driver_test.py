@@ -247,6 +247,7 @@ def exercise(args, logs, previews, work):
     data = dict(schema=3, sources=sources, platform=config, images=images[1], kit=metadata,
                 result='incomplete', boots=[], catalogs={}, verified={}, documents={}, selections={}, screens={})
     if args.video:
+        config['playback_cpus'] = args.cpus or 2
         data.update(schema=4, video={})
     m = trial.DriverManager(work, args.timeout, medium, metadata, data)
     try:
@@ -283,10 +284,13 @@ def main():
     mode.add_argument('--packages', type=Path, help='Read a Linux cache with date directories and packages/<digest>')
     parser.add_argument('--video', action='store_true',
                         help='Separate mpv/Firefox update and manual rollback, without injected failures')
+    parser.add_argument('--cpus', type=int, choices=(2, 4), help='Only --video desktop sessions, default 2')
     parser.add_argument('--toolchain32', type=Path, help='Private Ubuntu i386 compiler sysroot matching rustc')
     parser.add_argument('--timeout', type=int, help='Maximum seconds per boot')
     parser.add_argument('--commit', help='Check source hashes against the full commit with --verify')
     args = parser.parse_args()
+    if args.cpus is not None and (not args.video or args.verify):
+        parser.error('--cpus requires a new --video test')
     if args.verify:
         if args.timeout is not None or args.toolchain32 is not None:
             parser.error('the offline verifier takes no compiler or VM options')

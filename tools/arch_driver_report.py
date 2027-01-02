@@ -206,9 +206,14 @@ def validate(data, *, video=False):
                 'c0c33e2a9f76ce71daad65496d9766242363b06b27211a43a15bee654625eff9', 'Missing adapter evidence')
     require(set(data) == set(required) and data['result'] == 'passed', 'Incomplete managed driver trial')
     config = data['platform']
+    extra = {}
+    if video:
+        cpus = config.get('playback_cpus')
+        require(type(cpus) is int and cpus in (2, 4), 'Unknown playback CPU count')
+        extra['playback_cpus'] = cpus
     require(config['accelerator'] in ('kvm', 'tcg') and re.fullmatch(r'\d+\.\d+\.\d+[\w.+~-]*', config['qemu'])
             and same(config, dict(machine='q35', gpu='virtio-vga', physical=False, network='none',
-                                  memory_mb=2048, vcpus=2, qemu=config['qemu'], accelerator=config['accelerator'])),
+                                  memory_mb=2048, vcpus=2, qemu=config['qemu'], accelerator=config['accelerator'], **extra)),
             'Not the offline virtio control')
     paths = ui.sources(data['sources'])
     require(paths != ui.PRE_SCENE, 'Missing the frame test')

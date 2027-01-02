@@ -151,10 +151,17 @@ class DriverManager(update.Manager):
                                                     expires=accepted['expires_utc'], approval=accepted['sha256'],
                                                     plan=kit.PROFILES[stamp]['plan'])
 
+    def boot_cpus(self, tag):
+        if self.report.get('schema') == 4:
+            import arch_driver_video
+            if tag in arch_driver_video.TAGS:
+                return self.report['platform']['playback_cpus']
+        return 2
+
     def observe(self, guest, tag, firmware):
         command = guest.command
         require(all(command[command.index(flag) + 1] == value for flag, value in
-                    (('-machine', 'q35'), ('-nic', 'none'), ('-smp', '2'), ('-m', '2048M'),
+                    (('-machine', 'q35'), ('-nic', 'none'), ('-smp', str(self.boot_cpus(tag))), ('-m', '2048M'),
                      ('-accel', self.report['platform']['accelerator']))) and 'virtio-vga' in command,
                 'Unexpected test VM')
         check(guest, 'test "$(ls /sys/class/net)" = lo\n'
@@ -171,7 +178,7 @@ class DriverManager(update.Manager):
     def boot(self, disk, home, tag, uefi=False, offline=False, *args, **kwargs):
         require(offline and disk.parent == self.directory and home.parent == self.directory,
                 'Only offline, private roots are allowed')
-        with super().boot(disk, home, tag, uefi, offline, *args, **kwargs) as guest:
+        with super().boot(disk, home, tag, uefi, offline, *args, cpus=self.boot_cpus(tag), **kwargs) as guest:
             entry = self.observe(guest, tag, 'uefi' if uefi else 'bios')
             try:
                 yield guest

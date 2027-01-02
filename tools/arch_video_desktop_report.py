@@ -35,7 +35,7 @@ def geometry(area, full):
             'Wrong video geometry')
 
 
-def boot(item, fw, cpus=None, *, extended=None):
+def boot(item, fw, cpus=None, *, extended=None, versions=SYSTEM):
     if extended is None:
         extended = fw == 'bios'
     base = {'firmware', 'system', 'before', 'after', 'shots', 'thunar', 'shutdown'}
@@ -54,7 +54,7 @@ def boot(item, fw, cpus=None, *, extended=None):
         require(same(system.get('cpus'), cpus), 'Unexpected CPU allocation in ' + fw)
     require(set(system) == keys
             and str(uuid.UUID(system['boot'], version=4)) == system['boot']
-            and system['versions'] == SYSTEM and vm.valid_digest(system['clip'])
+            and system['versions'] == versions and vm.valid_digest(system['clip'])
             and integer(system['size'], 1001, 16 * 1024**2 - 1)
             and system['handlers'] == {'video/' + x: 'mpv.desktop' for x in MEDIA},
             'Wrong installed desktop, media or associations')

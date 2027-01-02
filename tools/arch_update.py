@@ -666,12 +666,13 @@ class Manager:
 
     @contextmanager
     def boot(self, disk, home, tag, uefi=False, offline=False, home_format='raw',
-             headless=True, no_reboot=True, guarded=False, timeout=None, downloads=None, channel=None):
+             headless=True, no_reboot=True, guarded=False, timeout=None, downloads=None, channel=None, *, cpus=2):
         with tempfile.TemporaryDirectory(prefix='managed-boot-', dir=self.directory) as name:
             work = Path(name)
             qmp = work / 'qmp.sock'
             firmware = vm.uefi_firmware(work) if uefi else None
-            command = vm.qemu_command(disk, 'grub', headless=headless, qmp_path=qmp, firmware=firmware, no_reboot=no_reboot)
+            command = vm.qemu_command(disk, 'grub', headless=headless, qmp_path=qmp, firmware=firmware,
+                                      no_reboot=no_reboot, cpus=cpus)
             command += ['-drive', f'file={str(home).replace(",", ",,")},format={home_format},if=virtio']
             if channel is not None:
                 if home_format != 'raw' or downloads is not None:
