@@ -1,6 +1,7 @@
 """Cold build repository selection and repeatable local database refreshes."""
 import base64
 import hashlib
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -54,6 +55,84 @@ class ArchiveTests(unittest.TestCase):
             Path(command[command.index('--output') + 1]).write_bytes(payload)
             return subprocess.CompletedProcess(command, code, status)
         return patch.object(subprocess, 'run', side_effect=result)
+
+    def test_pinned_database_offline_reuse_and_new_snapshot(self):
+        cache = self.root / 'cache'
+        cache.mkdir()
+        target = self.root / 'extra.db'
+        urls = [PRIMARY + '/extra.db', SECONDARY + '/extra.db']
+        with self.transport([('200', 0, b'first')]):
+            snapshot.stage_database(target, cache, urls, digest(b'first'))
+        self.assertEqual(self.routes, [urls[0]])
+        prior = next(cache.iterdir())
+        self.assertFalse(target.samefile(prior))
+        self.assertFalse(target.is_symlink())
+        target.unlink()
+        with patch.object(snapshot, 'request', side_effect=AssertionError('unexpected network')):
+            snapshot.stage_database(target, cache, urls, digest(b'first'))
+        self.assertEqual(target.read_bytes(), b'first')
+        self.assertFalse(target.samefile(prior))
+        target.unlink()
+        self.routes.clear()
+        with self.transport([('503', 22, b''), ('200', 0, b'second')]):
+            snapshot.stage_database(target, cache, urls, digest(b'second'))
+        self.assertEqual(self.routes, urls)
+        self.assertEqual({p.read_bytes() for p in cache.iterdir()}, {b'first', b'second'})
+        self.assertEqual(target.read_bytes(), b'second')
+
+    def test_cached_db_rejects_bad_bytes_and_links_before_pacman(self):
+        cache = self.root / 'cache'
+        cache.mkdir()
+        pin = digest(b'clean')
+        entry = cache / f'nekoos-{pin}-core.db'
+        other = self.root / 'private'
+        other.write_bytes(b'clean')
+
+        def oversize():
+            entry.touch()
+            os.truncate(entry, 32 * 1024**2 + 1)
+
+        for make in (lambda: entry.write_bytes(b''), lambda: entry.write_bytes(b'wrong'),
+                     lambda: entry.symlink_to(other), lambda: entry.hardlink_to(other),
+                     lambda: entry.mkdir(), lambda: os.mkfifo(entry),
+                     oversize):
+            make()
+            with patch.object(snapshot, 'request', side_effect=AssertionError('network')), \
+                    self.assertRaises(RuntimeError):
+                snapshot.stage_database(self.target, cache, [PRIMARY], pin)
+            self.assertFalse(self.target.exists())
+            self.assertEqual(other.read_bytes(), b'clean')
+            if entry.is_dir():
+                entry.rmdir()
+            else:
+                entry.unlink()
+
+    def test_fresh_download_is_rechecked_after_cache_publish(self):
+        pin = digest(b'clean')
+        cache = self.root / 'cache'
+        cache.mkdir()
+
+        def replace(path, *args):
+            path.write_bytes(b'changed after initial verification')
+
+        with patch.object(snapshot, 'fetch', side_effect=replace), self.assertRaisesRegex(RuntimeError, 'checksum'):
+            snapshot.stage_database(self.target, cache, [PRIMARY], pin)
+        self.assertFalse(self.target.exists())
+
+    def test_independent_pacman_copy_and_no_replacement(self):
+        pin = digest(b'clean')
+        cache = self.root / 'cache'
+        cache.mkdir()
+        saved = cache / f'nekoos-{pin}-core.db'
+        saved.write_bytes(b'clean')
+        snapshot.stage_database(self.target, cache, [PRIMARY], pin)
+        saved.write_bytes(b'bad')
+        self.assertEqual(self.target.read_bytes(), b'clean')
+        self.target.write_bytes(b'keep')
+        saved.write_bytes(b'clean')
+        with self.assertRaises(FileExistsError):
+            snapshot.stage_database(self.target, cache, [PRIMARY], pin)
+        self.assertEqual(self.target.read_bytes(), b'keep')
 
     def test_slow_package_does_not_block_the_next_group(self):
         reached = Event()

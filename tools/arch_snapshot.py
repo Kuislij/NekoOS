@@ -176,6 +176,32 @@ def package_routes(mirrors, snapshot, repo, name, filename):
     return urls
 
 
+def stage_database(path, cache, urls, digest):
+    """Reuse an exact pinned database, never let pacman follow a mutable cache path."""
+    limit = 32 * 1024**2
+    require(path.name in ('core.db', 'extra.db', 'multilib.db') and SHA.fullmatch(digest),
+            'Invalid database identity')
+    saved = cache / f'nekoos-{digest}-{path.name}'
+    cached = os.path.lexists(saved)
+    if not cached:
+        fetch(saved, urls, digest, limit)
+    # Copy the bytes we actually checked, including on the first download.
+    # A linked cache entry or a change after lookup must not reach pacman.
+    require(stat.S_ISREG(saved.lstat().st_mode), f'Unsafe cached database: {saved.name}')
+    with os.fdopen(os.open(saved, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as stream:
+        info = os.fstat(stream.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and 0 < info.st_size <= limit,
+                f'Invalid cached database: {saved.name}')
+        payload = stream.read(limit + 1)
+    require(len(payload) == info.st_size and hashlib.sha256(payload).hexdigest() == digest,
+            f'Cached database checksum mismatch: {saved.name}')
+    with path.open('xb') as copy:
+        copy.write(payload)
+        os.fchmod(copy.fileno(), 0o644)
+    if cached:
+        print(f'NEKO_ARCHIVE_CACHED {path.name} bytes={len(payload)}', flush=True)
+
+
 def prepare(stage, mirrors, snapshot, pins, profile, names):
     expected = {'core', 'extra', 'multilib'} if profile in ('live-gpu', 'games') else {'core', 'extra'}
     require(profile in ('disk', 'live', 'live-gpu', 'games') and set(pins) == expected
@@ -195,7 +221,7 @@ def prepare(stage, mirrors, snapshot, pins, profile, names):
     for repo, digest in pins.items():
         (archive / repo).mkdir()
         urls = [f'{mirror}/repos/{snapshot}/{repo}/os/x86_64/{repo}.db' for mirror in mirrors]
-        fetch(archive / repo / f'{repo}.db', urls, digest, 32 * 1024**2)
+        stage_database(archive / repo / f'{repo}.db', cache, urls, digest)
         config += f'[{repo}]\nServer = file://{LOCAL}/{repo}\n'
     # This file is also used for repeated refreshes inside mkarchiso/pacstrap.
     # No network Server is available to replace a checked database.
