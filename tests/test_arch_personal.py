@@ -166,6 +166,51 @@ class Selection(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'checksum'):
             personal.verified_template(self.root)
 
+    def test_creation_reserves_the_selected_home_before_copy_or_password(self):
+        storage = personal.storage
+        unit = storage.GIB
+        supply = Mock(side_effect=AssertionError)
+        for option, required in ((None, 48), (32, 48), (64, 80), (128, 144), (256, 272)):
+            for site in ('Linux', 'Windows F:'):
+                free = required * unit - 1
+                linux = free if site == 'Linux' else 500 * unit
+                windows = 500 * unit if site == 'Linux' else free
+                with self.subTest(option=option, site=site), \
+                        patch.object(storage.shutil, 'disk_usage', return_value=Mock(free=linux)), \
+                        patch.object(storage, 'windows_volume', return_value=dict(volume='F:', free_bytes=windows)), \
+                        patch.object(update, 'clone') as copy, patch.object(personal, 'verified_template') as base:
+                    with self.assertRaisesRegex(storage.InsufficientSpace, f'{required} GiB.*{site}') as error:
+                        personal.create(self.root, 'games', OTHER, 10, games=True, home_gib=option, supply=supply)
+                    self.assertIn(f'{required} ГиБ', gui.problem(error.exception))
+                    self.assertIn(site.split()[0], gui.problem(error.exception))
+                    copy.assert_not_called()
+                    base.assert_not_called()
+                    self.assertFalse(personal.destination(self.root, 'games').exists())
+        supply.assert_not_called()
+        self.assertEqual(personal.home_capacity(False), 8 * unit)
+        self.assertEqual(personal.home_capacity(True), 32 * unit)
+        for games, value in ((False, 32), (True, 16), (True, True), (True, 128.0), (True, '64')):
+            with self.assertRaises(RuntimeError):
+                personal.home_capacity(games, value)
+
+    def test_game_disk_size_is_create_only_and_shared_with_the_form(self):
+        args = ['create', '--user', 'frost', '--locale', 'ru_RU.UTF-8', '--role', 'standard']
+        choices = gui.home_choices()
+        self.assertEqual(list(choices), ['32', '64', '128', '256'])
+        for value in (32, 64, 128, 256):
+            with patch.object(personal, 'create') as create:
+                personal.command(self.root, personal.parse([*args, '--games', '--home-gib', str(value)]))
+                self.assertEqual(create.call_args.kwargs['home_gib'], value)
+                self.assertIn(str(value + 16) + ' ГиБ', choices[str(value)])
+        self.assertTrue(personal.parse(['test-window', '--games']).games)
+        for invalid in (args, ['run', '--games'], ['window', '--games'], ['build', '--games'],
+                        ['status'], ['test-window', '--games'], ['verify', '--games']):
+            with self.subTest(invalid=invalid), self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+                personal.parse([*invalid, '--home-gib', '64'])
+        for value in ('0', '8', '65', '32.0', '512', 'forever'):
+            with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+                personal.parse([*args, '--games', '--home-gib', value])
+
     def test_failed_provisioning_never_exposes_disks_or_keeps_password(self):
         secret = wire.secret_bytes(SAMPLE)
         base = Mock(return_value=(self.root, {'packages.lock': FACTS['PACKAGES']}))

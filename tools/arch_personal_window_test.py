@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import subprocess
@@ -20,9 +21,12 @@ require = personal.require
 
 
 class Driver:
-    def __init__(self, work, previews, timeout):
+    def __init__(self, work, previews, timeout, *, games=False):
         self.work, self.previews = work, previews
-        self.window = gui.Window(work, personal.DEFAULT, timeout)
+        self.games = games
+        self.prefix = 'arch-games-window' if games else PREFIX
+        self.capacity = {}
+        self.window = gui.Window(work, 'games' if games else personal.DEFAULT, timeout, games=games)
         self.secret = secrets.token_hex(10)
         self.expected = personal.wire.person('demoowner', 'en_US.UTF-8', 'admin')
         self.pictures = {}
@@ -36,7 +40,7 @@ class Driver:
         width, height = w.get_size()
         shot = gui.Gdk.pixbuf_get_from_window(w.get_window(), 0, 0, width, height)
         require(shot is not None and height < 760, 'Personal launcher window is not usable')
-        name = f'{PREFIX}-{tag}.png'
+        name = f'{self.prefix}-{tag}.png'
         with vm.open_guarded_log(self.previews / name) as out:
             ok, data = shot.save_to_bufferv('png', [], [])
             require(ok, 'Cannot capture the personal launcher')
@@ -54,7 +58,7 @@ class Driver:
         result = subprocess.run(['xdotool', 'search', '--onlyvisible', '--name', 'QEMU'],
                                 check=True, capture_output=True, timeout=8)
         require(result.stdout.strip(), 'Missing visible QEMU frontend')
-        name = f'{PREFIX}-greeter.png'
+        name = f'{self.prefix}-greeter.png'
         qa.verify_greeter_frame(session.qmp, self.work)
         session.qmp.screenshot(self.previews / name)
         self.pictures[name] = vm.sha256_file(self.previews / name)
@@ -75,6 +79,11 @@ class Driver:
         w = self.window
         require(w.action == 'create', 'No new profile offered')
         self.snapshot('create')
+        if self.games:
+            require(w.disk_size.get_active_id() == '32' and w.disk_size.set_active_id('64'),
+                    'Unexpected game disk options')
+            yield
+            self.snapshot('selected')
         require(w.role.get_active_id() == 'standard' and w.language.get_active_id() == 'ru_RU.UTF-8' and
                 all(not field.get_visibility() for field in w.secret), 'Unexpected setup defaults')
         w.login.set_text('neko')
@@ -101,6 +110,20 @@ class Driver:
         manager = personal.manager_for(self.work, w.name, timeout)
         require(manager.account == self.expected, 'Incorrect account after GTK setup')
         qa.verify_configuration(manager, self.secret)
+        if self.games:
+            require(manager.games_profile(), 'Wrong gaming template')
+            with manager.locked_state():
+                disk = vm.safe_regular(manager.home, writable=True)
+                stats = subprocess.run(['debugfs', '-R', 'stats', str(manager.home)], check=True,
+                                       timeout=20, capture_output=True, env={**os.environ, 'LC_ALL': 'C'})
+                fields = dict(re.findall(rb'^(Block count|Block size|Free blocks): +([0-9]+)$', stats.stdout, re.M))
+                capacity = int(fields[b'Block count']) * int(fields[b'Block size'])
+                free = int(fields[b'Free blocks']) * int(fields[b'Block size'])
+                require(capacity == disk.st_size == 64 * 1024**3 and 60 * 1024**3 < free < capacity,
+                        'The ext4 filesystem does not match the selected capacity')
+                self.capacity = dict(default_gib=32, selected_gib=64, logical_bytes=disk.st_size,
+                                     allocated_bytes=disk.st_blocks * 512, ext4_bytes=capacity,
+                                     free_bytes=free)
         before = qa.document(manager)
         w.offline.set_active(True)
         w.uefi.set_active(True)
@@ -143,25 +166,29 @@ class Driver:
         return self.pictures
 
 
-def test_window(root, timeout):
+def test_window(root, timeout, *, games=False):
     gui.initialize()
-    report = vm.safe_directory(root / 'build/logs', create=True) / f'{PREFIX}-summary.json'
+    prefix = 'arch-games-window' if games else PREFIX
+    report = vm.safe_directory(root / 'build/logs', create=True) / f'{prefix}-summary.json'
     previews = vm.safe_directory(root / 'out/previews', create=True)
     data = dict(schema=1, result='incomplete', display='GTK on private Xvfb', physical=False,
                 public_account_rejected=True, password_mismatch_rejected=True, firmware='uefi',
                 network='offline', shutdown='ACPI at visible LightDM')
     update.atomic_json(report, {'result': 'incomplete'})
     with vm.file_lock(root / 'build/arch/.test-personal.lock'), \
-            vm.file_lock(root / 'build/arch/.build.lock', shared=True), qa.laboratory(root) as work:
+            vm.file_lock(root / 'build/arch/.build.lock', shared=True), qa.laboratory(root, games=games) as work:
         logo = Path('arch/airootfs/usr/share/backgrounds/nekoos/neko.svg')
         (work / logo.parent).mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / logo, work / logo)
         data['sources'] = qa.sources(root)
-        for f in ('tools/arch_personal_window.py', 'tools/arch_personal_window_test.py', str(logo)):
+        for f in ('tools/arch_personal_window.py', 'tools/arch_personal_window_test.py',
+                  'tools/arch_storage.py', str(logo)):
             data['sources'][f] = vm.sha256_file(root / f)
-        data['template'] = personal.verified_template(work)[1]['system-template.img']
-        user = Driver(work, previews, timeout)
+        data['template'] = personal.verified_template(work, games=games)[1]['system-template.img']
+        user = Driver(work, previews, timeout, games=games)
         data['screenshots'] = user.exercise(timeout)
+        if games:
+            data.update(schema=2, games=True, home=user.capacity)
         data['account'] = user.expected
         require(all(vm.sha256_file(root / path) == digest for path, digest in data['sources'].items()),
                 'Host or guest sources changed during test')
@@ -173,4 +200,4 @@ def test_window(root, timeout):
 if __name__ == '__main__':
     if os.geteuid() == 0 or sys.platform != 'linux' or str(vm.ROOT).startswith('/mnt/'):
         raise RuntimeError('Test as regular Linux user in the Linux workspace')
-    test_window(vm.ROOT, int(sys.argv[1]))
+    test_window(vm.ROOT, int(sys.argv[1]), games=sys.argv[2:] == ['--games'])

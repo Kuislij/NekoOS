@@ -14,6 +14,7 @@ import warnings
 
 import arch_inventories as inventories
 import arch_personal_vm as wire
+import arch_storage as storage
 import arch_update as update
 import arch_vm as vm
 
@@ -24,6 +25,7 @@ GAMES_TEMPLATE = 'out/arch/games-base/images'
 GAMES_PACKAGES = '12e2f58bfaa1e40c7d7b827fac5f57330f33b424e785f2af1ff30c7d0bbfe28f'
 ACCOUNT = 'account.json'
 DEFAULT = 'my-pc'
+GAME_HOME_GIB = (32, 64, 128, 256)
 require = wire.require
 
 
@@ -67,12 +69,21 @@ def read_password():
     return first
 
 
-def create(root, name, account, timeout, *, supply=read_password, observe=None, games=False):
+def home_capacity(games, home_gib=None):
+    if home_gib is None:
+        return (GAME_HOME_GIB[0] if games else 8) * storage.GIB
+    require(games and type(home_gib) is int and home_gib in GAME_HOME_GIB,
+            'Invalid disk size for this profile')
+    return home_gib * storage.GIB
+
+
+def create(root, name, account, timeout, *, supply=read_password, observe=None, games=False, home_gib=None):
     wire.identity(account)
+    home_bytes = home_capacity(games, home_gib)
     final = destination(root, name)
     with vm.new_directory(final) as work:
         manager = Personal(root, work, timeout)
-        manager.require_space()
+        manager.require_space(storage.estimate(work, home_bytes=home_bytes) if games else None)
         with vm.file_lock(root / 'build/arch/.build.lock', shared=True):
             images, hashes = verified_template(root, games)
             identifier = 'gen-' + uuid.uuid4().hex
@@ -81,7 +92,7 @@ def create(root, name, account, timeout, *, supply=read_password, observe=None, 
             update.clone(images / 'system-template.img', disk, 'raw')
         with manager.home.open('xb') as f:
             os.fchmod(f.fileno(), 0o600)
-            f.truncate((32 if games else 8) * 1024**3)
+            f.truncate(home_bytes)
         subprocess.run(['mkfs.ext4', '-q', '-F', '-m', '0', '-L', 'NEKO_HOME', str(manager.home)], check=True)
         vm.write_new_json(work / ACCOUNT, account)
         password = supply()
@@ -223,7 +234,7 @@ def command(root, args, *, supply=read_password, observe=None):
     if args.action == 'test-window':
         subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 1450x960x24 -nolisten tcp',
                         '/usr/bin/python3', '-B', str(root / 'tools/arch_personal_window_test.py'),
-                        str(args.timeout)], cwd=root, check=True,
+                        str(args.timeout), *(['--games'] if games else [])], cwd=root, check=True,
                        env={**os.environ, 'GDK_BACKEND': 'x11', 'NO_AT_BRIDGE': '1'})
         return
     if args.action == 'window':
@@ -235,7 +246,8 @@ def command(root, args, *, supply=read_password, observe=None):
     with vm.file_lock(root / f'build/arch/.personal-{name}.lock'):
         if args.action == 'create':
             account = wire.person(args.user, args.locale, args.role)
-            create(root, name, account, args.timeout, supply=supply, observe=observe, games=games)
+            create(root, name, account, args.timeout, supply=supply, observe=observe, games=games,
+                   home_gib=args.home_gib)
             return
         manager = manager_for(root, name, args.timeout)
         if games:
@@ -272,7 +284,7 @@ def parse(argv=None):
     for name in ('build', 'window', 'create', 'run', 'status', 'verify', 'plan', 'prepare',
                  'activate', 'rollback', 'discard', 'test', 'test-window', 'test-lock', 'test-games'):
         sub = actions.add_parser(name, allow_abbrev=False)
-        if name in ('build', 'window', 'create', 'run', 'verify'):
+        if name in ('build', 'window', 'create', 'run', 'verify', 'test-window'):
             sub.add_argument('--games', action='store_true', help='Отдельный личный профиль со Steam для Linux')
         if name == 'build':
             sub.add_argument('--toolchain32', type=Path)
@@ -286,6 +298,8 @@ def parse(argv=None):
         elif name not in ('test', 'test-window', 'test-lock'):
             sub.add_argument('--profile')
         if name == 'create':
+            sub.add_argument('--home-gib', type=int, choices=GAME_HOME_GIB,
+                             help='Домашний диск нового игрового профиля в ГиБ. По умолчанию 32.')
             sub.add_argument('--user', required=True)
             sub.add_argument('--locale', choices=wire.LOCALES, required=True)
             sub.add_argument('--role', choices=wire.ROLES, required=True)
@@ -301,6 +315,8 @@ def parse(argv=None):
     args = parser.parse_args(argv)
     if hasattr(args, 'profile') and args.profile is None:
         args.profile = 'games' if getattr(args, 'games', False) else DEFAULT
+    if getattr(args, 'home_gib', None) is not None and not args.games:
+        parser.error('--home-gib requires create --games')
     if getattr(args, 'toolchain32', None) and not args.games:
         parser.error('--toolchain32 requires --games')
     if getattr(args, 'commit', None) and not args.verify:

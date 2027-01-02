@@ -40,12 +40,16 @@ Write-Output ($path.Substring(0, 2) + ' ' + $drive.AvailableFreeSpace)
     return {'volume': match[1].decode(), 'free_bytes': int(match[2])} if match else None
 
 
+def required_bytes(root_bytes=12 * GIB, home_bytes=8 * GIB, cache_bytes=0):
+    """Include fully populated sparse images, qcow2 metadata and host headroom."""
+    return max(24 * GIB, root_bytes + home_bytes + cache_bytes + 4 * GIB)
+
+
 def estimate(directory, root_bytes=12 * GIB, home_bytes=8 * GIB, cache_bytes=0):
     free = shutil.disk_usage(Path(directory)).free
     windows = windows_volume()
-    # Budget for fully populated sparse images, qcow2 metadata and host headroom.
     temporary = root_bytes + home_bytes
-    required = max(24 * GIB, temporary + cache_bytes + 4 * GIB)
+    required = required_bytes(root_bytes, home_bytes, cache_bytes)
     constraints = []
     if free < required:
         constraints.append('Linux')
@@ -59,11 +63,18 @@ def estimate(directory, root_bytes=12 * GIB, home_bytes=8 * GIB, cache_bytes=0):
             'insufficient_space': constraints}
 
 
+class InsufficientSpace(RuntimeError):
+    def __init__(self, estimate):
+        self.required_gib = estimate['required_free_bytes'] / GIB
+        self.linux = 'Linux' in estimate['insufficient_space']
+        self.windows = any(v.startswith('Windows ') for v in estimate['insufficient_space'])
+        volumes = ', '.join(estimate['insufficient_space'])
+        super().__init__(f'At least {self.required_gib:g} GiB of free space is required before staging on {volumes}')
+
+
 def require(estimate):
     if estimate['insufficient_space']:
-        gib = estimate['required_free_bytes'] / GIB
-        volumes = ', '.join(estimate['insufficient_space'])
-        raise RuntimeError(f'At least {gib:g} GiB of free space is required before staging on {volumes}')
+        raise InsufficientSpace(estimate)
 
 
 def describe(plan):

@@ -6,6 +6,7 @@ import threading
 
 import arch_personal as personal
 import arch_personal_vm as wire
+import arch_storage as storage
 import arch_vm as vm
 
 TITLE = 'Личная NekoOS'
@@ -75,9 +76,24 @@ def inspect(root, name, games=False):
     return 'create', None
 
 
+def home_choices():
+    choices = {}
+    for gib in personal.GAME_HOME_GIB:
+        budget = storage.required_bytes(home_bytes=personal.home_capacity(True, gib)) // storage.GIB
+        choices[str(gib)] = f'{gib} ГиБ   ·   нужно {budget} ГиБ с системой'
+    return choices
+
+
 def problem(error):
     # Host and guest diagnostics can contain paths. Do not copy raw output into
     # a widget, log or clipboard. The CLI remains available for diagnosis.
+    if isinstance(error, storage.InsufficientSpace):
+        targets = []
+        if error.linux:
+            targets.append('в Linux')
+        if error.windows:
+            targets.append('на диске Windows с WSL')
+        return f'Нужно {error.required_gib:g} ГиБ. Мало места ' + ' и '.join(targets) + '.'
     message = str(error)
     for marker, text in (
         ('NAME_TAKEN', 'Это имя уже занято в Linux. Выберите другой логин.'),
@@ -98,6 +114,7 @@ class Window:
     def __init__(self, root, name, timeout, games=False):
         self.root, self.name, self.timeout = root, name, timeout
         self.games = games
+        self.home_gib = str(personal.GAME_HOME_GIB[0])
         self.busy = False
         css = Gtk.CssProvider()
         css.load_from_data(STYLE)
@@ -164,15 +181,23 @@ class Window:
 
     def form(self):
         self.title.set_text('Создайте свой профиль')
-        self.add(label('Система сохранит файлы на отдельном диске. Вход по паролю.'))
+        if self.games:
+            self.add(label('Файлы и игры хранятся на отдельном диске. Он растёт по мере записи. '
+                           'Проверьте запас места в Ubuntu и на разделе Windows с WSL.'))
+        else:
+            self.add(label('Система сохранит файлы на отдельном диске. Вход по паролю.'))
         grid = Gtk.Grid(row_spacing=10, column_spacing=22)
         self.add(grid)
         self.login = Gtk.Entry(max_length=31, placeholder_text='Например, andrei')
         self.language, self.role = choices(LOCALES), choices(ROLES)
         self.secret = [Gtk.Entry(visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD) for _ in range(2)]
-        for row, (text, widget) in enumerate(zip(
-                ('_Логин', '_Язык системы', 'П_рава', '_Пароль', 'П_овторите пароль'),
-                [self.login, self.language, self.role, *self.secret])):
+        rows = [('_Логин', self.login), ('_Язык системы', self.language), ('П_рава', self.role)]
+        if self.games:
+            self.disk_size = choices(home_choices())
+            self.disk_size.set_active_id(self.home_gib)
+            rows.append(('_Домашний диск', self.disk_size))
+        rows.extend([('_Пароль', self.secret[0]), ('П_овторите пароль', self.secret[1])])
+        for row, (text, widget) in enumerate(rows):
             prompt = label(text)
             prompt.set_use_underline(True)
             prompt.set_mnemonic_widget(widget)
@@ -209,9 +234,6 @@ class Window:
             self.add(label('Существующие виртуальные машины сохранятся.', 'subtle'))
             self.start.set_label('Собрать образ')
         elif self.action == 'create':
-            if self.games:
-                self.add(label('Для игр будет отдельный диск на 32 ГиБ. Файл увеличивается по мере записи. '
-                               'Виртуальная графика подходит для проверки клиента.'))
             self.form()
         elif self.action == 'run':
             self.title.set_text('Войти как ' + account['login'])
@@ -261,6 +283,9 @@ class Window:
                 self.set_notice(str(exc), failed=True)
                 return
             argv += ['--user', account['login'], '--locale', account['locale'], '--role', account['role']]
+            if self.games:
+                self.home_gib = self.disk_size.get_active_id()
+                argv += ['--home-gib', self.home_gib]
             self.clear()
         elif self.action == 'run':
             if self.offline.get_active():
