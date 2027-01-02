@@ -162,6 +162,20 @@ xrandr не копировали. Сохраняются штатные паке
 факта — поддерживаемый профиль, выбранный приложением декодер, реальная
 активность блока GPU и воспроизведение без потери кадров или звука.
 
+**Окно mpv 0.41.0** · [Результат 2 января](../video.md#возврат-nvdec-в-окне-wsl2).
+Существующий пакет Arch `mpv 1:0.41.0-6`
+([GPL-2.0-or-later и LGPL-2.1-or-later](https://github.com/mpv-player/mpv/blob/v0.41.0/Copyright))
+уже сообщает [выбранный декодер](https://github.com/mpv-player/mpv/blob/v0.41.0/DOCS/man/input.rst#L2427-L2430)
+через IPC. [nvdec-copy](https://github.com/mpv-player/mpv/blob/v0.41.0/DOCS/man/options.rst#L1207)
+возвращает кадры в память, поэтому [программный X11](https://github.com/mpv-player/mpv/blob/v0.41.0/DOCS/man/vo.rst#L105)
+позволяет отдельно проверить картинку независимо от ускорения 3D.
+Взяли действующие FFmpeg, x264, mpv, bubblewrap, Xvfb и наблюдение за
+аппаратным декодером. Отдельный декодер или новый пакет в образе не нужны.
+Внешний проприетарный драйвер Windows уже доступен через WSL.
+[Удержание и освобождение контекста](https://docs.nvidia.com/cuda/cuda-driver-api/cuda_driver_api/group__CUDA__PRIMARY__CTX.html)
+ограничены одноразовым стендом. Исходники и библиотеки сторонних проектов
+не переносились. Обычная проверка CPU обходится без этого доступа.
+
 **Intel libva-utils** · [11.12.2026](https://github.com/intel/libva-utils/commit/6a47d74228b470bfff0dc2b7c2d16a4b5d563b9b) · [MIT](https://github.com/intel/libva-utils/blob/6a47d74228b470bfff0dc2b7c2d16a4b5d563b9b/COPYING).
 [Сборка](https://github.com/intel/libva-utils/blob/6a47d74228b470bfff0dc2b7c2d16a4b5d563b9b/meson.build) зависит от libva и выбранных интерфейсов
 DRM, X11 или Wayland. [vainfo](https://github.com/intel/libva-utils/blob/6a47d74228b470bfff0dc2b7c2d16a4b5d563b9b/vainfo/vainfo.c#L523-L569) запрашивает
