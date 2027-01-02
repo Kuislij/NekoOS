@@ -18,6 +18,7 @@ if __name__ == '__main__':
 import arch_driver_kit as kit
 import arch_driver_report as report
 import arch_driver_trial as trial
+import arch_driver_video as media
 from arch_report import replay, require
 import arch_update as update
 import arch_vm as vm
@@ -82,7 +83,8 @@ def selected(m, tag, target, number, *, uefi=False, create=False, cause=None, da
     require(record['snapshot'] == target and record['graphics'] == m.report['verified'][trial.NAMES[target]]['graphics'],
             'Wrong generation or changed graphics requirement')
     actual = tag + '-recovered' if cause else tag
-    with m.guarded_boot(tag=tag, uefi=uefi, timeout=m.timeout, offline=True) as guest:
+    playback = media.Playback() if m.report['schema'] == 4 else None
+    with m.guarded_boot(tag=tag, uefi=uefi, timeout=m.timeout, offline=True, channel=playback) as guest:
         require(guest.log.stem == 'arch-update-' + actual, 'Wrong boot path')
         state = m.load(check_disks=False)
         require(state['active'] == expected and not state['trial'] and not state['pending'], 'Unconfirmed boot')
@@ -103,7 +105,13 @@ def selected(m, tag, target, number, *, uefi=False, create=False, cause=None, da
         if damage:
             require(target == kit.NEXT and tag == 'restored-update', 'Unexpected destination for Xorg control')
             trial.root(guest, FAULT)
+        if playback:
+            movie = playback.capture(m, guest, actual)
         guest.poweroff(timeout=125)
+    if playback:
+        require(m.report['boots'][-1].get('shutdown') is True, 'Unconfirmed media shutdown')
+        movie['shutdown'] = True
+        m.report['video'][actual] = movie
     m.report['selections'][actual] = dict(generation=expected, snapshot=target, armed=armed, reason=cause)
     print('NEKO_DRIVERS_DESKTOP', actual, target, number, 'documents', flush=True)
 
@@ -184,24 +192,26 @@ def scenario(m, images):
     m.activate()
     selected(m, 'first-base', kit.BASE, 1)
     m.select_catalog(kit.NEXT)
-    incomplete(m)
+    if m.report['schema'] != 4:
+        incomplete(m)
     m.prepare(use_cache=False, compact=True)
     m.activate(replace_previous=True)
     selected(m, 'first-update', kit.NEXT, 2, uefi=True, create=True)
     m.rollback()
     selected(m, 'manual', kit.BASE, 3, create=True)
-    acceleration(m)
-    m.rollback()
-    selected(m, 'restored-update', kit.NEXT, 3, uefi=True, damage=True)
-    m.rollback()
-    selected(m, 'before-xorg', kit.BASE, 3, uefi=True)
-    m.rollback()
-    selected(m, 'xorg', kit.BASE, 3, uefi=True, cause='desktop_not_ready')
-    log = vm.terminal_text((m.logs / 'arch-update-xorg.log').read_text(errors='replace'))
-    require(re.search(r'Parse error on line 1 .*' + re.escape(trial.XCONF), log)
-            and '"NekoInvalidDirective" is not a valid keyword' in log
-            and 'NEKO_BOOT_READY_' not in log and 'NEKO_DRIVER_RENDER' not in log, 'No Xorg startup failure')
-    m.report['xorg'] = dict(file=trial.XCONF, line=1, rejected='NekoInvalidDirective')
+    if m.report['schema'] != 4:
+        acceleration(m)
+        m.rollback()
+        selected(m, 'restored-update', kit.NEXT, 3, uefi=True, damage=True)
+        m.rollback()
+        selected(m, 'before-xorg', kit.BASE, 3, uefi=True)
+        m.rollback()
+        selected(m, 'xorg', kit.BASE, 3, uefi=True, cause='desktop_not_ready')
+        log = vm.terminal_text((m.logs / 'arch-update-xorg.log').read_text(errors='replace'))
+        require(re.search(r'Parse error on line 1 .*' + re.escape(trial.XCONF), log)
+                and '"NekoInvalidDirective" is not a valid keyword' in log
+                and 'NEKO_BOOT_READY_' not in log and 'NEKO_DRIVER_RENDER' not in log, 'No Xorg startup failure')
+        m.report['xorg'] = dict(file=trial.XCONF, line=1, rejected='NekoInvalidDirective')
     selected(m, 'repeat', kit.BASE, 3)
     history = vm.read_json(m.directory / update.catalog.CHECKPOINT)
     require(history['sequence'] == 2 and history['sha256'] == m.report['catalogs']['after']['approval'],
@@ -219,19 +229,25 @@ def export_files(m, logs, previews):
 
 
 def exercise(args, logs, previews, work):
-    summary = logs / 'arch-driver-summary.json'
+    summary = logs / ('arch-driver-video-summary.json' if args.video else 'arch-driver-summary.json')
+    if args.video:
+        logs = vm.safe_directory(logs / 'arch-driver-video', create=True)
+        previews = vm.safe_directory(previews / 'arch-driver-video', create=True)
     update.atomic_json(summary, {'result': 'incomplete'})
     images = vm.verify_images(ROOT)
     require(images[2] == 'grub', 'Need a GRUB desktop template')
     config = dict(machine='q35', gpu='virtio-vga', physical=False, network='none', memory_mb=2048, vcpus=2,
                   qemu=sp.check_output(['qemu-system-x86_64', '--version'], text=True, timeout=10).split()[3],
                   accelerator=vm.acceleration()[1])
-    sources = {f: vm.sha256_file(ROOT / f) for f in report.SOURCES}
+    names = report.VIDEO_SOURCES if args.video else report.SOURCES
+    sources = {f: vm.sha256_file(ROOT / f) for f in names}
     print('NEKO_DRIVERS_KIT', flush=True)
     medium, metadata = kit.prepare(work, ROOT / 'build/arch/rootfs', args.packages, args.toolchain32)
     report.check_kit(metadata)
     data = dict(schema=3, sources=sources, platform=config, images=images[1], kit=metadata,
                 result='incomplete', boots=[], catalogs={}, verified={}, documents={}, selections={}, screens={})
+    if args.video:
+        data.update(schema=4, video={})
     m = trial.DriverManager(work, args.timeout, medium, metadata, data)
     try:
         scenario(m, images)
@@ -242,7 +258,7 @@ def exercise(args, logs, previews, work):
         update.atomic_json(summary, data)
         export_files(m, logs, previews)
     data['result'] = 'passed'
-    verified = report.validate(data)
+    verified = report.validate(data, video=args.video)
     update.atomic_json(summary, data)
     return verified
 
@@ -265,6 +281,8 @@ def main():
     mode.add_argument('--verify', type=Path, help='Read a saved report without launching a VM')
     mode.add_argument('--download', action='store_true', help='Fetch the pinned kernel and graphics packages')
     mode.add_argument('--packages', type=Path, help='Read a Linux cache with date directories and packages/<digest>')
+    parser.add_argument('--video', action='store_true',
+                        help='Separate mpv/Firefox update and manual rollback, without injected failures')
     parser.add_argument('--toolchain32', type=Path, help='Private Ubuntu i386 compiler sysroot matching rustc')
     parser.add_argument('--timeout', type=int, help='Maximum seconds per boot')
     parser.add_argument('--commit', help='Check source hashes against the full commit with --verify')
@@ -272,8 +290,8 @@ def main():
     if args.verify:
         if args.timeout is not None or args.toolchain32 is not None:
             parser.error('the offline verifier takes no compiler or VM options')
-        result = replay(args.verify, report.validate, lambda d: report.source_check(d, args.commit),
-                        args.commit is not None)
+        result = replay(args.verify, lambda data: report.validate(data, video=args.video),
+                        lambda data: report.source_check(data, args.commit), args.commit is not None)
     else:
         if args.timeout is None:
             args.timeout = 720

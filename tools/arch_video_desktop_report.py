@@ -35,10 +35,12 @@ def geometry(area, full):
             'Wrong video geometry')
 
 
-def boot(item, fw, cpus=None):
+def boot(item, fw, cpus=None, *, extended=None):
+    if extended is None:
+        extended = fw == 'bios'
     base = {'firmware', 'system', 'before', 'after', 'shots', 'thunar', 'shutdown'}
     shots = {'folder', 'file', 'fullscreen'}
-    if fw == 'bios':
+    if extended:
         base.update(('graphics', 'firefox'))
         shots.update(('video', 'summary', 'paused', 'fallback', 'browser', 'web'))
     require(set(item) == base and item['firmware'] == fw and item['shutdown'] is True
@@ -215,15 +217,19 @@ def validate(data):
     system, repeated = bios['system'], uefi['system']
     require(system['boot'] != repeated['boot'] and bios['after'] == uefi['before']
             and same(dict(system, boot=repeated['boot']), repeated), 'Expected two boots of the same desktop')
-    window = bios['graphics']
+    return dict(mode='desktop', boots=2, thunar=2, physical_linux=False, display=data['display'],
+                **playback(bios, cpus, restart))
+
+
+def playback(session, cpus, restart):
+    window = session['graphics']
     require(set(window) == {'auto', 'cpu', 'high10', 'monitor'}, 'Incomplete desktop video comparison')
-    drops = {mode: player(window[mode], system['clip'], mode) for mode in ('auto', 'cpu', 'high10')}
-    end = firefox(bios['firefox'], restart)
+    drops = {mode: player(window[mode], session['system']['clip'], mode) for mode in ('auto', 'cpu', 'high10')}
+    end = firefox(session['firefox'], restart)
     timing = {} if restart is None else dict(cpus=cpus, restart=restart, resume_ms=end['resume'],
                                              first_motion_callback_ms=end['motion'])
-    return dict(mode='desktop', boots=2, thunar=2, physical_linux=False, display=data['display'],
-                mpv_drops=drops, firefox_total=end['total'], firefox_dropped=end['dropped'],
+    return dict(mpv_drops=drops, firefox_total=end['total'], firefox_dropped=end['dropped'],
                 firefox_callbacks=end['presented'], audio_minus_screen_ms={
                     'mpv': monitor(window['monitor'], False),
-                    'firefox': monitor(bios['firefox']['monitor'], True),
+                    'firefox': monitor(session['firefox']['monitor'], True),
                 }, **timing)

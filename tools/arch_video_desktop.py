@@ -210,26 +210,34 @@ def firefox(guest, take, quick=False):
     return dict(states=states, decoder=decoder, monitor=audio, idle_ms=idle_ms)
 
 
-def observe_boot(guest, stage, previews, token, manifest, *, quick=False):
+def observe_session(guest, stage, previews, token, manifest, *, create, extended, quick=False,
+                    prefix='arch-video'):
+    """The owner checks its own desktop and powers down the machine after this session."""
     shots = {}
 
     def capture(name):
-        shot = previews / f'arch-video-{stage}-{name}.png'
+        shot = previews / f'{prefix}-{stage}-{name}.png'
         require(guest.qmp.screenshot(shot) == SCREEN, 'Unexpected desktop resolution')
         shots[name] = vm.sha256_file(shot)
 
-    ui.check(guest, vm.DESKTOP_CHECK)
     deploy(guest, token, manifest)
     first = ui.fingerprint(guest)
-    system = observe(guest, 'prepare' if stage == 'bios' else 'again')
+    system = observe(guest, 'prepare' if create else 'again')
     record = dict(firmware=stage, system=system, before=first, shots=shots,
                   thunar=launch_from_thunar(guest, capture, stage))
-    if stage == 'bios':
+    if extended:
         record['graphics'] = graphics(guest, capture)
         record['firefox'] = firefox(guest, capture, quick)
     record['after'] = ui.fingerprint(guest)
     require(vm.valid_digest(system['clip']), 'Invalid movie digest')
     ui.check(guest, 'echo ' + system['clip'] + '  "/home/neko/Videos/Маяк NekoOS.mp4" | sha256sum -c -')
+    return record
+
+
+def observe_boot(guest, stage, previews, token, manifest, *, quick=False):
+    ui.check(guest, vm.DESKTOP_CHECK)
+    record = observe_session(guest, stage, previews, token, manifest, create=stage == 'bios',
+                             extended=stage == 'bios', quick=quick)
     guest.poweroff(timeout=150)
     record['shutdown'] = True
     return record

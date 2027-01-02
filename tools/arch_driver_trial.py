@@ -50,7 +50,7 @@ def bind_profile(profile, report):
     if graphics.OUTPUTS in report['sources']:
         for name in ('renderer.py', 'video.py'):
             inputs[name] = report['sources']['arch/airootfs' + update.DRIVER_ROOT + '/' + name]
-        return dict(profile, schema=4 if report['schema'] == 3 else 3, adapters=report['adapters']['seed'], inputs=inputs,
+        return dict(profile, schema=4 if report['schema'] in (3, 4) else 3, adapters=report['adapters']['seed'], inputs=inputs,
                     launcher=report['sources']['arch/airootfs/usr/local/bin/neko-graphics'])
     return dict(profile, schema=2, adapters=report['adapters']['seed'], inputs=inputs)
 

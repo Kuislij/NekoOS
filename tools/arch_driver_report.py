@@ -4,6 +4,7 @@ import re
 
 import arch_driver_kit as kit
 import arch_driver_trial as trial
+import arch_driver_video as media
 import arch_graphics_test as ui
 from arch_report import require, same, verify_blob
 import arch_update as update
@@ -15,6 +16,7 @@ INPUTS = (*update.HELPER_INPUTS, *update.APP_INPUTS, trial.INSTALL, trial.GUARD,
           'tools/arch_snapshot.py', 'tools/arch_update.py', 'tools/arch_storage.py', 'tools/arch_cache.py',
           'tools/arch_release.py', 'tools/arch_release_qa.py', 'arch/sources.sh', 'arch/releases/qa-kernel.json')
 SOURCES = ui.SOURCES + INPUTS
+VIDEO_SOURCES = tuple(dict.fromkeys((*SOURCES, *media.SOURCES)))
 # Full sorted pacman -Q digests for the reviewed desktop and both
 # transactions, including packages already present on the image.
 INVENTORIES = {
@@ -52,6 +54,8 @@ INTERRUPTED = ('acceleration', 'xorg')
 SELECTED = ('first-base', 'first-update', 'manual', 'acceleration-recovered',
             'restored-update', 'before-xorg', 'xorg-recovered', 'repeat')
 RENDERED = (*SELECTED, 'before-bios', 'before-uefi', 'after-bios', 'after-uefi')
+VIDEO_BOOTS = ('init', 'init-verify', 'seed', 'stage-before', 'before-bios', 'before-uefi',
+               'first-base', 'stage-after', 'after-bios', 'after-uefi', 'first-update', 'manual', 'repeat')
 
 
 def digest(data):
@@ -63,7 +67,8 @@ def note_hashes(number):
 
 
 def source_check(data, commit):
-    for name in ui.sources(data['sources']) + INPUTS:
+    names = VIDEO_SOURCES if data['schema'] == 4 else ui.sources(data['sources']) + INPUTS
+    for name in names:
         verify_blob(commit, name, data['sources'][name])
 
 
@@ -73,7 +78,7 @@ def hashes(values, names):
 
 
 def check_kit(medium, schema=3):
-    digests = UPDATE_FILES if schema == 3 else FILES
+    digests = UPDATE_FILES if schema in (3, 4) else FILES
     require(set(medium) == {'sha256', 'size', 'profiles', 'plans'} and vm.valid_digest(medium['sha256'])
             and type(medium['size']) is int and 1334319995 < medium['size'] < 1400 * 1024**2
             and set(medium['plans']) == set(medium['profiles']) == set(FILES), 'Wrong offline kit')
@@ -83,7 +88,7 @@ def check_kit(medium, schema=3):
         plan = medium['plans'][stamp]
         spec = kit.validate(plan, stamp)
         profile = medium['profiles'][stamp]
-        require(digest(kit.encode(profile['files'])) == expected and len(profile['files']) == (43 if schema == 3 else 36),
+        require(digest(kit.encode(profile['files'])) == expected and len(profile['files']) == (43 if schema in (3, 4) else 36),
                 'Wrong signed files or firmware')
         wanted = dict(schema=1, snapshot=stamp, plan=spec['plan'], kernel=spec['kernel'], version=kit.COMMON,
                       files=profile['files'], repos=plan['repos'], probe32=helper,
@@ -127,8 +132,8 @@ def releases(data, installed):
             'Catalog checkpoint changed')
 
 
-def boots(rows):
-    require(isinstance(rows, list) and [r['tag'] for r in rows] == list(BOOTS), 'Missing or repeated boot')
+def boots(rows, expected_tags=BOOTS):
+    require(isinstance(rows, list) and [r['tag'] for r in rows] == list(expected_tags), 'Missing or repeated boot')
     seen = set()
     for r in rows:
         tag = r['tag']
@@ -156,14 +161,18 @@ def controls(data):
     require(same(data['xorg'], dict(file=trial.XCONF, line=1, rejected='NekoInvalidDirective')),
             'No Xorg configuration error')
     hashes(data['screens'], ('first-update', *RECOVERIES))
+    selections(data, SELECTED)
+
+
+def selections(data, tags):
     selected = data['selections']
-    require(set(selected) == set(SELECTED) and set(data['documents']) == {'seed', *SELECTED},
+    require(set(selected) == set(tags) and set(data['documents']) == {'seed', *tags},
             'Missing selections or documents')
     home = data['documents']['seed']['home']
     require(re.fullmatch(trial.BOOT_ID, home), 'Invalid HOME UUID')
     before, after = [selected[k]['generation'] for k in ('first-base', 'first-update')]
     require(before != after and update.ID.fullmatch(before) and update.ID.fullmatch(after), 'Wrong generation ids')
-    for tag in ('seed', *SELECTED):
+    for tag in ('seed', *tags):
         count = 1 if tag in ('seed', 'first-base') else 2 if tag == 'first-update' else 3
         require(same(data['documents'][tag], dict(home=home, sha256=note_hashes(count))),
                 'Wrong volume or changed document')
@@ -173,18 +182,21 @@ def controls(data):
                                              reason=RECOVERIES.get(tag))), 'Wrong selection after ' + tag)
 
 
-def validate(data):
+def validate(data, *, video=False):
     required = ('schema sources platform images after kit kit_after result boots catalogs verified documents '
-                'selections screens refused incomplete acceleration xorg history').split()
+                'selections screens history').split()
+    required.extend(['video'] if video else ['refused', 'incomplete', 'acceleration', 'xorg'])
     require(isinstance(data, dict) and type(data.get('schema')) is int
-            and data['schema'] in (1, 2, 3), 'Unknown managed driver report')
+            and data['schema'] in (1, 2, 3, 4) and (data['schema'] == 4) is video,
+            'Wrong driver report type. Use --video only for the media cycle')
     if data['schema'] == 2:
         require(PREVIOUS_GUARDS.get(data['sources'][trial.GUARD]) == data['sources']['tools/arch_driver_trial.py'],
                 'Missing extended runtime checks')
     if data['schema'] >= 2:
         required.append('adapters')
         group = data['adapters']
-        expected = {key: ['1af4:1050=virtual'] for key in ('seed', 'before', 'incomplete', 'after')}
+        steps = ('seed', 'before', 'after') if video else ('seed', 'before', 'incomplete', 'after')
+        expected = {key: ['1af4:1050=virtual'] for key in steps}
         require(vm.valid_digest(group['probe']) and same(group, dict(expected, probe=group['probe'])),
                 'Changed or missing required graphics device')
     else:
@@ -200,10 +212,17 @@ def validate(data):
             'Not the offline virtio control')
     paths = ui.sources(data['sources'])
     require(paths != ui.PRE_SCENE, 'Missing the frame test')
-    hashes(data['sources'], paths + INPUTS)
+    hashes(data['sources'], VIDEO_SOURCES if video else paths + INPUTS)
     hashes(data['images'], vm.IMAGE_NAMES)
     require(data['after'] == data['images'], 'Desktop template changed')
     releases(data, 603 if paths == ui.PRE_VIDEO else 609)
+    if video:
+        boots(data['boots'], VIDEO_BOOTS)
+        hashes(data['screens'], ('first-update',))
+        selections(data, media.TAGS)
+        return dict(boots=len(VIDEO_BOOTS), desktop_checks=len(set(VIDEO_BOOTS) & set(RENDERED)),
+                    recoveries=0, controls=0, documents=len(NOTES), archives=113, physical=False,
+                    accelerated=False, video=media.validate(data))
     boots(data['boots'])
     controls(data)
     return dict(boots=len(BOOTS), desktop_checks=len(RENDERED), recoveries=len(RECOVERIES),
