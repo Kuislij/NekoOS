@@ -128,10 +128,10 @@ pwsh -NoProfile -File .\tools\Test-NekoLiveInput.ps1 -IsoDirectory .\out\Live-dc
 Видеокарта ноутбука в неё не передаётся.
 
 Чтобы подключить проверенный комплект из шести файлов, укажите папку
-с ним. Для этого примера она называется `out\Live-GPU-0821473`.
+с ним. Для этого примера она называется `out\Live-GPU-f59d4ec`.
 
 ```powershell
-.\Setup-NekoOSVirtualBox.ps1 -IsoDirectory .\out\Live-GPU-0821473 -Preview -ShortcutDirectory .\out
+.\Setup-NekoOSVirtualBox.ps1 -IsoDirectory .\out\Live-GPU-f59d4ec -Preview -ShortcutDirectory .\out
 ```
 
 По метке `live-gpu` в проверенном комплекте пускатель выбирает отдельное
@@ -141,7 +141,21 @@ Preview сохраняют свои DVD и ярлыки. ISO остаётся в
 сеанс через меню Xfce. У этой VM нет жёсткого диска. Данные в домашней
 папке и в гостевом буфере обмена пропадут при выключении.
 
-На этом компьютере к выключенной машине подключили `0821473`.
+2 января к выключенной машине **NekoOS Live GPU** подключили
+[`f59d4ec`](validation-xe-2027-01-02.md). Сохранили предыдущие образы,
+параметры устройств и идентификатор машины. Для возврата выключите VM
+и в той же команде укажите `.\out\Live-GPU-0821473`.
+[Временная VM](validation/virtualbox-gpu-xe-2027-01-02.json) открыла
+[четыре сцены](validation/virtualbox-gpu-xe-2027-01-02.png) на CPU.
+Проверены щелчок, ввод с клавиатуры, смена разрешения, сохранение
+документа, версия сборки и HTTPS. Видео в этот раз не запускали.
+Для повтора без доступа к рабочему столу Windows используйте
+
+```powershell
+pwsh -NoProfile -File .\tools\Test-NekoLiveInput.ps1 -IsoDirectory .\out\Live-GPU-f59d4ec -Graphics -Frames -BuildInfo -Network -BootTimeout 600
+```
+
+30 декабря на этом компьютере к выключенной машине подключили `0821473`.
 Для возврата выключите её и в той же команде укажите `.\out\Live-GPU-8597425`.
 [Проверка нового образа](validation/virtualbox-gpu-outputs-2026-12-30.json)
 прошла в отдельной временной VM без диска. В [сравнении](validation/virtualbox-gpu-outputs-2026-12-30.png)

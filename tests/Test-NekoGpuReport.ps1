@@ -42,6 +42,18 @@ try {
     }
 } finally { $view.Close() }
 
+$xePath = Join-Path $root 'docs\validation\live-gpu-xe-usb-2027-01-02.json'
+$xe = Read-NekoGpuExport $xePath
+$view = New-NekoGpuWindow $xe
+try {
+    if ($xe.commit -cne 'f59d4ec10f3b32b0c8ee88eb816d79709b5bd42a' -or
+        $xe.physical_verified -or $xe.auto_observed -ne 0 -or $xe.prime_observed -ne 0 -or
+        $view.FindName('Build').Text -notmatch 'f59d4ec.+Пример' -or
+        $view.FindName('Display').Text -cne 'Виртуальный экран → virtio_gpu 1af4:1050') {
+        throw 'Incorrect GPU report for the first Xe-capable build'
+    }
+} finally { $view.Close() }
+
 # A single failed mode must remain visible even when the offloaded run is complete.
 $current.summary = 'По счётчикам процесса · автовыбор 3/4 · NVIDIA PRIME 4/4. Автовыбор · OpenGL 32. Кадры рисует CPU. Проверьте драйвер и библиотеки для 32 бит.'
 $view = New-NekoGpuWindow $current

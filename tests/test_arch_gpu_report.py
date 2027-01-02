@@ -51,7 +51,8 @@ class Export(unittest.TestCase):
 
     def test_selects_an_exact_reviewed_build_and_requires_its_display_data(self):
         controls = [('live-gpu-usb-2026-12-30.json', None),
-                    ('live-gpu-outputs-usb-2026-12-30.json', 'Виртуальный экран → virtio_gpu 1af4:1050')]
+                    ('live-gpu-outputs-usb-2026-12-30.json', 'Виртуальный экран → virtio_gpu 1af4:1050'),
+                    ('live-gpu-xe-usb-2027-01-02.json', 'Виртуальный экран → virtio_gpu 1af4:1050')]
         for name, output in controls:
             raw = (VALIDATION / name).read_bytes()
             parsed = review.stream_export(io.BytesIO(raw), None)
@@ -70,6 +71,21 @@ class Export(unittest.TestCase):
         record['build']['commit'] = '../../unknown'
         with self.assertRaises(ValueError):
             review.compare(record, None)
+
+    def test_xe_release_matches_both_binaries_and_rejects_mixing_builds(self):
+        new = json.loads((VALIDATION / 'live-gpu-xe-usb-2027-01-02.json').read_bytes())
+        old = json.loads((VALIDATION / 'live-gpu-outputs-usb-2026-12-30.json').read_bytes())
+        self.assertEqual(new['build']['commit'], 'f59d4ec10f3b32b0c8ee88eb816d79709b5bd42a')
+        self.assertEqual(new['runs']['auto']['system']['helpers'], review.XE_HELPERS)
+        for actual, other in ((old, new), (new, old)):
+            with self.assertRaises(ValueError):
+                review.compare(dict(actual, build=other['build']), None)
+            for bits in ('32', '64'):
+                mixed = copy.deepcopy(actual)
+                for key in ('auto', 'nvidia-prime'):
+                    mixed['runs'][key]['system']['helpers'][bits] = other['runs'][key]['system']['helpers'][bits]
+                with self.subTest(bits=bits), self.assertRaises(ValueError):
+                    review.compare(mixed, None)
 
     def simulated_hybrid(self):
         auto, prime = (self.data['runs'][key] for key in ('auto', 'nvidia-prime'))

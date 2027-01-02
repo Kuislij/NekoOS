@@ -61,13 +61,13 @@ NVIDIA и nouveau на одну загрузку. Он рассчитан на �
 ## Как прочитать файл в Windows
 
 На подготовленном компьютере откройте **NekoOS GPU Report** в папке
-`F:\NekoOS\out`. Сначала откроется [пример из виртуальной машины](validation/live-gpu-outputs-usb-2026-12-30.json).
+`F:\NekoOS\out`. Сначала откроется [пример из виртуальной машины](validation/live-gpu-xe-usb-2027-01-02.json).
 Чтобы увидеть свои результаты, нажмите **Другой отчёт…** и выберите
 JSON с флешки. Два столбца относятся к разным способам запуска
 одной и той же сцены. Строка «Нет измерения» поясняет, почему замер
 не удалось получить.
 
-![Пример отчёта из KVM в окне Windows](validation/live-gpu-feedback-2027-01-02.png)
+![Пример отчёта из KVM в окне Windows](validation/live-gpu-xe-feedback-2027-01-02.png)
 
 ### Как прочитать сводку
 
@@ -88,14 +88,14 @@ JSON с флешки. Два столбца относятся к разным �
 два счётчика. В `problems` есть режим запуска, API, разрядность и причина
 для каждой строки без подтверждения. Подсказка `summary` вычисляется
 после проверки файла. Готовые рекомендации из JSON с флешки отклоняются.
-[Проверка 2 января](../tests/Test-NekoGpuReport.ps1) использует два экспорта
+[Проверка 2 января](../tests/Test-NekoGpuReport.ps1) использует три экспорта
 из KVM и проверяет размещение текста в окне. На модели пройдены отдельные
 случаи сбоя ввода, отсутствия счётчика, неверной карты и потери выхода.
 Обе серии в файле относятся к одной конфигурации. После обновления и
 возврата нужна новая проверка на устройстве.
 
 [Просмотрщик](../Open-NekoGPUReport.ps1) поддерживает выпуски
-`0821473` и `8597425`. В [предыдущем формате](validation/live-gpu-usb-2026-12-30.json)
+`f59d4ec`, `0821473` и `8597425`. В [первом формате](validation/live-gpu-usb-2026-12-30.json)
 сведения об экране отсутствуют. Просмотрщик читает локальный файл до 256 КиБ и передаёт
 содержимое в Ubuntu WSL через стандартный ввод. Монтировать флешку
 в WSL не нужно. Для проверки требуется актуальная копия проекта
@@ -111,7 +111,7 @@ PowerShell 5.1 или PowerShell 7. Второй пример возвращае
 
 ```powershell
 .\Open-NekoGPUReport.ps1
-.\Open-NekoGPUReport.ps1 -Report .\docs\validation\live-gpu-outputs-usb-2026-12-30.json -Json
+.\Open-NekoGPUReport.ps1 -Report .\docs\validation\live-gpu-xe-usb-2027-01-02.json -Json
 .\tests\Test-NekoGpuReport.ps1
 ```
 
@@ -153,6 +153,21 @@ pacman. Лицензии и URL приведены по метаданным Arc
 Отсутствие счётчика, неоднозначность и виртуальная машина не дают
 подтверждения работы физической карты. [Проверка обновлений №68](driver-update.md)
 отдельно сверяет работу экрана и ускорение выбранной карты.
+
+## Сборка f59d4ec от 2 января
+
+[Этот выпуск](validation-xe-2027-01-02.md) понимает такты движка RCS
+в драйвере Intel Xe. Для i915 остаётся время работы движка, для NVIDIA
+проба может использовать NVML. Версия определяется по исходному
+коммиту и отпечатку сборки. Измерения со счётчиками Xe принимаются
+только при совпадении обеих программ проверки.
+
+[Шесть загрузок](validation/live-gpu-xe-2027-01-02.json) прошли на KVM.
+Первые четыре включали BIOS и UEFI с CD и USB, ещё две проверяли
+резервную загрузку без NVIDIA. [Файл с виртуального USB](validation/live-gpu-xe-usb-2027-01-02.json)
+открылся в [просмотрщике Windows](validation/live-gpu-xe-feedback-2027-01-02.png).
+В гостевой системе кадры рисовал CPU, PRIME был недоступен. Состояние
+реальной карты и маршрута до экрана нужно проверять отдельно.
 
 ## Проверка 30 декабря 2026 года
 
@@ -270,6 +285,6 @@ bash os arch iso gpu-report build/logs/arch-iso-gpu-export.json --reference buil
 По файлу нельзя установить подлинность самого физического запуска.
 
 ```bash
-bash os arch iso report docs/validation/live-gpu-outputs-2026-12-30.json --require-gpu --require-graphics --require-build-info --commit 0821473e76ce91888ea2b2af25dbcea8c4f43ebe
-bash os arch iso gpu-report docs/validation/live-gpu-outputs-usb-2026-12-30.json
+bash os arch iso report docs/validation/live-gpu-xe-2027-01-02.json --require-gpu --require-graphics --require-build-info --commit f59d4ec10f3b32b0c8ee88eb816d79709b5bd42a
+bash os arch iso gpu-report docs/validation/live-gpu-xe-usb-2027-01-02.json
 ```

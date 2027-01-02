@@ -1,0 +1,57 @@
+{
+  "result": "passed",
+  "system_sha256": "49f74cd87d4ec0912111073dd28363932613704715b7c081ea56998f8e7303b5",
+  "inputs_sha256": {
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_apps.py": "4cda69616c0a11e095fba68f9424ca9b08e72f9da6bfd90f683cc3486a64a9c2",
+    "arch/airootfs/usr/local/lib/nekoos/apps/arch_app.py": "919bbbc6667dbf5ec575c5423c2a2d9b1448deac9c328a1435fda55289c75347",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_access.py": "36b3b1921161061cbc129df269dd43bada3c878367cc7dfdd87464aef0818ccf",
+    "arch/airootfs/usr/local/lib/nekoos/apps/neko_session.py": "5c10e5c288606e2d9de5bfe7e3f564635da94b4d0b20b894eec97eae72769ff5",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.json": "90e477aed3edefae04aaa859acadf8bc4ed1104b11fc95ba418076882e5875f8",
+    "arch/airootfs/usr/local/bin/neko-apps": "fb00463ebbe4d235ffffc416edeab54b2a4b22004778f76eb3dd4221147908dd",
+    "tools/arch_vm.py": "e3ba1821dc79775288a669ae4dfd5103cd82b2586615d740a0098e8a03cba3f0",
+    "tools/arch_apps_test.py": "086c4aa419a6baccb5aca9cd379b6dbd5fad40721fd3f99472623ececd7ff220",
+    "arch/airootfs/usr/local/lib/nekoos/apps/catalog.c": "c1be5f9f29a263e94b8bbc0eafcd1855725017809839ff808b690d11a26b3efa",
+    "arch/airootfs/usr/local/lib/nekoos/apps/build.sh": "0bc753c829ecf1f837d3c340f77ed7312733277750a7f83f1e97af2ab7c503b7",
+    "arch/airootfs/usr/share/polkit-1/actions/org.nekoos.apps.policy": "a6522dc1d3bd116d66842b91ce9145cf1963ceed7acf77294b011e83640357fc",
+    "tools/arch_center_test.py": "505bc73e39019a72c04a431165bd1b3d92065002c959f7be121be293a0cdbfbc"
+  },
+  "boots": [
+    "offline",
+    "install",
+    "remove"
+  ],
+  "network": {
+    "network_manager": "active",
+    "ipv4_route": "present",
+    "https": "ready",
+    "http_status": 200,
+    "curl_exit": 0,
+    "previous_failures": []
+  },
+  "viewer": "ristretto 0.14.0-1",
+  "preflight_cancel": true,
+  "offline_retry": true,
+  "polkit_approved": true,
+  "polkit_cancelled": true,
+  "installed_filter": true,
+  "launched_before_and_after_reboot": true,
+  "updates_page": true,
+  "empty_filter_no_actions": true,
+  "restored_packages": true,
+  "user_document_preserved": true,
+  "pin": {
+    "id": "org.xfce.ristretto",
+    "provider": "arch",
+    "version": "0.14.0-1",
+    "default_cancel": true,
+    "after_install": true,
+    "after_remove": true,
+    "unpin": true
+  },
+  "physical_keyboard_search": [
+    "ristretto",
+    "\u0442\u0435\u043a\u0441\u0442",
+    "\u0444\u043e\u0442\u043e"
+  ],
+  "shortcuts_in_russian": true
+}

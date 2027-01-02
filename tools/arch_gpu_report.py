@@ -15,7 +15,8 @@ import arch_live_report
 from arch_report import replay, replay_bytes, require, same
 
 REFERENCE = ROOT / 'docs/validation/live-gpu-2026-12-30.json'
-REFERENCES = (REFERENCE, ROOT / 'docs/validation/live-gpu-outputs-2026-12-30.json')
+REFERENCES = (REFERENCE, ROOT / 'docs/validation/live-gpu-outputs-2026-12-30.json',
+              ROOT / 'docs/validation/live-gpu-xe-2027-01-02.json')
 # Only these reviewed binaries can have emitted a scene3 row in an exported report.
 XE_HELPERS = {'64': '0b65326733a74330dedde3d490eef29f20d6abc3be2e923fa14cd942f6b3b728',
               '32': 'a24a95ccbb897902c3936480dbf1f17845d076f5e190b83712afadb43f7e4c70'}
