@@ -100,13 +100,13 @@ def decoded(data, key, hardware, cuda=False):
             and len(set(hashes)) == 240, 'Repeated or absent video frames')
 
 
-def played(item, key, hardware, requested):
+def played(item, key, hardware, requested, *, vo='null'):
     require(set(item) == {'method', 'player', 'cost'} and item['method'] == requested, 'Wrong comparison order')
     cost(item['cost'], hardware)
     row = item['player']
     gpu = requested in ('auto', 'nvdec-copy') and key != 'high10'
     pixel = FORMATS[key][3 if gpu else 2].removesuffix('le')
-    expected = dict(decoders=['nvdec-copy' if gpu else 'no'], vo='null', ao='null', codec=FORMATS[key][0],
+    expected = dict(decoders=['nvdec-copy' if gpu else 'no'], vo=vo, ao='null', codec=FORMATS[key][0],
                     pixel=pixel, audio='aac', paused=False, fullscreen=False, seeks=0, end='eof')
     metrics = {'movie_ms', 'sound_ms', 'sync_p95_ms', 'sync_samples', 'frame_drops', 'decoder_drops'}
     require(set(row) == set(expected) | metrics and same({k: row[k] for k in expected}, expected),

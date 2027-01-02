@@ -97,10 +97,16 @@ def run(args):
             import arch_video_desktop
             return arch_video_desktop.exercise(args.timeout, quick=args.quick_replay, cpus=args.cpus or 2)
         require(shutil.which('bwrap'), 'Install bubblewrap on the Linux build host')
+        if args.mode == 'wsl-rtx3050-window':
+            import arch_video_window
+            return arch_video_window.exercise(folder, sys.modules[__name__], args.timeout)
         return execute(folder, args.mode, args.timeout)
 
 
 def verifier(data):
+    if data.get('suite') == 'video-wsl-window':
+        import arch_video_window_report
+        return arch_video_window_report
     if data.get('suite') == 'video-desktop':
         import arch_video_desktop_report
         return arch_video_desktop_report
@@ -114,6 +120,8 @@ def main():
                       help='Use only software video codecs in a private environment')
     mode.add_argument('--wsl-rtx3050', dest='mode', action='store_const', const='wsl-rtx3050',
                       help='Explicitly expose WSL GPU libraries and /dev/dxg for the RTX 3050 Laptop trial')
+    mode.add_argument('--wsl-rtx3050-window', dest='mode', action='store_const', const='wsl-rtx3050-window',
+                      help='Expose WSL GPU to private X11 playback on RTX 3050, including CPU fallback and return')
     mode.add_argument('--desktop', dest='mode', action='store_const', const='desktop',
                       help='Check Thunar, mpv, Firefox and virtual stereo output over two offline boots')
     parser.add_argument('--quick-replay', action='store_true',
