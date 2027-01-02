@@ -257,6 +257,18 @@ NVENC проверять отдельно. Для быстрого заимст�
 При конфликте показателей остаётся ручной выбор. При равной пригодности
 предпочитаем Linux. Записи пользователя не изменяют настройки Steam.
 
+При [проверке импорта 2 января](../validation-steam-frame-import-2027-01-02.md)
+учли различия между [записью имени OpenGL](https://github.com/flightlessmango/MangoHud/blob/v0.8.4/src/gl/gl_hud.cpp#L143)
+и [названием Vulkan-устройства](https://github.com/flightlessmango/MangoHud/blob/v0.8.4/src/vulkan.cpp#L1796).
+[Строка системы](https://github.com/flightlessmango/MangoHud/blob/v0.8.4/src/logging.cpp#L184-L185)
+содержит значения через запятую без экранирования. Явные признаки
+программной и виртуальной отрисовки ищем по всей строке. Если поле GPU
+нельзя однозначно выделить или оно пустое, оценку скорости откладываем.
+В имени виртуального устройства может присутствовать название карты хоста.
+В новых отпечатках уравниваем окончания строк LF и CRLF, сохраняя
+сверку с прежними отпечатками. Эти правила не меняют данные Steam
+и не подменяют показания счётчиков процесса.
+
 ### Что проверяют утилиты Valve
 
 **Steam Runtime Tools** · [08.12.2026](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/commit/3d11181379157a01ea179791be1602264ab25a12) · [LGPL-2.1-or-later для проекта, отдельные файлы MIT, Zlib и Apache-2.0](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/3d11181379157a01ea179791be1602264ab25a12/COPYING).
