@@ -395,7 +395,9 @@ CI на быстрые и тяжёлые задания и запуск уста
   и [смена ядра с сохранением резерва](validation-kernel-chain-2026-12-26.md).
 - Для testing проверены [повтор старого каталога](release-trust.md),
   [подписи пакетов](validation-package-checks-2026-12-26.md), [кэш](validation-cache-2026-12-26.md),
-  [архивы диска и ISO](validation-archive-build-2026-12-26.md) и [CI](validation-ci-2026-12-26.md).
+  [архивы диска и ISO](validation-archive-build-2026-12-26.md),
+  [повторное использование баз](validation-arch-database-reuse-2027-01-02.md)
+  и [CI](validation-ci-2026-12-26.md).
   Продвижение в stable остаётся в №15.
 - В [каталоге Xfce и CLI](apps.md) есть поиск, выбор, закрепление и запуск.
   Проверка установки относится к одному пакету Arch на обычной VM.

@@ -204,7 +204,10 @@ BIOS/UEFI-проверка перед переключением, явный о�
 Локальная история принятых выпусков остаётся на хосте при откате.
 Проверки подготовки — `test-chain`, `test-packages`, `test-cache` и `test-disks`.
 Для [сборок обоих профилей](docs/validation-archive-build-2026-12-26.md)
-закреплены отдельные суммы от 2026/09/29.
+закреплены отдельные суммы от 2026/09/29. [Кэш баз сборки](docs/validation-arch-database-reuse-2027-01-02.md)
+привязан к SHA-256. Проверяйте повторное использование через
+`PYTHONPATH="$PWD/tests" python3 -B -m unittest test_arch_snapshot`.
+Не передавайте pacman ссылку на изменяемый файл кэша.
 
 В [№18](https://github.com/Kuislij/NekoOS/issues/18) проверены
 [прерывание и повтор установки](docs/validation-app-retry-2026-12-27.md)

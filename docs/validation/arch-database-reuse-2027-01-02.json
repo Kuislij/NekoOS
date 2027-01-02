@@ -1,0 +1,30 @@
+{
+  "profile": "disk",
+  "snapshot": "2026/09/29",
+  "package_archives": "local",
+  "comparisons": [
+    {
+      "source": "f865962c279bafb9916ea42ca8b13bfb44d77fc8",
+      "duration_s": 217,
+      "plan": 425,
+      "inventory": 532,
+      "inventory_sha256": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+      "databases": {
+        "core.db": "file",
+        "extra.db": "file"
+      }
+    },
+    {
+      "source": "f59d4ec10f3b32b0c8ee88eb816d79709b5bd42a",
+      "duration_s": 117,
+      "plan": 425,
+      "inventory": 532,
+      "inventory_sha256": "f534ab0320643eb1310e8745f5be0d6ef570c80032705152d0860c4e086a24b4",
+      "databases": {
+        "core.db": "cached",
+        "extra.db": "cached"
+      }
+    }
+  ],
+  "clock": "build log creation through last write, whole seconds"
+}
