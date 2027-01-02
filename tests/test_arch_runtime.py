@@ -7,7 +7,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,6 +107,30 @@ class RecordedRuntime(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.raw = (ROOT / 'docs/validation/steam-runtime-2026-12-31.json').read_bytes()
+
+    def test_receive_live_sniper_uses_current_pair_and_proton_uses_its_own_contract(self):
+        def receive(row, suite):
+            raw = json.dumps(row).encode()
+            info = b'Type: regular User: 1000 Size: ' + str(len(raw)).encode()
+            with patch.object(trial.steam, 'disk_tool', side_effect=[info, raw]):
+                return trial.receive(None, MagicMock(), row['phase'], suite)
+
+        import arch_proton_report as proton
+        archive = json.loads(self.raw)
+        previous = archive['inputs']['helpers']
+        helpers = kit.expected()['helpers']
+        self.assertNotEqual(helpers, previous)
+        for boot in archive['boots']:
+            current = deepcopy(boot['guest'])
+            pair = current['system']['helpers']
+            pair.update({'32': helpers['probe32'], '64': helpers['probe']})
+            self.assertEqual(receive(current, report), current)
+            for bits, key in [('32', 'probe32'), ('64', 'probe')]:
+                with self.subTest(bits=bits), patch.dict(pair, {bits: previous[key]}), self.assertRaises(ValueError):
+                    receive(current, report)
+        umu = json.loads((ROOT / 'docs/validation/umu-proton-2027-01-02.json').read_bytes())
+        for boot in umu['boots']:
+            self.assertEqual(receive(boot['guest'], proton), boot['guest'])
 
     def test_validate_offline(self):
         with patch.object(trial.sp, 'Popen', side_effect=AssertionError('no external program')):

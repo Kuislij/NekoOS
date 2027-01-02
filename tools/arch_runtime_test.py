@@ -79,7 +79,12 @@ def receive(work, manager, phase, suite=report):
         if details == 'unexpected' and type(record.get('line')) is int and 0 < record['line'] <= 999:
             details += ' at line ' + str(record['line'])
         raise RuntimeError(f'Runtime guest failed on {phase} ({details})')
-    suite.check_guest(record, phase)
+    if suite is report:
+        # Only archived reports may select an older, reviewed probe pair
+        # through source hashes. A new Sniper boot must use today's kit.
+        report.check_guest(record, phase, kit.expected()['helpers'])
+    else:
+        suite.check_guest(record, phase)
     return record
 
 
