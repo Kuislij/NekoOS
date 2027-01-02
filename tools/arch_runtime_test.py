@@ -133,7 +133,7 @@ def exercise(work, manager, secret, phase, previews, timeout, suite=report):
         with patch.object(wire, 'qemu', launcher(work, manager, screen, gpu)), \
                 manager.selected(uefi=True, login=True, offline=True) as session:
             seat.sign_in_at_greeter(session, 'frost', secret, lambda *_: None, gpu)
-            vg.align(screen, view_dir)
+            vg.align(screen, view_dir, games=True)
             seat.launch(session.qmp, 'python3 -IB /home/qa.py ' + phase)
             end = time.monotonic() + timeout
             try:
@@ -161,7 +161,7 @@ def exercise(work, manager, secret, phase, previews, timeout, suite=report):
 
 
 def run(args, suite=report):
-    folder, _ = vg.preflight()
+    folder, game_root = vg.preflight(games=True)
     logs = vm.safe_directory(ROOT / 'build/logs', create=True)
     previews = vm.safe_directory(ROOT / 'out/previews', create=True)
     sources = {n: vm.sha256_file(ROOT / n) for n in suite.SOURCES}
@@ -171,7 +171,10 @@ def run(args, suite=report):
             seat.laboratory(ROOT, games=True) as work:
         images, hashes = personal.verified_template(work, games=True)
         stamp = sp.check_output(['bash', 'scripts/arch-profile.sh', 'games'], cwd=ROOT, timeout=60)
-        require(stamp == vm.read_regular(images / 'snapshot.txt'), 'Rebuild the games template first')
+        # Align the private display using xdotool from this profile, with the same build stamp.
+        key = vm.read_regular(game_root.with_suffix('.stamp'))
+        require(stamp == vm.read_regular(images / 'snapshot.txt') and re.fullmatch(rb'[0-9a-f]{64}\n', key)
+                and b'profile_sha256=' + key.rstrip() in stamp.splitlines(), 'Rebuild the games template first')
         data['template'] = hashes['system-template.img']
         kit.prepare(work, args.packages, inputs=suite.kit.INPUTS)
         secret = secrets.token_hex(10)

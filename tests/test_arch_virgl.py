@@ -68,6 +68,12 @@ class PrivateDesktop(unittest.TestCase):
             shifted = normal.replace('X=0', 'X=320')
             call.side_effect = ['28\n', '', shifted, normal]
             lab.align(screen, Path('.'))
+            lab.video.lab.assert_called_once_with(lab.ROOT / 'build/arch/rootfs', Path('.'), wsl_gpu=False)
+            call.side_effect = ['28\n', '', normal]
+            lab.align(screen, Path('.'), games=True)
+            lab.video.lab.assert_called_with(lab.ROOT / 'build/arch/games/rootfs', Path('.'), wsl_gpu=False)
+            with self.assertRaises(ValueError):
+                lab.align(screen, Path('.'), games='../other')
             call.side_effect = ['28\n', '', *([shifted]*20)]
             with self.assertRaises(RuntimeError):
                 lab.align(screen, Path('.'))

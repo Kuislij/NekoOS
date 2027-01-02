@@ -37,7 +37,12 @@ PROFILE = dict(machine='q35', display='sdl,gl=on', device='virtio-vga-gl', accel
                host_desktop=False, audio='none')
 
 
-def preflight():
+def template_root(*, games):
+    require(type(games) is bool, 'Select one system profile')
+    return ROOT / 'build/arch' / ('games/rootfs' if games else 'rootfs')
+
+
+def preflight(*, games=False):
     require(sys.platform == 'linux' and os.geteuid() and os.uname().machine == 'x86_64'
             and 'microsoft-standard-WSL2' in os.uname().release and ROOT.resolve() == ROOT
             and not str(ROOT).startswith('/mnt/'), 'Run as a user on WSL2 Linux storage')
@@ -45,7 +50,7 @@ def preflight():
         require(stat.S_ISCHR(os.stat(device, follow_symlinks=False).st_mode)
                 and os.access(device, os.R_OK | os.W_OK), 'Need access to ' + device)
     folder = vm.safe_directory(ROOT / 'build/arch')
-    root = vm.safe_directory(folder / 'rootfs')
+    root = vm.safe_directory(template_root(games=games))
     require(root.stat().st_uid == 0 and not root.stat().st_mode & 0o022, 'Expected a system template')
     require(shutil.disk_usage(folder).free >= 4 * 1024**3, 'Need 4 GiB under build/arch')
     return folder, root
@@ -133,9 +138,9 @@ def command(screen, gpu, disk, base, socket, token, medium=None):
     return [*host_cmd, '--', *qemu]
 
 
-def align(screen, work):
+def align(screen, work, *, games=False):
     """SDL may center its original small boot window before the guest switches modes."""
-    tool = [*video.lab(ROOT / 'build/arch/rootfs', work, wsl_gpu=False), *screen.client(), '--', 'xdotool']
+    tool = [*video.lab(template_root(games=games), work, wsl_gpu=False), *screen.client(), '--', 'xdotool']
 
     def run(*args):
         return sp.check_output([*tool, *args], text=True, timeout=8)
