@@ -134,10 +134,44 @@ def exercise():
     ui.sources.local_games = lambda: ([dict(id='620', name='Plan', build='124')], False)
     prompt(app.pick, confirm)
     assert 'BuildID на диске 124' in app.notice.get_text()
+    def labels():
+        return ' '.join(w.get_text() for w in children(app.body) if isinstance(w, Gtk.Label))
+
+    def status(phase, **attributes):
+        state = dict(phase=phase, **attributes)
+        ui.sources.local_games = lambda: ([dict(id='620', name='Plan', build='124', installation=state)], False)
+
+    status('paused', target='125', download=12, staging=0)
+    app.refresh.clicked()
+    pump(lambda: not app.fetching)
+    assert 'на паузе' in labels() and 'скачано 12 %' in labels() and 'Рекомендация' not in labels()
+    assert 'Прошлая проверка' in labels() and app.record == previous[0]
+
+    def empty_build(widgets):
+        assert any('Автоподстановка отключена' in w.get_text() for w in widgets if isinstance(w, Gtk.Label))
+        assert not next(w for w in widgets if isinstance(w, Gtk.Entry)).get_text()
+
+    prompt(lambda: app.trial('proton'), empty_build, False)
+    event = ui.Gdk.Event.new(ui.Gdk.EventType.KEY_PRESS)
+    event.keyval = ui.Gdk.KEY_F5
+    status('preparing', target='125', download=100, staging=70)
+    assert app.keys(None, event)
+    pump(lambda: not app.fetching)
+    assert 'скачано 100 %' in labels() and 'подготовлено 70 %' in labels()
+    status('listed')
+    app.refresh.clicked()
+    pump(lambda: not app.fetching)
+    assert 'как установленную' in labels() and 'на паузе' not in labels()
+    assert 'Обновилась игра' in labels() and app.get_size()[0] <= 800 and app.get_size()[1] <= 600
     ui.sources.local_games = lambda: ([], True)
+    app.refresh.clicked()
+    pump(lambda: not app.fetching)
+    assert 'недоступна на диске' in labels() and '124' not in app.notice.get_text()
+    assert 'Рекомендация' not in labels() and app.record == previous[0]
     app.pick()
     pump(lambda: not app.fetching)
-    assert not app.local and 'AppID' in app.notice.get_text() and read('620') == previous
+    assert app.local == {'620': dict(id='620', installation=dict(phase='missing'))}
+    assert 'AppID' in app.notice.get_text() and read('620') == previous
     # Even a removable disk that stalls must leave the entry and close action usable.
     started, release = threading.Event(), threading.Event()
     calls = []
@@ -161,7 +195,7 @@ def exercise():
     release.set()
     pump(lambda: not app.fetching)
     assert calls == ['disk'] and app.fetch.get_sensitive() and app.library.get_sensitive()
-    assert app.record['appid'] == '621' and not app.local and '125' not in app.notice.get_text()
+    assert app.record['appid'] == '621' and '621' not in app.local and '125' not in app.notice.get_text()
     assert not any(isinstance(w, Gtk.Dialog) and w.get_visible() for w in Gtk.Window.list_toplevels())
     assert read('620') == previous and read('621')[1] is None
     # Capacity checks are independent of AppID and of the manifest picker.

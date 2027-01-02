@@ -110,6 +110,22 @@ class Decision(unittest.TestCase):
         for i in range(count):
             game.add_run(self.note, mode, frame(mode + str(i), **settings))
 
+    def test_partial_download_never_uses_last_result_or_switches_user_choice(self):
+        self.note['store'] = source.platforms('620', store())
+        self.assertIsNone(game.recommend(self.note, '13', installation=dict(phase='update'))[0])
+        self.record('linux', count=0)
+        game.remember(self.note, 'auto', '')
+        game.remember(self.note, 'proton', 'Proton 10')
+        before = deepcopy(self.note)
+        for phase in source.PHASES.keys() - {'listed'}:
+            state = dict(phase=phase)
+            with self.subTest(phase=phase):
+                self.assertIsNone(game.recommend(self.note, '13', installation=state)[0])
+                self.assertEqual(game.outcome(self.trials['linux'], False, '13', installation=state)[0], 'stale')
+        self.assertEqual(game.recommend(self.note, '13', installation=dict(phase='listed'))[0], 'linux')
+        self.assertIsNone(game.recommend(self.note, '14', installation=dict(phase='listed'))[0])
+        self.assertEqual(self.note, before)
+
     def test_default_available_variants_and_unknown_online(self):
         self.assertIsNone(game.recommend(self.note)[0])
         self.note['store'] = source.platforms('620', store())

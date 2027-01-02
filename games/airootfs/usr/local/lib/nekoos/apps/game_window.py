@@ -275,6 +275,7 @@ class GameWindow(Gtk.ApplicationWindow):
         self.live = True
         self.record = self.stamp = None
         self.local = {}
+        self.refresh = None
         self.fetching = False
         style(self, 'games')
         root = box(gap=0)
@@ -307,6 +308,9 @@ class GameWindow(Gtk.ApplicationWindow):
     def keys(self, _, event):
         if event.keyval == Gdk.KEY_Escape:
             self.close()
+            return True
+        if event.keyval == Gdk.KEY_F5 and self.record:
+            self.pick(refresh=True)
             return True
         if event.state & Gdk.ModifierType.CONTROL_MASK:
             actions = {Gdk.KEY_l: self.focus_query, Gdk.KEY_r: self.lookup, Gdk.KEY_i: self.pick,
@@ -351,15 +355,18 @@ class GameWindow(Gtk.ApplicationWindow):
         self.fetching = active
         self.library.set_sensitive(not active)
         self.fetch.set_sensitive(not active)
+        if self.refresh is not None:
+            self.refresh.set_sensitive(not active)
         self.space_button.set_sensitive(not active and not self.reading_space)
 
     def space(self):
         if not self.fetching and not self.reading_space:
             SpaceDialog(self)
 
-    def pick(self):
-        if self.fetching:
+    def pick(self, *, refresh=False):
+        if self.fetching or (refresh and not self.record):
             return
+        key = self.record['appid'] if refresh else None
         serial = self.serial
         self.busy(True)
         previous = self.notice.get_text()
@@ -370,8 +377,12 @@ class GameWindow(Gtk.ApplicationWindow):
                 return False
             self.busy(False)
             if serial == self.serial:
-                self.notice.set_text(previous)
-                self.choose(entries, skipped)
+                if key:
+                    self.remember_scan(entries, key)
+                    self.redraw()
+                else:
+                    self.notice.set_text(previous)
+                    self.choose(entries, skipped)
             return False
 
         def scan():
@@ -383,16 +394,29 @@ class GameWindow(Gtk.ApplicationWindow):
 
         threading.Thread(target=scan, daemon=True).start()
 
+    def remember_scan(self, entries, key):
+        self.local = {item['id']: item for item in entries}
+        if key and key not in self.local:
+            # Missing drive, unreadable or conflicting records. Never reuse the old BuildID.
+            self.local[key] = dict(id=key, installation=dict(phase='missing'))
+
     def choose(self, entries, skipped):
         if not entries:
-            self.local = {}
+            self.remember_scan([], self.record['appid'] if self.record else None)
             self.redraw()
             self.notice.set_text('Не удалось прочитать все записи. Вставьте ссылку или AppID.' if skipped else
                                  'В библиотеках Steam нет доступных записей. Вставьте ссылку или AppID.')
             return
         view, info = dialog(self, 'Записи Steam на диске', 'Выбрать', 272)
         add(info, label('Библиотеки Steam. В списке могут быть инструменты и неполные загрузки.'))
-        items = combo({e['id']: f"{e['name'][:42]}  ·  {e['id']}" for e in entries}, entries[0]['id'])
+        titles = {}
+        for item in entries:
+            state = item.get('installation')
+            suffix = ''
+            if choice.pending(state):
+                suffix = '  ·  на паузе' if state['phase'] == 'paused' else '  ·  проверить'
+            titles[item['id']] = f"{item['name'][:30]}  ·  {item['id']}{suffix}"
+        items = combo(titles, entries[0]['id'])
         add(info, items)
         if skipped:
             add(info, label('Часть записей недоступна или расходится. Можно ввести AppID вручную.', 'alert'))
@@ -404,7 +428,7 @@ class GameWindow(Gtk.ApplicationWindow):
         key = items.get_active_id()
         view.destroy()
         if ok and key:
-            self.local = {item['id']: item for item in entries}
+            self.remember_scan(entries, key)
             # Gtk.Entry need not emit "changed" when the same AppID is selected
             # after an update. Refresh the build without losing the store lookup.
             if self.record and self.record['appid'] == key:
@@ -457,6 +481,7 @@ class GameWindow(Gtk.ApplicationWindow):
         return True
 
     def redraw(self):
+        self.refresh = None
         for child in self.body.get_children():
             child.destroy()
         if not self.record:
@@ -487,7 +512,15 @@ class GameWindow(Gtk.ApplicationWindow):
                              + '    ·    Сведения магазина не подтверждают запуск')
         panel = add(self.body, box(pad=13, kind='advice'))
         add(panel, label(name, 'title'))
-        suggested, why = choice.recommend(record, build)
+        state = local.get('installation')
+        if local:
+            row = add(panel, box(True))
+            detail = add(row, label(sources.status_text(local), 'alert' if choice.pending(state) else 'tag', 52), True)
+            detail.set_selectable(True)
+            self.refresh = add(row, button('Обновить (F5)', lambda: self.pick(refresh=True)))
+            self.refresh.set_tooltip_text('Прочитать текущую запись с диска без запроса в магазин')
+            self.refresh.set_sensitive(not self.fetching)
+        suggested, why = choice.recommend(record, build, installation=state)
         if suggested:
             add(panel, label('Рекомендация   ·   ' + choice.MODES[suggested], 'head'))
         add(panel, label(why))
@@ -510,7 +543,7 @@ class GameWindow(Gtk.ApplicationWindow):
                 add(card, label(text + ' · ' + store['checked'], 'sub', 30))
             else:
                 add(card, label('Магазин не проверен', 'sub', 30))
-            verdict, note = choice.outcome(trial, record['online'], build)
+            verdict, note = choice.outcome(trial, record['online'], build, installation=state)
             add(card, label(note, 'alert' if verdict in ('stale', 'fail') else 'tag', 30))
             if trial['checked']:
                 add(card, label('Ваша отметка · ' + trial['checked'], 'sub', 30))
@@ -623,7 +656,11 @@ class GameWindow(Gtk.ApplicationWindow):
             options = {k: v for k, v in choice.STATES.items()
                        if k != 'na' or key in ('audio', 'save', 'online')}
             checks[key] = line(info, name, combo(options, item['checks'][key]))
-        build = self.local.get(record['appid'], {}).get('build', '')
+        local = self.local.get(record['appid'], {})
+        build = local.get('build', '')
+        if choice.pending(local.get('installation')):
+            build = ''
+            add(info, label('Номер сборки нужно уточнить в Steam. Автоподстановка отключена.', 'alert'))
         if build and item['checked'] and item['build'] != build:
             add(info, label('На диске другая сборка. Начните новую проверку или оставьте старую запись.', 'alert'))
         number = field(info, 'BuildID в Steam', item['build'] if item['checked'] else build, 20, 'Номер сборки игры')

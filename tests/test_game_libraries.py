@@ -143,6 +143,52 @@ class SteamSpace(unittest.TestCase):
             self.assertEqual(source.library_space(home)[0][0]['state'], 'ok')
 
 
+class SteamTransfers(unittest.TestCase):
+    def test_numeric_fields_and_bounded_progress(self):
+        row = dict(StateFlags='518', TargetBuildID='124', BytesToDownload='10000',
+                   BytesDownloaded='1234', BytesToStage='25000', BytesStaged='0',
+                   LastOwner='private', UserConfig=dict(password='test'), installdir='unrelated')
+        state = source.installation(row, '123')
+        self.assertEqual(state, dict(phase='paused', target='124', download=12, staging=0))
+        text = source.status_text(dict(installation=state))
+        for value in ('на паузе', '124', 'скачано 12 %', 'подготовлено 0 %'):
+            self.assertIn(value, text)
+        self.assertNotIn('private', text)
+        self.assertIsNone(source.installation({'UserConfig': 'ignored'}, '123'))
+        self.assertEqual(source.installation(dict(row, StateFlags='4', BytesDownloaded='10000',
+                                                  BytesStaged='25000'), '124'), dict(phase='listed'))
+        self.assertEqual(source.installation(dict(stateflags='4', bytestodownload=str(2**64 - 1),
+                                                  bytesdownloaded=str(2**64 - 2)), '123'),
+                         dict(phase='incomplete', download=99))
+
+    def test_flags_outrank_completed_counters_and_old_update_results(self):
+        for bits, phase in ((4, 'listed'), (68, 'listed'), (6, 'update'), (512, 'paused'),
+                            (2048 | 4, 'removed'), (1, 'removed'), (32, 'files'), (128, 'files'),
+                            (4 | 256, 'incomplete'), (1024, 'incomplete'), (1 << 20, 'downloading'),
+                            (1 << 17, 'verify'), (1 << 21, 'preparing'), (1 << 22, 'preparing'),
+                            (4 | (1 << 14), 'unknown'), (4 | (1 << 24), 'unknown'), (0, 'unknown')):
+            with self.subTest(bits=bits):
+                row = dict(StateFlags=str(bits), BytesToDownload='11', BytesDownloaded='11',
+                           BytesToStage='0', BytesStaged='0', UpdateResult='2', TargetBuildID='0')
+                self.assertEqual(source.installation(row, '123')['phase'], phase)
+        self.assertEqual(source.installation(dict(StateFlags='6', TargetBuildID='123', BytesToDownload='91',
+                                                  BytesDownloaded='0'), '123'), dict(phase='update', download=0))
+        self.assertEqual(source.installation(dict(StateFlags='4', TargetBuildID='124'), '123'),
+                         dict(phase='update', target='124'))
+
+    def test_ambiguous_or_malformed_counters_cannot_confirm_a_build(self):
+        row = dict(StateFlags='4', BytesToDownload='10', BytesDownloaded='10')
+        for change in (dict(stateflags='4'), dict(BytesDownloaded='11'), dict(BytesStaged='0'),
+                       dict(BytesToStage='0'), dict(StateFlags='-1'), dict(StateFlags=str(2**32)),
+                       dict(BytesToDownload=str(2**64)), dict(TargetBuildID=''), dict(TargetBuildID='a'),
+                       dict(BytesToStage={}), dict(StateFlags='04'), dict(BytesDownloaded='０'),
+                       dict(BytesDownloaded='0\n'), dict(BytesDownloaded='42949672960000000000000')):
+            with self.subTest(change=change):
+                self.assertEqual(source.installation(dict(row, **change), '123'), dict(phase='unknown'))
+        self.assertEqual(source.installation(dict(StateFlags='4'), '0'), dict(phase='unknown'))
+        self.assertEqual(source.installation(dict(TargetBuildID='12'), '12'), dict(phase='unknown'))
+
+
 class SteamLibraries(unittest.TestCase):
     def setUp(self):
         try:
@@ -170,6 +216,19 @@ class SteamLibraries(unittest.TestCase):
         rows = {str(i): {'path': str(path), 'apps': {'12345': '4'}, 'contentid': 'private'}
                 for i, path in enumerate(roots)}
         self.registry.write_text(vdf(dict(libraryfolders=rows)), encoding='utf-8-sig')
+
+    def test_transfer_collision_and_ambiguous_build_ids(self):
+        self.register(self.main, self.extra)
+        file = self.extra / 'steamapps/appmanifest_11.acf'
+        row = dict(AppID='11', name='B', BuildID='7', StateFlags='518', TargetBuildID='8')
+        file.write_text(vdf(dict(AppState=row)))
+        self.assertEqual(source.local_games(self.home), ([self.two], True))
+        (self.main / 'steamapps/appmanifest_11.acf').unlink()
+        pending = dict(self.one, installation=dict(phase='paused', target='8'))
+        self.assertEqual(source.local_games(self.home), ([self.two, pending], False))
+        for bad in (dict(buildid='7'), dict(appid='19'), dict(BuildID=str(2**64))):
+            file.write_text(vdf(dict(AppState=dict(row, **bad))))
+            self.assertEqual(source.local_games(self.home), ([self.two], True))
 
     def test_two_formats_deletion_and_no_metadata_leak(self):
         self.assertEqual(source.local_games(self.home), ([self.one], False))

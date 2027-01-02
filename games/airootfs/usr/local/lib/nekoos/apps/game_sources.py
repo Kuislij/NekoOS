@@ -130,18 +130,128 @@ def read_file(path, limit, directory=None):
         return data
 
 
+# Local ACF is a snapshot, not a live Steam API. These are decimal in KeyValues.
+# Only consume known installation fields. Flag meanings and fixtures are documented
+# in docs/research/graphics-games.md. A set "installed" bit can coexist with an update.
+TRANSFER_FIELDS = frozenset(('stateflags', 'bytestodownload', 'bytesdownloaded', 'bytestostage',
+                             'bytesstaged', 'targetbuildid'))
+# Only these flags are interpreted. A future bit or an unrelated operation
+# (e.g. backup or decryption) must not be mistaken for an idle installation.
+REMOVING = (1 << 0) | (1 << 11)
+UPDATE_REQUIRED = 1 << 1
+INSTALLED = 1 << 2
+DAMAGED = (1 << 5) | (1 << 7)
+RUNNING = 1 << 6
+UPDATING = (1 << 8) | (1 << 10) | (1 << 23)
+PAUSED = 1 << 9
+VALIDATING = 1 << 17
+DOWNLOADING = 1 << 20
+PREPARING = (1 << 18) | (1 << 19) | (1 << 21) | (1 << 22)
+SUPPORTED = (REMOVING | UPDATE_REQUIRED | INSTALLED | DAMAGED | RUNNING | UPDATING | PAUSED
+             | VALIDATING | DOWNLOADING | PREPARING)
+PHASES = {
+    'listed': 'Steam отмечает игру как установленную',
+    'paused': 'Загрузка или обновление на паузе',
+    'downloading': 'Загрузка файлов',
+    'preparing': 'Подготовка файлов',
+    'update': 'Есть незавершённое обновление',
+    'verify': 'Проверка файлов',
+    'files': 'Проверьте целостность файлов в Steam',
+    'removed': 'Игра удаляется или не установлена',
+    'incomplete': 'Установка ещё не завершена',
+    'unknown': 'Состояние установки неясно',
+    'missing': 'Запись игры недоступна на диске',
+}
+
+
+def installation(row, build):
+    facts = {}
+    unknown = dict(phase='unknown')
+    for key, value in row.items():
+        field = key.lower()
+        if field not in TRANSFER_FIELDS:
+            continue
+        if field in facts or type(value) is not str or not re.fullmatch(r'0|[1-9][0-9]{0,19}', value):
+            return unknown
+        number = int(value)
+        if number >= 2**(32 if field == 'stateflags' else 64):
+            return unknown
+        facts[field] = number
+    if not facts:
+        return None  # Older manifests may have no transfer information at all.
+    flags = facts.get('stateflags')
+    status = {}
+    for key, total, done in (('download', 'bytestodownload', 'bytesdownloaded'),
+                             ('staging', 'bytestostage', 'bytesstaged')):
+        if total not in facts and done not in facts:
+            continue
+        if total not in facts or done not in facts or facts[done] > facts[total]:
+            return unknown
+        if facts[total]:
+            status[key] = facts[done] * 100 // facts[total]
+    target = facts.get('targetbuildid')
+    if target and str(target) != build:
+        status['target'] = str(target)
+    # Do not infer the platform, ownership or launchability from the on-disk manifest.
+    if not flags or flags & ~SUPPORTED:
+        phase = 'unknown'
+    elif flags & REMOVING:
+        phase = 'removed'
+    elif flags & PAUSED:
+        phase = 'paused'
+    elif flags & VALIDATING:
+        phase = 'verify'
+    elif flags & DOWNLOADING:
+        phase = 'downloading'
+    elif flags & PREPARING:
+        phase = 'preparing'
+    elif flags & DAMAGED:
+        phase = 'files'
+    elif flags & UPDATE_REQUIRED or 'target' in status:
+        phase = 'update'
+    elif any(status.get(k, 100) < 100 for k in ('download', 'staging')) or flags & UPDATING:
+        phase = 'incomplete'
+    elif flags in (INSTALLED, INSTALLED | RUNNING) and build and int(build) > 0:
+        return dict(phase='listed')
+    else:
+        phase = 'unknown'
+    return dict(phase=phase, **status)
+
+
+def status_text(item):
+    state = item.get('installation')
+    if not state:
+        return 'В записи нет сведений о загрузке'
+    parts = [PHASES[state['phase']]]
+    if 'target' in state:
+        parts.append('новая сборка ' + state['target'])
+    if 'download' in state:
+        parts.append(f"скачано {state['download']} %")
+    if 'staging' in state:
+        parts.append(f"подготовлено {state['staging']} %")
+    return '  ·  '.join(parts)
+
+
 def manifest(key, data):
     import vdf
     doc = vdf.loads(data.decode('utf-8-sig'), mapper=Unique, merge_duplicate_keys=False)
     row = doc['AppState']
-    if appid(key) != row['appid']:
+    identity = Unique()
+    for field, value in row.items():
+        if field.lower() in ('appid', 'buildid'):
+            identity[field.lower()] = value
+    if appid(key) != identity['appid']:
         raise ValueError('Идентификаторы не совпадают.')
-    build = row.get('buildid', '')
-    if not isinstance(build, str) or not re.fullmatch(r'[0-9]{0,20}', build):
+    build = identity.get('buildid', '')
+    if (not isinstance(build, str) or not re.fullmatch(r'[0-9]{0,20}', build)
+            or (build and int(build) >= 2**64)):
         raise ValueError('Неизвестный номер сборки.')
-    # ACF may contain account IDs. Only these three fields leave the parser.
-    # An ACF file alone does not establish a complete install or which OS was used.
-    return dict(id=key, name=title(row['name']), build=build)
+    # Never include paths, owners, playtime, raw flags or other properties.
+    item = dict(id=key, name=title(row['name']), build=build)
+    state = installation(row, build)
+    if state:
+        item['installation'] = state
+    return item
 
 
 STEAM = '.local/share/Steam'

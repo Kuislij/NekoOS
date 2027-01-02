@@ -253,7 +253,13 @@ def performance(trials):
     return 'linux', 'В повторных замерах нет устойчивого преимущества. При прочих равных выбираем Linux.'
 
 
-def outcome(trial, online, build=''):
+def pending(installation):
+    return installation is not None and installation.get('phase') != 'listed'
+
+
+def outcome(trial, online, build='', *, installation=None):
+    if trial['checked'] and pending(installation):
+        return 'stale', 'Прошлая проверка. Состояние файлов изменилось или неизвестно.'
     if trial['checked'] and build and trial['build'] != build:
         return 'stale', 'Обновилась игра или не указан BuildID'
     required = [key for key in CHECKS if key != 'online' or online]
@@ -267,8 +273,11 @@ def outcome(trial, online, build=''):
     return 'ok', 'Работает по вашим отметкам'
 
 
-def recommend(record, build=''):
+def recommend(record, build='', *, installation=None):
     """Return a suggestion and its evidence. A choice recorded in Steam always stays in place."""
+    if pending(installation):
+        return None, ('Сначала проверьте игру в разделе «Загрузки» Steam. '
+                      'Затем нажмите F5, чтобы перечитать запись с диска.')
     trials = record['trials']
     status = {m: outcome(t, record['online'], build)[0] for m, t in trials.items()}
     store = record['store']
